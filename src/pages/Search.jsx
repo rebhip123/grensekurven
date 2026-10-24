@@ -11,7 +11,7 @@ import {
   formatKr,
   packageText,
 } from "@/lib/pricing";
-import useStorePrefs from "@/lib/useStorePrefs";
+
 
 function buildViewModels(data, rate, prefs = {}) {
   const obsByProduct = {};
@@ -31,7 +31,6 @@ function buildViewModels(data, rate, prefs = {}) {
   }
   return (data.items || []).map((product) => {
     const ownInfo = priceInfo(obsByProduct[product.id] || [], product.country, {
-      storeId: product.country === "SE" ? prefs.se : prefs.no,
       packages: 1,
       rate: rate?.rate,
     });
@@ -43,7 +42,6 @@ function buildViewModels(data, rate, prefs = {}) {
       otherProduct = relatedById[otherId];
       if (otherProduct) {
         otherInfo = priceInfo(relObsByProduct[otherId] || [], otherProduct.country, {
-          storeId: otherProduct.country === "SE" ? prefs.se : prefs.no,
           packages: 1,
           rate: rate?.rate,
         });
@@ -62,8 +60,9 @@ function buildViewModels(data, rate, prefs = {}) {
           })
         : { status: "missing" };
     const saving = cmp.status === "ok" && cmp.savingKr > 0 ? { kr: cmp.savingKr, pct: cmp.savingPct } : null;
+    const tilsvarer = match?.match_method === "fuzzy" ? "tilsvarer" : null;
     const subtitle =
-      [product.brand, packageText(product)].filter(Boolean).join(" · ") ||
+      [product.brand, packageText(product), tilsvarer].filter(Boolean).join(" · ") ||
       (product.country === "SE" ? "Sverige" : "Norge");
     return {
       product,
@@ -82,10 +81,15 @@ function buildViewModels(data, rate, prefs = {}) {
   });
 }
 
+// Matchede par med dokumenterte priser først
+function sortRows(rows) {
+  const rank = { ok: 0, demo: 1, stale: 2, missing: 3 };
+  return [...rows].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
+}
+
 export default function Search() {
   const navigate = useNavigate();
-  const { prefs } = useStorePrefs();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("kategori") || "");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
@@ -109,7 +113,7 @@ export default function Search() {
     const t = setTimeout(async () => {
       try {
         const res = await base44.functions.invoke("searchProducts", { q: term });
-        if (!cancelled) setRows(buildViewModels(res.data, res.data.rate, prefs));
+        if (!cancelled) setRows(sortRows(buildViewModels(res.data, res.data.rate)));
       } catch {
         if (!cancelled) setMessage("Søket feilet. Prøv igjen.");
       } finally {
@@ -120,7 +124,7 @@ export default function Search() {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q, prefs.no, prefs.se]);
+  }, [q]);
 
   const runPrimatSync = async () => {
     const term = q.trim();

@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from "react-router-dom";
-import { Home as HomeIcon, Search as SearchIcon, ShoppingCart, ShieldCheck } from "lucide-react";
+import { Home as HomeIcon, Search as SearchIcon, ShoppingCart, ShieldCheck, Fuel as FuelIcon } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useEffect, useState } from "react";
 
@@ -7,6 +7,7 @@ const tabs = [
   { label: "Hjem", path: "/", icon: HomeIcon },
   { label: "Søk", path: "/sok", icon: SearchIcon },
   { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
+  { label: "Drivstoff", path: "/drivstoff", icon: FuelIcon },
 ];
 
 export default function Layout() {

@@ -15,9 +15,8 @@ import {
   packageText,
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
-import useStorePrefs from "@/lib/useStorePrefs";
 
-function PriceCard({ country, obs, rate }) {
+function PriceCard({ country, obs, rate, otherStore }) {
   const isSE = country === "SE";
   if (!obs) {
     return (
@@ -44,6 +43,11 @@ function PriceCard({ country, obs, rate }) {
           {isSE ? "Sverige 🇸🇪" : "Norge 🇳🇴"}
         </p>
         <PriceStatusBadge status={priceStatus(obs)} />
+        {otherStore && (
+          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-800">
+            Fra annen butikk
+          </span>
+        )}
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{formatKr(obs.price)}</p>
       {obs.price_type === "multiprice" && minPkgs > 1 && (
@@ -70,7 +74,6 @@ function PriceCard({ country, obs, rate }) {
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { prefs } = useStorePrefs();
   const [data, setData] = useState(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -131,8 +134,8 @@ export default function ProductDetail() {
   const seList = product.country === "SE" ? obs : otherObs;
   const noProduct = product.country === "NO" ? product : other;
   const seProduct = product.country === "SE" ? product : other;
-  const noInfo = priceInfo(noList, "NO", { storeId: prefs.no, packages: qty, rate: rate?.rate });
-  const seInfo = priceInfo(seList, "SE", { storeId: prefs.se, packages: qty, rate: rate?.rate });
+  const noInfo = priceInfo(noList, "NO", { packages: qty, rate: rate?.rate });
+  const seInfo = priceInfo(seList, "SE", { packages: qty, rate: rate?.rate });
   const cmp = comparePair(noInfo, seInfo, {
     rate: rate?.rate,
     noSize: noProduct ? { qty: noProduct.quantity ?? 1, unit: noProduct.unit } : null,
@@ -170,8 +173,8 @@ export default function ProductDetail() {
       </div>
 
       <div className="mt-5 space-y-3">
-        <PriceCard country="NO" obs={noInfo.obs} rate={rate} />
-        <PriceCard country="SE" obs={seInfo.obs} rate={rate} />
+        <PriceCard country="NO" obs={noInfo.obs} rate={rate} otherStore={noInfo.otherStore} />
+        <PriceCard country="SE" obs={seInfo.obs} rate={rate} otherStore={seInfo.otherStore} />
       </div>
 
       {cmp.status === "ok" && cmp.savingKr != null && (

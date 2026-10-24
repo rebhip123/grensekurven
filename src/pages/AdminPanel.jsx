@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { RefreshCw, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { fmtDate } from "@/lib/pricing";
+import FuelPriceAdmin from "@/components/FuelPriceAdmin";
 
 const STATUS_LABELS = { ok: "OK", partial: "Delvis", error: "Feil", not_configured: "Ikke konfigurert" };
 
@@ -202,6 +203,8 @@ export default function AdminPanel() {
           </p>
         )}
       </div>
+
+      <FuelPriceAdmin />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">Ventende produktkoblinger ({pending.length})</h2>
       <div className="mt-3 space-y-2.5">

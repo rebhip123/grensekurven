@@ -1,0 +1,201 @@
+import { useEffect, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Fuel as FuelIcon, Info } from "lucide-react";
+import { formatKr, fmtDate, seToNok } from "@/lib/pricing";
+
+const TYPES = [
+  { key: "bensin95", label: "Bensin 95" },
+  { key: "diesel", label: "Diesel" },
+];
+
+// Priser eldre enn 7 dager regnes ikke som oppdaterte
+function freshness(d) {
+  if (!d) return { label: "Utdatert", fresh: false };
+  const t = new Date(d).getTime();
+  if (Number.isNaN(t)) return { label: "Utdatert", fresh: false };
+  return Date.now() - t <= 7 * 24 * 3600 * 1000
+    ? { label: "Oppdatert", fresh: true }
+    : { label: "Utdatert", fresh: false };
+}
+
+function pick(rows, country, fuel) {
+  const list = (rows || []).filter((r) => r.country === country && r.fuel === fuel);
+  if (!list.length) return null;
+  return [...list].sort((a, b) => new Date(b.price_date || 0) - new Date(a.price_date || 0))[0];
+}
+
+function PriceLine({ row, country, rate }) {
+  const isNO = country === "NO";
+  if (!row) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#D8D2C4] bg-white p-4">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+          {isNO ? "Norge 🇳🇴" : "Sverige 🇸🇪"}
+        </p>
+        <p className="mt-1.5 text-sm font-semibold text-slate-700">Ingen pris registrert ennå</p>
+        <p className="mt-1 text-[11px] text-slate-500">Administrator registrerer pris i Admin-panelet.</p>
+      </div>
+    );
+  }
+  const fresh = freshness(row.price_date);
+  const nok = isNO ? null : seToNok(row.price, rate?.rate);
+  return (
+    <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+          {isNO ? "Norge 🇳🇴" : "Sverige 🇸🇪"}
+        </p>
+        <div className="flex items-center gap-1.5">
+          {row.is_average && (
+            <span className="rounded-full bg-[#F1EEE6] px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+              Landsgjennomsnitt
+            </span>
+          )}
+          <span
+            className={
+              "rounded-full px-2.5 py-1 text-[10px] font-semibold " +
+              (fresh.fresh ? "bg-[#E7F2EC] text-[#165D39]" : "bg-slate-100 text-slate-500")
+            }
+          >
+            {fresh.label}
+          </span>
+        </div>
+      </div>
+      <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
+        {formatKr(row.price)} <span className="text-sm font-semibold text-slate-400">{row.currency}/l</span>
+      </p>
+      {nok != null && rate != null && <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>}
+      <p className="mt-2 text-[11px] text-slate-400">
+        {[row.station_or_area, row.source].filter(Boolean).join(" · ")} · prisdato {fmtDate(row.price_date)}
+      </p>
+    </div>
+  );
+}
+
+export default function Fuel() {
+  const [rows, setRows] = useState(null);
+  const [rate, setRate] = useState(null);
+  const [liters, setLiters] = useState("40");
+  const [fuelSel, setFuelSel] = useState("bensin95");
+
+  useEffect(() => {
+    base44.entities.FuelPrices.list({ limit: 100 })
+      .then((r) => setRows(r.items || []))
+      .catch(() => setRows([]));
+    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
+      .then((r) => setRate(r.items?.[0] || null))
+      .catch(() => {});
+  }, []);
+
+  if (rows == null) {
+    return <div className="px-4 pt-10 text-center text-xs text-slate-400">Laster…</div>;
+  }
+
+  const noPrice = pick(rows, "NO", fuelSel);
+  const sePrice = pick(rows, "SE", fuelSel);
+  const noNok = noPrice?.price ?? null;
+  const seNok = sePrice ? seToNok(sePrice.price, rate?.rate) : null;
+  const litersN = parseFloat(String(liters).replace(",", "."));
+  const noCost = noNok != null && litersN > 0 ? noNok * litersN : null;
+  const seCost = seNok != null && litersN > 0 ? seNok * litersN : null;
+  const bothFresh =
+    (!noPrice || freshness(noPrice.price_date).fresh) && (!sePrice || freshness(sePrice.price_date).fresh);
+  const diff = noCost != null && seCost != null ? noCost - seCost : null;
+  const missing = !noPrice || !sePrice || rate == null;
+
+  return (
+    <div className="px-4 pt-6">
+      <div className="flex items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#165D39]">
+          <FuelIcon className="text-white" size={24} strokeWidth={1.7} />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Drivstoff</h1>
+          <p className="text-xs text-slate-500">Literpriser i Norge og Sverige.</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F1EEE6] px-4 py-3">
+        <Info size={14} className="mt-0.5 shrink-0 text-slate-500" />
+        <p className="text-[11px] text-slate-600">
+          Priser registreres av administrator med kilde og dato. Et landsgjennomsnitt er ikke en lokal pumpepris.
+        </p>
+      </div>
+
+      {TYPES.map((t) => (
+        <section key={t.key} className="mt-6">
+          <h2 className="text-sm font-bold text-slate-900">{t.label}</h2>
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <PriceLine row={pick(rows, "NO", t.key)} country="NO" rate={rate} />
+            <PriceLine row={pick(rows, "SE", t.key)} country="SE" rate={rate} />
+          </div>
+        </section>
+      ))}
+
+      <h2 className="mt-8 text-sm font-bold text-slate-900">Kalkulator</h2>
+      <div className="mt-2 rounded-2xl border border-[#E5E0D5] bg-white p-5">
+        <div className="inline-flex rounded-full border border-[#E5E0D5] p-0.5 text-[11px] font-bold">
+          {TYPES.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setFuelSel(t.key)}
+              className={
+                fuelSel === t.key
+                  ? "rounded-full bg-[#F1EEE6] px-4 py-2 text-slate-900"
+                  : "px-4 py-2 text-slate-400"
+              }
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="mt-4 block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          Antall liter
+        </label>
+        <input
+          type="number"
+          inputMode="numeric"
+          min="1"
+          value={liters}
+          onChange={(e) => setLiters(e.target.value)}
+          className="mt-1 w-32 rounded-xl border border-[#E5E0D5] px-3 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#165D39]"
+          aria-label="Antall liter"
+        />
+
+        {missing ? (
+          <p className="mt-3 text-[11px] text-amber-700">
+            Kalkulatoren vises når pris er registrert i begge land og kursen er hentet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-1.5 text-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>I Norge</span>
+              <span className="font-bold text-slate-900">{formatKr(noCost)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>I Sverige (omregnet til NOK)</span>
+              <span className="font-bold text-slate-900">{formatKr(seCost)}</span>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E5E0D5] pt-2 text-sm">
+              <span className="font-bold">Prisforskjell (NOK)</span>
+              <span className="font-bold">
+                {diff < 0
+                  ? `Du sparer ${formatKr(Math.abs(diff))} i Sverige`
+                  : `Sverige er ${formatKr(diff)} dyrere`}
+              </span>
+            </div>
+            {!bothFresh && (
+              <p className="text-[10px] text-amber-700">
+                Prisene er utdaterte (eldre enn 7 dager) – beregningen er omtrentlig.
+              </p>
+            )}
+            <p className="text-[10px] text-slate-400">
+              Kurs {rate.rate} ({rate.rate_date}), Norges Bank.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,75 @@
+{
+  "name": "FuelPrices",
+  "type": "object",
+  "properties": {
+    "country": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "SE"
+      ],
+      "description": "Land"
+    },
+    "fuel": {
+      "type": "string",
+      "enum": [
+        "bensin95",
+        "diesel"
+      ],
+      "description": "Drivstofftype: bensin 95 eller diesel"
+    },
+    "price": {
+      "type": "number",
+      "description": "Literpris i egen valuta"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "NOK",
+        "SEK"
+      ],
+      "description": "Valuta"
+    },
+    "station_or_area": {
+      "type": "string",
+      "description": "Stasjon eller omr\u00e5de, f.eks. Str\u00f6mstad"
+    },
+    "is_average": {
+      "type": "boolean",
+      "description": "True = landsgjennomsnitt, ikke lokal pumpepris"
+    },
+    "source": {
+      "type": "string",
+      "description": "Kilde, f.eks. administrasjon eller offentlig prisoversikt"
+    },
+    "price_date": {
+      "type": "string",
+      "description": "Prisdato"
+    }
+  },
+  "required": [
+    "country",
+    "fuel",
+    "price",
+    "currency",
+    "price_date"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

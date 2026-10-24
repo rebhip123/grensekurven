@@ -11,8 +11,6 @@ import {
   packagesNeeded,
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
-import useStorePrefs from "@/lib/useStorePrefs";
-import StorePicker from "@/components/StorePicker";
 
 const UNIT_OPTIONS = ["kg", "g", "l", "ml", "stk"];
 
@@ -26,7 +24,6 @@ export default function ShoppingList() {
   const [rate, setRate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState({});
-  const { prefs, stores, setStore } = useStorePrefs();
 
   useEffect(() => {
     (async () => {
@@ -183,10 +180,10 @@ export default function ShoppingList() {
     const noPackages = packagesFor(noProduct);
     const sePackages = packagesFor(seProduct);
     const noInfo = noProduct
-      ? priceInfo(obsByProduct[noProduct.id] || [], "NO", { storeId: prefs.no, packages: noPackages ?? 1, rate: rate?.rate })
+      ? priceInfo(obsByProduct[noProduct.id] || [], "NO", { packages: noPackages ?? 1, rate: rate?.rate })
       : null;
     const seInfo = seProduct
-      ? priceInfo(obsByProduct[seProduct.id] || [], "SE", { storeId: prefs.se, packages: sePackages ?? 1, rate: rate?.rate })
+      ? priceInfo(obsByProduct[seProduct.id] || [], "SE", { packages: sePackages ?? 1, rate: rate?.rate })
       : null;
     const cmp = comparePair(noInfo, seInfo, {
       rate: rate?.rate,
@@ -208,9 +205,6 @@ export default function ShoppingList() {
   const demoNoTotal = demoRows.reduce((s, r) => s + r.noCost, 0);
   const demoSeTotal = demoRows.reduce((s, r) => s + r.seCost, 0);
   const demoPct = demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
-  const noStoreName = stores.no.find((s) => s.id === prefs.no)?.name || null;
-  const seStoreName = stores.se.find((s) => s.id === prefs.se)?.name || null;
-
   const sparText = (r) => {
     if (r.cmp.status === "ok" && r.noCost != null && r.seCost != null && r.noCost - r.seCost > 0)
       return formatKr(r.noCost - r.seCost);
@@ -227,8 +221,6 @@ export default function ShoppingList() {
           <Plus size={13} /> Legg til varer
         </Link>
       </div>
-
-      <StorePicker stores={stores} prefs={prefs} onChange={setStore} />
 
       {/* Totalsum */}
       {okRows.length > 0 ? (
@@ -251,11 +243,8 @@ export default function ShoppingList() {
             </div>
           </div>
           <p className="mt-3 text-[10px] text-white/60">
-            Beregnet på {okRows.length} av {rows.length} varer
-            {prefs.no || prefs.se
-              ? ` ved ${noStoreName || "alle butikker"} / ${seStoreName || "alle butikker"}`
-              : " (laveste pris på tvers av butikker)"}
-            .{rate ? ` Kurs ${rate.rate} (${rate.rate_date}), Norges Bank.` : ""}
+            Beregnet på {okRows.length} av {rows.length} varer ved MENY i Norge og Willys i Sverige.
+            {rate ? ` Kurs ${rate.rate} (${rate.rate_date}), Norges Bank.` : ""}
           </p>
         </div>
       ) : demoRows.length > 0 ? (
