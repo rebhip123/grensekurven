@@ -44,7 +44,14 @@ export default function FuelPriceAdmin() {
     setBusy(true);
     setMessage(null);
     try {
-      const existing = (await base44.entities.FuelPrices.filter({ country, fuel }, { limit: 1 })).items || [];
+      // Behandler bare administratorregistrerte rader – godkjente brukerrapporter
+      // er egne rader og skal ikke overskrives.
+      const existing = (
+        await base44.entities.FuelPrices.filter(
+          { country, fuel, source: { $ne: "Brukerrapportert – godkjent for visning" } },
+          { limit: 1 }
+        )
+      ).items || [];
       const data = {
         country,
         fuel,

@@ -1,27 +1,48 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Fuel as FuelIcon, Info } from "lucide-react";
+import { Fuel as FuelIcon, Info, Plus } from "lucide-react";
 import { formatKr, fmtDate, seToNok } from "@/lib/pricing";
+import FuelReportForm from "@/components/FuelReportForm";
 
 const TYPES = [
   { key: "bensin95", label: "Bensin 95" },
   { key: "diesel", label: "Diesel" },
 ];
 
-// Priser eldre enn 7 dager regnes ikke som oppdaterte
-function freshness(d) {
+const USER_REPORT_SOURCE = "Brukerrapportert – godkjent for visning";
+
+function isUserReport(row) {
+  return (row?.source || "") === USER_REPORT_SOURCE;
+}
+
+// Godkjente brukerrapporter er utdaterte etter 48 timer, andre priser etter 7 dager
+function freshness(row) {
+  const d = row?.price_date;
   if (!d) return { label: "Utdatert", fresh: false };
   const t = new Date(d).getTime();
   if (Number.isNaN(t)) return { label: "Utdatert", fresh: false };
-  return Date.now() - t <= 7 * 24 * 3600 * 1000
+  const hours = isUserReport(row) ? 48 : 7 * 24;
+  return Date.now() - t <= hours * 3600 * 1000
     ? { label: "Oppdatert", fresh: true }
     : { label: "Utdatert", fresh: false };
 }
 
+// Nyeste pris per land og drivstofftype; valuta må stemme med landet
 function pick(rows, country, fuel) {
-  const list = (rows || []).filter((r) => r.country === country && r.fuel === fuel);
+  const expected = country === "NO" ? "NOK" : "SEK";
+  const list = (rows || []).filter(
+    (r) => r.country === country && r.fuel === fuel && (!r.currency || r.currency === expected)
+  );
   if (!list.length) return null;
   return [...list].sort((a, b) => new Date(b.price_date || 0) - new Date(a.price_date || 0))[0];
+}
+
+function fmtDateTime(d) {
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "–";
+  return dt.toLocaleString("nb-NO", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+  });
 }
 
 function PriceLine({ row, country, rate }) {
@@ -37,7 +58,7 @@ function PriceLine({ row, country, rate }) {
       </div>
     );
   }
-  const fresh = freshness(row.price_date);
+  const fresh = freshness(row);
   const nok = isNO ? null : seToNok(row.price, rate?.rate);
   return (
     <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4">
@@ -49,6 +70,11 @@ function PriceLine({ row, country, rate }) {
           {row.is_average && (
             <span className="rounded-full bg-[#F1EEE6] px-2.5 py-1 text-[10px] font-semibold text-slate-600">
               Landsgjennomsnitt
+            </span>
+          )}
+          {isUserReport(row) && (
+            <span className="rounded-full bg-[#E7F2EC] px-2.5 py-1 text-[10px] font-semibold text-[#165D39]">
+              Brukerrapportert
             </span>
           )}
           <span
@@ -66,7 +92,9 @@ function PriceLine({ row, country, rate }) {
       </p>
       {nok != null && rate != null && <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>}
       <p className="mt-2 text-[11px] text-slate-400">
-        {[row.station_or_area, row.source].filter(Boolean).join(" · ")} · prisdato {fmtDate(row.price_date)}
+        {isUserReport(row)
+          ? `${row.station_or_area || "–"} · ${USER_REPORT_SOURCE} · observert ${fmtDateTime(row.price_date)}`
+          : `${[row.station_or_area, row.source].filter(Boolean).join(" · ")} · prisdato ${fmtDate(row.price_date)}`}
       </p>
     </div>
   );
@@ -77,6 +105,7 @@ export default function Fuel() {
   const [rate, setRate] = useState(null);
   const [liters, setLiters] = useState("40");
   const [fuelSel, setFuelSel] = useState("bensin95");
+  const [showReportForm, setShowReportForm] = useState(false);
 
   useEffect(() => {
     base44.entities.FuelPrices.list({ limit: 100 })
@@ -98,8 +127,7 @@ export default function Fuel() {
   const litersN = parseFloat(String(liters).replace(",", "."));
   const noCost = noNok != null && litersN > 0 ? noNok * litersN : null;
   const seCost = seNok != null && litersN > 0 ? seNok * litersN : null;
-  const bothFresh =
-    (!noPrice || freshness(noPrice.price_date).fresh) && (!sePrice || freshness(sePrice.price_date).fresh);
+  const bothFresh = (!noPrice || freshness(noPrice).fresh) && (!sePrice || freshness(sePrice).fresh);
   const diff = noCost != null && seCost != null ? noCost - seCost : null;
   const missing = !noPrice || !sePrice || rate == null;
 
@@ -121,6 +149,16 @@ export default function Fuel() {
           Priser registreres av administrator med kilde og dato. Et landsgjennomsnitt er ikke en lokal pumpepris.
         </p>
       </div>
+
+      <button
+        onClick={() => setShowReportForm(true)}
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#165D39] px-4 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90 sm:w-auto"
+      >
+        <Plus size={14} />
+        Rapporter drivstoffpris
+      </button>
+
+      {showReportForm && <FuelReportForm onClose={() => setShowReportForm(false)} />}
 
       {TYPES.map((t) => (
         <section key={t.key} className="mt-6">
@@ -187,7 +225,7 @@ export default function Fuel() {
             </div>
             {!bothFresh && (
               <p className="text-[10px] text-amber-700">
-                Prisene er utdaterte (eldre enn 7 dager) – beregningen er omtrentlig.
+                Én eller flere priser er utdaterte (brukerrapporterte etter 48 timer, andre etter 7 dager) – beregningen er omtrentlig.
               </p>
             )}
             <p className="text-[10px] text-slate-400">

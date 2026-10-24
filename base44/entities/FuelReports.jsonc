@@ -1,0 +1,96 @@
+{
+  "name": "FuelReports",
+  "type": "object",
+  "properties": {
+    "country": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "SE"
+      ],
+      "description": "Land"
+    },
+    "fuel": {
+      "type": "string",
+      "enum": [
+        "bensin95",
+        "diesel"
+      ],
+      "description": "Drivstofftype: bensin 95 eller diesel"
+    },
+    "station_or_area": {
+      "type": "string",
+      "description": "Stasjon eller omr\u00e5de"
+    },
+    "price": {
+      "type": "number",
+      "description": "Pris per liter i egen valuta"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "NOK",
+        "SEK"
+      ],
+      "description": "Valuta"
+    },
+    "observed_at": {
+      "type": "string",
+      "description": "N\u00e5r prisen ble observert (ISO-tid)"
+    },
+    "photo_uri": {
+      "type": "string",
+      "description": "Privat dokumentasjonsbilde, kun synlig for administrator"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "description": "Godkjenningsstatus"
+    },
+    "source": {
+      "type": "string",
+      "description": "Kilde: user_report"
+    },
+    "fuel_prices_id": {
+      "type": "string",
+      "description": "ID til den publiserte FuelPrices-raden (satt ved godkjenning)"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "N\u00e5r rapporten ble behandlet"
+    }
+  },
+  "required": [
+    "country",
+    "fuel",
+    "station_or_area",
+    "price",
+    "currency",
+    "observed_at",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
