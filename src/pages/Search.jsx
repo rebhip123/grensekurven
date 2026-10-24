@@ -13,7 +13,7 @@ import {
 } from "@/lib/pricing";
 
 
-function buildViewModels(data, rate, prefs = {}) {
+function buildViewModels(data, rate) {
   const obsByProduct = {};
   for (const o of data.observations || []) {
     (obsByProduct[o.product_id] ||= []).push(o);
