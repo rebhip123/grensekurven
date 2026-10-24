@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
 import {
   Search as SearchIcon,
   ShoppingBasket,
@@ -31,6 +33,13 @@ const KATEGORIER = [
 
 export default function Home() {
   const navigate = useNavigate();
+  const [rate, setRate] = useState(null);
+
+  useEffect(() => {
+    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
+      .then((r) => setRate(r.items?.[0] || null))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="px-4 pt-6">
@@ -61,11 +70,23 @@ export default function Home() {
         </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-slate-900">Svensk krone (SEK)</p>
-          <p className="text-xs text-slate-500">Kurs hentes fra Norges Bank</p>
+          {rate ? (
+            <p className="text-xs text-slate-500">
+              1 SEK = {(rate.rate / 100).toLocaleString("nb-NO", { maximumFractionDigits: 4 })} kr · Norges Bank
+            </p>
+          ) : (
+            <p className="text-xs text-slate-500">Kurs hentes fra Norges Bank</p>
+          )}
         </div>
-        <span className="rounded-full bg-[#F1EEE6] px-2.5 py-1 text-[10px] font-semibold text-slate-500">
-          Kobles til
-        </span>
+        {rate ? (
+          <span className="rounded-full bg-[#E7F2EC] px-2.5 py-1 text-[10px] font-semibold text-[#165D39]">
+            Ekte kurs
+          </span>
+        ) : (
+          <span className="rounded-full bg-[#F1EEE6] px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+            Kobles til
+          </span>
+        )}
       </div>
 
       {/* Besparelse-banner */}

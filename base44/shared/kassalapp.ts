@@ -1,5 +1,5 @@
 import { secrets } from "base44:runtime";
-import { unitFamily, computeUnitPrice, nameSimilarity, ensureMatch } from "./matching.ts";
+import { computeUnitPrice, nameSimilarity, ensureMatch } from "./matching.ts";
 
 const KASSALAPP_URL = "https://kassal.app/api/v1/products";
 
@@ -127,7 +127,6 @@ export async function syncKassalappQuery(base44, query) {
       if (ean) {
         for (const seProduct of seProducts) {
           if (seProduct.barcode !== ean) continue;
-          const compat = unitFamily(seProduct.unit) === unitFamily(fields.category ? null : null) === false ? false : true;
           const existingMatch = (
             await base44.entities.ProductMatches.filter(
               { no_product_id: product.id, se_product_id: seProduct.id },

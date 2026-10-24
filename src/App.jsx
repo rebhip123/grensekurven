@@ -8,6 +8,10 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from "@/pages/Home";
+import Search from "@/pages/Search";
+import ProductDetail from "@/pages/ProductDetail";
+import ShoppingList from "@/pages/ShoppingList";
+import AdminPanel from "@/pages/AdminPanel";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "@/pages/Login";
@@ -49,6 +53,10 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/sok" element={<Search />} />
+          <Route path="/produkt/:id" element={<ProductDetail />} />
+          <Route path="/handleliste" element={<ShoppingList />} />
+          <Route path="/admin" element={<AdminPanel />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

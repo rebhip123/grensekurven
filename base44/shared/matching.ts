@@ -1,4 +1,4 @@
-const UNIT_FACTOR = { kg: 1, g: 0.001, l: 1, ml: 0.001, stk: 1 };
+const UNIT_FACTOR = { kg: 1, g: 0.001, l: 1, ml: 0.001, stk: 1, st: 1 };
 
 export function unitFamily(unit) {
   const u = (unit || "").toLowerCase();
