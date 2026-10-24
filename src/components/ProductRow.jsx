@@ -21,12 +21,11 @@ export default function ProductRow({ vm, onClick }) {
         {vm.status === "demo" && (
           <p className="mt-0.5 text-[10px] font-semibold text-amber-700">Eksempelberegning</p>
         )}
-        {vm.status === "stale" && (
-          <p className="mt-0.5 text-[10px] font-semibold text-slate-500">Ikke oppdatert</p>
-        )}
         {vm.saving && (
           <p className="mt-0.5 text-[10px] font-bold text-[#165D39]">
-            Spar {vm.saving.kr.toFixed(2).replace(".", ",")} kr ({vm.saving.pct} %)
+            {vm.approx ? "Ca. spart " : "Spar "}
+            {vm.saving.kr.toFixed(2).replace(".", ",")} kr ({vm.saving.pct} %)
+            {vm.approx ? " – eldre priser" : ""}
           </p>
         )}
       </div>

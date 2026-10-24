@@ -1,0 +1,86 @@
+{
+  "name": "Daglig prissynkronisering",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 6 * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Oslo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Oppdaterer valutakurs, svenske priser (Primat demo) og norske priser (Kassalapp) \u00e9n gang daglig, og sender varsel til administratoren ved feil.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_price_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_all": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncAllPrices",
+            "args": {}
+          },
+          "then": "notify_check",
+          "x-base44": {
+            "title": "Oppdater priser",
+            "description": "Kurs, Primat og Kassalapp"
+          }
+        }
+      },
+      {
+        "notify_check": {
+          "switch": [
+            {
+              "when": "${ .sync_all.status != \"ok\" }",
+              "then": "alert",
+              "x-base44": {
+                "title": "Feil oppdaget"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "end",
+              "x-base44": {
+                "title": "Alt OK"
+              }
+            }
+          ],
+          "x-base44": {
+            "title": "Sjekk status"
+          }
+        }
+      },
+      {
+        "alert": {
+          "call": "send_email",
+          "with": {
+            "template_name": "SyncAlert",
+            "to": "${ .sync_all.admin_email }",
+            "description": "Varsler administratoren om feil i den daglige prissynkroniseringen",
+            "variables": {
+              "status": "${ .sync_all.status }",
+              "errors_text": "${ .sync_all.errors_text }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Varsle admin"
+          }
+        }
+      }
+    ]
+  }
+}

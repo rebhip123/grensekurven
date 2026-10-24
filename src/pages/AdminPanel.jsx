@@ -78,6 +78,18 @@ export default function AdminPanel() {
       await loadRate();
     });
 
+  const runAll = () =>
+    run("all", async () => {
+      const res = await base44.functions.invoke("syncAllPrices", {});
+      const d = res.data;
+      setMessage(
+        d?.errors?.length
+          ? `Oppdatering ferdig med feil (status: ${d.status}). ${d.errors_text}`
+          : `Oppdatering ferdig (status: ${d?.status}). Kurs: ${d?.rate || "–"}.`
+      );
+      await Promise.all([loadRate(), loadLogs(), loadPending()]);
+    });
+
   const runPrimat = () =>
     run("primat", async () => {
       const queries = primatQuery.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 5);
@@ -163,6 +175,19 @@ export default function AdminPanel() {
         <StatusCard title="Primat (demo)" connected={status?.primat_demo} note="Svenske priser, Coop/ICA/Willys/Hemköp. Inntil 250 kall per dag." />
         <StatusCard title="Primat (full API)" connected={status?.primat_key} note="Butikkspesifikke priser fra Willys og ICA Strömstad." />
         <StatusCard title="Kassalapp" connected={status?.kassalapp} note="Norske priser fra MENY og Oda." />
+      </div>
+
+      <h2 className="mt-6 text-sm font-bold text-slate-900">Automatisk oppdatering</h2>
+      <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
+        <p className="text-sm text-slate-900">
+          Daglig synkronisering kl. 06:00: valutakurs, svenske priser (Primat) og norske priser (Kassalapp).
+        </p>
+        <p className="mt-1 text-[10px] text-slate-500">
+          Logger og feil vises i synkroniseringsloggen nederst. Ved feil sendes varsel til administratoren.
+        </p>
+        <ActionButton id="all" onClick={runAll}>
+          Oppdater alt nå
+        </ActionButton>
       </div>
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">Valutakurs</h2>

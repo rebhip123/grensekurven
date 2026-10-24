@@ -1,0 +1,45 @@
+<mjml>
+  <mj-head>
+    <mj-title>Grensekurven: prissynkroniseringen feilet</mj-title>
+    <mj-preview>Daglig prisoppdatering i Grensekurven traff feil</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#000000" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#155b38" border-radius="4px" font-weight="700" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f7f9">
+    <mj-section background-color="#155b38" padding="20px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/68b128c9f_logo.png" alt="Grensekurven" width="120px" align="left" />
+      </mj-column>
+    </mj-section>
+    <mj-section padding="36px 36px 12px" background-color="#ffffff">
+      <mj-column>
+        <mj-text font-size="24px" font-weight="700" line-height="1.2">Prissynkroniseringen feilet</mj-text>
+        <mj-text color="#6b7280" font-size="15px">Den daglige prisoppdateringen i Grensekurven fullførte ikke uten feil. Under er statusen fra siste kjøring.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="0 36px 12px" background-color="#ffffff">
+      <mj-column border="1px solid #e5e7eb" border-radius="4px" background-color="#ffffff">
+        <mj-text font-size="14px"><strong>Status:</strong> {{status}}</mj-text>
+        <mj-text font-size="14px" padding="8px 0 0"><strong>Feilmeldinger:</strong></mj-text>
+        <mj-text font-size="13px" color="#6b7280">{{errors_text}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="24px 36px" background-color="#ffffff">
+      <mj-column>
+        <mj-button href="https://pastel-smart-grense-handel.base44.app/admin" background-color="#155b38" color="#ffffff" border-radius="4px">
+          Åpne Admin-panelet
+        </mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="20px 36px" background-color="#ffffff">
+      <mj-column>
+        <mj-divider border-color="#e5e7eb" />
+        <mj-text font-size="12px" color="#6b7280">Dette er et automatisk varsel fra Grensekurven. Du får det fordi du er administrator i appen.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

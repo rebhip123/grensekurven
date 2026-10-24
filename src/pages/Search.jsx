@@ -75,16 +75,18 @@ function buildViewModels(data, rate) {
           : null,
       unitText: ownInfo?.obs ? unitPriceText(ownInfo.obs) : null,
       saving,
+      approx: !!cmp.approx,
       status: cmp.status,
       demo: !!ownInfo?.demo,
     };
   });
 }
 
-// Matchede par med dokumenterte priser først
+// Matchede par med oppdaterte priser først, deretter eldre priser
 function sortRows(rows) {
-  const rank = { ok: 0, demo: 1, stale: 2, missing: 3 };
-  return [...rows].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
+  const rank = (r) =>
+    r.status === "ok" ? (r.approx ? 1 : 0) : r.status === "demo" ? 2 : r.status === "missing" ? 3 : 9;
+  return [...rows].sort((a, b) => rank(a) - rank(b));
 }
 
 export default function Search() {

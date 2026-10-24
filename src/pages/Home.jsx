@@ -14,7 +14,7 @@ import {
   Fuel as FuelIcon,
   Info,
 } from "lucide-react";
-import { priceInfo, comparePair, formatKr, packageText } from "@/lib/pricing";
+import { priceInfo, comparePair, formatKr, packageText, fmtDate } from "@/lib/pricing";
 
 const KATEGORIER = [
   { navn: "Kjøtt", icon: Beef, q: "kött" },
@@ -27,10 +27,11 @@ const KATEGORIER = [
 
 function statusText(cmp) {
   if (cmp.status === "ok" && cmp.savingKr > 0)
-    return `Spar ${formatKr(cmp.savingKr)}${cmp.savingPct != null ? ` (${cmp.savingPct} %)` : ""}`;
+    return cmp.approx
+      ? `Ca. spart ${formatKr(cmp.savingKr)} (eldre priser)`
+      : `Spar ${formatKr(cmp.savingKr)}${cmp.savingPct != null ? ` (${cmp.savingPct} %)` : ""}`;
   if (cmp.status === "ok") return "Ingen sparing i Sverige";
   if (cmp.status === "demo") return "Eksempel";
-  if (cmp.status === "stale") return "Ikke oppdatert";
   return "Pris mangler";
 }
 
@@ -202,7 +203,16 @@ export default function Home() {
                     {p.method === "fuzzy" ? " · tilsvarer" : ""}
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    {packageText(p.noP) || "–"} · MENY / Willys
+                    {packageText(p.noP) || "–"} · {p.noInfo.obs?.store_name || "MENY"} /{" "}
+                    {p.seInfo.obs?.store_name || "Willys"}
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    {[
+                      p.noInfo.obs ? fmtDate(p.noInfo.obs.confirmed_at || p.noInfo.obs.price_date) : null,
+                      p.seInfo.obs ? fmtDate(p.seInfo.obs.confirmed_at || p.seInfo.obs.price_date) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" / ") || "Ukjent dato"}
                   </p>
                   {demo && <p className="text-[10px] font-semibold text-amber-700">Eksempeldata</p>}
                 </div>
@@ -212,7 +222,13 @@ export default function Home() {
                   <p
                     className={
                       "mt-0.5 text-[11px] font-bold " +
-                      (saving ? "text-[#165D39]" : demo ? "text-amber-700" : "text-slate-500")
+                      (saving
+                        ? p.cmp.approx
+                          ? "text-amber-700"
+                          : "text-[#165D39]"
+                        : demo
+                          ? "text-amber-700"
+                          : "text-slate-500")
                     }
                   >
                     {statusText(p.cmp)}

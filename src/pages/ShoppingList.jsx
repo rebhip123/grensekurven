@@ -197,7 +197,7 @@ export default function ShoppingList() {
 
   const okRows = rows.filter((r) => r.cmp.status === "ok" && r.noCost != null && r.seCost != null);
   const demoRows = rows.filter((r) => r.cmp.status === "demo" && r.noCost != null && r.seCost != null);
-  const staleRows = rows.filter((r) => r.cmp.status === "stale");
+  const approxRows = okRows.filter((r) => r.cmp.approx);
   const noTotal = okRows.reduce((s, r) => s + r.noCost, 0);
   const seTotal = okRows.reduce((s, r) => s + r.seCost, 0);
   const savingTotal = noTotal - seTotal;
@@ -207,9 +207,8 @@ export default function ShoppingList() {
   const demoPct = demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
   const sparText = (r) => {
     if (r.cmp.status === "ok" && r.noCost != null && r.seCost != null && r.noCost - r.seCost > 0)
-      return formatKr(r.noCost - r.seCost);
+      return (r.cmp.approx ? "Ca. " : "") + formatKr(r.noCost - r.seCost);
     if (r.cmp.status === "demo") return "Eksempel";
-    if (r.cmp.status === "stale") return "Gammel";
     return "–";
   };
 
@@ -243,7 +242,10 @@ export default function ShoppingList() {
             </div>
           </div>
           <p className="mt-3 text-[10px] text-white/60">
-            Beregnet på {okRows.length} av {rows.length} varer ved MENY i Norge og Willys i Sverige.
+            Beregnet på {okRows.length} av {rows.length} varer med dokumenterte butikkpriser.
+            {approxRows.length > 0
+              ? ` ${approxRows.length} av dem bruker eldre priser, så totalsummen er veiledende.`
+              : ""}
             {rate ? ` Kurs ${rate.rate} (${rate.rate_date}), Norges Bank.` : ""}
           </p>
         </div>
@@ -288,12 +290,12 @@ export default function ShoppingList() {
         </div>
       )}
 
-      {staleRows.length > 0 && (
+      {approxRows.length > 0 && (
         <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F1EEE6] px-4 py-3">
           <Scale size={14} className="mt-0.5 shrink-0 text-slate-500" />
           <p className="text-[11px] text-slate-600">
-            {staleRows.length} vare{staleRows.length === 1 ? "" : "r"} har priser eldre enn 7 dager eller uten gyldig
-            dato, og inngår ikke i en oppdatert besparelse.
+            {approxRows.length} av {rows.length} vare{rows.length === 1 ? "" : "r"} er beregnet på eldre priser (8–30
+            dager), så totalsummen er veiledende.
           </p>
         </div>
       )}

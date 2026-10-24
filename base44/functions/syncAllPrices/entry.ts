@@ -1,0 +1,114 @@
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
+import { syncPrimatQueries } from "../../shared/primat.ts";
+import { syncKassalappQuery, getKassalKey } from "../../shared/kassalapp.ts";
+import { fetchAndStoreRate } from "../../shared/exchange.ts";
+
+// Standard søkelister for den daglige prisoppdateringen
+const SE_QUERIES = [
+  "köttfärs",
+  "bacon",
+  "kycklingfilé",
+  "ost",
+  "yoghurt",
+  "smör",
+  "cola",
+  "kaffe",
+  "godis",
+  "chips",
+];
+const NO_QUERIES = ["melk", "brød", "egg", "cola", "kaffe"];
+
+export default async function(req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+
+    const result = { status: "ok", errors: [], primat: null, kassalapp: null, rate: null };
+
+    try {
+      const rate = await fetchAndStoreRate(base44);
+      result.rate = `${rate.rate} (${rate.rate_date})`;
+    } catch (e) {
+      result.errors.push("Valutakurs: " + (e.message || String(e)));
+    }
+
+    try {
+      const primat = await syncPrimatQueries(base44, SE_QUERIES);
+      result.primat = primat.summary;
+      for (const e of primat.summary?.errors || []) result.errors.push("Primat: " + e);
+      if (primat.summary?.status === "error") result.status = "partial";
+    } catch (e) {
+      result.errors.push("Primat: " + (e.message || String(e)));
+      result.status = "partial";
+    }
+
+    if (!getKassalKey()) {
+      result.kassalapp = { status: "not_configured" };
+      await base44.entities.SyncLogs.create({
+        source: "kassalapp",
+        query: NO_QUERIES.join(", "),
+        status: "not_configured",
+        products_fetched: 0,
+        products_created: 0,
+        products_updated: 0,
+        observations_created: 0,
+        matches_created: 0,
+        errors: "Ingen Kassalapp API-nøkkel – norske priser ikke hentet",
+      });
+    } else {
+      const kLog = {
+        products_fetched: 0,
+        products_created: 0,
+        products_updated: 0,
+        observations_created: 0,
+        matches_created: 0,
+        errors: [],
+      };
+      for (const q of NO_QUERIES.slice(0, 5)) {
+        try {
+          const r = await syncKassalappQuery(base44, q);
+          if (r.status === "not_configured") break;
+          kLog.products_fetched += r.products_fetched || 0;
+          kLog.products_created += r.products_created || 0;
+          kLog.products_updated += r.products_updated || 0;
+          kLog.observations_created += r.observations_created || 0;
+          kLog.matches_created += r.matches_created || 0;
+          for (const e of r.errors || []) kLog.errors.push(`${q}: ${e}`);
+        } catch (e) {
+          kLog.errors.push(`${q}: ` + (e.message || String(e)));
+        }
+      }
+      const kStatus =
+        kLog.errors.length === 0 ? "ok" : kLog.products_created + kLog.products_updated > 0 ? "partial" : "error";
+      result.kassalapp = { status: kStatus, ...kLog };
+      for (const e of kLog.errors) result.errors.push("Kassalapp: " + e);
+      if (kStatus === "error" && result.status === "ok") result.status = "partial";
+      await base44.entities.SyncLogs.create({
+        source: "kassalapp",
+        query: NO_QUERIES.join(", ").slice(0, 500),
+        status: kStatus,
+        products_fetched: kLog.products_fetched,
+        products_created: kLog.products_created,
+        products_updated: kLog.products_updated,
+        observations_created: kLog.observations_created,
+        matches_created: kLog.matches_created,
+        errors: kLog.errors.join(" | ").slice(0, 4000) || null,
+      });
+    }
+
+    // E-post til administrator ved feil (sendes av den planlagte arbeidsflyten)
+    try {
+      const admins = (await base44.asServiceRole.entities.User.filter({ role: "admin" }, "-created_date", 10)) || [];
+      result.admin_email = admins[0]?.email || null;
+    } catch {
+      result.admin_email = null;
+    }
+
+    result.errors_text = result.errors.join(" | ").slice(0, 2000) || null;
+    return Response.json(result);
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

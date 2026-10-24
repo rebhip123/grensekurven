@@ -3,6 +3,20 @@ import { computeUnitPrice, nameSimilarity, ensureMatch } from "./matching.ts";
 
 const KASSALAPP_URL = "https://kassal.app/api/v1/products";
 
+// Kassalapps weight_unit → grunnenhet (for beregning) og enhetsprisenhet (kg/l/stk)
+export function kassalUnitMap(weightUnit) {
+  const u = (weightUnit || "").toLowerCase();
+  if (u === "g") return { qtyUnit: "g", qtyFactor: 1, unitPriceUnit: "kg" };
+  if (u === "hg") return { qtyUnit: "g", qtyFactor: 0.1, unitPriceUnit: "kg" };
+  if (u === "kg") return { qtyUnit: "kg", qtyFactor: 1, unitPriceUnit: "kg" };
+  if (u === "ml") return { qtyUnit: "ml", qtyFactor: 1, unitPriceUnit: "l" };
+  if (u === "cl") return { qtyUnit: "ml", qtyFactor: 0.01, unitPriceUnit: "l" };
+  if (u === "dl") return { qtyUnit: "l", qtyFactor: 0.1, unitPriceUnit: "l" };
+  if (u === "l") return { qtyUnit: "l", qtyFactor: 1, unitPriceUnit: "l" };
+  if (["piece", "pair", "portion", "dosage"].includes(u)) return { qtyUnit: "stk", qtyFactor: 1, unitPriceUnit: "stk" };
+  return { qtyUnit: null, qtyFactor: 1, unitPriceUnit: null };
+}
+
 export function getKassalKey() {
   try {
     const key = secrets.get("KASSALAPP_API_KEY");
@@ -52,16 +66,18 @@ export async function syncKassalappQuery(base44, query) {
       const ean = item.ean ? String(item.ean) : null;
       const dedupKey = ean ? `kassalapp:ean:${ean}` : `kassalapp:item:${item.id}`;
       const existingProduct = (await base44.entities.Products.filter({ dedup_key: dedupKey }, { limit: 1 })).items?.[0];
-      const storeName = item.store?.name || item.vendor || "Ukjent butikk";
-      const chain = (item.store?.group_name || item.store?.name || "ukjent").toLowerCase();
+      const storeEntry = Array.isArray(item.store) ? item.store[0] : null;
+      const storeName = storeEntry?.name || item.vendor || "Ukjent butikk";
+      const chain = (storeEntry?.name || "ukjent").toLowerCase();
       const fields = {
         name: item.name,
         brand: item.brand || item.vendor || null,
-        category: item.category?.name || null,
+        category: Array.isArray(item.category) ? item.category[item.category.length - 1]?.name || null : null,
         barcode: ean,
         country: "NO",
         source: "kassalapp",
         source_product_id: String(item.id || ""),
+        image_url: item.image || null,
       };
       let product;
       if (existingProduct) {
@@ -81,15 +97,22 @@ export async function syncKassalappQuery(base44, query) {
             name: storeName,
             country: "NO",
             chain,
-            external_store_id: item.store?.id ? String(item.store.id) : null,
+            external_store_id: storeEntry?.code ? String(storeEntry.code) : null,
             source: "kassalapp",
             is_demo: false,
           });
-      const price = item.price_current ?? null;
+      const price = item.current_price != null && isFinite(Number(item.current_price)) ? Number(item.current_price) : null;
       if (price != null && price > 0) {
-        const typeKey = item.price_current_is_special_offer ? "offer" : "regular";
+        // Kassalapp oppgir ingen kampanjeindikator per vare – prisen registreres som vanlig pris
+        const typeKey = "regular";
         const raw = JSON.stringify(item).slice(0, 2000);
-        const unitPrice = item.unit_price != null ? item.unit_price : computeUnitPrice(price, item.unit_quantity, item.unit?.name);
+        const um = kassalUnitMap(item.weight_unit);
+        const qtyInBase = item.weight != null && isFinite(Number(item.weight)) ? Number(item.weight) * um.qtyFactor : null;
+        const unitPrice =
+          item.current_unit_price != null && isFinite(Number(item.current_unit_price)) && Number(item.current_unit_price) > 0
+            ? Number(item.current_unit_price)
+            : computeUnitPrice(price, qtyInBase, um.qtyUnit);
+        const unitPriceUnit = um.unitPriceUnit;
         const existingObs = (
           await base44.entities.PriceObservations.filter(
             { product_id: product.id, store_id: store.id, price_type: typeKey, is_current: true },
@@ -100,9 +123,9 @@ export async function syncKassalappQuery(base44, query) {
           price: Number(price),
           currency: "NOK",
           unit_price: unitPrice,
-          unit_price_unit: item.unit?.name || null,
-          price_date: item.price_current_updated_at || item.updated_at || null,
-          confirmed_at: item.price_current_updated_at || item.updated_at || null,
+          unit_price_unit: unitPriceUnit,
+          price_date: item.updated_at || item.created_at || null,
+          confirmed_at: item.updated_at || item.created_at || null,
           changed_at: null,
           raw,
           store_name: store.name,

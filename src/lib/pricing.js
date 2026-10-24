@@ -8,6 +8,12 @@ export const PRICE_TYPE_LABELS = {
   deposit: "Pant",
 };
 
+export const KILDE_LABELS = {
+  kassalapp: "Kassalapp (Norge)",
+  primat: "Primat (Sverige)",
+  manual: "Manuell registrering",
+};
+
 export function formatKr(value, decimals = 2) {
   if (value == null || Number.isNaN(Number(value))) return "–";
   return (
@@ -39,30 +45,47 @@ export function toBaseUnit(qty, unit) {
   return { qty: Number(qty) * f, unit: fam };
 }
 
-// Priser eldre enn 7 dager, eller uten gyldig bekreftelsesdato, er ikke oppdaterte
-export function isStale(obs) {
-  if (!obs) return false;
-  const d = obs.confirmed_at || obs.price_date;
-  if (!d) return true;
+// Alder i hele dager basert på observert/bekreftet dato
+export function obsAgeDays(obs) {
+  const d = obs?.confirmed_at || obs?.price_date;
+  if (!d) return null;
   const t = new Date(d).getTime();
-  if (Number.isNaN(t)) return true;
-  return Date.now() - t > 7 * 24 * 3600 * 1000;
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / (24 * 3600 * 1000)));
+}
+
+// Tre enkle nivåer: oppdatert (0-7 dager), veiledende (8-30 dager) og
+// manglende (ingen pris eller eldre enn 30 dager). Ingen priser gjettes.
+export function freshnessStatus(obs) {
+  if (!obs) return { key: "missing", label: "Mangler", tone: "slate", description: "Ingen dokumentert pris" };
+  if (obs.is_demo) {
+    return { key: "demo", label: "Eksempeldata", tone: "amber", description: "Ikke ekte butikkpris" };
+  }
+  const age = obsAgeDays(obs);
+  if (age == null) {
+    return { key: "old", label: "Veiledende pris", tone: "amber", description: "Prisdato mangler eller er ugyldig" };
+  }
+  if (age <= 7) {
+    return { key: "fresh", label: "Oppdatert", tone: "green", description: "Observert eller bekreftet siste 7 dager" };
+  }
+  if (age <= 30) {
+    return {
+      key: "old",
+      label: "Veiledende pris",
+      tone: "amber",
+      description: `Prisen er ${age} dager gammel og vises som veiledende`,
+    };
+  }
+  return { key: "missing", label: "Utdatert", tone: "slate", description: "Prisen er eldre enn 30 dager" };
+}
+
+// Beholdes for kompatibilitet – true når prisen ikke lenger er oppdatert
+export function isStale(obs) {
+  return freshnessStatus(obs).key !== "fresh";
 }
 
 export function priceStatus(obs) {
-  if (!obs) return null;
-  if (obs.is_demo) {
-    return { label: "Eksempeldata", tone: "amber", description: "Ikke ekte butikkpris" };
-  }
-  if (isStale(obs)) {
-    const d = obs.confirmed_at || obs.price_date;
-    return {
-      label: "Eldre pris",
-      tone: "slate",
-      description: d ? "Prisen er eldre enn 7 dager" : "Prisdato mangler eller er ugyldig",
-    };
-  }
-  return { label: "Ekte pris", tone: "green", description: "Bekreftet nylig" };
+  return freshnessStatus(obs);
 }
 
 export function unitPriceText(obs) {
@@ -131,8 +154,19 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
 // Samlet prisinfo for ett produkt i ett land
 export function priceInfo(observations, country, { packages = 1, rate = null } = {}) {
   const picks = pickPrice(observations, country, { packages });
+  const freshness = freshnessStatus(picks?.base || null);
   if (!picks || !picks.base) {
-    return { obs: null, nok: null, member: picks?.member || null, multi: null, demo: false, stale: false, otherStore: false };
+    return {
+      obs: null,
+      nok: null,
+      member: picks?.member || null,
+      multi: null,
+      demo: false,
+      stale: false,
+      fresh: false,
+      freshness,
+      otherStore: false,
+    };
   }
   const chosen = picks.multi || picks.base;
   const pkg = perPackagePrice(chosen);
@@ -143,14 +177,18 @@ export function priceInfo(observations, country, { packages = 1, rate = null } =
     member: picks.member,
     multi: picks.multi,
     demo: !!chosen.is_demo,
-    stale: !chosen.is_demo && isStale(chosen),
+    stale: !chosen.is_demo && freshness.key !== "fresh",
+    fresh: !chosen.is_demo && freshness.key === "fresh",
+    freshness,
     otherStore: !!picks.otherStore,
   };
 }
 
-// Sammenligner alltid norsk pris minus svensk pris. Besparelse returneres
-// bare når begge priser er ekte og oppdaterte. Ved ulik pakningsstørrelse i
-// samme enhetsfamilie sammenlignes pris per kg/liter/stk.
+// Sammenligner alltid norsk pris minus svensk pris. Besparelse beregnes når
+// begge priser er ekte og ikke eldre enn 30 dager. Når en eller begge priser
+// er eldre enn 7 dager, merkes besparelsen som ca. (basert på eldre priser).
+// Ved ulik pakningsstørrelse i samme enhetsfamilie sammenlignes pris per
+// kg/liter/stk.
 export function comparePair(noInfo, seInfo, { rate = null, noSize = null, seSize = null } = {}) {
   if (!noInfo?.obs || !seInfo?.obs) return { status: "missing" };
   if (noInfo.demo || seInfo.demo) {
@@ -158,7 +196,10 @@ export function comparePair(noInfo, seInfo, { rate = null, noSize = null, seSize
     const pct = kr != null && noInfo.nok > 0 ? Math.round((1 - seInfo.nok / noInfo.nok) * 100) : null;
     return { status: "demo", savingKr: kr, savingPct: pct };
   }
-  if (noInfo.stale || seInfo.stale) return { status: "stale" };
+  const noFresh = freshnessStatus(noInfo.obs);
+  const seFresh = freshnessStatus(seInfo.obs);
+  if (noFresh.key === "missing" || seFresh.key === "missing") return { status: "missing" };
+  const approx = noFresh.key !== "fresh" || seFresh.key !== "fresh";
   const nf = noSize ? unitFamily(noSize.unit) : null;
   const sf = seSize ? unitFamily(seSize.unit) : null;
   const noUnit = noInfo.obs.unit_price;
@@ -172,6 +213,7 @@ export function comparePair(noInfo, seInfo, { rate = null, noSize = null, seSize
       const qtyInUnit = Number(noSize.qty) * factor;
       return {
         status: "ok",
+        approx,
         savingKr: (noUnit - seUnitNok) * qtyInUnit,
         savingPct: Math.round((1 - seUnitNok / noUnit) * 100),
         perUnit: noInfo.obs.unit_price_unit || nf,
@@ -180,7 +222,7 @@ export function comparePair(noInfo, seInfo, { rate = null, noSize = null, seSize
   }
   const kr = noInfo.nok - seInfo.nok;
   const pct = noInfo.nok > 0 ? Math.round((1 - seInfo.nok / noInfo.nok) * 100) : null;
-  return { status: "ok", savingKr: kr, savingPct: pct, perUnit: null };
+  return { status: "ok", approx, savingKr: kr, savingPct: pct, perUnit: null };
 }
 
 // Hvor mange hele pakker som må kjøpes for å dekke ønsket mengde

@@ -13,6 +13,7 @@ import {
   priceStatus,
   fmtDate,
   packageText,
+  KILDE_LABELS,
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
 
@@ -65,7 +66,7 @@ function PriceCard({ country, obs, rate, otherStore }) {
         </span>
       </div>
       <p className="mt-3 text-[11px] text-slate-400">
-        {obs.store_name} · {obs.source} · bekreftet {fmtDate(obs.confirmed_at || obs.price_date)}
+        {obs.store_name} · {KILDE_LABELS[obs.source] || obs.source} · {fmtDate(obs.confirmed_at || obs.price_date)}
       </p>
     </div>
   );
@@ -177,7 +178,7 @@ export default function ProductDetail() {
         <PriceCard country="SE" obs={seInfo.obs} rate={rate} otherStore={seInfo.otherStore} />
       </div>
 
-      {cmp.status === "ok" && cmp.savingKr != null && (
+      {cmp.status === "ok" && !cmp.approx && cmp.savingKr != null && (
         <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
           {cmp.savingKr > 0 ? (
             <>
@@ -209,11 +210,11 @@ export default function ProductDetail() {
         </div>
       )}
 
-      {cmp.status === "stale" && (
+      {cmp.status === "ok" && cmp.approx && (
         <div className="mt-4 rounded-2xl bg-[#F1EEE6] p-5">
-          <p className="text-sm font-bold text-slate-900">Prisene er ikke oppdaterte</p>
+          <p className="text-sm font-bold text-slate-900">Ca. besparelse – basert på eldre priser</p>
           <p className="mt-1 text-xs text-slate-600">
-            Priser eldre enn 7 dager, eller uten gyldig bekreftelsesdato, gir ikke en oppdatert besparelse.
+            Minst én av prisene er 8–30 dager gammel, så besparelsen er veiledende.
           </p>
           <p className="mt-2 text-[11px] text-slate-500">
             Norsk pris: {noInfo?.obs ? fmtDate(noInfo.obs.confirmed_at || noInfo.obs.price_date) : "–"} · Svensk
@@ -226,7 +227,8 @@ export default function ProductDetail() {
         <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3">
           <Info size={14} className="mt-0.5 shrink-0 text-amber-700" />
           <p className="text-[11px] text-amber-800">
-            Besparelse vises først når prisen er dokumentert i begge land. Norske priser mangler til Kassalapp-nøkkelen er lagt inn.
+            Besparelse vises når prisen er dokumentert i begge land (nyere enn 30 dager). Norske priser mangler til
+            Kassalapp-nøkkelen er lagt inn.
           </p>
         </div>
       )}
