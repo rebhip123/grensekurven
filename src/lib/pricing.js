@@ -92,15 +92,25 @@ export function perPackagePrice(obs) {
   return obs.price_type === "multiprice" && min > 1 ? obs.price / min : Number(obs.price);
 }
 
+// Faste datakilder: MENY i Norge og Willys i Sverige. Hvis prisen ikke finnes
+// hos den faste kjeden, brukes laveste dokumenterte pris og merkes som fra en
+// annen butikk.
+export const FIXED_SOURCES = {
+  NO: { chain: "meny", name: "MENY" },
+  SE: { chain: "willys", name: "Willys" },
+};
+
 // Velger pris for ett land: vanlig pris er utgangspunktet (kampanjepris bare
 // der vanlig pris mangler). Medlemspris returneres separat og inngår aldri i
 // basen. Flerpakningstilbud brukes bare når antall pakker når vilkåret.
-export function pickPrice(observations, country, { storeId = null, packages = 1 } = {}) {
-  let cands = (observations || []).filter(
+export function pickPrice(observations, country, { packages = 1 } = {}) {
+  const all = (observations || []).filter(
     (o) => o.is_current !== false && o.store_country === country && o.price != null && Number(o.price) > 0
   );
-  if (storeId) cands = cands.filter((o) => o.store_id === storeId);
-  if (!cands.length) return null;
+  if (!all.length) return null;
+  const fixed = all.filter((o) => (o.store_chain || "").toLowerCase() === FIXED_SOURCES[country].chain);
+  const cands = fixed.length ? fixed : all;
+  const otherStore = fixed.length === 0;
   const lowest = (arr) =>
     arr.length ? arr.reduce((b, o) => (b == null || Number(o.price) < Number(b.price) ? o : b), null) : null;
   const regular = lowest(cands.filter((o) => o.price_type === "regular"));
@@ -115,14 +125,14 @@ export function pickPrice(observations, country, { storeId = null, packages = 1 
       return min <= packages && pkg != null && (basePkg == null || pkg < basePkg);
     })
   );
-  return { base, member, multi };
+  return { base, member, multi, otherStore };
 }
 
 // Samlet prisinfo for ett produkt i ett land
-export function priceInfo(observations, country, { storeId = null, packages = 1, rate = null } = {}) {
-  const picks = pickPrice(observations, country, { storeId, packages });
+export function priceInfo(observations, country, { packages = 1, rate = null } = {}) {
+  const picks = pickPrice(observations, country, { packages });
   if (!picks || !picks.base) {
-    return { obs: null, nok: null, member: picks?.member || null, multi: null, demo: false, stale: false };
+    return { obs: null, nok: null, member: picks?.member || null, multi: null, demo: false, stale: false, otherStore: false };
   }
   const chosen = picks.multi || picks.base;
   const pkg = perPackagePrice(chosen);
@@ -134,6 +144,7 @@ export function priceInfo(observations, country, { storeId = null, packages = 1,
     multi: picks.multi,
     demo: !!chosen.is_demo,
     stale: !chosen.is_demo && isStale(chosen),
+    otherStore: !!picks.otherStore,
   };
 }
 
