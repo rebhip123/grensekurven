@@ -4,8 +4,10 @@ import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Minus, Plus, Check, Info } from "lucide-react";
 import PriceStatusBadge from "@/components/PriceStatusBadge";
 import {
-  bestPrice,
-  effectivePriceNok,
+  priceInfo,
+  comparePair,
+  perPackagePrice,
+  seToNok,
   unitPriceText,
   formatKr,
   priceStatus,
@@ -13,6 +15,7 @@ import {
   packageText,
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
+import useStorePrefs from "@/lib/useStorePrefs";
 
 function PriceCard({ country, obs, rate }) {
   const isSE = country === "SE";
@@ -31,7 +34,9 @@ function PriceCard({ country, obs, rate }) {
       </div>
     );
   }
-  const nok = effectivePriceNok(obs, country, rate?.rate);
+  const perPkg = perPackagePrice(obs);
+  const nok = isSE ? seToNok(perPkg, rate?.rate) : perPkg;
+  const minPkgs = Number(obs.min_packages) || 1;
   return (
     <div className="rounded-2xl border border-[#E5E0D5] bg-white p-5">
       <div className="flex items-center justify-between">
@@ -41,6 +46,11 @@ function PriceCard({ country, obs, rate }) {
         <PriceStatusBadge status={priceStatus(obs)} />
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{formatKr(obs.price)}</p>
+      {obs.price_type === "multiprice" && minPkgs > 1 && (
+        <p className="text-xs text-slate-500">
+          {formatKr(perPkg)} per pakke ({minPkgs} pakker)
+        </p>
+      )}
       {isSE && nok != null && (
         <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>
       )}
@@ -51,7 +61,7 @@ function PriceCard({ country, obs, rate }) {
         </span>
       </div>
       <p className="mt-3 text-[11px] text-slate-400">
-        {obs.store_name} · {obs.source} · bekreftet {fmtDate(obs.confirmed_at)}
+        {obs.store_name} · {obs.source} · bekreftet {fmtDate(obs.confirmed_at || obs.price_date)}
       </p>
     </div>
   );
@@ -60,6 +70,7 @@ function PriceCard({ country, obs, rate }) {
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { prefs } = useStorePrefs();
   const [data, setData] = useState(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -116,13 +127,17 @@ export default function ProductDetail() {
 
   const { product, obs, others, otherObs, rate } = data;
   const other = others[0];
-  const noObs = bestPrice(product.country === "NO" ? obs : otherObs, "NO");
-  const seObs = bestPrice(product.country === "SE" ? obs : otherObs, "SE");
-  const noNok = noObs ? effectivePriceNok(noObs, "NO", rate?.rate) : null;
-  const seNok = seObs ? effectivePriceNok(seObs, "SE", rate?.rate) : null;
-  const bothPrices = noNok != null && seNok != null;
-  const savingKr = bothPrices ? noNok - seNok : null;
-  const savingPct = bothPrices && noNok > 0 ? Math.round((1 - seNok / noNok) * 100) : null;
+  const noList = product.country === "NO" ? obs : otherObs;
+  const seList = product.country === "SE" ? obs : otherObs;
+  const noProduct = product.country === "NO" ? product : other;
+  const seProduct = product.country === "SE" ? product : other;
+  const noInfo = priceInfo(noList, "NO", { storeId: prefs.no, packages: qty, rate: rate?.rate });
+  const seInfo = priceInfo(seList, "SE", { storeId: prefs.se, packages: qty, rate: rate?.rate });
+  const cmp = comparePair(noInfo, seInfo, {
+    rate: rate?.rate,
+    noSize: noProduct ? { qty: noProduct.quantity ?? 1, unit: noProduct.unit } : null,
+    seSize: seProduct ? { qty: seProduct.quantity ?? 1, unit: seProduct.unit } : null,
+  });
   const allObs = [...obs, ...otherObs];
 
   const addToList = async () => {
@@ -155,19 +170,22 @@ export default function ProductDetail() {
       </div>
 
       <div className="mt-5 space-y-3">
-        <PriceCard country="NO" obs={noObs} rate={rate} />
-        <PriceCard country="SE" obs={seObs} rate={rate} />
+        <PriceCard country="NO" obs={noInfo.obs} rate={rate} />
+        <PriceCard country="SE" obs={seInfo.obs} rate={rate} />
       </div>
 
-      {bothPrices && savingKr != null && (
+      {cmp.status === "ok" && cmp.savingKr != null && (
         <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
-          {savingKr > 0 ? (
+          {cmp.savingKr > 0 ? (
             <>
               <p className="text-sm font-bold">
-                Du sparer {formatKr(savingKr)} ({savingPct} %) i Sverige
+                Du sparer {formatKr(cmp.savingKr)} ({cmp.savingPct} %) i Sverige
               </p>
               <p className="mt-1 text-xs text-white/70">
-                Sammenlignet med dokumenterte priser. SEK er omregnet med kurs {rate?.rate} ({rate?.rate_date}) fra Norges Bank.
+                {cmp.perUnit
+                  ? "Pakningsstørrelsene er ulike, så besparelsen er beregnet per " + cmp.perUnit + ". "
+                  : ""}
+                SEK er omregnet med kurs {rate?.rate} ({rate?.rate_date}) fra Norges Bank.
               </p>
             </>
           ) : (
@@ -176,12 +194,59 @@ export default function ProductDetail() {
         </div>
       )}
 
-      {!noObs && (
+      {cmp.status === "demo" && (
+        <div className="mt-4 rounded-2xl bg-amber-100 p-5">
+          <p className="text-sm font-bold text-amber-900">Eksempelberegning – ikke ekte besparelse</p>
+          <p className="mt-1 text-xs text-amber-800">
+            Minst én av prisene er eksempeldata, ikke ekte butikkpriser.
+            {cmp.savingKr != null && (
+              <> Forskjellen i eksempelet er {formatKr(cmp.savingKr)}{cmp.savingPct != null ? ` (${cmp.savingPct} %)` : ""}.</>
+            )}
+          </p>
+        </div>
+      )}
+
+      {cmp.status === "stale" && (
+        <div className="mt-4 rounded-2xl bg-[#F1EEE6] p-5">
+          <p className="text-sm font-bold text-slate-900">Prisene er ikke oppdaterte</p>
+          <p className="mt-1 text-xs text-slate-600">
+            Priser eldre enn 7 dager, eller uten gyldig bekreftelsesdato, gir ikke en oppdatert besparelse.
+          </p>
+          <p className="mt-2 text-[11px] text-slate-500">
+            Norsk pris: {noInfo?.obs ? fmtDate(noInfo.obs.confirmed_at || noInfo.obs.price_date) : "–"} · Svensk
+            pris: {seInfo?.obs ? fmtDate(seInfo.obs.confirmed_at || seInfo.obs.price_date) : "–"}
+          </p>
+        </div>
+      )}
+
+      {cmp.status === "missing" && (
         <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3">
           <Info size={14} className="mt-0.5 shrink-0 text-amber-700" />
           <p className="text-[11px] text-amber-800">
             Besparelse vises først når prisen er dokumentert i begge land. Norske priser mangler til Kassalapp-nøkkelen er lagt inn.
           </p>
+        </div>
+      )}
+
+      {/* Medlemspriser – vises separat, inngår ikke i beregningen */}
+      {(noInfo.member || seInfo.member) && (
+        <div className="mt-3 rounded-xl bg-[#F1EEE6] px-4 py-3">
+          <p className="text-[11px] font-semibold text-slate-700">
+            Medlemspris – vises separat og inngår ikke i beregningen
+          </p>
+          {noInfo.member && (
+            <p className="mt-1 text-[11px] text-slate-600">
+              🇳🇴 {noInfo.member.store_name}: {formatKr(noInfo.member.price)}
+            </p>
+          )}
+          {seInfo.member && (
+            <p className="mt-1 text-[11px] text-slate-600">
+              🇸🇪 {seInfo.member.store_name}: {formatKr(seInfo.member.price)}
+              {seToNok(perPackagePrice(seInfo.member), rate?.rate) != null
+                ? ` (≈ ${formatKr(seToNok(perPackagePrice(seInfo.member), rate?.rate))} i NOK)`
+                : ""}
+            </p>
+          )}
         </div>
       )}
 

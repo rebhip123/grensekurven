@@ -3,9 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Search as SearchIcon, Loader2, Download } from "lucide-react";
 import ProductRow from "@/components/ProductRow";
-import { bestPrice, effectivePriceNok, unitPriceText, formatKr, packageText } from "@/lib/pricing";
+import {
+  priceInfo,
+  comparePair,
+  effectivePriceNok,
+  unitPriceText,
+  formatKr,
+  packageText,
+} from "@/lib/pricing";
+import useStorePrefs from "@/lib/useStorePrefs";
 
-function buildViewModels(data, rate) {
+function buildViewModels(data, rate, prefs = {}) {
   const obsByProduct = {};
   for (const o of data.observations || []) {
     (obsByProduct[o.product_id] ||= []).push(o);
@@ -22,21 +30,38 @@ function buildViewModels(data, rate) {
     matchByProductId[m.se_product_id] = m;
   }
   return (data.items || []).map((product) => {
-    const own = bestPrice(obsByProduct[product.id] || [], product.country);
+    const ownInfo = priceInfo(obsByProduct[product.id] || [], product.country, {
+      storeId: product.country === "SE" ? prefs.se : prefs.no,
+      packages: 1,
+      rate: rate?.rate,
+    });
     const match = matchByProductId[product.id];
-    let otherObs = null;
     let otherProduct = null;
+    let otherInfo = null;
     if (match) {
       const otherId = match.no_product_id === product.id ? match.se_product_id : match.no_product_id;
       otherProduct = relatedById[otherId];
-      if (otherProduct) otherObs = bestPrice(relObsByProduct[otherId] || [], otherProduct.country);
+      if (otherProduct) {
+        otherInfo = priceInfo(relObsByProduct[otherId] || [], otherProduct.country, {
+          storeId: otherProduct.country === "SE" ? prefs.se : prefs.no,
+          packages: 1,
+          rate: rate?.rate,
+        });
+      }
     }
-    const ownNok = effectivePriceNok(own, product.country, rate?.rate);
-    const otherNok = otherObs ? effectivePriceNok(otherObs, otherProduct.country, rate?.rate) : null;
-    let saving = null;
-    if (ownNok != null && otherNok != null && otherNok < ownNok) {
-      saving = { kr: ownNok - otherNok, pct: Math.round((1 - otherNok / ownNok) * 100) };
-    }
+    const noProduct = product.country === "NO" ? product : otherProduct;
+    const seProduct = product.country === "SE" ? product : otherProduct;
+    const noInfo = product.country === "NO" ? ownInfo : otherInfo;
+    const seInfo = product.country === "SE" ? ownInfo : otherInfo;
+    const cmp =
+      noProduct && seProduct
+        ? comparePair(noInfo, seInfo, {
+            rate: rate?.rate,
+            noSize: { qty: noProduct.quantity ?? 1, unit: noProduct.unit },
+            seSize: { qty: seProduct.quantity ?? 1, unit: seProduct.unit },
+          })
+        : { status: "missing" };
+    const saving = cmp.status === "ok" && cmp.savingKr > 0 ? { kr: cmp.savingKr, pct: cmp.savingPct } : null;
     const subtitle =
       [product.brand, packageText(product)].filter(Boolean).join(" · ") ||
       (product.country === "SE" ? "Sverige" : "Norge");
@@ -44,20 +69,22 @@ function buildViewModels(data, rate) {
       product,
       flag: product.country === "SE" ? "🇸🇪" : "🇳🇴",
       subtitle,
-      priceText: own ? formatKr(own.price) : "Ingen pris",
+      priceText: ownInfo?.obs ? formatKr(ownInfo.obs.price) : "Ingen pris",
       priceSub:
-        own && product.country === "SE" && rate
-          ? `≈ ${formatKr(effectivePriceNok(own, "SE", rate.rate))} i NOK`
+        ownInfo?.obs && product.country === "SE" && rate
+          ? `≈ ${formatKr(effectivePriceNok(ownInfo.obs, "SE", rate.rate))} i NOK`
           : null,
-      unitText: own ? unitPriceText(own) : null,
+      unitText: ownInfo?.obs ? unitPriceText(ownInfo.obs) : null,
       saving,
-      demo: !!own?.is_demo,
+      status: cmp.status,
+      demo: !!ownInfo?.demo,
     };
   });
 }
 
 export default function Search() {
   const navigate = useNavigate();
+  const { prefs } = useStorePrefs();
   const [q, setQ] = useState("");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -82,7 +109,7 @@ export default function Search() {
     const t = setTimeout(async () => {
       try {
         const res = await base44.functions.invoke("searchProducts", { q: term });
-        if (!cancelled) setRows(buildViewModels(res.data, res.data.rate));
+        if (!cancelled) setRows(buildViewModels(res.data, res.data.rate, prefs));
       } catch {
         if (!cancelled) setMessage("Søket feilet. Prøv igjen.");
       } finally {
@@ -93,7 +120,7 @@ export default function Search() {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q]);
+  }, [q, prefs.no, prefs.se]);
 
   const runPrimatSync = async () => {
     const term = q.trim();
@@ -109,7 +136,7 @@ export default function Search() {
           : "Importen er ferdig."
       );
       const search = await base44.functions.invoke("searchProducts", { q: term });
-      setRows(buildViewModels(search.data, search.data.rate));
+      setRows(buildViewModels(search.data, search.data.rate, prefs));
     } catch (e) {
       setMessage("Importen feilet: " + (e?.message || "ukjent feil"));
     } finally {

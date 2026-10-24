@@ -200,7 +200,8 @@ export async function syncPrimatQueries(base44, queries) {
           store_name: store.name,
           store_chain: store.chain,
           store_country: "SE",
-          raw: JSON.stringify(item).slice(0, 2000),
+          min_packages: typeKey === "multiprice" ? parseNumber(ps.multiprice?.quantity ?? ps.multiprice?.count ?? ps.multiprice?.amount) : null,
+          raw: JSON.stringify(item),
         });
       }
     }
@@ -218,9 +219,8 @@ export async function syncPrimatQueries(base44, queries) {
     const existing = obsMap.get(obsKey);
     if (!existing) {
       obsToCreate.push(fields);
-    } else if (existing.price !== fields.price || existing.confirmed_at !== fields.confirmed_at) {
-      const { raw, ...updateFields } = fields;
-      obsToUpdate.push({ id: existing.id, ...updateFields });
+    } else if (existing.price !== fields.price || existing.confirmed_at !== fields.confirmed_at || existing.raw !== fields.raw) {
+      obsToUpdate.push({ id: existing.id, ...fields });
     }
   }
   if (obsToCreate.length) {

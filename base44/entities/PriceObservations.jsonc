@@ -57,6 +57,10 @@
       "type": "string",
       "description": "Enhetsprisenhet: kg, l eller stk"
     },
+    "min_packages": {
+      "type": "number",
+      "description": "Antall pakker som m\u00e5 kj\u00f8pes for flerpakningstilbud"
+    },
     "price_date": {
       "type": "string",
       "description": "Prisens dato"
@@ -79,7 +83,7 @@
     },
     "raw": {
       "type": "string",
-      "description": "Komprimert r\u00e5 API-respons for prisen"
+      "description": "Full r\u00e5 API-respons for prisen"
     }
   },
   "required": [

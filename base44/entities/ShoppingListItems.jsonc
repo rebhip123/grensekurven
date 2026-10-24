@@ -13,6 +13,14 @@
     "quantity": {
       "type": "number",
       "description": "Antall hele pakker"
+    },
+    "desired_quantity": {
+      "type": "number",
+      "description": "\u00d8nsket mengde i desired_unit (valgfritt)"
+    },
+    "desired_unit": {
+      "type": "string",
+      "description": "Enhet for \u00f8nsket mengde: kg, g, l, ml eller stk"
     }
   },
   "required": [

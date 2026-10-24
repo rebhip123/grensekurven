@@ -1,4 +1,4 @@
-export const UNIT_FACTOR = { kg: 1, g: 0.001, l: 1, ml: 0.001, stk: 1 };
+export const UNIT_FACTOR = { kg: 1, g: 0.001, l: 1, ml: 0.001, stk: 1, st: 1 };
 
 export const PRICE_TYPE_LABELS = {
   regular: "Vanlig pris",
@@ -23,17 +23,30 @@ export function seToNok(sek, rate) {
   return sek * (rate / 100);
 }
 
-export function effectivePriceNok(obs, country, rate) {
-  if (!obs || obs.price == null) return null;
-  if (country === "SE") return seToNok(obs.price, rate);
-  return Number(obs.price);
+export function unitFamily(unit) {
+  const u = (unit || "").toLowerCase();
+  if (u === "kg" || u === "g") return "kg";
+  if (u === "l" || u === "ml") return "l";
+  if (u === "stk" || u === "st") return "stk";
+  return null;
 }
 
-export function unitPriceText(obs) {
-  if (!obs || obs.unit_price == null) return null;
-  const unit = obs.unit_price_unit || "";
-  const val = Number(obs.unit_price).toLocaleString("nb-NO", { maximumFractionDigits: 2 });
-  return `${val} kr/${unit}`;
+// Gjør mengde om til grunnenhet (kg, l eller stk)
+export function toBaseUnit(qty, unit) {
+  const fam = unitFamily(unit);
+  if (fam == null || qty == null || !isFinite(Number(qty))) return null;
+  const f = UNIT_FACTOR[(unit || "").toLowerCase()] ?? 1;
+  return { qty: Number(qty) * f, unit: fam };
+}
+
+// Priser eldre enn 7 dager, eller uten gyldig bekreftelsesdato, er ikke oppdaterte
+export function isStale(obs) {
+  if (!obs) return false;
+  const d = obs.confirmed_at || obs.price_date;
+  if (!d) return true;
+  const t = new Date(d).getTime();
+  if (Number.isNaN(t)) return true;
+  return Date.now() - t > 7 * 24 * 3600 * 1000;
 }
 
 export function priceStatus(obs) {
@@ -41,22 +54,22 @@ export function priceStatus(obs) {
   if (obs.is_demo) {
     return { label: "Eksempeldata", tone: "amber", description: "Ikke ekte butikkpris" };
   }
-  if (obs.confirmed_at) {
-    const age = Date.now() - new Date(obs.confirmed_at).getTime();
-    if (age > 7 * 24 * 3600 * 1000) {
-      return { label: "Eldre pris", tone: "slate", description: "Prisen er ikke nylig bekreftet" };
-    }
-    return { label: "Ekte pris", tone: "green", description: "Bekreftet nylig" };
+  if (isStale(obs)) {
+    const d = obs.confirmed_at || obs.price_date;
+    return {
+      label: "Eldre pris",
+      tone: "slate",
+      description: d ? "Prisen er eldre enn 7 dager" : "Prisdato mangler eller er ugyldig",
+    };
   }
-  return { label: "Ukjent prisstatus", tone: "slate", description: "" };
+  return { label: "Ekte pris", tone: "green", description: "Bekreftet nylig" };
 }
 
-export function bestPrice(observations, country) {
-  const candidates = (observations || []).filter(
-    (o) => o.is_current && o.store_country === country && o.price != null
-  );
-  if (!candidates.length) return null;
-  return candidates.reduce((best, o) => (best == null || o.price < best.price ? o : best), null);
+export function unitPriceText(obs) {
+  if (!obs || obs.unit_price == null) return null;
+  const unit = obs.unit_price_unit || "";
+  const val = Number(obs.unit_price).toLocaleString("nb-NO", { maximumFractionDigits: 2 });
+  return `${val} kr/${unit}`;
 }
 
 export function fmtDate(d) {
@@ -70,4 +83,113 @@ export function packageText(product) {
   if (product?.package_label) return product.package_label;
   if (product?.quantity != null && product?.unit) return `${product.quantity} ${product.unit}`;
   return null;
+}
+
+// Pris per pakke; flerpakningstilbud omregnes per pakke
+export function perPackagePrice(obs) {
+  if (!obs || obs.price == null) return null;
+  const min = Number(obs.min_packages) || 1;
+  return obs.price_type === "multiprice" && min > 1 ? obs.price / min : Number(obs.price);
+}
+
+// Velger pris for ett land: vanlig pris er utgangspunktet (kampanjepris bare
+// der vanlig pris mangler). Medlemspris returneres separat og inngår aldri i
+// basen. Flerpakningstilbud brukes bare når antall pakker når vilkåret.
+export function pickPrice(observations, country, { storeId = null, packages = 1 } = {}) {
+  let cands = (observations || []).filter(
+    (o) => o.is_current !== false && o.store_country === country && o.price != null && Number(o.price) > 0
+  );
+  if (storeId) cands = cands.filter((o) => o.store_id === storeId);
+  if (!cands.length) return null;
+  const lowest = (arr) =>
+    arr.length ? arr.reduce((b, o) => (b == null || Number(o.price) < Number(b.price) ? o : b), null) : null;
+  const regular = lowest(cands.filter((o) => o.price_type === "regular"));
+  const base = regular || lowest(cands.filter((o) => o.price_type === "offer"));
+  const member = lowest(cands.filter((o) => o.price_type === "member"));
+  const basePkg = base ? perPackagePrice(base) : null;
+  const multi = lowest(
+    cands.filter((o) => {
+      if (o.price_type !== "multiprice") return false;
+      const min = Number(o.min_packages) || 1;
+      const pkg = perPackagePrice(o);
+      return min <= packages && pkg != null && (basePkg == null || pkg < basePkg);
+    })
+  );
+  return { base, member, multi };
+}
+
+// Samlet prisinfo for ett produkt i ett land
+export function priceInfo(observations, country, { storeId = null, packages = 1, rate = null } = {}) {
+  const picks = pickPrice(observations, country, { storeId, packages });
+  if (!picks || !picks.base) {
+    return { obs: null, nok: null, member: picks?.member || null, multi: null, demo: false, stale: false };
+  }
+  const chosen = picks.multi || picks.base;
+  const pkg = perPackagePrice(chosen);
+  const nok = country === "SE" ? seToNok(pkg, rate) : pkg;
+  return {
+    obs: chosen,
+    nok,
+    member: picks.member,
+    multi: picks.multi,
+    demo: !!chosen.is_demo,
+    stale: !chosen.is_demo && isStale(chosen),
+  };
+}
+
+// Sammenligner alltid norsk pris minus svensk pris. Besparelse returneres
+// bare når begge priser er ekte og oppdaterte. Ved ulik pakningsstørrelse i
+// samme enhetsfamilie sammenlignes pris per kg/liter/stk.
+export function comparePair(noInfo, seInfo, { rate = null, noSize = null, seSize = null } = {}) {
+  if (!noInfo?.obs || !seInfo?.obs) return { status: "missing" };
+  if (noInfo.demo || seInfo.demo) {
+    const kr = noInfo.nok != null && seInfo.nok != null ? noInfo.nok - seInfo.nok : null;
+    const pct = kr != null && noInfo.nok > 0 ? Math.round((1 - seInfo.nok / noInfo.nok) * 100) : null;
+    return { status: "demo", savingKr: kr, savingPct: pct };
+  }
+  if (noInfo.stale || seInfo.stale) return { status: "stale" };
+  const nf = noSize ? unitFamily(noSize.unit) : null;
+  const sf = seSize ? unitFamily(seSize.unit) : null;
+  const noUnit = noInfo.obs.unit_price;
+  const seUnit = seInfo.obs.unit_price;
+  const unitAgrees =
+    noUnit != null && seUnit != null && (noInfo.obs.unit_price_unit || "") === (seInfo.obs.unit_price_unit || "");
+  if (nf && nf === sf && Math.abs(Number(noSize.qty) - Number(seSize.qty)) > 1e-9 && unitAgrees) {
+    const seUnitNok = seToNok(seUnit, rate);
+    if (seUnitNok != null && noUnit > 0) {
+      const factor = UNIT_FACTOR[(noSize.unit || "").toLowerCase()] ?? 1;
+      const qtyInUnit = Number(noSize.qty) * factor;
+      return {
+        status: "ok",
+        savingKr: (noUnit - seUnitNok) * qtyInUnit,
+        savingPct: Math.round((1 - seUnitNok / noUnit) * 100),
+        perUnit: noInfo.obs.unit_price_unit || nf,
+      };
+    }
+  }
+  const kr = noInfo.nok - seInfo.nok;
+  const pct = noInfo.nok > 0 ? Math.round((1 - seInfo.nok / noInfo.nok) * 100) : null;
+  return { status: "ok", savingKr: kr, savingPct: pct, perUnit: null };
+}
+
+// Hvor mange hele pakker som må kjøpes for å dekke ønsket mengde
+export function packagesNeeded(desiredBase, product) {
+  const size = toBaseUnit(product?.quantity ?? 1, product?.unit);
+  if (!size || !size.qty || !desiredBase || !desiredBase.qty) return null;
+  return Math.max(1, Math.ceil(desiredBase.qty / size.qty - 1e-9));
+}
+
+export function effectivePriceNok(obs, country, rate) {
+  if (!obs || obs.price == null) return null;
+  if (country === "SE") return seToNok(obs.price, rate);
+  return Number(obs.price);
+}
+
+// Gammel hjelpefunksjon – beholdes for kompatibilitet, brukes ikke lenger i sidene
+export function bestPrice(observations, country) {
+  const candidates = (observations || []).filter(
+    (o) => o.is_current && o.store_country === country && o.price != null
+  );
+  if (!candidates.length) return null;
+  return candidates.reduce((best, o) => (best == null || o.price < best.price ? o : best), null);
 }

@@ -18,6 +18,12 @@ export default function ProductRow({ vm, onClick }) {
         <p className="text-base font-bold text-slate-900">{vm.priceText}</p>
         {vm.priceSub && <p className="text-[10px] text-slate-400">{vm.priceSub}</p>}
         {vm.unitText && <p className="text-[10px] text-slate-400">{vm.unitText}</p>}
+        {vm.status === "demo" && (
+          <p className="mt-0.5 text-[10px] font-semibold text-amber-700">Eksempelberegning</p>
+        )}
+        {vm.status === "stale" && (
+          <p className="mt-0.5 text-[10px] font-semibold text-slate-500">Ikke oppdatert</p>
+        )}
         {vm.saving && (
           <p className="mt-0.5 text-[10px] font-bold text-[#165D39]">
             Spar {vm.saving.kr.toFixed(2).replace(".", ",")} kr ({vm.saving.pct} %)
