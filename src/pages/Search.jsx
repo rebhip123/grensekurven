@@ -140,7 +140,7 @@ export default function Search() {
           : "Importen er ferdig."
       );
       const search = await base44.functions.invoke("searchProducts", { q: term });
-      setRows(buildViewModels(search.data, search.data.rate, prefs));
+      setRows(sortRows(buildViewModels(search.data, search.data.rate)));
     } catch (e) {
       setMessage("Importen feilet: " + (e?.message || "ukjent feil"));
     } finally {
