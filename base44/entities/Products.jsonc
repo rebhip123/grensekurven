@@ -1,0 +1,90 @@
+{
+  "name": "Products",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Produktnavn"
+    },
+    "brand": {
+      "type": "string",
+      "description": "Merke"
+    },
+    "category": {
+      "type": "string",
+      "description": "Kategori"
+    },
+    "barcode": {
+      "type": "string",
+      "description": "Strekkode / GTIN / EAN"
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Mengde, f.eks. 1000"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Enhet: kg, g, l, ml eller stk"
+    },
+    "package_label": {
+      "type": "string",
+      "description": "Pakningsst\u00f8rrelse, f.eks. 1 kg"
+    },
+    "country": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "SE"
+      ],
+      "description": "Land produktet selges i"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "primat",
+        "kassalapp",
+        "manual"
+      ],
+      "description": "Datakilde"
+    },
+    "source_product_id": {
+      "type": "string",
+      "description": "Leverand\u00f8rens opprinnelige produkt-ID"
+    },
+    "dedup_key": {
+      "type": "string",
+      "description": "Deduplisieringsn\u00f8kkel ved import"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Produktbilde"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Eksempeldata \u2013 ikke ekte butikkpriser"
+    }
+  },
+  "required": [
+    "name",
+    "country",
+    "source"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "ExchangeRates",
+  "type": "object",
+  "properties": {
+    "currency": {
+      "type": "string",
+      "description": "Valuta, f.eks. SEK"
+    },
+    "rate": {
+      "type": "number",
+      "description": "Kurs per 100 utenlandsk valuta, fra Norges Bank"
+    },
+    "rate_date": {
+      "type": "string",
+      "description": "Kursdato"
+    },
+    "source": {
+      "type": "string",
+      "description": "Kilde: norges-bank"
+    }
+  },
+  "required": [
+    "currency",
+    "rate"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

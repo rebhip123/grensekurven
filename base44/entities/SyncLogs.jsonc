@@ -1,0 +1,74 @@
+{
+  "name": "SyncLogs",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "description": "Datakilde: primat, kassalapp, norges-bank"
+    },
+    "query": {
+      "type": "string",
+      "description": "S\u00f8keord / operasjon"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "partial",
+        "error",
+        "not_configured"
+      ],
+      "description": "Status"
+    },
+    "products_fetched": {
+      "type": "number",
+      "description": "Antall produkter hentet"
+    },
+    "products_created": {
+      "type": "number",
+      "description": "Antall nye produkter"
+    },
+    "products_updated": {
+      "type": "number",
+      "description": "Antall oppdaterte produkter"
+    },
+    "observations_created": {
+      "type": "number",
+      "description": "Antall nye prisobservasjoner"
+    },
+    "matches_created": {
+      "type": "number",
+      "description": "Antall nye produktkoblinger"
+    },
+    "errors": {
+      "type": "string",
+      "description": "Eventuelle feil"
+    }
+  },
+  "required": [
+    "source",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

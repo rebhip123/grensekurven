@@ -1,0 +1,64 @@
+{
+  "name": "ProductMatches",
+  "type": "object",
+  "properties": {
+    "no_product_id": {
+      "type": "string",
+      "description": "Norsk produkt-ID"
+    },
+    "se_product_id": {
+      "type": "string",
+      "description": "Svensk produkt-ID"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "pending",
+        "rejected"
+      ],
+      "description": "Godkjenningsstatus"
+    },
+    "match_method": {
+      "type": "string",
+      "enum": [
+        "gtin",
+        "fuzzy",
+        "manual",
+        "demo"
+      ],
+      "description": "Matchmetode: GTIN/EAN, navnelikhet, manuell eller eksempel"
+    },
+    "confidence": {
+      "type": "number",
+      "description": "Tillitsscore 0-1"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notis om koblingen"
+    }
+  },
+  "required": [
+    "no_product_id",
+    "se_product_id",
+    "status"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

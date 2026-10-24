@@ -1,0 +1,62 @@
+{
+  "name": "Stores",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Butikknavn"
+    },
+    "country": {
+      "type": "string",
+      "enum": [
+        "NO",
+        "SE"
+      ],
+      "description": "Land"
+    },
+    "chain": {
+      "type": "string",
+      "description": "Kjede, f.eks. meny, oda, willys, ica"
+    },
+    "external_store_id": {
+      "type": "string",
+      "description": "Ekstern butikk-ID hos datakilden"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "primat",
+        "kassalapp",
+        "manual"
+      ],
+      "description": "Datakilde"
+    },
+    "is_demo": {
+      "type": "boolean",
+      "description": "Eksempeldata \u2013 ikke ekte butikker"
+    }
+  },
+  "required": [
+    "name",
+    "country",
+    "source"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
