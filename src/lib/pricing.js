@@ -262,7 +262,11 @@ export function comparePair(
         description: "Eksempeldata er aldri bekreftede priser",
       },
     };
-  return { status: "ok", ...result };
+  // Veiledende par (8–30 dager) vises med tall, men er aldri bekreftede
+  // besparelser og inngår ikke i bekreftede summer.
+  if (cmpFresh.key === "guided")
+    return { status: "guided", ...result, freshness: cmpFresh };
+  return { status: "ok", ...result, freshness: cmpFresh };
 }
 export function packagesNeeded(desiredBase, product) {
   const size = toBaseUnit(product?.quantity, product?.unit);

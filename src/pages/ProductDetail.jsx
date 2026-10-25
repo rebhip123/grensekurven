@@ -354,11 +354,13 @@ export default function ProductDetail() {
           </>
         )}
       </div>
-      {comparison.status === "ok" &&
+      {["ok", "guided"].includes(comparison.status) &&
         (comparison.savingKr > 0 ? (
           <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9DFC0]">
-              Du sparer
+              {comparison.status === "guided"
+                ? "Veiledende besparelse"
+                : "Du sparer"}
             </p>
             <p className="mt-1 text-3xl font-bold tracking-tight">
               Ca. {formatKr(comparison.savingKr)}
@@ -407,7 +409,7 @@ export default function ProductDetail() {
           </p>
         </div>
       )}
-      {comparison.status !== "ok" && comparison.status !== "demo" && (
+      {!["ok", "guided", "demo"].includes(comparison.status) && (
         <div className="mt-4 flex gap-2 rounded-xl bg-[#F1EEE6] p-4">
           <Info size={16} className="shrink-0 text-slate-500" />
           <p className="text-xs leading-relaxed text-slate-600">

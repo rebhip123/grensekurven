@@ -88,12 +88,13 @@ export function buildCatalogRows(data) {
           : "Kontrolldato ukjent",
       conditions: offerConditions(display),
       saving:
-        comparison.status === "ok" && comparison.savingKr > 0
+        (comparison.status === "ok" || comparison.status === "guided") &&
+        comparison.savingKr > 0
           ? { kr: comparison.savingKr, pct: comparison.savingPct }
           : null,
       savingBasis: comparison.basisLabel,
       approx: !!comparison.approx,
-      guided: comparison.freshness?.key === "guided",
+      guided: comparison.status === "guided",
       status: comparison.status,
       demo: !!display?.is_demo,
     };

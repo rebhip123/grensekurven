@@ -80,7 +80,7 @@ test("fetch date and last changed date do not masquerade as confirmed freshness"
       changed_at: new Date().toISOString(),
       fetched_at: new Date().toISOString(),
     }).key,
-    "old",
+    "missing",
   );
   assert.equal(
     freshnessStatus({ ...current, changed_at: "2020-01-01" }).key,
@@ -172,6 +172,47 @@ test("private Norwegian references work without creating public product matches"
   assert.equal(unmatched.noCost, null);
   assert.equal(unmatched.seCost, 60);
   assert.equal(unmatched.cmp.status, "missing");
+});
+
+test("guided pairs (8-30 days) show numbers but are never confirmed savings", () => {
+  const now = Date.now();
+  const size = { noSize: { qty: 1, unit: "kg" }, seSize: { qty: 1000, unit: "g" } };
+  const se = priceInfo([current], "SE", { rate: 100 });
+  const guidedNo = priceInfo(
+    [
+      {
+        ...current,
+        store_country: "NO",
+        price: 50,
+        confirmed_at: new Date(now - 20 * 86400000).toISOString(),
+      },
+    ],
+    "NO",
+  );
+  const guided = comparePair(guidedNo, se, size);
+  assert.equal(guided.status, "guided");
+  assert.equal(guided.freshness?.key, "guided");
+  assert.equal(guided.savingKr, 20);
+  const freshNo = priceInfo(
+    [{ ...current, store_country: "NO", price: 50 }],
+    "NO",
+  );
+  const ok = comparePair(freshNo, se, size);
+  assert.equal(ok.status, "ok");
+  assert.equal(ok.freshness?.key, "fresh");
+  assert.equal(ok.savingKr, 20);
+  assert.equal(freshnessStatus({
+    ...current,
+    confirmed_at: new Date(now - 40 * 86400000).toISOString(),
+  }).key, "missing");
+  assert.equal(freshnessStatus({
+    ...current,
+    confirmed_at: new Date(now + 60 * 60000).toISOString(),
+  }).key, "missing");
+  assert.equal(freshnessStatus({
+    ...current,
+    confirmed_at: new Date(now - 9 * 86400000).toISOString(),
+  }).key, "guided");
 });
 
 test("fuel savings point to the correct country and never turn a missing price into zero", async () => {

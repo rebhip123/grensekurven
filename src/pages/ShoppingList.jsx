@@ -266,17 +266,11 @@ export default function ShoppingList() {
   // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert.
   const okRows = rows.filter(
     (r) =>
-      r.cmp.status === "ok" &&
-      r.cmp.freshness?.key === "fresh" &&
-      r.noCost != null &&
-      r.seCost != null,
+      r.cmp.status === "ok" && r.noCost != null && r.seCost != null,
   );
   const guidedRows = rows.filter(
     (r) =>
-      r.cmp.status === "ok" &&
-      r.cmp.freshness?.key === "guided" &&
-      r.noCost != null &&
-      r.seCost != null,
+      r.cmp.status === "guided" && r.noCost != null && r.seCost != null,
   );
   const demoRows = rows.filter(
     (r) => r.cmp.status === "demo" && r.noCost != null && r.seCost != null,
@@ -293,16 +287,14 @@ export default function ShoppingList() {
     demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
   const sparText = (r) => {
     if (
-      r.cmp.status === "ok" &&
+      (r.cmp.status === "ok" || r.cmp.status === "guided") &&
       r.noCost != null &&
       r.seCost != null &&
       r.noCost - r.seCost > 0
     ) {
       const amount =
         (r.cmp.approx ? "Ca. " : "") + formatKr(r.noCost - r.seCost);
-      return r.cmp.freshness?.key === "guided"
-        ? `${amount} · veiledende`
-        : amount;
+      return r.cmp.status === "guided" ? `${amount} · veiledende` : amount;
     }
     if (r.cmp.status === "demo") return "Eksempel";
     return "–";
