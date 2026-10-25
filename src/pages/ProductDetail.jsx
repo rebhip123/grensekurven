@@ -262,6 +262,13 @@ export default function ProductDetail() {
     setSaving(true);
     setActionError(null);
     try {
+      // Handleliste er privat: gjester sendes til innlogging med retur til varen.
+      if (!(await base44.auth.isAuthenticated())) {
+        base44.auth.redirectToLogin(
+          window.location.pathname + window.location.search,
+        );
+        return;
+      }
       const me = await base44.auth.me();
       const lists =
         (

@@ -31,9 +31,8 @@ function baseUnit(product) {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-
+    // Offentlig forsidevisning: kun godkjente match og valutakurs leses,
+    // ingen private data er involvert.
     const body = await req.json().catch(() => ({}));
     const limit = Math.max(1, Math.min(6, Number(body?.limit) || 4));
     const now = Date.now();

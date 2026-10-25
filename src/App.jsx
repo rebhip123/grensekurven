@@ -52,11 +52,15 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      {/* Offentlige priser: forside, søk og produktdetaljer uten innlogging */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/sok" element={<Search />} />
+        <Route path="/produkt/:id" element={<ProductDetail />} />
+      </Route>
+      {/* Innlogging kreves kun for private data: handleliste, drivstoffrapporter og admin */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<Layout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/sok" element={<Search />} />
-          <Route path="/produkt/:id" element={<ProductDetail />} />
           <Route path="/handleliste" element={<ShoppingList />} />
           <Route path="/drivstoff" element={<Fuel />} />
           <Route path="/admin" element={<AdminPanel />} />
