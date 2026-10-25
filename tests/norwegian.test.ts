@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { parsePackage } from "../base44/shared/norwegian.ts";
-import { computeUnitPrice } from "../base44/shared/matching.ts";
+import {
+  computeUnitPrice,
+  resolvePrimatPackage,
+} from "../base44/shared/matching.ts";
+import { storeOptions } from "../base44/shared/catalog.js";
 import { buildCatalogRows } from "../src/lib/catalog.js";
 
 const multipack = (quantity, unit, packCount, label) => ({
@@ -215,5 +219,51 @@ describe("søkeresultater – usikre pakninger gir aldri besparelse", () => {
     const row = rows.find((r) => r.product.id === "no-boks");
     expect(row.saving).not.toBe(null);
     expect(row.saving.kr).toBeGreaterThan(0);
+  });
+});
+
+describe("svenske flerpakninger – riktig totalinnhold og enhetspris", () => {
+  it("20-p med per-boks-innhold regnes om til totalt innhold", () => {
+    const pkg = resolvePrimatPackage("Läsk Cola 20-p", 330, "ml", "330 ml");
+    expect(pkg.quantity).toBe(6600);
+    expect(pkg.pack_count).toBe(20);
+    expect(pkg.package_label).toBe("20 × 330 ml");
+    expect(pkg.package_uncertain).toBe(false);
+  });
+
+  it("totale flerpakninger fra Primat beholdes uendret", () => {
+    expect(resolvePrimatPackage("6-pack", 1980, "ml", "1980 ml").quantity).toBe(1980);
+    expect(resolvePrimatPackage("Mini 6-pack", 1200, "ml", "1200 ml").quantity).toBe(1200);
+    expect(resolvePrimatPackage("Bananrulle 6-pack", 180, "g", "180 g").quantity).toBe(180);
+  });
+
+  it("tvetydig vektflerpakning markeres som usikker", () => {
+    const pkg = resolvePrimatPackage("Ostkuber Naturell 24-pack", 125, "g", "125 g");
+    expect(pkg.quantity).toBe(null);
+    expect(pkg.package_uncertain).toBe(true);
+  });
+
+  it("enkeltpakning uten antall i navnet påvirkes ikke", () => {
+    const pkg = resolvePrimatPackage("Coca-Cola", 330, "ml", "330 ml");
+    expect(pkg.quantity).toBe(330);
+    expect(pkg.pack_count).toBe(null);
+    expect(pkg.package_uncertain).toBe(false);
+  });
+
+  it("enhetspris for 20-p blir 88,35 kr / 6,6 l ≈ 13,39 kr/l", () => {
+    expect(computeUnitPrice(88.35, 6600, "ml")).toBe(13.39);
+  });
+});
+
+describe("butikkfilter – identiske etiketter grupperes", () => {
+  it("samme butikknavn fra flere kildeposter vises som ett valg", () => {
+    const { stores, nameByStoreId } = storeOptions([
+      { store_id: "a", store_name: "Coop", location_verified: false },
+      { store_id: "b", store_name: "Coop", location_verified: false },
+      { store_id: "c", store_name: "MENY (nettbutikk)", location_verified: false },
+    ]);
+    expect(stores).toHaveLength(2);
+    expect(stores.filter((s) => s.name === "Coop")).toHaveLength(1);
+    expect(nameByStoreId.get("b")).toBe("Coop");
   });
 });
