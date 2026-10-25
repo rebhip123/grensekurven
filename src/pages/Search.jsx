@@ -132,7 +132,7 @@ export default function Search() {
           {(catalog?.stores || []).map((store) => (
             <option key={store.id} value={store.id}>
               {store.name}
-              {store.location_verified ? "" : " · sted ikke bekreftet"}
+              {store.location_verified ? "" : " · svensk kjedepris, sted ikke verifisert"}
             </option>
           ))}
         </select>

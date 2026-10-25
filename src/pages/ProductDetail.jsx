@@ -88,8 +88,9 @@ function PriceCard({ country, info, rate, product }) {
       )}
       {obs.source === "primat" && !obs.location_verified && (
         <p className="mt-1 text-xs text-slate-500">
-          Butikksted er ikke bekreftet. Dette er ikke en bekreftet pris i en
-          bestemt grensebutikk.
+          Svensk kjede-/referansepris via Primat – fysisk butikksted er ikke
+          verifisert. Dette er ikke en dokumentert pris i en bestemt
+          grensebutikk (f.eks. i Strömstad).
         </p>
       )}
       {offerConditions(obs).length > 0 && (

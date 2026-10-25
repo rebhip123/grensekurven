@@ -53,6 +53,8 @@ export function buildCatalogRows(data) {
           {
             noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
             seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
+            noUncertain: !!noProduct?.package_uncertain,
+            seUncertain: !!seProduct?.package_uncertain,
           },
         )
       : { status: "missing" };
@@ -79,7 +81,7 @@ export function buildCatalogRows(data) {
           : null,
       unitText: unitPriceText(display),
       storeText: display
-        ? `${display.store_name || "Ukjent butikk"}${display.channel === "online" || ["meny", "oda"].includes(display.source) ? " · nettpris" : display.source === "primat" && !display.location_verified ? " · sted ikke bekreftet" : ""}`
+        ? `${display.store_name || "Ukjent butikk"}${display.channel === "online" || ["meny", "oda"].includes(display.source) ? " · nettpris" : display.source === "primat" && !display.location_verified ? " · svensk kjedepris, sted ikke verifisert" : ""}`
         : null,
       dateText: display?.valid_until
         ? `Til og med ${fmtDate(display.valid_until)}`

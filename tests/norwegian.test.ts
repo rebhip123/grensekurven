@@ -144,3 +144,75 @@ describe("computeUnitPrice – enhetspriser", () => {
     expect(correct).toBe(12.05);
   });
 });
+
+describe("søkeresultater – usikre pakninger gir aldri besparelse", () => {
+  const observation = (productId, country, currency, price) => ({
+    product_id: productId,
+    store_country: country,
+    store_name: country === "NO" ? "MENY (nettbutikk)" : "Coop",
+    currency,
+    price,
+    price_type: "regular",
+    is_current: true,
+    confirmed_at: "2026-10-25T02:01:44Z",
+    source: country === "NO" ? "meny" : "primat",
+  });
+
+  const baseData = (noUncertain) => ({
+    items: [
+      {
+        id: "no-boks",
+        name: "Coca-Cola Zero",
+        country: "NO",
+        quantity: 0.33,
+        unit: "l",
+        package_label: "0,33 l boks",
+        package_uncertain: noUncertain,
+      },
+      {
+        id: "se-boks",
+        name: "Coca-Cola Zero",
+        country: "SE",
+        quantity: 0.33,
+        unit: "l",
+        package_label: "0,33 l",
+        package_uncertain: false,
+      },
+    ],
+    observations: [
+      observation("no-boks", "NO", "NOK", 21.9),
+      observation("se-boks", "SE", "SEK", 9.42),
+    ],
+    matches: [
+      {
+        status: "approved",
+        no_product_id: "no-boks",
+        se_product_id: "se-boks",
+      },
+    ],
+    rate: { rate: 94.03 },
+  });
+
+  it("usikker norsk pakning gir ingen besparelse i søkeresultatet", () => {
+    const rows = buildCatalogRows(baseData(true));
+    const row = rows.find((r) => r.product.id === "no-boks");
+    expect(row.saving).toBe(null);
+    expect(row.status).toBe("missing");
+  });
+
+  it("usikker svensk pakning gir ingen besparelse i søkeresultatet", () => {
+    const data = baseData(false);
+    data.items[1].package_uncertain = true;
+    const rows = buildCatalogRows(data);
+    const row = rows.find((r) => r.product.id === "se-boks");
+    expect(row.saving).toBe(null);
+    expect(row.status).toBe("missing");
+  });
+
+  it("sikre pakninger gir fortsatt besparelse i søkeresultatet", () => {
+    const rows = buildCatalogRows(baseData(false));
+    const row = rows.find((r) => r.product.id === "no-boks");
+    expect(row.saving).not.toBe(null);
+    expect(row.saving.kr).toBeGreaterThan(0);
+  });
+});
