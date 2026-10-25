@@ -67,8 +67,15 @@ export default function Home() {
           : [];
         if (cancelled) return;
         const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
+        // Fordel tilbudene jevnt mellom butikkene, maks to fra hver
+        const byStore = {};
+        for (const o of valid)
+          (byStore[o.store_name || "Ukjent butikk"] ||= []).push(o);
+        const picked = [];
+        for (const list of Object.values(byStore))
+          picked.push(...list.slice(0, 2));
         setOffers({
-          items: valid
+          items: picked
             .slice(0, 6)
             .map((obs) => ({ obs, product: byId[obs.product_id] })),
           total: valid.length,
@@ -190,8 +197,9 @@ export default function Home() {
         const pricedRows = rows.filter(
           (r) => r.noCost != null || r.seCost != null,
         );
-        const estimate = pricedRows.length
-          ? pricedRows.reduce((s, r) => s + (r.seCost ?? r.noCost ?? 0), 0)
+        const sePriced = rows.filter((r) => r.seCost != null);
+        const estimate = sePriced.length
+          ? sePriced.reduce((s, r) => s + r.seCost, 0)
           : null;
         setListSummary({
           count: rows.length,
@@ -225,8 +233,8 @@ export default function Home() {
   const hasList = (listSummary?.count || 0) > 0;
   const estimateText =
     hasList && listSummary.estimate != null
-      ? `Prisoverslag: ca. ${formatKr(listSummary.estimate).replace(/ kr$/, "")} kr`
-      : "Prisoverslag mangler";
+      ? `Svensk prisoverslag: ca. ${formatKr(listSummary.estimate).replace(/ kr$/, "")} NOK`
+      : "Svensk prisoverslag mangler";
 
   return (
     <div className="px-4 pt-5">

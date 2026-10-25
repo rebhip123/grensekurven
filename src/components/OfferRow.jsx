@@ -1,9 +1,25 @@
 import { Image } from "@/components/ui/image";
 import { formatKr, seToNok, offerConditions, fmtDate } from "@/lib/pricing";
-import { Tag } from "lucide-react";
+import {
+  Carrot,
+  Milk,
+  Beef,
+  CupSoda,
+  Wheat,
+  ShoppingBasket,
+} from "lucide-react";
+
+const CATEGORY_ICONS = {
+  produce: Carrot,
+  dairy: Milk,
+  meat: Beef,
+  drinks: CupSoda,
+  pantry: Wheat,
+};
 
 export default function OfferRow({ product, obs, rate, onClick }) {
   if (!obs) return null;
+  const CatIcon = CATEGORY_ICONS[product?.category] || ShoppingBasket;
   const bundle = Number(obs.min_packages) > 1;
   const perKg = product?.sold_by_weight || obs.price_basis === "unit";
   const amount = formatKr(obs.price).replace(/ kr$/, "");
@@ -23,8 +39,11 @@ export default function OfferRow({ product, obs, rate, onClick }) {
             fittingType="fill"
           />
         ) : (
-          <div className="flex h-14 w-14 items-center justify-center">
-            <Tag size={20} strokeWidth={1.6} className="text-[#165D39]" />
+          <div
+            className="flex h-14 w-14 items-center justify-center"
+            aria-label="Mangler produktbilde"
+          >
+            <CatIcon size={20} strokeWidth={1.6} className="text-[#165D39]" />
           </div>
         )}
       </div>
@@ -40,19 +59,23 @@ export default function OfferRow({ product, obs, rate, onClick }) {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-slate-500">
+        <p className="mt-0.5 text-[11px] text-slate-500">
           {obs.valid_until ? `Til og med ${fmtDate(obs.valid_until)}` : "Gyldighet ukjent"}
-          {conditions.length ? ` · ${conditions.join(" · ")}` : ""}
         </p>
+        {conditions.length > 0 && (
+          <p className="mt-0.5 text-[11px] font-medium text-slate-600">
+            {conditions.join(" · ")}
+          </p>
+        )}
       </div>
       <div className="shrink-0 text-right">
         <p className="text-sm font-bold text-[#165D39]">
           {bundle ? `${obs.min_packages} for ` : ""}
           {amount} SEK{perKg ? "/kg" : ""}
         </p>
-        {nok != null && !perKg && (
+        {nok != null && (
           <p className="text-[11px] text-slate-500">
-            ≈ {formatKr(nok).replace(/ kr$/, "")} NOK
+            ≈ {formatKr(nok).replace(/ kr$/, "")} NOK{perKg ? "/kg" : ""}
           </p>
         )}
       </div>
