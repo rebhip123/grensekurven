@@ -65,7 +65,7 @@ export default function ProductRow({ vm, onClick }) {
           {vm.saving && (
             <p className="mt-0.5 text-[10px] font-bold text-[#165D39]">
               Ca. spart {vm.saving.kr.toFixed(2).replace(".", ",")} kr (
-              {vm.saving.pct} %)
+              {vm.saving.pct} %){vm.guided ? " · veiledende" : ""}
             </p>
           )}
         </div>

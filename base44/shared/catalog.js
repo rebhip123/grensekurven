@@ -1,4 +1,7 @@
-import { campaignStatus } from "./pricePolicy.js";
+import {
+  isActivePrice,
+  freshnessStatus,
+} from "./pricePolicy.js";
 import {
   CATEGORIES,
   categoryFor,
@@ -52,17 +55,11 @@ const OBS_FIELDS = [
   "location_verified",
 ];
 function usable(obs, now) {
-  if (
-    obs.is_demo ||
-    !(Number(obs.price) > 0) ||
-    campaignStatus(obs, now) !== "active"
-  )
-    return false;
-  const confirmed = obs.confirmed_at ? Date.parse(obs.confirmed_at) : NaN;
-  return (
-    !Number.isFinite(confirmed) ||
-    new Date(now).getTime() - confirmed <= 30 * 86400000
-  );
+  if (obs.is_demo) return false;
+  if (!isActivePrice(obs, now)) return false;
+  // Ikke bekreftet (manglende/ugyldig/framtidig kontrolltid eller >30 dager)
+  // teller ikke som aktuell butikkpris.
+  return freshnessStatus(obs, now).key !== "missing";
 }
 
 export async function readCatalog(base44, input = {}, now = new Date()) {

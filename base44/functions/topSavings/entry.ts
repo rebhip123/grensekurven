@@ -1,5 +1,10 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
-import { campaignStatus, perPackagePrice } from "../../shared/pricePolicy.js";
+import {
+  perPackagePrice,
+  isActivePrice,
+  freshnessStatus,
+  controlTime,
+} from "../../shared/pricePolicy.js";
 
 const UNIT_FAMILY = {
   kg: "kg",
@@ -65,13 +70,14 @@ export default async function (req) {
     const grouped = {};
     for (const obs of obsPage.items || []) (grouped[obs.product_id] ||= []).push(obs);
 
+    // Kun priser nylig kontrollert (confirmed_at 0–7 dager) inngår i de
+    // største prisforskjellene. Eksempeldata, veiledende (8–30 dager), manglende
+    // /ugyldig/framtidig kontrolltid og utgåtte tilbud er aldri med.
     const usable = (obs) => {
-      if (!obs || !(Number(obs.price) > 0)) return null;
+      if (!isActivePrice(obs, now)) return null;
       if (obs.membership_required || obs.price_type === "member") return null;
-      if (campaignStatus(obs, now) !== "active") return null;
-      const confirmed = obs.confirmed_at ? Date.parse(obs.confirmed_at) : NaN;
-      if (Number.isFinite(confirmed) && now - confirmed > 30 * 86400000)
-        return null;
+      if (obs.is_demo) return null;
+      if (freshnessStatus(obs, now).key !== "fresh") return null;
       return obs;
     };
     const cheapest = (list, country) => {
@@ -107,10 +113,10 @@ export default async function (req) {
       const seEquivalentNok = (seNok * noBase.qty) / seBase.qty;
       const savingKr = noPrice - seEquivalentNok;
       if (!(savingKr > 0)) continue;
-      const confirmedDates = [noObs.confirmed_at, seObs.confirmed_at]
-        .filter(Boolean)
-        .sort()
-        .reverse();
+      // Forsidens kontrolltid er den ELDSTE gyldige kontrollen av de to.
+      const confirmedTimes = [noObs, seObs]
+        .map((obs) => controlTime(obs.confirmed_at, now))
+        .filter((t) => t != null);
       rows.push({
         match_id: match.id,
         name: se.name,
@@ -134,7 +140,9 @@ export default async function (req) {
         se_unit_price_unit: seObs.unit_price_unit || null,
         no_unit_price: noObs.unit_price ?? null,
         no_unit_price_unit: noObs.unit_price_unit || null,
-        confirmed_at: confirmedDates[0] || null,
+        confirmed_at: confirmedTimes.length
+          ? new Date(Math.min(...confirmedTimes)).toISOString()
+          : null,
         product_id: se.id,
         demo: !!(no.is_demo || se.is_demo || noObs.is_demo || seObs.is_demo),
       });

@@ -148,9 +148,11 @@ export default function Home() {
           matchByProduct,
           rate.items?.[0] || null,
         );
+        // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert.
         const okRows = rows.filter(
           (r) =>
             r.cmp.status === "ok" &&
+            r.cmp.freshness?.key === "fresh" &&
             r.noCost != null &&
             r.seCost != null &&
             !r.seInfo?.demo,

@@ -263,8 +263,20 @@ export default function ShoppingList() {
     0,
   );
 
+  // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert.
   const okRows = rows.filter(
-    (r) => r.cmp.status === "ok" && r.noCost != null && r.seCost != null,
+    (r) =>
+      r.cmp.status === "ok" &&
+      r.cmp.freshness?.key === "fresh" &&
+      r.noCost != null &&
+      r.seCost != null,
+  );
+  const guidedRows = rows.filter(
+    (r) =>
+      r.cmp.status === "ok" &&
+      r.cmp.freshness?.key === "guided" &&
+      r.noCost != null &&
+      r.seCost != null,
   );
   const demoRows = rows.filter(
     (r) => r.cmp.status === "demo" && r.noCost != null && r.seCost != null,
@@ -285,8 +297,13 @@ export default function ShoppingList() {
       r.noCost != null &&
       r.seCost != null &&
       r.noCost - r.seCost > 0
-    )
-      return (r.cmp.approx ? "Ca. " : "") + formatKr(r.noCost - r.seCost);
+    ) {
+      const amount =
+        (r.cmp.approx ? "Ca. " : "") + formatKr(r.noCost - r.seCost);
+      return r.cmp.freshness?.key === "guided"
+        ? `${amount} · veiledende`
+        : amount;
+    }
     if (r.cmp.status === "demo") return "Eksempel";
     return "–";
   };
@@ -358,8 +375,9 @@ export default function ShoppingList() {
             </div>
           </div>
           <p className="mt-3 text-[10px] text-white/60">
-            Beregnet på {okRows.length} av {rows.length} varer med dokumenterte
-            butikkpriser.
+            Beregnet på {okRows.length} av {rows.length} varer der begge priser
+            er kontrollert siste 7 dager. Veiledende, utdaterte og ikke
+            bekreftede priser inngår ikke i summen.
             {approxRows.length > 0
               ? ` Summen er veiledende og gjelder de oppgitte butikkene og vilkårene.`
               : ""}
@@ -415,6 +433,16 @@ export default function ShoppingList() {
           <p className="text-[11px] text-amber-800">
             {demoRows.length} av {rows.length} varer er eksempelberegning og
             inngår ikke i totalsummen.
+          </p>
+        </div>
+      )}
+
+      {guidedRows.length > 0 && (
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3">
+          <Scale size={14} className="mt-0.5 shrink-0 text-amber-700" />
+          <p className="text-[11px] text-amber-800">
+            {guidedRows.length} av {rows.length} varer har veiledende priser
+            (kontrollert 8–30 dager siden) og inngår ikke i totalsummen.
           </p>
         </div>
       )}

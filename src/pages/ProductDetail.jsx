@@ -367,8 +367,10 @@ export default function ProductDetail() {
               {comparison.savingPct} % billigere i Sverige
             </p>
             <p className="mt-2 text-[10px] leading-relaxed text-white/60">
-              Beregnet {comparison.basisLabel}. Gjelder butikkene og vilkårene
-              over.{" "}
+              Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} · Sverige{" "}
+              {fmtDate(seInfo.obs?.confirmed_at)} (
+              {comparison.freshness.description.toLowerCase()}). Beregnet{" "}
+              {comparison.basisLabel}. Gjelder butikkene og vilkårene over.{" "}
               {rate
                 ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.`
                 : ""}{" "}
@@ -398,8 +400,10 @@ export default function ProductDetail() {
             {comparison.savingPct} % billigere i Sverige (eksempel)
           </p>
           <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
-            Beregnet {comparison.basisLabel}. Minst én av prisene er
-            eksempeldata, ikke ekte butikkpriser.
+            Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} · Sverige{" "}
+            {fmtDate(seInfo.obs?.confirmed_at)}. Beregnet{" "}
+            {comparison.basisLabel}. Minst én av prisene er eksempeldata, ikke
+            ekte butikkpriser.
           </p>
         </div>
       )}

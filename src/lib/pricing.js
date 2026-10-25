@@ -2,8 +2,26 @@ import {
   campaignStatus,
   perPackagePrice,
   bundlePrice,
+  obsAgeDays,
+  isActivePrice,
+  freshnessStatus,
+  comparisonFreshness,
+  controlTime,
+  FRESH_MAX_DAYS,
+  GUIDED_MAX_DAYS,
 } from "../../base44/shared/pricePolicy.js";
-export { perPackagePrice, bundlePrice, campaignStatus };
+export {
+  perPackagePrice,
+  bundlePrice,
+  campaignStatus,
+  obsAgeDays,
+  isActivePrice,
+  freshnessStatus,
+  comparisonFreshness,
+  controlTime,
+  FRESH_MAX_DAYS,
+  GUIDED_MAX_DAYS,
+};
 
 export const UNIT_FACTOR = {
   kg: 1,
@@ -71,64 +89,6 @@ export function toBaseUnit(qty, unit) {
   )
     return null;
   return { qty: Number(qty) * UNIT_FACTOR[unit.toLowerCase()], unit: family };
-}
-export function obsAgeDays(obs) {
-  const timestamp = obs?.confirmed_at ? Date.parse(obs.confirmed_at) : NaN;
-  if (!Number.isFinite(timestamp) || timestamp > Date.now() + 5 * 60000)
-    return null;
-  return Math.max(0, Math.floor((Date.now() - timestamp) / 86400000));
-}
-export function freshnessStatus(obs) {
-  if (!obs)
-    return {
-      key: "missing",
-      label: "Mangler",
-      tone: "slate",
-      description: "Ingen dokumentert pris",
-    };
-  const campaign = campaignStatus(obs);
-  if (campaign !== "active")
-    return {
-      key: "missing",
-      label: campaign === "expired" ? "Utgått tilbud" : "Ikke gjeldende",
-      tone: "slate",
-      description: "Prisen brukes ikke i beregninger",
-    };
-  if (obs.is_demo)
-    return {
-      key: "demo",
-      label: "Eksempeldata",
-      tone: "amber",
-      description: "Ikke ekte butikkpris",
-    };
-  const age = obsAgeDays(obs);
-  if (age == null)
-    return {
-      key: "old",
-      label: "Veiledende pris",
-      tone: "amber",
-      description: "Bekreftelsestid mangler – ferskheten er usikker",
-    };
-  if (age <= 7)
-    return {
-      key: "fresh",
-      label: "Oppdatert",
-      tone: "green",
-      description: "Kontrollert siste 7 dager",
-    };
-  if (age <= 30)
-    return {
-      key: "old",
-      label: "Veiledende pris",
-      tone: "amber",
-      description: `Kontrollert for ${age} dager siden`,
-    };
-  return {
-    key: "missing",
-    label: "Utdatert",
-    tone: "slate",
-    description: "Sist kontrollert for over 30 dager siden",
-  };
 }
 export const priceStatus = freshnessStatus;
 export function isStale(obs) {
@@ -271,10 +231,9 @@ export function comparePair(
     seInfo.nok <= 0
   )
     return { status: "missing" };
-  const noFresh = freshnessStatus(noInfo.obs),
-    seFresh = freshnessStatus(seInfo.obs);
-  if (noFresh.key === "missing" || seFresh.key === "missing")
-    return { status: "missing" };
+  // Begge priser vurderes hver for seg; eldste gyldige kontrolltid styrer.
+  const cmpFresh = comparisonFreshness(noInfo.obs, seInfo.obs);
+  if (cmpFresh.key === "missing") return { status: "missing" };
   const noBase = noSize && toBaseUnit(noSize.qty, noSize.unit);
   const seBase = seSize && toBaseUnit(seSize.qty, seSize.unit);
   if (!noBase || !seBase || noBase.unit !== seBase.unit)
@@ -290,8 +249,19 @@ export function comparePair(
       ? "for samme mengde som den norske pakken"
       : "per pakke",
   };
-  // Demo pairs get real numbers too, but are always labeled as an example.
-  if (noInfo.demo || seInfo.demo) return { status: "demo", ...result };
+  // Demo pairs get real numbers too, but are always labeled as an example
+  // and are never treated as confirmed prices, regardless of dates.
+  if (noInfo.demo || seInfo.demo)
+    return {
+      status: "demo",
+      ...result,
+      freshness: {
+        key: "demo",
+        label: "Eksempeldata",
+        tone: "amber",
+        description: "Eksempeldata er aldri bekreftede priser",
+      },
+    };
   return { status: "ok", ...result };
 }
 export function packagesNeeded(desiredBase, product) {

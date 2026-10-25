@@ -93,6 +93,7 @@ export function buildCatalogRows(data) {
           : null,
       savingBasis: comparison.basisLabel,
       approx: !!comparison.approx,
+      guided: comparison.freshness?.key === "guided",
       status: comparison.status,
       demo: !!display?.is_demo,
     };

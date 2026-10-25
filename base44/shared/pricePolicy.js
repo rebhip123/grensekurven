@@ -43,3 +43,146 @@ export function bundlePrice(obs) {
     ? null
     : price * Math.max(1, Number(obs.min_packages) || 1);
 }
+
+// ---------------------------------------------------------------------------
+// Én felles modell for prisferskhet, brukt av backend-funksjoner og frontend.
+//
+// confirmed_at (dokumentert kontrolltidspunkt) er det ENESTE grunnlaget for
+// ferskhet. changed_at (når prisen sist endret seg) og fetched_at (når data
+// ble hentet) brukes aldri som erstatning for dokumentert kontrolltidspunkt.
+//
+// Nivåer:
+//   fresh   0–7 dager   nylig kontrollert
+//   guided  8–30 dager  veiledende
+//   missing over 30 dager, manglende/ugyldig/framtidig dato, utgått tilbud
+//
+// Eksempeldata (is_demo) er aldri bekreftede priser, uansett dato.
+// ---------------------------------------------------------------------------
+
+export const FRESH_MAX_DAYS = 7; // 0–7 dager: nylig kontrollert
+export const GUIDED_MAX_DAYS = 30; // 8–30 dager: veiledende
+
+const DAY_MS = 86400000;
+// Liten toleranse for klokkedrift mellom kilder; alt lenger fram i tid er
+// en feilaktig dato og regnes aldri som kontrollert.
+const FUTURE_TOLERANCE_MS = 5 * 60000;
+
+// Parser et dokumentert kontrolltidspunkt. Returner null ved manglende,
+// ugyldig eller framtidig dato – framtidig kontroll er aldri fersk.
+export function controlTime(value, now = Date.now()) {
+  if (!value) return null;
+  const t = Date.parse(value);
+  if (!Number.isFinite(t)) return null;
+  if (t > now + FUTURE_TOLERANCE_MS) return null;
+  return t;
+}
+
+// Antall hele dager siden dokumentert kontroll, eller null.
+export function obsAgeDays(obs, now = Date.now()) {
+  const t = controlTime(obs?.confirmed_at, now);
+  return t == null ? null : Math.max(0, Math.floor((now - t) / DAY_MS));
+}
+
+// Kan observasjonen i det hele tatt telle som en aktuell pris?
+// Utgåtte, fremtidige og inaktive tilbud avvises alltid fra aktive beregninger.
+export function isActivePrice(obs, now = Date.now()) {
+  return !!obs && Number(obs.price) > 0 && campaignStatus(obs, now) === "active";
+}
+
+export function freshnessStatus(obs, now = Date.now()) {
+  if (!obs)
+    return {
+      key: "missing",
+      label: "Mangler",
+      tone: "slate",
+      description: "Ingen dokumentert pris",
+    };
+  if (!isActivePrice(obs, now)) {
+    const expired = campaignStatus(obs, now) === "expired";
+    return {
+      key: "missing",
+      label: expired ? "Utgått tilbud" : "Ikke gjeldende",
+      tone: "slate",
+      description: "Prisen brukes ikke i beregninger",
+    };
+  }
+  // Eksempeldata er aldri bekreftede priser, uansett dato.
+  if (obs.is_demo)
+    return {
+      key: "demo",
+      label: "Eksempeldata",
+      tone: "amber",
+      description: "Ikke ekte butikkpris",
+    };
+  const age = obsAgeDays(obs, now);
+  if (age == null)
+    return {
+      key: "missing",
+      label: "Ikke bekreftet",
+      tone: "slate",
+      description: "Dokumentert kontrolltidspunkt mangler",
+    };
+  if (age <= FRESH_MAX_DAYS)
+    return {
+      key: "fresh",
+      label: "Oppdatert",
+      tone: "green",
+      description:
+        age === 0 ? "Kontrollert i dag" : `Kontrollert for ${age} dager siden`,
+    };
+  if (age <= GUIDED_MAX_DAYS)
+    return {
+      key: "guided",
+      label: "Veiledende pris",
+      tone: "amber",
+      description: `Kontrollert for ${age} dager siden`,
+    };
+  return {
+    key: "missing",
+    label: "Utdatert",
+    tone: "slate",
+    description: `Sist kontrollert for ${age} dager siden`,
+  };
+}
+
+// Ferskheten i en NO/SE-sammenligning styres av den eldste gyldige
+// kontrolltiden. Mangler én dato, er sammenligningen ikke bekreftet.
+export function comparisonFreshness(noObs, seObs, now = Date.now()) {
+  const parts = [
+    { label: "Norge", obs: noObs },
+    { label: "Sverige", obs: seObs },
+  ].map(({ label, obs }) => ({
+    label,
+    age: obsAgeDays(obs, now),
+    at: controlTime(obs?.confirmed_at, now),
+  }));
+  if (parts.some((p) => p.at == null))
+    return {
+      key: "missing",
+      label: "Ikke bekreftet",
+      tone: "slate",
+      description: "Kontrolltidspunkt mangler for minst én av prisene",
+      oldest_at: null,
+      oldest_age_days: null,
+    };
+  const oldest = parts.reduce((a, b) => (b.age > a.age ? b : a));
+  const key =
+    oldest.age <= FRESH_MAX_DAYS
+      ? "fresh"
+      : oldest.age <= GUIDED_MAX_DAYS
+        ? "guided"
+        : "missing";
+  return {
+    key,
+    label:
+      key === "fresh"
+        ? "Oppdatert"
+        : key === "guided"
+          ? "Veiledende pris"
+          : "Utdatert",
+    tone: key === "fresh" ? "green" : key === "guided" ? "amber" : "slate",
+    description: `Eldste kontroll: ${oldest.label}, for ${oldest.age} ${oldest.age === 1 ? "dag" : "dager"} siden`,
+    oldest_at: new Date(oldest.at).toISOString(),
+    oldest_age_days: oldest.age,
+  };
+}

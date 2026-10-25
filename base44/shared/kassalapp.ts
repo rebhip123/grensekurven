@@ -124,9 +124,12 @@ export async function syncKassalappQuery(base44, query) {
           currency: "NOK",
           unit_price: unitPrice,
           unit_price_unit: unitPriceUnit,
+          // Kassalapp oppgir ikke noe dokumentert butikk-kontrolltidspunkt.
+          // updated_at er når prisen sist endret seg (changed_at), aldri et
+          // ferskhetsbevis – confirmed_at må derfor stå tom.
           price_date: item.updated_at || item.created_at || null,
-          confirmed_at: item.updated_at || item.created_at || null,
-          changed_at: null,
+          confirmed_at: null,
+          changed_at: item.updated_at || item.created_at || null,
           raw,
           store_name: store.name,
           store_chain: store.chain,
