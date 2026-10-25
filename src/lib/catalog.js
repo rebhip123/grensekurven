@@ -88,6 +88,18 @@ export function buildCatalogRows(data) {
         : display?.confirmed_at
           ? `Kontrollert ${fmtDate(display.confirmed_at)}`
           : "Kontrolldato ukjent",
+      // Norsk referansepris og svensk pris vist samlet ved godkjent varepar
+      pairText:
+        other && otherInfo?.preview
+          ? (() => {
+              const p = otherInfo.preview;
+              const mult = Number(p.min_packages) > 1;
+              const amt = formatKr(
+                mult ? bundlePrice(p) : perPackagePrice(p),
+              ).replace(/ kr$/, "");
+              return `${other.country === "NO" ? "🇳🇴" : "🇸🇪"} ${mult ? `${p.min_packages} for ` : ""}${amt} ${p.currency || (other.country === "NO" ? "NOK" : "SEK")}${other.sold_by_weight ? "/kg" : ""}`;
+            })()
+          : null,
       conditions: offerConditions(display),
       saving:
         (comparison.status === "ok" || comparison.status === "guided") &&

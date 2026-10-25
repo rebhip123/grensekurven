@@ -71,13 +71,10 @@ export default function Search() {
   }, [q, country, category, storeId, offset, attempt]);
   return (
     <div className="px-4 pt-6">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+      <h1 className="text-lg font-bold tracking-tight text-slate-900">
         Matvarer
       </h1>
-      <p className="mt-1 text-xs text-slate-500">
-        Bla i varer, eller søk på norsk eller svensk.
-      </p>
-      <div className="mt-4 flex items-center gap-3 rounded-full border border-[#E5E0D5] bg-white px-5 py-4 shadow-sm">
+      <div className="mt-3 flex items-center gap-3 rounded-full border border-[#E5E0D5] bg-white px-4 py-3 shadow-sm">
         <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
         <input
           aria-label="Søk etter matvarer"
@@ -90,7 +87,7 @@ export default function Search() {
           <Loader2 size={17} className="shrink-0 animate-spin text-[#165D39]" />
         )}
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-3 flex gap-2">
         {[
           { id: "SE", label: "🇸🇪 Sverige" },
           { id: "NO", label: "🇳🇴 Norge" },
@@ -99,28 +96,28 @@ export default function Search() {
             key={c.id}
             onClick={() => change("land", c.id)}
             aria-pressed={country === c.id}
-            className={`rounded-full px-4 py-2 text-xs font-semibold ${country === c.id ? "bg-[#165D39] text-white" : "border border-[#E5E0D5] bg-white text-slate-600"}`}
+            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${country === c.id ? "bg-[#165D39] text-white" : "border border-[#E5E0D5] bg-white text-slate-600"}`}
           >
             {c.label}
           </button>
         ))}
       </div>
       <div
-        className="mt-3 flex gap-2 overflow-x-auto pb-1"
-        aria-label="Varekategorier"
+      className="mt-2 flex gap-2 overflow-x-auto pb-1"
+      aria-label="Varekategorier"
       >
-        {[{ id: "", name: "Alle varer" }, ...CATEGORIES].map((c) => (
-          <button
-            key={c.id}
-            aria-pressed={category === c.id}
-            onClick={() => change("kategori", c.id)}
-            className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-medium ${category === c.id ? "bg-[#E4EDC8] text-[#17482E]" : "border border-[#E5E0D5] bg-white text-slate-500"}`}
-          >
+      {[{ id: "", name: "Alle varer" }, ...CATEGORIES].map((c) => (
+        <button
+          key={c.id}
+          aria-pressed={category === c.id}
+          onClick={() => change("kategori", c.id)}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium ${category === c.id ? "bg-[#E4EDC8] text-[#17482E]" : "border border-[#E5E0D5] bg-white text-slate-500"}`}
+        >
             {c.name}
           </button>
         ))}
       </div>
-      <label className="mt-3 flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2.5">
+      <label className="mt-2 flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2">
         <SlidersHorizontal size={15} className="shrink-0 text-slate-400" />
         <span className="sr-only">Velg butikk</span>
         <select
@@ -152,7 +149,7 @@ export default function Search() {
         </div>
       )}
       {!loading && !error && (
-        <p className="mt-4 text-[11px] text-slate-500">
+        <p className="mt-3 text-[11px] text-slate-500">
           {catalog?.total || 0} varer med gjeldende pris i utvalget
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>

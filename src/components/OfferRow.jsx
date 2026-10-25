@@ -1,25 +1,9 @@
 import { Image } from "@/components/ui/image";
 import { formatKr, seToNok, offerConditions, fmtDate } from "@/lib/pricing";
-import {
-  Carrot,
-  Milk,
-  Beef,
-  CupSoda,
-  Wheat,
-  ShoppingBasket,
-} from "lucide-react";
-
-const CATEGORY_ICONS = {
-  produce: Carrot,
-  dairy: Milk,
-  meat: Beef,
-  drinks: CupSoda,
-  pantry: Wheat,
-};
+import CategoryIcon from "@/components/CategoryIcon";
 
 export default function OfferRow({ product, obs, rate, onClick }) {
   if (!obs) return null;
-  const CatIcon = CATEGORY_ICONS[product?.category] || ShoppingBasket;
   const bundle = Number(obs.min_packages) > 1;
   const perKg = product?.sold_by_weight || obs.price_basis === "unit";
   const amount = formatKr(obs.price).replace(/ kr$/, "");
@@ -43,7 +27,11 @@ export default function OfferRow({ product, obs, rate, onClick }) {
             className="flex h-14 w-14 items-center justify-center"
             aria-label="Mangler produktbilde"
           >
-            <CatIcon size={20} strokeWidth={1.6} className="text-[#165D39]" />
+            <CategoryIcon
+              category={product?.category}
+              size={20}
+              className="text-[#165D39]"
+            />
           </div>
         )}
       </div>
