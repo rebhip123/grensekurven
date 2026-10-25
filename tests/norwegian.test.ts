@@ -1,0 +1,146 @@
+import { describe, it, expect } from "vitest";
+import { parsePackage } from "../base44/shared/norwegian.ts";
+import { computeUnitPrice } from "../base44/shared/matching.ts";
+
+const multipack = (quantity, unit, packCount, label) => ({
+  quantity,
+  unit,
+  pack_count: packCount,
+  package_label: label,
+});
+
+describe("parsePackage – flerpakningsformater", () => {
+  it("4pk 0,5l gir 4 × 0,5 l", () => {
+    expect(
+      parsePackage("Coca-Cola", "Kjøp Coca-Cola. 4pk 0,5l hos MENY - 99 kr"),
+    ).toEqual(multipack(2, "l", 4, "4 × 0,5 l"));
+  });
+
+  it("6-pk 0,33 l gir 6 × 0,33 l", () => {
+    expect(parsePackage("Fanta", "Fanta 6-pk 0,33 l boks, brus")).toEqual(
+      multipack(1.98, "l", 6, "6 × 0,33 l"),
+    );
+  });
+
+  it("6 stk 0,33 l gir 6 × 0,33 l", () => {
+    expect(parsePackage("Coca-Cola", "Coca-Cola 6 stk 0,33 l boks")).toEqual(
+      multipack(1.98, "l", 6, "6 × 0,33 l"),
+    );
+  });
+
+  it("0,33l x4 boks gir 4 × 0,33 l (eksisterende format)", () => {
+    expect(parsePackage("Fanta", "Fanta 0,33l x4 boks")).toEqual(
+      multipack(1.32, "l", 4, "0,33 l × 4"),
+    );
+  });
+
+  it("6x1,5l gir 6 × 1,5 l (eksisterende format)", () => {
+    expect(parsePackage("Cola", "Cola 6x1,5l")).toEqual(
+      multipack(9, "l", 6, "6 × 1,5 l"),
+    );
+  });
+
+  it("4-pakk 0,5l gir 4 × 0,5 l", () => {
+    expect(parsePackage("Heineken", "Heineken 4-pakk 0,5l boks")).toEqual(
+      multipack(2, "l", 4, "4 × 0,5 l"),
+    );
+  });
+
+  it("6 flaske 1,5l gir 6 × 1,5 l", () => {
+    expect(parsePackage("Cola", "Cola 6 flaske 1,5l")).toEqual(
+      multipack(9, "l", 6, "6 × 1,5 l"),
+    );
+  });
+
+  it("1-pakk er enkeltpakning", () => {
+    expect(parsePackage("Cola", "Cola 1-pakk 0,5l")).toEqual({
+      quantity: 0.5,
+      unit: "l",
+      pack_count: 1,
+      package_label: "0,5 l",
+    });
+  });
+});
+
+describe("parsePackage – usikre flerpakninger", () => {
+  it("4pk uten størrelse er usikkert", () => {
+    expect(parsePackage("Coca-Cola", "Coca-Cola 4pk boks")).toEqual({
+      quantity: null,
+      unit: null,
+      pack_count: null,
+      package_label: null,
+      package_uncertain: true,
+    });
+  });
+
+  it("N stk med vekt (600 g) er aldri automatisk flerpakning", () => {
+    expect(parsePackage("Kanelboller", "Kanelboller 6 stk 300 g")).toEqual({
+      quantity: null,
+      unit: null,
+      pack_count: null,
+      package_label: null,
+      package_uncertain: true,
+    });
+  });
+
+  it("flerpakning uten antall er usikkert", () => {
+    expect(parsePackage("Kylling", "Kyllingfilet flerpakning")).toEqual({
+      quantity: null,
+      unit: null,
+      pack_count: null,
+      package_label: null,
+      package_uncertain: true,
+    });
+  });
+});
+
+describe("parsePackage – enkeltpakninger er urørt", () => {
+  it("500 g er enkeltpakning", () => {
+    expect(parsePackage("Hvetemel", "Siftet hvetemel 500 g")).toEqual({
+      quantity: 500,
+      unit: "g",
+      pack_count: 1,
+      package_label: "500 g",
+    });
+  });
+
+  it("1,5 liter er enkeltpakning", () => {
+    expect(parsePackage("Melk", "Tine Lettmelk 1,5 liter")).toEqual({
+      quantity: 1.5,
+      unit: "l",
+      pack_count: 1,
+      package_label: "1,5 l",
+    });
+  });
+
+  it("manglende tolkning gir usikkert, aldri gjetning", () => {
+    const parsed = parsePackage("Vare", "Ny vare uten pakningsinfo");
+    expect(parsed.quantity == null).toBe(true);
+  });
+});
+
+describe("computeUnitPrice – enhetspriser", () => {
+  it("99 kr på 6 l gir 16,5 kr/l", () => {
+    expect(computeUnitPrice(99, 6, "l")).toBe(16.5);
+  });
+
+  it("99 kr på 4 × 0,33 l (1,32 l) gir 75 kr/l", () => {
+    expect(computeUnitPrice(99, 1.32, "l")).toBe(75);
+  });
+
+  it("29,9 kr på 1,32 l gir 22,65 kr/l (avrundet)", () => {
+    expect(computeUnitPrice(29.9, 1.32, "l")).toBe(22.65);
+  });
+
+  it("manglende størrelse gir ingen enhetspris", () => {
+    expect(computeUnitPrice(29.9, null, null)).toBe(null);
+  });
+
+  it("pakningskorreksjon: gammel feil størrelse vs ny korrekt", () => {
+    // Gammel oppføring: 4 × 0,33 l registrert som 1,33 l
+    const wrong = computeUnitPrice(15.9, 1.33, "l");
+    const correct = computeUnitPrice(15.9, 1.32, "l");
+    expect(wrong).toBe(11.95);
+    expect(correct).toBe(12.05);
+  });
+});

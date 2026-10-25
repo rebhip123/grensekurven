@@ -54,9 +54,14 @@ export default function TopSavingsRow({ row, onClick }) {
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-[#165D39]">
-          Sparer {plain(row.saving_kr)} kr ({row.saving_pct} %)
-        </p>
+        <div>
+          <p className="text-sm font-bold text-[#165D39]">
+            Sparer {plain(row.saving_kr)} kr ({row.saving_pct} %)
+          </p>
+          <p className="text-[10px] text-slate-400">
+            Ekskl. pant, reise og valutapåslag
+          </p>
+        </div>
         <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-slate-400">
           Kontrollert {fmtDate(row.confirmed_at)}
           <ChevronRight size={13} />

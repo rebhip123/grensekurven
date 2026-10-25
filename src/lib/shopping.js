@@ -84,6 +84,8 @@ export function buildShoppingRows(
       seSize: seProduct
         ? { qty: seProduct.quantity, unit: seProduct.unit }
         : null,
+      noUncertain: !!noProduct?.package_uncertain,
+      seUncertain: !!seProduct?.package_uncertain,
     });
     const noCost =
       noInfo?.nok != null && noPackages != null

@@ -244,6 +244,8 @@ export default function ProductDetail() {
   const comparison = comparePair(noInfo, seInfo, {
     noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
     seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
+    noUncertain: !!noProduct?.package_uncertain,
+    seUncertain: !!seProduct?.package_uncertain,
   });
   const ownNoPrice = Number(personalPrice.replace(",", "."));
   const personalAllowed =

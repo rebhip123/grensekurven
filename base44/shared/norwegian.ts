@@ -87,7 +87,7 @@ async function fetchMenyUrls(keywords) {
 // "4-pakk 0,5l" = 4 × 500 ml. quantity er alltid totalt innhold i pakken.
 // Kan størrelsen ikke tolkes entydig settes package_uncertain – slike varer
 // skal aldri inngå i bekreftede besparelser.
-function parsePackage(name, title) {
+export function parsePackage(name, title) {
   const hay = `${name || ""} ${title || ""}`;
   const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
   // Flerpakning, størrelse først: "0,33l x4 boks", "330ml x6"
@@ -120,8 +120,11 @@ function parsePackage(name, title) {
       };
     }
   }
-  // Flerpakning med ord: "4-pakk 0,5l", "6 boks 0,33 l", "6 flpak 1,5l"
-  const packWord = hay.match(/\b(\d{1,3})\s*[-\s]?(pakk|pack|boks|flaske)\b/i);
+  // Flerpakning med ord: "4pk 0,5l", "6-pk 0,33 l", "4-pakk 0,5l",
+  // "6 boks 0,33 l", "6 stk 0,33 l", "6 flaske 1,5l"
+  const packWord = hay.match(
+    /\b(\d{1,3})\s*[-\s]?(pk|stk|pakk(?:e(?:r)?)?|pack|boks|flaske)\b/i,
+  );
   if (packWord) {
     const count = parseNumber(packWord[1]);
     const sm = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l|liter)\b(?![a-z])/i);
@@ -130,6 +133,29 @@ function parsePackage(name, title) {
       const unitRaw = sm[2].toLowerCase();
       const unit = unitRaw === "liter" ? "l" : unitRaw;
       if (size > 0) {
+        if (count === 1) {
+          // "1-pakk" er en enkeltpakning
+          return {
+            quantity: size,
+            unit,
+            pack_count: 1,
+            package_label: label(size, unit),
+          };
+        }
+        // "6 stk 600 g" kan bety 6 stk à totalt 600 g – for vektvarer er
+        // dette usikkert og gir aldri automatisk flerpakning.
+        if (
+          packWord[2].toLowerCase() === "stk" &&
+          (unit === "kg" || unit === "g")
+        ) {
+          return {
+            quantity: null,
+            unit: null,
+            pack_count: null,
+            package_label: null,
+            package_uncertain: true,
+          };
+        }
         return {
           quantity: size * count,
           unit,
@@ -139,6 +165,16 @@ function parsePackage(name, title) {
       }
     }
     // Flerpakning uten tolkbar størrelse
+    return {
+      quantity: null,
+      unit: null,
+      pack_count: null,
+      package_label: null,
+      package_uncertain: true,
+    };
+  }
+  // Flertallsord uten antall ("flerpakning", "multipack") er aldri entydig
+  if (/\bflerpakning\b|\bmultipack\b/i.test(hay)) {
     return {
       quantity: null,
       unit: null,
@@ -478,7 +514,9 @@ export async function syncMenyPrices(
         ),
       });
     } else if (existing.confirmed_at !== fetchedAt) {
-      // Samme pris hentet igjen: dette er en ny kontroll, ikke en eldre rapport
+      // Samme pris hentet igjen: dette er en ny kontroll, ikke en eldre rapport.
+      // Enhetsprisen recomputes alltid, så pakningskorreksjoner slår gjennom
+      // også når prisen er uendret.
       obsToUpdate.push({
         id: existing.id,
         confirmed_at: fetchedAt,
@@ -487,6 +525,8 @@ export async function syncMenyPrices(
         channel: "online",
         price_basis: "package",
         price_date: fetchedAt,
+        unit_price: unitPrice,
+        unit_price_unit: unitPriceUnit,
       });
     }
   }

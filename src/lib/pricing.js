@@ -233,8 +233,16 @@ export function priceInfo(
 export function comparePair(
   noInfo,
   seInfo,
-  { rate = null, noSize = null, seSize = null } = {},
+  {
+    rate = null,
+    noSize = null,
+    seSize = null,
+    noUncertain = false,
+    seUncertain = false,
+  } = {},
 ) {
+  // Usikker pakningsstørrelse kan aldri gi en bekreftet besparelse.
+  if (noUncertain || seUncertain) return { status: "missing" };
   if (
     !noInfo?.obs ||
     !seInfo?.obs ||
