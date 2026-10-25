@@ -372,7 +372,7 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
     log.matches_created = matchesToCreate.length;
   }
 
-  log.status = log.errors.length === 0 ? "ok" : log.products_created + log.products_created > 0 ? "partial" : "error";
+  log.status = log.errors.length === 0 ? "ok" : log.products_created + log.observations_created > 0 ? "partial" : "error";
   await base44.entities.SyncLogs.create({
     source: "meny",
     query: log.query,

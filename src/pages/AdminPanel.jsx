@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { RefreshCw, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
@@ -164,6 +165,9 @@ export default function AdminPanel() {
   return (
     <div className="px-4 pt-6">
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin</h1>
+        <Link to="/pristest" className="mt-2 inline-block text-sm font-medium text-[#165D39] underline">
+          Åpne pristesten
+        </Link>
       <p className="mt-1 text-xs text-slate-500">Datakilder, valutakurs og produktkoblinger.</p>
 
       {message && (

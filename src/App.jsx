@@ -12,6 +12,7 @@ import Search from "@/pages/Search";
 import ProductDetail from "@/pages/ProductDetail";
 import ShoppingList from "@/pages/ShoppingList";
 import AdminPanel from "@/pages/AdminPanel";
+import PriceTest from "@/pages/PriceTest";
 import Fuel from "@/pages/Fuel";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -59,6 +60,7 @@ const AuthenticatedApp = () => {
           <Route path="/handleliste" element={<ShoppingList />} />
           <Route path="/drivstoff" element={<Fuel />} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/pristest" element={<PriceTest />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
