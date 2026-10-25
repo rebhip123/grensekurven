@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parsePackage } from "../base44/shared/norwegian.ts";
 import { computeUnitPrice } from "../base44/shared/matching.ts";
+import { buildCatalogRows } from "../src/lib/catalog.js";
 
 const multipack = (quantity, unit, packCount, label) => ({
   quantity,
