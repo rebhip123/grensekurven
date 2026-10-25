@@ -95,9 +95,13 @@ export const AuthProvider = ({ children }) => {
       // Utløpt eller ugyldig token: rydd opp og fortsett som gjest. Offentlige
       // sider (forside, søk, produktdetaljer, drivstoff) skal ikke sende
       // brukeren til innlogging; private ruter håndteres av ProtectedRoute.
+      // Klientens Authorization-header lever i minnet (fjernes bare av
+      // logout/setToken), så vi bygger klienten på nytt via en omstart – ellers
+      // sendes det ugyldige tokenet videre på alle kall i økten.
       if (error.status === 401 || error.status === 403) {
         window.localStorage.removeItem('base44_access_token');
         window.localStorage.removeItem('token');
+        window.location.reload();
       }
     }
   };
