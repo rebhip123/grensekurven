@@ -354,22 +354,56 @@ export default function ProductDetail() {
           </>
         )}
       </div>
-      {comparison.status === "ok" && (
+      {comparison.status === "ok" &&
+        (comparison.savingKr > 0 ? (
+          <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9DFC0]">
+              Du sparer
+            </p>
+            <p className="mt-1 text-3xl font-bold tracking-tight">
+              Ca. {formatKr(comparison.savingKr)}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-[#C9DFC0]">
+              {comparison.savingPct} % billigere i Sverige
+            </p>
+            <p className="mt-2 text-[10px] leading-relaxed text-white/60">
+              Beregnet {comparison.basisLabel}. Gjelder butikkene og vilkårene
+              over.{" "}
+              {rate
+                ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.`
+                : ""}{" "}
+              Pant, reise og eventuell valutapåslag kommer i tillegg.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl bg-[#EAF0DC] p-5">
+            <p className="text-sm font-bold text-[#17482E]">
+              Norsk referansepris er like lav eller lavere
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-[#45614C]">
+              Beregnet {comparison.basisLabel}.{" "}
+              {rate ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : ""}
+            </p>
+          </div>
+        ))}
+      {comparison.status === "demo" && comparison.savingKr > 0 && (
         <div className="mt-4 rounded-2xl bg-[#EAF0DC] p-5">
-          <p className="text-sm font-bold text-[#17482E]">
-            {comparison.savingKr > 0
-              ? `Ca. ${formatKr(comparison.savingKr)} lavere i Sverige (${comparison.savingPct} %)`
-              : "Norsk referansepris er like lav eller lavere"}
+          <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
+            Eksempelberegning – ikke ekte butikkpriser
+          </span>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-[#17482E]">
+            Ca. {formatKr(comparison.savingKr)}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#45614C]">
-            Beregnet {comparison.basisLabel}. Gjelder butikkene og vilkårene
-            over.{" "}
-            {rate ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : ""}{" "}
-            Pant, reise og eventuell valutapåslag kommer i tillegg.
+          <p className="mt-1 text-sm font-semibold text-[#45614C]">
+            {comparison.savingPct} % billigere i Sverige (eksempel)
+          </p>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
+            Beregnet {comparison.basisLabel}. Minst én av prisene er
+            eksempeldata, ikke ekte butikkpriser.
           </p>
         </div>
       )}
-      {comparison.status !== "ok" && (
+      {comparison.status !== "ok" && comparison.status !== "demo" && (
         <div className="mt-4 flex gap-2 rounded-xl bg-[#F1EEE6] p-4">
           <Info size={16} className="shrink-0 text-slate-500" />
           <p className="text-xs leading-relaxed text-slate-600">

@@ -271,7 +271,6 @@ export function comparePair(
     seInfo.nok <= 0
   )
     return { status: "missing" };
-  if (noInfo.demo || seInfo.demo) return { status: "demo" };
   const noFresh = freshnessStatus(noInfo.obs),
     seFresh = freshnessStatus(seInfo.obs);
   if (noFresh.key === "missing" || seFresh.key === "missing")
@@ -282,8 +281,7 @@ export function comparePair(
     return { status: "incompatible" };
   const unequal = Math.abs(noBase.qty - seBase.qty) > 1e-9;
   const swedishEquivalent = (seInfo.nok * noBase.qty) / seBase.qty;
-  return {
-    status: "ok",
+  const result = {
     approx: true,
     savingKr: noInfo.nok - swedishEquivalent,
     savingPct: Math.round((1 - swedishEquivalent / noInfo.nok) * 100),
@@ -292,6 +290,9 @@ export function comparePair(
       ? "for samme mengde som den norske pakken"
       : "per pakke",
   };
+  // Demo pairs get real numbers too, but are always labeled as an example.
+  if (noInfo.demo || seInfo.demo) return { status: "demo", ...result };
+  return { status: "ok", ...result };
 }
 export function packagesNeeded(desiredBase, product) {
   const size = toBaseUnit(product?.quantity, product?.unit);

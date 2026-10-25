@@ -1,0 +1,149 @@
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
+import { campaignStatus, perPackagePrice } from "../../shared/pricePolicy.js";
+
+const UNIT_FAMILY = {
+  kg: "kg",
+  g: "kg",
+  l: "l",
+  liter: "l",
+  cl: "l",
+  ml: "l",
+  stk: "stk",
+  st: "stk",
+};
+
+const UNIT_SUBFACTOR = { g: 0.001, cl: 0.01, ml: 0.001 };
+
+function baseUnit(product) {
+  const raw = String(product?.unit || "").toLowerCase();
+  const qty = Number(product?.quantity);
+  const unit = UNIT_FAMILY[raw];
+  if (!unit || !Number.isFinite(qty) || qty <= 0) return null;
+  const sub = UNIT_SUBFACTOR[raw] || 1;
+  return { qty: qty * sub, unit };
+}
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const limit = Math.max(1, Math.min(6, Number(body?.limit) || 4));
+    const now = Date.now();
+
+    const matchPage = await base44.entities.ProductMatches.filter(
+      { status: "approved" },
+      { limit: 100 },
+    );
+    const matches = (matchPage.items || []).filter(
+      (m) => m.no_product_id && m.se_product_id,
+    );
+    const ratePage = await base44.entities.ExchangeRates.filter(
+      { currency: "SEK" },
+      { sort: "-rate_date", limit: 1 },
+    );
+    const rate = ratePage.items?.[0] || null;
+    const rateValue = Number(rate?.rate) > 0 ? Number(rate.rate) : null;
+    if (!matches.length || !rateValue)
+      return Response.json({ items: [], rate });
+
+    const ids = [
+      ...new Set(
+        matches.flatMap((m) => [m.no_product_id, m.se_product_id]),
+      ),
+    ];
+    const [productPage, obsPage] = await Promise.all([
+      base44.entities.Products.filter({ id: { $in: ids } }, { limit: 120 }),
+      base44.entities.PriceObservations.filter(
+        { product_id: { $in: ids }, is_current: true },
+        { limit: 400 },
+      ),
+    ]);
+    const products = new Map((productPage.items || []).map((p) => [p.id, p]));
+    const grouped = {};
+    for (const obs of obsPage.items || []) (grouped[obs.product_id] ||= []).push(obs);
+
+    const usable = (obs) => {
+      if (!obs || !(Number(obs.price) > 0)) return null;
+      if (obs.membership_required || obs.price_type === "member") return null;
+      if (campaignStatus(obs, now) !== "active") return null;
+      const confirmed = obs.confirmed_at ? Date.parse(obs.confirmed_at) : NaN;
+      if (Number.isFinite(confirmed) && now - confirmed > 30 * 86400000)
+        return null;
+      return obs;
+    };
+    const cheapest = (list, country) => {
+      const candidates = (list || [])
+        .map(usable)
+        .filter(
+          (obs) =>
+            obs &&
+            obs.store_country === country &&
+            (!obs.currency || obs.currency === (country === "SE" ? "SEK" : "NOK")),
+        );
+      if (!candidates.length) return null;
+      return candidates.sort(
+        (a, b) => Number(perPackagePrice(a)) - Number(perPackagePrice(b)),
+      )[0];
+    };
+
+    const rows = [];
+    for (const match of matches) {
+      const no = products.get(match.no_product_id);
+      const se = products.get(match.se_product_id);
+      if (!no || !se) continue;
+      const noBase = baseUnit(no);
+      const seBase = baseUnit(se);
+      if (!noBase || !seBase || noBase.unit !== seBase.unit) continue;
+      const noObs = cheapest(grouped[match.no_product_id], "NO");
+      const seObs = cheapest(grouped[match.se_product_id], "SE");
+      if (!noObs || !seObs) continue;
+      const noPrice = perPackagePrice(noObs);
+      const sePrice = perPackagePrice(seObs);
+      if (!(noPrice > 0) || !(sePrice > 0)) continue;
+      const seNok = (sePrice * rateValue) / 100;
+      const seEquivalentNok = (seNok * noBase.qty) / seBase.qty;
+      const savingKr = noPrice - seEquivalentNok;
+      if (!(savingKr > 0)) continue;
+      const confirmedDates = [noObs.confirmed_at, seObs.confirmed_at]
+        .filter(Boolean)
+        .sort()
+        .reverse();
+      rows.push({
+        match_id: match.id,
+        name: se.name,
+        brand: se.brand || no.brand || null,
+        no_name: no.name,
+        se_name: se.name,
+        package: no.package_label || (no.quantity != null ? `${no.quantity} ${no.unit}` : null),
+        se_package: se.package_label || (se.quantity != null ? `${se.quantity} ${se.unit}` : null),
+        same_size: Math.abs(noBase.qty - seBase.qty) < 1e-9,
+        unit_family: noBase.unit,
+        se_price: sePrice,
+        se_currency: seObs.currency || "SEK",
+        se_nok: Math.round(seNok * 100) / 100,
+        se_store: seObs.store_name || null,
+        no_price: noPrice,
+        no_currency: noObs.currency || "NOK",
+        no_store: noObs.store_name || null,
+        saving_kr: Math.round(savingKr * 100) / 100,
+        saving_pct: Math.round((1 - seEquivalentNok / noPrice) * 100),
+        se_unit_price: seObs.unit_price ?? null,
+        se_unit_price_unit: seObs.unit_price_unit || null,
+        no_unit_price: noObs.unit_price ?? null,
+        no_unit_price_unit: noObs.unit_price_unit || null,
+        confirmed_at: confirmedDates[0] || null,
+        product_id: se.id,
+        demo: !!(no.is_demo || se.is_demo || noObs.is_demo || seObs.is_demo),
+      });
+    }
+    rows.sort(
+      (a, b) => b.saving_pct - a.saving_pct || b.saving_kr - a.saving_kr,
+    );
+    return Response.json({ items: rows.slice(0, limit), rate });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}
