@@ -353,11 +353,11 @@ export async function syncPrimatQueries(base44, queries) {
         matchesToCreate.push({
           no_product_id: noProduct.id,
           se_product_id: product.id,
-          status: compat ? "approved" : "pending",
+          status: "pending",
           match_method: "gtin",
           confidence: 1,
           notes: compat
-            ? "Lik GTIN/EAN og kompatibel enhet"
+            ? "Lik GTIN/EAN – kontroller størrelse og variant før godkjenning"
             : "Lik GTIN/EAN, men ulik størrelse/enhet – kontrolleres",
         });
         matchKeySet.add(key);

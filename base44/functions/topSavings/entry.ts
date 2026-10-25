@@ -102,6 +102,8 @@ export default async function (req) {
       // Eksempelprodukter inngår aldri i listen over reelle besparelser,
       // uansett prisers datoer.
       if (no.is_demo || se.is_demo) continue;
+      // Usikker pakningsstørrelse = aldri med i bekreftede besparelser
+      if (no.package_uncertain || se.package_uncertain) continue;
       const noBase = baseUnit(no);
       const seBase = baseUnit(se);
       if (!noBase || !seBase || noBase.unit !== seBase.unit) continue;

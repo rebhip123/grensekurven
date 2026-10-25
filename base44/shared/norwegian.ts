@@ -82,19 +82,93 @@ async function fetchMenyUrls(keywords) {
   });
 }
 
-// Tolk pakningsstørrelse fra navn/tittel, f.eks. "Norvegia 26% ... 500g"
+// Tolk pakningsstørrelse fra navn/tittel og skill enkeltpakning fra flerpakning:
+// "500 g" = 1 × 500 g; "0,33l x4 boks" = 4 × 330 ml; "6x1,5l" = 6 × 1,5 l;
+// "4-pakk 0,5l" = 4 × 500 ml. quantity er alltid totalt innhold i pakken.
+// Kan størrelsen ikke tolkes entydig settes package_uncertain – slike varer
+// skal aldri inngå i bekreftede besparelser.
 function parsePackage(name, title) {
   const hay = `${name || ""} ${title || ""}`;
-  const m = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l|stk)\b(?![a-z])/i);
-  if (!m) return null;
-  const qty = parseNumber(m[1]);
-  const unitRaw = m[2].toLowerCase();
-  const unit = unitRaw === "st" ? "stk" : unitRaw;
-  if (qty == null || qty <= 0) return null;
+  const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
+  // Flerpakning, størrelse først: "0,33l x4 boks", "330ml x6"
+  let m = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l)\s*[x×]\s*(\d{1,3})\b(?![a-z])/i);
+  if (m) {
+    const size = parseNumber(m[1]);
+    const unit = m[2].toLowerCase();
+    const count = parseNumber(m[3]);
+    if (size > 0 && count > 0) {
+      return {
+        quantity: size * count,
+        unit,
+        pack_count: count,
+        package_label: `${label(size, unit)} × ${count}`,
+      };
+    }
+  }
+  // Flerpakning, antall først: "6x1,5l", "4 × 330 ml"
+  m = hay.match(/\b(\d{1,3})\s*[x×]\s*(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i);
+  if (m) {
+    const count = parseNumber(m[1]);
+    const size = parseNumber(m[2]);
+    const unit = m[3].toLowerCase();
+    if (size > 0 && count > 0) {
+      return {
+        quantity: size * count,
+        unit,
+        pack_count: count,
+        package_label: `${count} × ${label(size, unit)}`,
+      };
+    }
+  }
+  // Flerpakning med ord: "4-pakk 0,5l", "6 boks 0,33 l", "6 flpak 1,5l"
+  const packWord = hay.match(/\b(\d{1,3})\s*[-\s]?(pakk|pack|boks|flaske)\b/i);
+  if (packWord) {
+    const count = parseNumber(packWord[1]);
+    const sm = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l|liter)\b(?![a-z])/i);
+    if (count > 0 && sm) {
+      const size = parseNumber(sm[1]);
+      const unitRaw = sm[2].toLowerCase();
+      const unit = unitRaw === "liter" ? "l" : unitRaw;
+      if (size > 0) {
+        return {
+          quantity: size * count,
+          unit,
+          pack_count: count,
+          package_label: `${count} × ${label(size, unit)}`,
+        };
+      }
+    }
+    // Flerpakning uten tolkbar størrelse
+    return {
+      quantity: null,
+      unit: null,
+      pack_count: null,
+      package_label: null,
+      package_uncertain: true,
+    };
+  }
+  // Enkeltpakning: "500 g", "1 kg", "0,33l", "1,5 liter"
+  m = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l|stk|liter)\b(?![a-z])/i);
+  if (m) {
+    const qty = parseNumber(m[1]);
+    const unitRaw = m[2].toLowerCase();
+    const unit = unitRaw === "st" ? "stk" : unitRaw === "liter" ? "l" : unitRaw;
+    if (qty != null && qty > 0) {
+      return {
+        quantity: qty,
+        unit,
+        pack_count: 1,
+        package_label: label(qty, unit),
+      };
+    }
+  }
+  // Usikker pakningsstørrelse
   return {
-    quantity: unitRaw === "kg" || unitRaw === "l" ? qty : qty,
-    unit,
-    package_label: `${String(m[1]).replace(".", ",")} ${unitRaw}`,
+    quantity: null,
+    unit: null,
+    pack_count: null,
+    package_label: null,
+    package_uncertain: true,
   };
 }
 
@@ -263,6 +337,8 @@ export async function syncMenyPrices(
       quantity: item.quantity ?? null,
       unit: item.unit || null,
       package_label: item.package_label || null,
+      pack_count: item.pack_count ?? null,
+      package_uncertain: item.package_uncertain ?? false,
       country: "NO",
       source: "meny",
       source_product_id: item.gtin || null,
@@ -277,6 +353,36 @@ export async function syncMenyPrices(
     const createdArr = Array.isArray(created) ? created : created?.items || [];
     for (const p of createdArr) existingByKey.set(p.dedup_key, p);
     log.products_created = createdArr.length;
+  }
+
+  // 4b: oppdater også eksisterende produkter med korrigert pakningsinfo
+  const productUpdates = [];
+  for (const [, entry] of byKey) {
+    const p = existingByKey.get(entry.key);
+    if (!p || toCreate.some((c) => c.dedup_key === entry.key)) continue;
+    const item = entry.item;
+    const patch = {};
+    if (item.name && item.name !== p.name) patch.name = item.name;
+    if (item.brand && item.brand !== p.brand) patch.brand = item.brand;
+    if (item.category && item.category !== p.category)
+      patch.category = item.category;
+    if (item.image && item.image !== p.image_url)
+      patch.image_url = item.image;
+    if ((item.package_label || null) !== (p.package_label || null))
+      patch.package_label = item.package_label || null;
+    if ((item.quantity ?? null) !== (p.quantity ?? null))
+      patch.quantity = item.quantity ?? null;
+    if ((item.unit || null) !== (p.unit || null))
+      patch.unit = item.unit || null;
+    if ((item.pack_count ?? null) !== (p.pack_count ?? null))
+      patch.pack_count = item.pack_count ?? null;
+    if ((item.package_uncertain ?? false) !== (p.package_uncertain ?? false))
+      patch.package_uncertain = item.package_uncertain ?? false;
+    if (Object.keys(patch).length) productUpdates.push({ id: p.id, ...patch });
+  }
+  if (productUpdates.length) {
+    await base44.entities.Products.bulkUpdate(productUpdates);
+    log.products_updated = productUpdates.length;
   }
 
   // 5: prisobservasjoner (én gjeldende pris per produkt; ny innhenting = ny
@@ -433,11 +539,11 @@ export async function syncMenyPrices(
         matchesToCreate.push({
           no_product_id: noP.id,
           se_product_id: seP.id,
-          status: compat ? "approved" : "pending",
+          status: "pending",
           match_method: "gtin",
           confidence: 1,
           notes: compat
-            ? "Lik GTIN/EAN og kompatibel enhet"
+            ? "Lik GTIN/EAN – kontroller størrelse og variant før godkjenning"
             : "Lik GTIN/EAN, ulik størrelse – kontrolleres",
         });
         matchKeySet.add(key);

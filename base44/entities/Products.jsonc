@@ -20,15 +20,23 @@
     },
     "quantity": {
       "type": "number",
-      "description": "Mengde, f.eks. 1000"
+      "description": "Totalt innhold i pakken, f.eks. 1000 (g/ml) eller 2 (l ved 4 \u00d7 0,5 l)"
     },
     "unit": {
       "type": "string",
-      "description": "Enhet: kg, g, l, ml eller stk"
+      "description": "Enhet for quantity: kg, g, l, ml eller stk"
     },
     "package_label": {
       "type": "string",
-      "description": "Pakningsstørrelse, f.eks. 1 kg"
+      "description": "Pakningsst\u00f8rrelse, f.eks. 1 kg eller 4 \u00d7 0,33 l"
+    },
+    "pack_count": {
+      "type": "number",
+      "description": "Antall enheter i pakken (1 = enkeltpakning, 4 = flerpakning)"
+    },
+    "package_uncertain": {
+      "type": "boolean",
+      "description": "Pakningsst\u00f8rrelsen kunne ikke tolkes entydig \u2013 ekskluderes fra bekreftede besparelser"
     },
     "country": {
       "type": "string",
@@ -53,7 +61,7 @@
     },
     "source_product_id": {
       "type": "string",
-      "description": "Leverandørens opprinnelige produkt-ID"
+      "description": "Leverand\u00f8rens opprinnelige produkt-ID"
     },
     "source_url": {
       "type": "string",
@@ -61,7 +69,7 @@
     },
     "dedup_key": {
       "type": "string",
-      "description": "Deduplisieringsnøkkel ved import"
+      "description": "Deduplisieringsn\u00f8kkel ved import"
     },
     "image_url": {
       "type": "string",
@@ -69,7 +77,7 @@
     },
     "is_demo": {
       "type": "boolean",
-      "description": "Eksempeldata – ikke ekte butikkpriser"
+      "description": "Eksempeldata \u2013 ikke ekte butikkpriser"
     },
     "variant_description": {
       "type": "string",
@@ -77,7 +85,7 @@
     },
     "is_variant_group": {
       "type": "boolean",
-      "description": "Tilbudet dekker flere varianter eller størrelser, ikke en entydig SKU"
+      "description": "Tilbudet dekker flere varianter eller st\u00f8rrelser, ikke en entydig SKU"
     },
     "sold_by_weight": {
       "type": "boolean",
