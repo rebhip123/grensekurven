@@ -16,6 +16,67 @@ export function unitFamily(unit) {
   return null;
 }
 
+// Flerpakningsantall i navnet: "20-p", "6-pack", "Mini 6-pack", "10p".
+export function multipackCount(name) {
+  const m = (name || "").match(/\b(\d{1,2})\s*-?\s*(?:p|pk|pack|pakk)\b/i);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  return n > 1 && n <= 48 ? n : null;
+}
+
+// Primat angir inkonsistent innhold for flerpakninger: per-enhet-innhold for
+// "Läsk Cola 20-p" (330 ml per boks) men totalinnhold for "6-pack" (1980 ml).
+// Navnets antall avgjør tolkningen:
+//  – Delbart totalinnhold (1980 ml / 6) beholdes som totalt innhold.
+//  – Drikkeflerpakning med plausibel enhetsstørrelse (100–1500 ml) regnes om
+//    til totalt innhold (20 × 330 ml = 6,6 l).
+//  – Ellers er totalinnholdet usikkert: ingen enhetspris, aldri med i
+//    bekreftede besparelser.
+export function resolvePrimatPackage(name, amount, unit, packageLabel) {
+  const count = multipackCount(name);
+  const qty = Number(amount);
+  if (!count || !qty || qty <= 0 || !unitFamily(unit)) {
+    return {
+      quantity: qty > 0 ? qty : null,
+      unit: unit || null,
+      pack_count: null,
+      package_label: packageLabel || null,
+      package_uncertain: false,
+    };
+  }
+  if (Number.isInteger(qty / count)) {
+    return {
+      quantity: qty,
+      unit,
+      pack_count: count,
+      package_label: packageLabel || `${qty} ${unit}`,
+      package_uncertain: false,
+    };
+  }
+  const isVolume = ["l", "ml", "cl"].includes(unit.toLowerCase());
+  const factor = { l: 1000, ml: 1, cl: 0.01, g: 1, kg: 1000 }[
+    unit.toLowerCase()
+  ];
+  const perUnitBase = qty * factor;
+  const plausible = isVolume && perUnitBase >= 100 && perUnitBase <= 1500;
+  if (plausible && qty * count <= 20000) {
+    return {
+      quantity: qty * count,
+      unit,
+      pack_count: count,
+      package_label: `${count} × ${packageLabel || `${qty} ${unit}`}`,
+      package_uncertain: false,
+    };
+  }
+  return {
+    quantity: null,
+    unit: null,
+    pack_count: null,
+    package_label: null,
+    package_uncertain: true,
+  };
+}
+
 export function computeUnitPrice(price, quantity, unit) {
   const q = Number(quantity);
   const f = UNIT_FACTOR[(unit || "").toLowerCase()];

@@ -62,6 +62,30 @@ function usable(obs, now) {
   return freshnessStatus(obs, now).key !== "missing";
 }
 
+// Butikkvalgene i katalogen: ett valg per butikknavn, med oppslag fra
+// hvilken som helst kildepost (store_id) i gruppen til navnet den tilhører.
+export function storeOptions(current) {
+  const byName = new Map();
+  const nameByStoreId = new Map();
+  for (const obs of current || []) {
+    const name = obs.store_name || "Ukjent butikk";
+    nameByStoreId.set(obs.store_id, name);
+    if (!byName.has(name)) {
+      byName.set(name, {
+        id: obs.store_id,
+        name,
+        location_verified: !!obs.location_verified,
+      });
+    }
+  }
+  return {
+    stores: [...byName.values()].sort((a, b) =>
+      a.name.localeCompare(b.name, "nb"),
+    ),
+    nameByStoreId,
+  };
+}
+
 export async function readCatalog(base44, input = {}, now = new Date()) {
   const q = typeof input.q === "string" ? input.q.trim().slice(0, 80) : "";
   const country = ["NO", "SE"].includes(input.country) ? input.country : "SE";
@@ -86,20 +110,17 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
     ),
   ]);
   const current = observationPage.items.filter((obs) => usable(obs, now));
-  const stores = [
-    ...new Map(
-      current.map((obs) => [
-        obs.store_id,
-        {
-          id: obs.store_id,
-          name: obs.store_name || "Ukjent butikk",
-          location_verified: !!obs.location_verified,
-        },
-      ]),
-    ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  // Butikkfilter uten duplikatetiketter: Primat-grunnmaterialet har mange
+  // kildeposter per kjede (flere Coop-/ICA-butikker med identisk etikett).
+  // De grupperes på butikknavnet; kildepostene i Stores berøres ikke.
+  const { stores, nameByStoreId } = storeOptions(current);
+  const selectedName = storeId ? nameByStoreId.get(storeId) : null;
   const observations = storeId
-    ? current.filter((obs) => obs.store_id === storeId)
+    ? selectedName
+      ? current.filter(
+          (obs) => (obs.store_name || "Ukjent butikk") === selectedName,
+        )
+      : []
     : current;
   const pricedIds = new Set(observations.map((obs) => obs.product_id));
   const offerIds = new Set(

@@ -1,4 +1,9 @@
-import { unitFamily, computeUnitPrice, nameSimilarity } from "./matching.ts";
+import {
+  unitFamily,
+  computeUnitPrice,
+  nameSimilarity,
+  resolvePrimatPackage,
+} from "./matching.ts";
 import { fetchAndStoreRate } from "./exchange.ts";
 
 const PRIMAT_DEMO_URL = "https://primat.nu/api/v3/demo/products";
@@ -117,14 +122,22 @@ export async function syncPrimatQueries(base44, queries) {
   for (const [, entry] of byKey) {
     if (existingByKey.has(entry.dedupKey)) continue;
     const item = entry.item;
+    const pkg = resolvePrimatPackage(
+      item.name,
+      parseNumber(item.amount),
+      item.unit,
+      item.package,
+    );
     toCreateProducts.push({
       name: item.name,
       brand: item.brand || null,
       category: item.category || null,
       barcode: entry.gtin,
-      quantity: parseNumber(item.amount),
-      unit: item.unit || null,
-      package_label: item.package || null,
+      quantity: pkg.quantity,
+      unit: pkg.unit,
+      package_label: pkg.package_label,
+      pack_count: pkg.pack_count,
+      package_uncertain: pkg.package_uncertain,
       country: "SE",
       source: "primat",
       source_product_id: String(item.product_id || ""),
@@ -146,16 +159,26 @@ export async function syncPrimatQueries(base44, queries) {
     if (!p || toCreateProducts.some((c) => c.dedup_key === entry.dedupKey))
       continue;
     const item = entry.item;
+    const pkg = resolvePrimatPackage(
+      item.name,
+      parseNumber(item.amount),
+      item.unit,
+      item.package,
+    );
     const patch = {};
     if (item.name && item.name !== p.name) patch.name = item.name;
     if (item.brand && item.brand !== p.brand) patch.brand = item.brand;
     if (item.category && item.category !== p.category)
       patch.category = item.category;
-    if (item.package && item.package !== p.package_label)
-      patch.package_label = item.package;
-    const q = parseNumber(item.amount);
-    if (q != null && q !== p.quantity) patch.quantity = q;
-    if (item.unit && item.unit !== p.unit) patch.unit = item.unit;
+    if ((pkg.package_label || null) !== (p.package_label || null))
+      patch.package_label = pkg.package_label;
+    if ((pkg.quantity ?? null) !== (p.quantity ?? null))
+      patch.quantity = pkg.quantity;
+    if ((pkg.unit || null) !== (p.unit || null)) patch.unit = pkg.unit;
+    if ((pkg.pack_count ?? null) !== (p.pack_count ?? null))
+      patch.pack_count = pkg.pack_count;
+    if ((pkg.package_uncertain ?? false) !== (p.package_uncertain ?? false))
+      patch.package_uncertain = pkg.package_uncertain;
     if (Object.keys(patch).length) productUpdates.push({ id: p.id, ...patch });
   }
   if (productUpdates.length) {
@@ -216,15 +239,25 @@ export async function syncPrimatQueries(base44, queries) {
     for (const typeKey of TYPE_KEYS) {
       const price = priceOf(ps, typeKey);
       if (price == null || price <= 0) continue;
-      const unitPrice =
-        computeUnitPrice(price, item.amount, item.unit) ??
-        (typeKey === "regular" ? parseNumber(comparison.price) : null);
-      const unitPriceUnit =
-        comparison.unit ||
-        { kg: "kg", g: "kg", l: "l", ml: "l", st: "stk", stk: "stk" }[
-          (item.unit || "").toLowerCase()
-        ] ||
-        null;
+      // Enhetsprisen beregnes alltid av produktets totale innhold, aldri av
+      // per-enhet-beløpet fra én enkelt butikkvare (byen deler GTIN på tvers
+      // av kjeder med ulik tolkning av amount). Ved usikkert totalinnhold
+      // settes ingen enhetspris.
+      const unitPrice = product.package_uncertain
+        ? null
+        : (computeUnitPrice(
+              price,
+              product.quantity,
+              product.unit || item.unit,
+            ) ??
+          (typeKey === "regular" ? parseNumber(comparison.price) : null));
+      const unitPriceUnit = product.package_uncertain
+        ? null
+        : comparison.unit ||
+          { kg: "kg", g: "kg", l: "l", ml: "l", st: "stk", stk: "stk" }[
+            (product.unit || item.unit || "").toLowerCase()
+          ] ||
+          null;
       const obsKey = `${product.id}|${store.id}|${typeKey}`;
       if (!desired.has(obsKey)) {
         desired.set(obsKey, {
