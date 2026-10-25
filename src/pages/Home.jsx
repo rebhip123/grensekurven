@@ -5,57 +5,84 @@ import {
   ShoppingBasket,
   ArrowRight,
   Fuel,
-  RefreshCw,
+  Tag,
   ListPlus,
-  Scale,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { fmtDate, formatKr } from "@/lib/pricing";
-import { buildCatalogRows } from "@/lib/catalog";
+import { formatKr } from "@/lib/pricing";
 import { buildShoppingRows } from "@/lib/shopping";
-import ProductRow from "@/components/ProductRow";
-import ExampleBasket from "@/components/ExampleBasket";
-import TopSavingsRow from "@/components/TopSavingsRow";
+import OfferRow from "@/components/OfferRow";
+import { Image } from "@/components/ui/image";
+
+const HERO_URL =
+  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/0fc293c7c_generated_image.png";
+
+const todayIso = () =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Oslo",
+  }).format(new Date());
 
 export default function Home() {
   const navigate = useNavigate();
-  const [top, setTop] = useState(null);
-  const [topError, setTopError] = useState(false);
-  const [topAttempt, setTopAttempt] = useState(0);
-  const [catalog, setCatalog] = useState(null);
+  const [query, setQuery] = useState("");
+  const [rate, setRate] = useState(null);
+  const [offers, setOffers] = useState(null);
   const [listSummary, setListSummary] = useState(null);
 
+  // Ukens tilbud: gjeldende tilbud fra verifiserte lokale butikker
   useEffect(() => {
     let cancelled = false;
-    setTopError(false);
-    base44.functions
-      .invoke("topSavings", { limit: 4 })
-      .then((res) => {
-        if (!cancelled) setTop(res.data);
-      })
-      .catch(() => {
-        if (!cancelled) setTopError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [topAttempt]);
-
-  useEffect(() => {
-    let cancelled = false;
-    base44.functions
-      .invoke("searchProducts", { country: "SE", limit: 6 })
-      .then((res) => {
-        if (!cancelled) setCatalog(res.data);
-      })
-      .catch(() => {
-        if (!cancelled) setCatalog({ items: [] });
-      });
+    (async () => {
+      try {
+        const [ratePage, offerPage] = await Promise.all([
+          base44.entities.ExchangeRates.filter(
+            { currency: "SEK" },
+            { sort: "-rate_date", limit: 1 },
+          ),
+          base44.entities.PriceObservations.filter(
+            { price_type: "offer", is_current: true },
+            { limit: 200 },
+          ),
+        ]);
+        if (cancelled) return;
+        const rateRow = ratePage.items?.[0] || null;
+        setRate(rateRow);
+        const today = todayIso();
+        const valid = (offerPage.items || []).filter(
+          (o) =>
+            o.store_country === "SE" &&
+            o.location_verified === true &&
+            o.channel !== "online" &&
+            !o.is_demo &&
+            (!o.valid_until || o.valid_until >= today),
+        );
+        const ids = [...new Set(valid.map((o) => o.product_id))];
+        const prods = ids.length
+          ? (
+              await base44.entities.Products.filter(
+                { id: { $in: ids } },
+                { limit: 100 },
+              )
+            ).items
+          : [];
+        if (cancelled) return;
+        const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
+        setOffers({
+          items: valid
+            .slice(0, 6)
+            .map((obs) => ({ obs, product: byId[obs.product_id] })),
+          total: valid.length,
+        });
+      } catch {
+        if (!cancelled) setOffers({ items: null });
+      }
+    })();
     return () => {
       cancelled = true;
     };
   }, []);
 
+  // Handlelisteoppsummering: antall varer, prisdekning, overslag og gyldig besparelse
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -114,7 +141,7 @@ export default function Home() {
               .filter(Boolean),
           ),
         ];
-        const [related, obs, rate] = await Promise.all([
+        const [related, obs] = await Promise.all([
           relatedIds.length
             ? base44.entities.Products.filter(
                 { id: { $in: relatedIds } },
@@ -125,9 +152,9 @@ export default function Home() {
             { product_id: { $in: [...allIds, ...relatedIds] }, is_current: true },
             { limit: 400 },
           ),
-          Promise.resolve(ratePage),
         ]);
         if (cancelled) return;
+        const rateRow = ratePage.items?.[0] || null;
         const productsById = Object.fromEntries(
           [...(prods.items || []), ...(related.items || [])].map((p) => [
             p.id,
@@ -146,9 +173,9 @@ export default function Home() {
           productsById,
           obsByProduct,
           matchByProduct,
-          rate.items?.[0] || null,
+          rateRow,
         );
-        // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert.
+        // Besparelse: kun par der begge priser er nylig kontrollert.
         const okRows = rows.filter(
           (r) =>
             r.cmp.status === "ok" &&
@@ -157,11 +184,19 @@ export default function Home() {
             r.seCost != null &&
             !r.seInfo?.demo,
         );
-        const noTotal = okRows.reduce((s, r) => s + r.noCost, 0);
-        const seTotal = okRows.reduce((s, r) => s + r.seCost, 0);
-        const saving = noTotal - seTotal;
+        const saving =
+          okRows.reduce((s, r) => s + r.noCost, 0) -
+          okRows.reduce((s, r) => s + r.seCost, 0);
+        const pricedRows = rows.filter(
+          (r) => r.noCost != null || r.seCost != null,
+        );
+        const estimate = pricedRows.length
+          ? pricedRows.reduce((s, r) => s + (r.seCost ?? r.noCost ?? 0), 0)
+          : null;
         setListSummary({
           count: rows.length,
+          priced: pricedRows.length,
+          estimate,
           saving: saving > 0 ? saving : null,
         });
       } catch {
@@ -173,226 +208,203 @@ export default function Home() {
     };
   }, []);
 
-  const rate = top?.rate || null;
-  const todayIso = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Oslo",
-  }).format(new Date());
-  const rateText = rate
-    ? `1 SEK = ${(rate.rate / 100)
-        .toLocaleString("nb-NO", { maximumFractionDigits: 2 })
-        .replace(".", ",")} NOK • ${
-        rate.rate_date === todayIso
-          ? "oppdatert i dag"
-          : `oppdatert ${fmtDate(rate.rate_date)}`
-      }`
-    : "Valutakurs mangler – svenske beløp vises i SEK";
-  const rows = catalog ? buildCatalogRows(catalog) : [];
-  const listSavingText =
-    listSummary?.count > 0
-      ? listSummary.saving != null
-        ? `Ca. ${formatKr(listSummary.saving).replace(/ kr$/, "")} kr lavere i Sverige`
-        : "Se prisoverslag"
-      : null;
+  const shortcuts = [
+    { label: "Matvarer", icon: Search, action: () => navigate("/sok") },
+    {
+      label: "Ukens tilbud",
+      icon: Tag,
+      action: () =>
+        document
+          .getElementById("ukens-tilbud")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    },
+    { label: "Handleliste", icon: ListPlus, action: () => navigate("/handleliste") },
+    { label: "Drivstoff", icon: Fuel, action: () => navigate("/drivstoff") },
+  ];
+
+  const hasList = (listSummary?.count || 0) > 0;
+  const estimateText =
+    hasList && listSummary.estimate != null
+      ? `Prisoverslag: ca. ${formatKr(listSummary.estimate).replace(/ kr$/, "")} kr`
+      : "Prisoverslag mangler";
 
   return (
-    <div className="px-4 pt-6">
+    <div className="px-4 pt-5">
+      {/* 1. Kompakt topp */}
       <header className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#165D39]">
-          <ShoppingBasket size={23} strokeWidth={1.7} className="text-white" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#165D39]">
+          <ShoppingBasket size={21} strokeWidth={1.7} className="text-white" />
         </div>
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900">
             Grensekurven
           </h1>
-          <p className="text-[11px] text-slate-500">
-            Din oversikt før grensehandelen
+          <p className="text-[11px] font-medium text-[#165D39]">
+            Planlegg. Sammenlign. Spar.
           </p>
         </div>
-        <span className="ml-auto rounded-full bg-[#EBF1E6] px-3 py-1.5 text-[10px] font-semibold text-[#165D39]">
-          Norge ↔ Sverige
-        </span>
       </header>
 
-      <section className="mt-7">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight text-slate-900">
-          Hva sparer du på svenskehandelen?
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          Sammenlign matprisene i Norge og Sverige – og se hva du faktisk
-          sparer.
-        </p>
-      </section>
-
-      <ExampleBasket />
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Link
-          to="/handleliste"
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+      {/* 2. Lavt toppbilde og søk */}
+      <section className="relative mt-4">
+        <div className="h-[150px] w-full overflow-hidden rounded-3xl">
+          <Image
+            src={HERO_URL}
+            alt="Skandinavisk vei gjennom skog"
+            className="h-full w-full"
+            fittingType="fill"
+          />
+        </div>
+        <form
+          className="absolute inset-x-3 bottom-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            navigate(
+              query.trim()
+                ? `/sok?q=${encodeURIComponent(query.trim())}`
+                : "/sok",
+            );
+          }}
         >
-          <ListPlus size={18} />
-          Lag handleliste
-        </Link>
-        <Link
-          to="/sok"
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#165D39] bg-white px-4 py-3.5 text-sm font-bold text-[#165D39] transition-colors hover:bg-[#EBF1E6]"
-        >
-          <Search size={18} />
-          Sammenlign varer
-        </Link>
-      </div>
-
-      {rateText && (
-        <p className="mt-3 text-center text-[11px] text-slate-500">
-          {rateText}
-        </p>
-      )}
-
-      <section className="mt-8">
-        <h2 className="text-base font-bold text-slate-900">
-          Største prisforskjeller akkurat nå
-        </h2>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Godkjent sammenligning av samme vare i begge land.
-        </p>
-        <div className="mt-3 space-y-3">
-          {!top && !topError && (
-            <p className="py-5 text-center text-xs text-slate-400" role="status">
-              Henter sammenligninger …
-            </p>
-          )}
-          {topError && (
-            <div className="rounded-2xl border border-[#E5E0D5] bg-white p-5 text-center">
-              <p className="text-sm text-slate-700">
-                Kunne ikke hente sammenligningene.
-              </p>
-              <button
-                onClick={() => setTopAttempt((v) => v + 1)}
-                className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#165D39]"
-              >
-                <RefreshCw size={14} />
-                Prøv igjen
-              </button>
-            </div>
-          )}
-          {top && !top.items.length && (
-            <p className="rounded-2xl border border-[#E5E0D5] bg-white p-5 text-xs leading-relaxed text-slate-500">
-              Ingen godkjente sammenligninger har besparelse akkurat nå.
-              Søk opp en vare og legg den i handlelisten for å beregne din
-              egen besparelse.
-            </p>
-          )}
-          {(top?.items || []).map((row) => (
-            <TopSavingsRow
-              key={row.match_id}
-              row={row}
-              onClick={() => navigate(`/produkt/${row.product_id}`)}
+          <div className="flex items-center gap-2 rounded-full bg-white px-4 py-3 shadow-md">
+            <Search size={18} className="shrink-0 text-[#165D39]" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Søk etter vare eller merke"
+              aria-label="Søk etter vare eller merke"
+              className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
             />
-          ))}
-        </div>
+          </div>
+        </form>
       </section>
 
-      <section className="mt-8">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        <Link
-          to="/handleliste"
-          className="mt-3 flex items-center gap-4 rounded-2xl border border-[#D5DFC4] bg-[#EAF0DC] p-5 transition-colors hover:border-[#ACC9B8]"
-        >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">
-            <ShoppingBasket size={22} strokeWidth={1.7} className="text-white" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-[#17482E]">
-              {listSummary == null
-                ? "Handlelisten din"
-                : listSummary.count > 0
-                  ? `${listSummary.count} ${listSummary.count === 1 ? "vare" : "varer"} i listen`
-                  : "Handlelisten er tom"}
-            </p>
-            <p className="mt-0.5 text-xs text-[#45614C]">
-              {listSavingText ||
-                "Finn varer og se prisoverslaget for hele turen."}
-            </p>
-          </div>
-          <ArrowRight size={18} className="shrink-0 text-[#45614C]" />
-        </Link>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-base font-bold text-slate-900">
-          Lønner turen seg?
-        </h2>
-        <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-5">
-          <div className="flex items-center gap-2">
-            <Fuel size={18} className="text-[#165D39]" />
-            <p className="text-sm font-bold text-slate-900">
-              Varebesparelse minus drivstoff
-            </p>
-          </div>
-          <div className="mt-4 space-y-2 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-600">Besparelse på varer</span>
-              <span className="font-bold text-[#165D39]">+624 kr</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-600">
-                Estimert drivstoffkostnad
-              </span>
-              <span className="font-bold text-amber-700">–138 kr</span>
-            </div>
-            <div className="mt-2 flex items-center justify-between rounded-xl bg-[#F1F4EB] p-3">
-              <span className="text-sm font-bold text-slate-900">
-                Reell besparelse
-              </span>
-              <span className="text-lg font-bold text-[#165D39]">486 kr</span>
-            </div>
-          </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
-            Eksempel: handleliste med ca. 20 varer og 25 liter diesel til
-            Strömstad. Legg inn dine egne varer for din egen beregning.
-          </p>
-          <Link
-            to="/drivstoff"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#165D39] px-4 py-2.5 text-xs font-bold text-[#165D39] transition-colors hover:bg-[#EBF1E6]"
+      {/* 3. Fire snarveier i to kolonner */}
+      <section className="mt-4 grid grid-cols-2 gap-3">
+        {shortcuts.map(({ label, icon: Icon, action }) => (
+          <button
+            key={label}
+            onClick={action}
+            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8]"
           >
-            Se drivstoffpriser <ArrowRight size={14} />
-          </Link>
-        </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6]">
+              <Icon size={17} strokeWidth={1.8} className="text-[#165D39]" />
+            </span>
+            <span className="text-sm font-bold text-slate-900">{label}</span>
+          </button>
+        ))}
       </section>
 
-      <section className="mt-8">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">Populære varer</h2>
-          <Link to="/sok" className="text-xs font-semibold text-[#165D39]">
-            Se alle →
+      {/* 4. Din handleliste */}
+      <section className="mt-6">
+        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+        {listSummary == null ? (
+          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
+            Henter handlelisten …
+          </p>
+        ) : !hasList ? (
+          <Link
+            to="/handleliste"
+            className="mt-3 flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          >
+            <ListPlus size={18} />
+            Lag din første handleliste
           </Link>
-        </div>
+        ) : (
+          <Link
+            to="/handleliste"
+            className="mt-3 flex items-center gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8]"
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">
+              <ShoppingBasket size={20} strokeWidth={1.7} className="text-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-slate-900">
+                {listSummary.count} {listSummary.count === 1 ? "vare" : "varer"}
+                {" · "}
+                {estimateText}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {listSummary.priced != null
+                  ? `Prisdekning: ${listSummary.priced} av ${listSummary.count} varer har gjeldende pris`
+                  : "Prisdekning mangler"}
+                {listSummary.saving != null && (
+                  <>
+                    {" · "}
+                    <span className="font-semibold text-[#165D39]">
+                      Ca. {formatKr(listSummary.saving).replace(/ kr$/, "")} kr lavere i Sverige
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+            <ArrowRight size={18} className="shrink-0 text-slate-400" />
+          </Link>
+        )}
+      </section>
+
+      {/* 5. Ukens tilbud */}
+      <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
+        <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
+        <p className="mt-1 text-[11px] text-slate-500">
+          Gjeldende tilbud fra verifiserte lokale butikker.
+        </p>
         <div className="mt-3 space-y-3">
-          {!catalog && (
-            <p className="py-5 text-center text-xs text-slate-400" role="status">
-              Laster matvarer …
+          {offers == null && (
+            <p className="py-4 text-center text-xs text-slate-400" role="status">
+              Henter tilbud …
             </p>
           )}
-          {catalog &&
-            rows.slice(0, 6).map((vm) => (
-              <ProductRow
-                key={vm.product.id}
-                vm={vm}
-                onClick={() => navigate(`/produkt/${vm.product.id}`)}
-              />
-            ))}
-          {catalog && !rows.length && (
-            <p className="rounded-2xl border border-[#E5E0D5] bg-white p-5 text-xs text-slate-500">
-              Ingen gjeldende svenske priser å vise akkurat nå.
-            </p>
+          {offers && offers.items?.length > 0 && (
+            <>
+              {offers.items.map(({ obs, product }, i) => (
+                <OfferRow
+                  key={`${obs.id}-${i}`}
+                  product={product}
+                  obs={obs}
+                  rate={rate}
+                  onClick={() =>
+                    product ? navigate(`/produkt/${product.id}`) : navigate("/sok")
+                  }
+                />
+              ))}
+              <p className="text-[10px] leading-relaxed text-slate-500">
+                Beløp i SEK med omtrentlig NOK-verdi. Svenske kjedepriser uten
+                verifisert sted vises ikke her, kun i Matvarer.
+              </p>
+            </>
+          )}
+          {offers && (!offers.items || !offers.items.length) && (
+            <div className="rounded-2xl border border-[#E5E0D5] bg-white p-5">
+              <p className="text-xs leading-relaxed text-slate-500">
+                Ingen gjeldende tilbud fra verifiserte lokale butikker akkurat
+                nå. Vanlige priser, inkludert kjedereferanser, finner du i
+                varesøket.
+              </p>
+              <Link
+                to="/sok"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#165D39]"
+              >
+                Gå til Matvarer <ArrowRight size={14} />
+              </Link>
+            </div>
           )}
         </div>
       </section>
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
-        Prisene gjelder oppgitt butikk eller nettbutikk og kan variere.
+        {rate
+          ? `1 SEK = ${(rate.rate / 100)
+              .toLocaleString("nb-NO", { maximumFractionDigits: 2 })
+              .replace(".", ",")} NOK${
+              rate.rate_date === todayIso()
+                ? " · oppdatert i dag"
+                : ` · oppdatert ${rate.rate_date}`
+            }`
+          : "Valutakurs mangler – svenske beløp vises i SEK"}
+        . Prisene gjelder oppgitt butikk eller nettbutikk og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
-        godkjent varesammenligning. Prisdata från primat.nu.
+        godkjent og nylig kontrollert varesammenligning.
       </p>
     </div>
   );

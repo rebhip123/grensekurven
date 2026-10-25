@@ -1,4 +1,4 @@
-import { Outlet, NavLink } from "react-router-dom";
+import { Outlet, NavLink, Link } from "react-router-dom";
 import {
   Home as HomeIcon,
   Search as SearchIcon,
@@ -26,9 +26,7 @@ export default function Layout() {
       .catch(() => {});
   }, []);
 
-  const items = isAdmin
-    ? [...tabs, { label: "Admin", path: "/admin", icon: ShieldCheck }]
-    : tabs;
+  const items = tabs;
 
   return (
     <div className="min-h-screen bg-[#F9F7F2]">
@@ -44,6 +42,18 @@ export default function Layout() {
           >
             Prisdata från primat.nu
           </a>
+          {isAdmin && (
+            <>
+              {" · "}
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-[#165D39]"
+              >
+                <ShieldCheck size={11} />
+                Admin
+              </Link>
+            </>
+          )}
         </p>
       </main>
       <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5E0D5] bg-white/95 backdrop-blur">
