@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { Fuel as FuelIcon, Info, Plus } from "lucide-react";
 import { formatKr, fmtDate, seToNok, fuelDifferenceText } from "@/lib/pricing";
 import FuelReportForm from "@/components/FuelReportForm";
@@ -121,6 +123,8 @@ function PriceLine({ row, country, rate }) {
 }
 
 export default function Fuel() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [rows, setRows] = useState(null);
   const [rate, setRate] = useState(null);
   const [liters, setLiters] = useState("40");
@@ -186,15 +190,25 @@ export default function Fuel() {
         </p>
       </div>
 
-      <button
-        onClick={() => setShowReportForm(true)}
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#165D39] px-4 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90 sm:w-auto"
-      >
-        <Plus size={14} />
-        Rapporter drivstoffpris
-      </button>
+      {isAuthenticated ? (
+        <button
+          onClick={() => setShowReportForm(true)}
+          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#165D39] px-4 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90 sm:w-auto"
+        >
+          <Plus size={14} />
+          Rapporter drivstoffpris
+        </button>
+      ) : (
+        <button
+          onClick={() => navigate("/login")}
+          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#165D39] px-4 py-3 text-xs font-bold text-[#165D39] transition-opacity hover:opacity-90 sm:w-auto"
+        >
+          <Plus size={14} />
+          Logg inn for å rapportere pris
+        </button>
+      )}
 
-      {showReportForm && (
+      {isAuthenticated && showReportForm && (
         <FuelReportForm onClose={() => setShowReportForm(false)} />
       )}
 

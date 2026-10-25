@@ -92,12 +92,12 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(false);
       setAuthChecked(true);
       
-      // If user auth fails, it might be an expired token
+      // Utløpt eller ugyldig token: rydd opp og fortsett som gjest. Offentlige
+      // sider (forside, søk, produktdetaljer, drivstoff) skal ikke sende
+      // brukeren til innlogging; private ruter håndteres av ProtectedRoute.
       if (error.status === 401 || error.status === 403) {
-        setAuthError({
-          type: 'auth_required',
-          message: 'Authentication required'
-        });
+        window.localStorage.removeItem('base44_access_token');
+        window.localStorage.removeItem('token');
       }
     }
   };
