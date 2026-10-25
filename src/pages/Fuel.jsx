@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Fuel as FuelIcon, Info, Plus } from "lucide-react";
-import { formatKr, fmtDate, seToNok } from "@/lib/pricing";
+import { formatKr, fmtDate, seToNok, fuelDifferenceText } from "@/lib/pricing";
 import FuelReportForm from "@/components/FuelReportForm";
 
 const TYPES = [
@@ -31,17 +31,26 @@ function freshness(row) {
 function pick(rows, country, fuel) {
   const expected = country === "NO" ? "NOK" : "SEK";
   const list = (rows || []).filter(
-    (r) => r.country === country && r.fuel === fuel && (!r.currency || r.currency === expected)
+    (r) =>
+      r.country === country &&
+      r.fuel === fuel &&
+      (!r.currency || r.currency === expected),
   );
   if (!list.length) return null;
-  return [...list].sort((a, b) => new Date(b.price_date || 0) - new Date(a.price_date || 0))[0];
+  return [...list].sort(
+    (a, b) => new Date(b.price_date || 0) - new Date(a.price_date || 0),
+  )[0];
 }
 
 function fmtDateTime(d) {
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return "–";
   return dt.toLocaleString("nb-NO", {
-    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -53,8 +62,12 @@ function PriceLine({ row, country, rate }) {
         <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
           {isNO ? "Norge 🇳🇴" : "Sverige 🇸🇪"}
         </p>
-        <p className="mt-1.5 text-sm font-semibold text-slate-700">Ingen pris registrert ennå</p>
-        <p className="mt-1 text-[11px] text-slate-500">Administrator registrerer pris i Admin-panelet.</p>
+        <p className="mt-1.5 text-sm font-semibold text-slate-700">
+          Ingen pris registrert ennå
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500">
+          Administrator registrerer pris i Admin-panelet.
+        </p>
       </div>
     );
   }
@@ -80,7 +93,9 @@ function PriceLine({ row, country, rate }) {
           <span
             className={
               "rounded-full px-2.5 py-1 text-[10px] font-semibold " +
-              (fresh.fresh ? "bg-[#E7F2EC] text-[#165D39]" : "bg-slate-100 text-slate-500")
+              (fresh.fresh
+                ? "bg-[#E7F2EC] text-[#165D39]"
+                : "bg-slate-100 text-slate-500")
             }
           >
             {fresh.label}
@@ -88,9 +103,14 @@ function PriceLine({ row, country, rate }) {
         </div>
       </div>
       <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
-        {formatKr(row.price)} <span className="text-sm font-semibold text-slate-400">{row.currency}/l</span>
+        {formatKr(row.price)}{" "}
+        <span className="text-sm font-semibold text-slate-400">
+          {row.currency}/l
+        </span>
       </p>
-      {nok != null && rate != null && <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>}
+      {nok != null && rate != null && (
+        <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>
+      )}
       <p className="mt-2 text-[11px] text-slate-400">
         {isUserReport(row)
           ? `${row.station_or_area || "–"} · ${USER_REPORT_SOURCE} · observert ${fmtDateTime(row.price_date)}`
@@ -117,7 +137,11 @@ export default function Fuel() {
   }, []);
 
   if (rows == null) {
-    return <div className="px-4 pt-10 text-center text-xs text-slate-400">Laster…</div>;
+    return (
+      <div className="px-4 pt-10 text-center text-xs text-slate-400">
+        Laster…
+      </div>
+    );
   }
 
   const noPrice = pick(rows, "NO", fuelSel);
@@ -127,9 +151,16 @@ export default function Fuel() {
   const litersN = parseFloat(String(liters).replace(",", "."));
   const noCost = noNok != null && litersN > 0 ? noNok * litersN : null;
   const seCost = seNok != null && litersN > 0 ? seNok * litersN : null;
-  const bothFresh = (!noPrice || freshness(noPrice).fresh) && (!sePrice || freshness(sePrice).fresh);
+  const bothFresh =
+    (!noPrice || freshness(noPrice).fresh) &&
+    (!sePrice || freshness(sePrice).fresh);
   const diff = noCost != null && seCost != null ? noCost - seCost : null;
-  const missing = !noPrice || !sePrice || rate == null;
+  const missing =
+    !noPrice ||
+    !sePrice ||
+    rate == null ||
+    !Number.isFinite(litersN) ||
+    litersN <= 0;
 
   return (
     <div className="px-4 pt-6">
@@ -138,15 +169,20 @@ export default function Fuel() {
           <FuelIcon className="text-white" size={24} strokeWidth={1.7} />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Drivstoff</h1>
-          <p className="text-xs text-slate-500">Literpriser i Norge og Sverige.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Drivstoff
+          </h1>
+          <p className="text-xs text-slate-500">
+            Literpriser i Norge og Sverige.
+          </p>
         </div>
       </div>
 
       <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F1EEE6] px-4 py-3">
         <Info size={14} className="mt-0.5 shrink-0 text-slate-500" />
         <p className="text-[11px] text-slate-600">
-          Priser registreres av administrator med kilde og dato. Et landsgjennomsnitt er ikke en lokal pumpepris.
+          Priser registreres av administrator med kilde og dato. Et
+          landsgjennomsnitt er ikke en lokal pumpepris.
         </p>
       </div>
 
@@ -158,7 +194,9 @@ export default function Fuel() {
         Rapporter drivstoffpris
       </button>
 
-      {showReportForm && <FuelReportForm onClose={() => setShowReportForm(false)} />}
+      {showReportForm && (
+        <FuelReportForm onClose={() => setShowReportForm(false)} />
+      )}
 
       {TYPES.map((t) => (
         <section key={t.key} className="mt-6">
@@ -203,29 +241,33 @@ export default function Fuel() {
 
         {missing ? (
           <p className="mt-3 text-[11px] text-amber-700">
-            Kalkulatoren vises når pris er registrert i begge land og kursen er hentet.
+            Kalkulatoren vises når pris er registrert i begge land og kursen er
+            hentet.
           </p>
         ) : (
           <div className="mt-4 space-y-1.5 text-xs">
             <div className="flex justify-between text-slate-600">
               <span>I Norge</span>
-              <span className="font-bold text-slate-900">{formatKr(noCost)}</span>
+              <span className="font-bold text-slate-900">
+                {formatKr(noCost)}
+              </span>
             </div>
             <div className="flex justify-between text-slate-600">
               <span>I Sverige (omregnet til NOK)</span>
-              <span className="font-bold text-slate-900">{formatKr(seCost)}</span>
+              <span className="font-bold text-slate-900">
+                {formatKr(seCost)}
+              </span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E5E0D5] pt-2 text-sm">
               <span className="font-bold">Prisforskjell (NOK)</span>
               <span className="font-bold">
-                {diff < 0
-                  ? `Du sparer ${formatKr(Math.abs(diff))} i Sverige`
-                  : `Sverige er ${formatKr(diff)} dyrere`}
+                {fuelDifferenceText(noCost, seCost)}
               </span>
             </div>
             {!bothFresh && (
               <p className="text-[10px] text-amber-700">
-                Én eller flere priser er utdaterte (brukerrapporterte etter 48 timer, andre etter 7 dager) – beregningen er omtrentlig.
+                Én eller flere priser er utdaterte (brukerrapporterte etter 48
+                timer, andre etter 7 dager) – beregningen er omtrentlig.
               </p>
             )}
             <p className="text-[10px] text-slate-400">

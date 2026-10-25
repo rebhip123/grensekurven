@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { load } from "cheerio";
+import {
+  parseSwedishOffers,
+  SWEDISH_OFFER_SOURCES,
+  campaignEnd,
+} from "../base44/shared/swedishOfferParsing.js";
+import { syncSwedishOffers } from "../base44/shared/swedishOffers.js";
+import { page, offerCard, memoryClient } from "./helpers.mjs";
+const now = new Date("2026-10-25T12:00:00Z"),
+  source = SWEDISH_OFFER_SOURCES[0];
+test("parses split-price HTML and real package units without guessing a GTIN", () => {
+  const result = parseSwedishOffers(page(), source, load, now);
+  assert.equal(result.offers[0].price, 59.95);
+  assert.equal(result.offers[0].quantity, 900);
+  assert.equal(result.offers[0].barcode, undefined);
+  assert.equal(result.valid_until, "2026-10-25");
+});
+test("preserves tray quantity, bundle, deposit, app and household conditions", () => {
+  const html = page([
+    offerCard({
+      name: "Testdrikke / variant",
+      description: "20 x 0,33 liter, 5 brett for",
+      price: 399,
+      suffix: "+ PANT",
+    }),
+    offerCard({
+      description: "Testmerke, 1 kg (maks 2 stk)",
+      badge: "UKENS APPDEAL Spesialtilbud for app-brukere",
+    }),
+  ]);
+  const [multi, member] = parseSwedishOffers(html, source, load, now).offers;
+  assert.equal(multi.min_packages, 5);
+  assert.equal(multi.price_basis, "bundle");
+  assert.ok(Math.abs(multi.quantity - 6.6) < 1e-9);
+  assert.equal(multi.deposit_extra, true);
+  assert.equal(multi.is_variant_group, true);
+  assert.equal(member.membership_required, true);
+  assert.equal(member.max_packages, 2);
+});
+test("range sizes remain unknown; prices per hectogram are normalized to kg", () => {
+  const [range, weighted] = parseSwedishOffers(
+    page([
+      offerCard({ description: "550-570 g, fryst, 3 for" }),
+      offerCard({
+        description: "Testmerke, fersk",
+        price: 19.95,
+        suffix: "PR HG",
+      }),
+    ]),
+    source,
+    load,
+    now,
+  ).offers;
+  assert.equal(range.quantity, null);
+  assert.equal(range.is_variant_group, true);
+  assert.equal(weighted.quantity, 1);
+  assert.equal(weighted.unit, "kg");
+  assert.equal(weighted.sold_by_weight, true);
+  assert.equal(weighted.price, 199.5);
+  assert.match(weighted.conditions, /SEK\/hg/);
+});
+test("unknown validity and changed price markup fail visibly instead of fabricating a price", () => {
+  assert.throws(
+    () =>
+      parseSwedishOffers("<main>" + offerCard() + "</main>", source, load, now),
+    /perioden/,
+  );
+  assert.throws(
+    () =>
+      parseSwedishOffers(
+        page(["<article><h3>Test</h3><span>123</span></article>"]),
+        source,
+        load,
+        now,
+      ),
+    /gjenkjennelige/,
+  );
+  assert.equal(
+    campaignEnd(
+      "Tilbudene gjelder t.o.m. søndag 31. desember",
+      new Date("2027-01-01"),
+    ),
+    "2026-12-31",
+  );
+});
+test("repeat imports update natural keys without duplicate products, stores or observations", async () => {
+  const db = memoryClient();
+  const options = {
+    load,
+    now,
+    sourceIds: [source.id],
+    fetcher: async () => new Response(page()),
+  };
+  const first = await syncSwedishOffers(db, options);
+  const second = await syncSwedishOffers(db, options);
+  assert.equal(first.summary.products_created, 1);
+  assert.equal(second.summary.products_created, 0);
+  assert.equal(second.summary.observations_created, 0);
+  assert.equal(db.data.Products.length, 1);
+  assert.equal(db.data.Stores.length, 1);
+  assert.equal(db.data.PriceObservations.length, 1);
+  assert.equal(db.data.PriceObservations[0].unit_price, 66.61);
+  assert.equal(db.data.ProductMatches, undefined);
+});
+test("source failures preserve previous data and report errors; expired offers are not imported", async () => {
+  const db = memoryClient();
+  const first = {
+    load,
+    now,
+    sourceIds: [source.id],
+    fetcher: async () => new Response(page()),
+  };
+  await syncSwedishOffers(db, first);
+  const failed = await syncSwedishOffers(db, {
+    ...first,
+    fetcher: async () => new Response("Unavailable", { status: 503 }),
+  });
+  assert.equal(failed.summary.status, "error");
+  assert.equal(db.data.PriceObservations.length, 1);
+  const old = await syncSwedishOffers(memoryClient(), {
+    ...first,
+    fetcher: async () => new Response(page([offerCard()], "24. oktober 2026")),
+  });
+  assert.equal(old.summary.products_fetched, 0);
+  assert.equal(old.summary.sources[0].expired, 1);
+});

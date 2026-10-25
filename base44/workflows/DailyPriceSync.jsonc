@@ -17,7 +17,7 @@
       "ends_after_count": null
     }
   },
-  "description": "Oppdaterer valutakurs, svenske priser (Primat demo) og norske priser (Kassalapp) \u00e9n gang daglig, og sender varsel til administratoren ved feil.",
+  "description": "Oppdaterer valutakurs, offentlige svenske butikktilbud, Primat og et avgrenset norsk MENY-utvalg. Kassalapp er valgfri.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -36,7 +36,7 @@
           "then": "notify_check",
           "x-base44": {
             "title": "Oppdater priser",
-            "description": "Kurs, Primat og Kassalapp"
+            "description": "Kurs, svenske butikktilbud, Primat og MENY"
           }
         }
       },

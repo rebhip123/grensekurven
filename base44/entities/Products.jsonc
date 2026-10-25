@@ -28,7 +28,7 @@
     },
     "package_label": {
       "type": "string",
-      "description": "Pakningsst\u00f8rrelse, f.eks. 1 kg"
+      "description": "Pakningsstørrelse, f.eks. 1 kg"
     },
     "country": {
       "type": "string",
@@ -46,13 +46,14 @@
         "meny",
         "oda",
         "openprices",
-        "manual"
+        "manual",
+        "store_offers"
       ],
       "description": "Datakilde"
     },
     "source_product_id": {
       "type": "string",
-      "description": "Leverand\u00f8rens opprinnelige produkt-ID"
+      "description": "Leverandørens opprinnelige produkt-ID"
     },
     "source_url": {
       "type": "string",
@@ -60,7 +61,7 @@
     },
     "dedup_key": {
       "type": "string",
-      "description": "Deduplisieringsn\u00f8kkel ved import"
+      "description": "Deduplisieringsnøkkel ved import"
     },
     "image_url": {
       "type": "string",
@@ -68,7 +69,19 @@
     },
     "is_demo": {
       "type": "boolean",
-      "description": "Eksempeldata \u2013 ikke ekte butikkpriser"
+      "description": "Eksempeldata – ikke ekte butikkpriser"
+    },
+    "variant_description": {
+      "type": "string",
+      "description": "Butikkens fulle variant- og pakningsbeskrivelse"
+    },
+    "is_variant_group": {
+      "type": "boolean",
+      "description": "Tilbudet dekker flere varianter eller størrelser, ikke en entydig SKU"
+    },
+    "sold_by_weight": {
+      "type": "boolean",
+      "description": "Pris per kg, veievare"
     }
   },
   "required": [

@@ -32,11 +32,23 @@ function priceOf(ps, typeKey) {
 async function chunkedFilter(base44, entity, field, values, size = 50) {
   const chunks = [];
   for (let i = 0; i < values.length; i += size) {
-    const page = await base44.entities[entity].filter(
-      { [field]: { $in: values.slice(i, i + size) } },
-      { limit: size }
-    );
-    chunks.push(...(page.items || []));
+    let cursor;
+    for (let pageNumber = 0; pageNumber < 20; pageNumber += 1) {
+      const page = await base44.entities[entity].filter(
+        {
+          [field]: { $in: values.slice(i, i + size) },
+          ...(entity === "PriceObservations" ? { is_current: true } : {}),
+        },
+        { limit: 250, cursor },
+      );
+      chunks.push(...(page.items || []));
+      cursor = page.next_cursor;
+      if (!cursor) break;
+    }
+    if (cursor)
+      throw new Error(
+        "Prisoppslaget overskred sidegrensen; ingen ufullstendig deduplisering utføres",
+      );
   }
   return chunks;
 }
@@ -62,17 +74,21 @@ export async function syncPrimatQueries(base44, queries) {
 
   const results = await Promise.allSettled(
     queries.map((q) =>
-      fetch(`${PRIMAT_DEMO_URL}?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) }).then(async (r) => {
+      fetch(`${PRIMAT_DEMO_URL}?q=${encodeURIComponent(q)}`, {
+        signal: AbortSignal.timeout(15000),
+      }).then(async (r) => {
         if (!r.ok) throw new Error("Primat svarte " + r.status);
         return r.json();
-      })
-    )
+      }),
+    ),
   );
   const allItems = [];
   for (let i = 0; i < queries.length; i += 1) {
     const result = results[i];
     if (result.status === "rejected") {
-      log.errors.push(`"${queries[i]}": ` + (result.reason?.message || String(result.reason)));
+      log.errors.push(
+        `"${queries[i]}": ` + (result.reason?.message || String(result.reason)),
+      );
       continue;
     }
     const items = result.value?.data || [];
@@ -82,15 +98,19 @@ export async function syncPrimatQueries(base44, queries) {
 
   // Dedup: én produktidentitet per GTIN, ellers per butikkvare
   const byKey = new Map();
+  const allEntries = [];
   for (const item of allItems) {
     const gtin = item.gtin ? String(item.gtin) : null;
     const dedupKey = gtin
       ? `primat:gtin:${gtin}`
       : `primat:${(item.chain || "x").toLowerCase()}:${item.store_id}:${item.product_id}`;
+    allEntries.push({ item, gtin, dedupKey });
     if (!byKey.has(dedupKey)) byKey.set(dedupKey, { item, gtin, dedupKey });
   }
   const keys = [...byKey.keys()];
-  const existingProducts = keys.length ? await chunkedFilter(base44, "Products", "dedup_key", keys) : [];
+  const existingProducts = keys.length
+    ? await chunkedFilter(base44, "Products", "dedup_key", keys)
+    : [];
   const existingByKey = new Map(existingProducts.map((p) => [p.dedup_key, p]));
 
   const toCreateProducts = [];
@@ -123,13 +143,16 @@ export async function syncPrimatQueries(base44, queries) {
   const productUpdates = [];
   for (const [, entry] of byKey) {
     const p = existingByKey.get(entry.dedupKey);
-    if (!p || toCreateProducts.some((c) => c.dedup_key === entry.dedupKey)) continue;
+    if (!p || toCreateProducts.some((c) => c.dedup_key === entry.dedupKey))
+      continue;
     const item = entry.item;
     const patch = {};
     if (item.name && item.name !== p.name) patch.name = item.name;
     if (item.brand && item.brand !== p.brand) patch.brand = item.brand;
-    if (item.category && item.category !== p.category) patch.category = item.category;
-    if (item.package && item.package !== p.package_label) patch.package_label = item.package;
+    if (item.category && item.category !== p.category)
+      patch.category = item.category;
+    if (item.package && item.package !== p.package_label)
+      patch.package_label = item.package;
     const q = parseNumber(item.amount);
     if (q != null && q !== p.quantity) patch.quantity = q;
     if (item.unit && item.unit !== p.unit) patch.unit = item.unit;
@@ -141,10 +164,12 @@ export async function syncPrimatQueries(base44, queries) {
   }
 
   // Butikker
-  const stores = (await base44.entities.Stores.filter({ source: "primat" }, { limit: 1000 })).items || [];
-  const storeMap = new Map(stores.map((s) => [`${s.chain}:${s.external_store_id}`, s]));
+  const stores = await chunkedFilter(base44, "Stores", "source", ["primat"]);
+  const storeMap = new Map(
+    stores.map((s) => [`${s.chain}:${s.external_store_id}`, s]),
+  );
   const missingStores = new Map();
-  for (const [, entry] of byKey) {
+  for (const entry of allEntries) {
     const chain = (entry.item.chain || "ukjent").toLowerCase();
     const externalId = String(entry.item.store_id || "");
     const storeKey = `${chain}:${externalId}`;
@@ -160,18 +185,25 @@ export async function syncPrimatQueries(base44, queries) {
     }
   }
   if (missingStores.size) {
-    const createdStores = await base44.entities.Stores.bulkCreate([...missingStores.values()]);
-    const storeArr = Array.isArray(createdStores) ? createdStores : createdStores?.items || [];
-    for (const s of storeArr) storeMap.set(`${s.chain}:${s.external_store_id}`, s);
+    const createdStores = await base44.entities.Stores.bulkCreate([
+      ...missingStores.values(),
+    ]);
+    const storeArr = Array.isArray(createdStores)
+      ? createdStores
+      : createdStores?.items || [];
+    for (const s of storeArr)
+      storeMap.set(`${s.chain}:${s.external_store_id}`, s);
   }
 
   // Prisobservasjoner
   const desired = new Map(); // nøkkel -> observasjonsdata
-  for (const [, entry] of byKey) {
+  for (const entry of allEntries) {
     const item = entry.item;
     const product = existingByKey.get(entry.dedupKey);
     if (!product) continue;
-    const store = storeMap.get(`${(item.chain || "ukjent").toLowerCase()}:${item.store_id}`);
+    const store = storeMap.get(
+      `${(item.chain || "ukjent").toLowerCase()}:${item.store_id}`,
+    );
     if (!store) continue;
     const ps = item.prices || {};
     const comparison = ps.comparison || {};
@@ -184,8 +216,15 @@ export async function syncPrimatQueries(base44, queries) {
     for (const typeKey of TYPE_KEYS) {
       const price = priceOf(ps, typeKey);
       if (price == null || price <= 0) continue;
-      const unitPrice = parseNumber(comparison.price) ?? computeUnitPrice(price, item.amount, item.unit);
-      const unitPriceUnit = comparison.unit || ({ kg: "kg", g: "kg", l: "l", ml: "l", st: "stk", stk: "stk" }[(item.unit || "").toLowerCase()] || null);
+      const unitPrice =
+        computeUnitPrice(price, item.amount, item.unit) ??
+        (typeKey === "regular" ? parseNumber(comparison.price) : null);
+      const unitPriceUnit =
+        comparison.unit ||
+        { kg: "kg", g: "kg", l: "l", ml: "l", st: "stk", stk: "stk" }[
+          (item.unit || "").toLowerCase()
+        ] ||
+        null;
       const obsKey = `${product.id}|${store.id}|${typeKey}`;
       if (!desired.has(obsKey)) {
         desired.set(obsKey, {
@@ -196,6 +235,11 @@ export async function syncPrimatQueries(base44, queries) {
           is_current: true,
           is_demo: false,
           price,
+          price_basis: "package",
+          fetched_at: new Date().toISOString(),
+          location_verified: false,
+          channel: "store",
+          membership_required: typeKey === "member",
           currency: "SEK",
           unit_price: unitPrice,
           unit_price_unit: unitPriceUnit,
@@ -205,26 +249,72 @@ export async function syncPrimatQueries(base44, queries) {
           store_name: store.name,
           store_chain: store.chain,
           store_country: "SE",
-          min_packages: typeKey === "multiprice" ? parseNumber(ps.multiprice?.quantity ?? ps.multiprice?.count ?? ps.multiprice?.amount) : null,
+          min_packages:
+            typeKey === "multiprice"
+              ? parseNumber(
+                  ps.multiprice?.quantity ??
+                    ps.multiprice?.count ??
+                    ps.multiprice?.amount,
+                )
+              : null,
           raw: JSON.stringify(item),
         });
       }
     }
   }
-  const productIds = [...new Set([...desired.values()].map((o) => o.product_id))];
+  const productIds = [
+    ...new Set([...desired.values()].map((o) => o.product_id)),
+  ];
   const existingObs = productIds.length
-    ? await chunkedFilter(base44, "PriceObservations", "product_id", productIds, 100)
+    ? await chunkedFilter(
+        base44,
+        "PriceObservations",
+        "product_id",
+        productIds,
+        100,
+      )
     : [];
   const obsMap = new Map(
-    existingObs.filter((o) => o.is_current).map((o) => [`${o.product_id}|${o.store_id}|${o.price_type}`, o])
+    existingObs
+      .filter((o) => o.is_current)
+      .map((o) => [`${o.product_id}|${o.store_id}|${o.price_type}`, o]),
   );
   const obsToCreate = [];
   const obsToUpdate = [];
+  const fetchedStores = new Set(
+    allEntries
+      .map((entry) => {
+        const product = existingByKey.get(entry.dedupKey);
+        const store = storeMap.get(
+          `${(entry.item.chain || "ukjent").toLowerCase()}:${entry.item.store_id}`,
+        );
+        return product && store ? `${product.id}|${store.id}` : null;
+      })
+      .filter(Boolean),
+  );
+  for (const existing of existingObs) {
+    const key = `${existing.product_id}|${existing.store_id}|${existing.price_type}`;
+    if (
+      existing.source === "primat" &&
+      existing.is_current &&
+      fetchedStores.has(`${existing.product_id}|${existing.store_id}`) &&
+      !desired.has(key)
+    ) {
+      obsToUpdate.push({ id: existing.id, is_current: false });
+    }
+  }
   for (const [obsKey, fields] of desired) {
     const existing = obsMap.get(obsKey);
     if (!existing) {
       obsToCreate.push(fields);
-    } else if (existing.price !== fields.price || existing.confirmed_at !== fields.confirmed_at || existing.raw !== fields.raw) {
+    } else if (
+      existing.price !== fields.price ||
+      existing.confirmed_at !== fields.confirmed_at ||
+      existing.raw !== fields.raw ||
+      existing.price_basis !== fields.price_basis ||
+      existing.unit_price !== fields.unit_price ||
+      existing.fetched_at !== fields.fetched_at
+    ) {
       obsToUpdate.push({ id: existing.id, ...fields });
     }
   }
@@ -232,12 +322,19 @@ export async function syncPrimatQueries(base44, queries) {
     await base44.entities.PriceObservations.bulkCreate(obsToCreate);
     log.observations_created = obsToCreate.length;
   }
-  if (obsToUpdate.length) await base44.entities.PriceObservations.bulkUpdate(obsToUpdate);
+  if (obsToUpdate.length)
+    await base44.entities.PriceObservations.bulkUpdate(obsToUpdate);
 
   // Koblinger (GTIN og navnelikhet mot norske produkter)
-  const noProducts = (await base44.entities.Products.filter({ country: "NO" }, { limit: 500 })).items || [];
-  const allMatches = (await base44.entities.ProductMatches.list({ limit: 1000 })).items || [];
-  const matchKeySet = new Set(allMatches.map((m) => `${m.no_product_id}|${m.se_product_id}`));
+  const noProducts = await chunkedFilter(base44, "Products", "country", ["NO"]);
+  const allMatches = await chunkedFilter(base44, "ProductMatches", "status", [
+    "approved",
+    "pending",
+    "rejected",
+  ]);
+  const matchKeySet = new Set(
+    allMatches.map((m) => `${m.no_product_id}|${m.se_product_id}`),
+  );
   const matchesToCreate = [];
   for (const [, entry] of byKey) {
     const product = existingByKey.get(entry.dedupKey);
@@ -248,14 +345,20 @@ export async function syncPrimatQueries(base44, queries) {
         if (noProduct.barcode !== entry.gtin) continue;
         const key = `${noProduct.id}|${product.id}`;
         if (matchKeySet.has(key)) continue;
-        const compat = unitFamily(product.unit) === unitFamily(noProduct.unit);
+        const compat =
+          !!unitFamily(product.unit) &&
+          unitFamily(product.unit) === unitFamily(noProduct.unit) &&
+          Number(product.quantity) > 0 &&
+          Number(noProduct.quantity) > 0;
         matchesToCreate.push({
           no_product_id: noProduct.id,
           se_product_id: product.id,
           status: compat ? "approved" : "pending",
           match_method: "gtin",
           confidence: 1,
-          notes: compat ? "Lik GTIN/EAN og kompatibel enhet" : "Lik GTIN/EAN, men ulik størrelse/enhet – kontrolleres",
+          notes: compat
+            ? "Lik GTIN/EAN og kompatibel enhet"
+            : "Lik GTIN/EAN, men ulik størrelse/enhet – kontrolleres",
         });
         matchKeySet.add(key);
         matchedAny = true;
@@ -265,7 +368,8 @@ export async function syncPrimatQueries(base44, queries) {
     let best = null;
     for (const noProduct of noProducts) {
       const sim = nameSimilarity(product.name, noProduct.name);
-      if (sim >= 0.55 && (!best || sim > best.sim)) best = { product: noProduct, sim };
+      if (sim >= 0.55 && (!best || sim > best.sim))
+        best = { product: noProduct, sim };
     }
     if (best) {
       const key = `${best.product.id}|${product.id}`;
@@ -287,7 +391,12 @@ export async function syncPrimatQueries(base44, queries) {
     log.matches_created = matchesToCreate.length;
   }
 
-  log.status = log.errors.length === 0 ? "ok" : log.products_created + log.products_updated > 0 ? "partial" : "error";
+  log.status =
+    log.errors.length === 0
+      ? "ok"
+      : log.products_created + log.products_updated > 0
+        ? "partial"
+        : "error";
   await base44.entities.SyncLogs.create({
     source: "primat",
     query: log.query,

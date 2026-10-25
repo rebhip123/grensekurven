@@ -2,8 +2,8 @@ import { computeUnitPrice, unitFamily, nameSimilarity } from "./matching.ts";
 import { fetchAndStoreRate } from "./exchange.ts";
 
 // Norsk prisinnhenting fra MENYs offentlige nettsider (sitemap + produktsider
-// med JSON-LD). Tillatt lesing av offentlig produktinformasjon; ingen innlogging,
-// ingen omgang av sperrer. Kilden er nettbutikk – prisen merkes deretter.
+// med JSON-LD), uten innlogging eller omgåelse av sperrer. Tilgang til en
+// nettside avklarer ikke vilkårene for gjenbruk. Prisene merkes som nettpriser.
 
 const MENY_SITEMAP_BASE = "https://meny.no/sitemap/product-category/";
 const MENY_SITEMAP_COUNT = 21;
@@ -21,17 +21,33 @@ function parseNumber(v) {
 }
 
 function normSlug(s) {
-  return (s || "").toLowerCase().replace(/ø/g, "o").replace(/æ/g, "ae").replace(/å/g, "a");
+  return (s || "")
+    .toLowerCase()
+    .replace(/ø/g, "o")
+    .replace(/æ/g, "ae")
+    .replace(/å/g, "a");
 }
 
 async function chunkedFilter(base44, entity, field, values, size = 50) {
   const chunks = [];
   for (let i = 0; i < values.length; i += size) {
-    const page = await base44.entities[entity].filter(
-      { [field]: { $in: values.slice(i, i + size) } },
-      { limit: size }
-    );
-    chunks.push(...(page.items || []));
+    let cursor;
+    for (let pageNumber = 0; pageNumber < 20; pageNumber += 1) {
+      const page = await base44.entities[entity].filter(
+        {
+          [field]: { $in: values.slice(i, i + size) },
+          ...(entity === "PriceObservations" ? { is_current: true } : {}),
+        },
+        { limit: 250, cursor },
+      );
+      chunks.push(...(page.items || []));
+      cursor = page.next_cursor;
+      if (!cursor) break;
+    }
+    if (cursor)
+      throw new Error(
+        "Ufullstendig prisoppslag; importen avbrytes før nye observasjoner skrives",
+      );
   }
   return chunks;
 }
@@ -45,13 +61,15 @@ async function fetchMenyUrls(keywords) {
       fetch(MENY_SITEMAP_BASE + i + ".xml", {
         headers: { "User-Agent": MENY_UA },
         signal: AbortSignal.timeout(15000),
-      }).then((r) => (r.ok ? r.text() : ""))
-    )
+      }).then((r) => (r.ok ? r.text() : "")),
+    ),
   );
   const urls = new Set();
   for (const res of results) {
     if (res.status !== "fulfilled" || !res.value) continue;
-    for (const m of res.value.matchAll(/<loc>(https:\/\/meny\.no\/varer\/[^<]*?-\d{8,14})<\/loc>/g)) {
+    for (const m of res.value.matchAll(
+      /<loc>(https:\/\/meny\.no\/varer\/[^<]*?-\d{8,14})<\/loc>/g,
+    )) {
       urls.add(m[1]);
     }
   }
@@ -89,7 +107,8 @@ async function fetchMenyProduct(url) {
   const html = await r.text();
   const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? titleMatch[1].trim() : "";
-  const ldRe = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const ldRe =
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let m;
   while ((m = ldRe.exec(html))) {
     let parsed;
@@ -104,8 +123,12 @@ async function fetchMenyProduct(url) {
     const offers = Array.isArray(prod.offers) ? prod.offers[0] : prod.offers;
     const price = offers ? parseNumber(offers.price) : null;
     const currency = offers?.priceCurrency || "NOK";
-    const image = Array.isArray(prod.image) ? prod.image[0] : prod.image || null;
-    const gtin = String(prod.gtin13 || prod.gtin || prod.sku || "").replace(/\D/g, "") || null;
+    const image = Array.isArray(prod.image)
+      ? prod.image[0]
+      : prod.image || null;
+    const gtin =
+      String(prod.gtin13 || prod.gtin || prod.sku || "").replace(/\D/g, "") ||
+      null;
     const brand = prod.brand?.name || prod.brand || null;
     const category = prod.category || null;
     if (price == null || price <= 0) return null;
@@ -126,7 +149,10 @@ async function fetchMenyProduct(url) {
   return null;
 }
 
-export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 } = {}) {
+export async function syncMenyPrices(
+  base44,
+  { keywords = [], maxProducts = 30 } = {},
+) {
   const log = {
     source: "meny",
     query: keywords.join(", ").slice(0, 500) || "sitemap",
@@ -154,10 +180,12 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
   } catch (e) {
     log.errors.push("Sitemap: " + (e.message || String(e)));
   }
-  if (candidateUrls.length > maxProducts) candidateUrls = candidateUrls.slice(0, maxProducts);
+  if (candidateUrls.length > maxProducts)
+    candidateUrls = candidateUrls.slice(0, maxProducts);
   log.candidate_urls = candidateUrls.length;
   if (!candidateUrls.length) {
     log.status = "error";
+    log.errors.push("Ingen produkt-URLs funnet i sitemap for søkeordene");
     await base44.entities.SyncLogs.create({
       source: "meny",
       query: log.query,
@@ -172,26 +200,39 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
   const BATCH = 6;
   for (let i = 0; i < candidateUrls.length; i += BATCH) {
     const batch = candidateUrls.slice(i, i + BATCH);
-    const results = await Promise.allSettled(batch.map((u) => fetchMenyProduct(u)));
+    const results = await Promise.allSettled(
+      batch.map((u) => fetchMenyProduct(u)),
+    );
     for (let j = 0; j < results.length; j++) {
       const res = results[j];
       if (res.status === "fulfilled" && res.value) fetched.push(res.value);
-      else if (res.status === "rejected") log.errors.push(`${batch[j]}: ` + (res.reason?.message || String(res.reason)).slice(0, 120));
+      else if (res.status === "rejected")
+        log.errors.push(
+          `${batch[j]}: ` +
+            (res.reason?.message || String(res.reason)).slice(0, 120),
+        );
     }
   }
   log.products_fetched = fetched.length;
+  if (candidateUrls.length && !fetched.length)
+    log.errors.push("Ingen gyldige priser lest fra produktsidene");
 
   // Dedup: samme vare per GTIN, ellers per URL
   const byKey = new Map();
   for (const item of fetched) {
-    const key = item.gtin ? `meny:gtin:${item.gtin}` : `meny:url:${item.url.split("/").pop()}`;
+    const key = item.gtin
+      ? `meny:gtin:${item.gtin}`
+      : `meny:url:${item.url.split("/").pop()}`;
     if (!byKey.has(key)) byKey.set(key, { item, key });
   }
 
   // 3: butikkoppføring for MENYs nettbutikk
-  let store = (await base44.entities.Stores.filter({ source: "meny", chain: "meny" }, { limit: 5 })).items?.find(
-    (s) => !s.is_demo
-  );
+  let store = (
+    await base44.entities.Stores.filter(
+      { source: "meny", chain: "meny" },
+      { limit: 5 },
+    )
+  ).items?.find((s) => !s.is_demo);
   if (!store) {
     store = await base44.entities.Stores.create({
       name: "MENY (nettbutikk)",
@@ -206,7 +247,9 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
 
   // 4: produkter
   const keys = [...byKey.keys()];
-  const existingProducts = keys.length ? await chunkedFilter(base44, "Products", "dedup_key", keys) : [];
+  const existingProducts = keys.length
+    ? await chunkedFilter(base44, "Products", "dedup_key", keys)
+    : [];
   const existingByKey = new Map(existingProducts.map((p) => [p.dedup_key, p]));
   const toCreate = [];
   for (const [, entry] of byKey) {
@@ -239,12 +282,27 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
   // 5: prisobservasjoner (én gjeldende pris per produkt; ny innhenting = ny
   // kontroll i dag – prisdatoen gjenspeiler faktisk hentetstidspunkt)
   const fetchedAt = new Date().toISOString();
-  const productIds = [...new Set([...byKey.values()].map((e) => existingByKey.get(e.key)).filter(Boolean).map((p) => p.id))];
+  const productIds = [
+    ...new Set(
+      [...byKey.values()]
+        .map((e) => existingByKey.get(e.key))
+        .filter(Boolean)
+        .map((p) => p.id),
+    ),
+  ];
   const existingObs = productIds.length
-    ? await chunkedFilter(base44, "PriceObservations", "product_id", productIds, 100)
+    ? await chunkedFilter(
+        base44,
+        "PriceObservations",
+        "product_id",
+        productIds,
+        100,
+      )
     : [];
   const currentObs = new Map(
-    existingObs.filter((o) => o.is_current && o.store_id === store.id).map((o) => [o.product_id, o])
+    existingObs
+      .filter((o) => o.is_current && o.store_id === store.id)
+      .map((o) => [o.product_id, o]),
   );
   const obsToCreate = [];
   const obsToUpdate = [];
@@ -255,7 +313,9 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
     const item = entry.item;
     const unitPrice = computeUnitPrice(item.price, item.quantity, item.unit);
     const unitPriceUnit = item.unit
-      ? { kg: "kg", g: "kg", l: "l", ml: "l", stk: "stk", st: "stk" }[item.unit.toLowerCase()] || null
+      ? { kg: "kg", g: "kg", l: "l", ml: "l", stk: "stk", st: "stk" }[
+          item.unit.toLowerCase()
+        ] || null
       : null;
     const existing = currentObs.get(product.id);
     if (!existing) {
@@ -266,6 +326,10 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
         store_chain: "meny",
         store_country: "NO",
         source: "meny",
+        source_url: item.url,
+        channel: "online",
+        fetched_at: fetchedAt,
+        price_basis: "package",
         price_type: "regular",
         price: item.price,
         currency: item.currency,
@@ -275,7 +339,10 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
         confirmed_at: fetchedAt,
         is_current: true,
         is_demo: false,
-        raw: JSON.stringify({ url: item.url, title: item.title }).slice(0, 4000),
+        raw: JSON.stringify({ url: item.url, title: item.title }).slice(
+          0,
+          4000,
+        ),
       });
     } else if (Number(existing.price) !== item.price) {
       obsToArchive.push(existing.id);
@@ -286,6 +353,10 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
         store_chain: "meny",
         store_country: "NO",
         source: "meny",
+        source_url: item.url,
+        channel: "online",
+        fetched_at: fetchedAt,
+        price_basis: "package",
         price_type: "regular",
         price: item.price,
         currency: item.currency,
@@ -295,17 +366,28 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
         confirmed_at: fetchedAt,
         is_current: true,
         is_demo: false,
-        raw: JSON.stringify({ url: item.url, title: item.title }).slice(0, 4000),
+        raw: JSON.stringify({ url: item.url, title: item.title }).slice(
+          0,
+          4000,
+        ),
       });
     } else if (existing.confirmed_at !== fetchedAt) {
       // Samme pris hentet igjen: dette er en ny kontroll, ikke en eldre rapport
-      obsToUpdate.push({ id: existing.id, confirmed_at: fetchedAt, price_date: fetchedAt });
+      obsToUpdate.push({
+        id: existing.id,
+        confirmed_at: fetchedAt,
+        fetched_at: fetchedAt,
+        source_url: item.url,
+        channel: "online",
+        price_basis: "package",
+        price_date: fetchedAt,
+      });
     }
   }
   if (obsToArchive.length) {
     await base44.entities.PriceObservations.updateMany(
       { id: { $in: obsToArchive } },
-      { $set: { is_current: false } }
+      { $set: { is_current: false } },
     );
   }
   if (obsToCreate.length) {
@@ -319,12 +401,22 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
 
   // 6: koblinger – lik GTIN/EAN mot svenske produkter godkjennes, navnelikhet
   // foreslås som pending
-  const seProducts = (await base44.entities.Products.filter({ country: "SE" }, { limit: 500 })).items || [];
+  const seProducts =
+    (await base44.entities.Products.filter({ country: "SE" }, { limit: 500 }))
+      .items || [];
   const noProductsNew = productIds.length
-    ? (await base44.entities.Products.filter({ id: { $in: productIds } }, { limit: 100 })).items || []
+    ? (
+        await base44.entities.Products.filter(
+          { id: { $in: productIds } },
+          { limit: 100 },
+        )
+      ).items || []
     : [];
-  const allMatches = (await base44.entities.ProductMatches.list({ limit: 1000 })).items || [];
-  const matchKeySet = new Set(allMatches.map((m) => `${m.no_product_id}|${m.se_product_id}`));
+  const allMatches =
+    (await base44.entities.ProductMatches.list({ limit: 1000 })).items || [];
+  const matchKeySet = new Set(
+    allMatches.map((m) => `${m.no_product_id}|${m.se_product_id}`),
+  );
   const matchesToCreate = [];
   for (const noP of noProductsNew) {
     let matchedAny = false;
@@ -333,14 +425,20 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
         if (seP.barcode !== noP.barcode) continue;
         const key = `${noP.id}|${seP.id}`;
         if (matchKeySet.has(key)) continue;
-        const compat = unitFamily(seP.unit) === unitFamily(noP.unit);
+        const compat =
+          !!unitFamily(seP.unit) &&
+          unitFamily(seP.unit) === unitFamily(noP.unit) &&
+          Number(seP.quantity) > 0 &&
+          Number(noP.quantity) > 0;
         matchesToCreate.push({
           no_product_id: noP.id,
           se_product_id: seP.id,
           status: compat ? "approved" : "pending",
           match_method: "gtin",
           confidence: 1,
-          notes: compat ? "Lik GTIN/EAN og kompatibel enhet" : "Lik GTIN/EAN, ulik størrelse – kontrolleres",
+          notes: compat
+            ? "Lik GTIN/EAN og kompatibel enhet"
+            : "Lik GTIN/EAN, ulik størrelse – kontrolleres",
         });
         matchKeySet.add(key);
         matchedAny = true;
@@ -372,7 +470,12 @@ export async function syncMenyPrices(base44, { keywords = [], maxProducts = 30 }
     log.matches_created = matchesToCreate.length;
   }
 
-  log.status = log.errors.length === 0 ? "ok" : log.products_created + log.observations_created > 0 ? "partial" : "error";
+  log.status =
+    log.errors.length === 0
+      ? "ok"
+      : log.products_created + log.observations_created > 0
+        ? "partial"
+        : "error";
   await base44.entities.SyncLogs.create({
     source: "meny",
     query: log.query,

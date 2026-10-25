@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  campaignStatus,
+  perPackagePrice,
+  bundlePrice,
+} from "../base44/shared/pricePolicy.js";
+import {
+  priceInfo,
+  comparePair,
+  packagesNeeded,
+  freshnessStatus,
+  packageCost,
+  seToNok,
+} from "../src/lib/pricing.js";
+import { buildShoppingRows } from "../src/lib/shopping.js";
+const current = {
+  id: "obs",
+  store_id: "shop",
+  price: 30,
+  store_country: "SE",
+  source: "primat",
+  price_type: "regular",
+  is_current: true,
+  confirmed_at: new Date().toISOString(),
+};
+
+test("Primat per-unit multiprice is not divided twice, including existing rows", () => {
+  const obs = {
+    ...current,
+    price: 7,
+    price_type: "multiprice",
+    min_packages: 5,
+  };
+  assert.equal(perPackagePrice(obs), 7);
+  assert.equal(bundlePrice(obs), 35);
+  assert.equal(priceInfo([obs], "SE", { packages: 1, rate: 100 }).nok, null);
+  assert.equal(priceInfo([obs], "SE", { packages: 5, rate: 100 }).nok * 5, 35);
+});
+test("bundle totals, leftovers, membership and purchase limits are respected", () => {
+  const multi = {
+    ...current,
+    price: 45,
+    price_basis: "bundle",
+    min_packages: 3,
+    price_type: "multiprice",
+  };
+  assert.equal(packageCost(multi, 3), 45);
+  assert.equal(packageCost(multi, 4), null);
+  assert.equal(packageCost(multi, 4, current), 75);
+  assert.equal(packageCost(multi, 4, { ...current, store_id: "other" }), null);
+  assert.equal(packageCost({ ...multi, max_packages: 3 }, 6), null);
+  assert.equal(packageCost({ ...current, membership_required: true }, 1), null);
+});
+test("offers can be browsed without silently applying their conditions to savings", () => {
+  const obs = { ...current, price_type: "member" };
+  const info = priceInfo([obs], "SE", { rate: 94 });
+  assert.equal(info.obs, null);
+  assert.equal(info.preview.id, obs.id);
+  assert.equal(info.nok, null);
+});
+test("date-only validity ends at Swedish midnight, including DST transition", () => {
+  const obs = { ...current, valid_until: "2026-10-25" };
+  assert.equal(campaignStatus(obs, "2026-10-25T22:59:59Z"), "active");
+  assert.equal(campaignStatus(obs, "2026-10-25T23:00:00Z"), "expired");
+  assert.equal(
+    campaignStatus(
+      { ...obs, valid_from: "2026-10-26" },
+      "2026-10-25T12:00:00Z",
+    ),
+    "upcoming",
+  );
+  assert.equal(campaignStatus({ ...obs, valid_until: "invalid" }), "invalid");
+});
+test("fetch date and last changed date do not masquerade as confirmed freshness", () => {
+  assert.equal(
+    freshnessStatus({
+      ...current,
+      confirmed_at: null,
+      changed_at: new Date().toISOString(),
+      fetched_at: new Date().toISOString(),
+    }).key,
+    "old",
+  );
+  assert.equal(
+    freshnessStatus({ ...current, changed_at: "2020-01-01" }).key,
+    "fresh",
+  );
+  assert.equal(
+    priceInfo([{ ...current, valid_until: "2020-01-01" }], "SE", { rate: 100 })
+      .obs,
+    null,
+  );
+});
+test("normalizes units and refuses missing rates or incompatible dimensions", () => {
+  const se = priceInfo([current], "SE", { rate: 100 });
+  const no = priceInfo([{ ...current, store_country: "NO", price: 50 }], "NO");
+  const equal = comparePair(no, se, {
+    noSize: { qty: 1000, unit: "g" },
+    seSize: { qty: 1, unit: "kg" },
+  });
+  assert.equal(equal.savingKr, 20);
+  assert.equal(equal.perUnit, null);
+  const half = comparePair(no, se, {
+    noSize: { qty: 500, unit: "g" },
+    seSize: { qty: 1, unit: "kg" },
+  });
+  assert.equal(half.savingKr, 35);
+  assert.equal(half.basisLabel, "for samme mengde som den norske pakken");
+  assert.equal(
+    comparePair(no, se, {
+      noSize: { qty: 1, unit: "l" },
+      seSize: { qty: 1, unit: "kg" },
+    }).status,
+    "incompatible",
+  );
+  assert.equal(
+    comparePair(no, priceInfo([current], "SE"), {
+      noSize: { qty: 1, unit: "kg" },
+      seSize: { qty: 1, unit: "kg" },
+    }).status,
+    "missing",
+  );
+  assert.equal(seToNok(20, -1), null);
+});
+test("shopping list rounds whole packages and permits fractional weighed goods only", () => {
+  assert.equal(
+    packagesNeeded({ qty: 1, unit: "kg" }, { quantity: 600, unit: "g" }),
+    2,
+  );
+  assert.equal(
+    packagesNeeded({ qty: 1, unit: "l" }, { quantity: 600, unit: "g" }),
+    null,
+  );
+  assert.equal(
+    packagesNeeded(
+      { qty: 0.3, unit: "kg" },
+      { quantity: 1, unit: "kg", sold_by_weight: true },
+    ),
+    0.3,
+  );
+  assert.equal(packageCost({ ...current, price_basis: "unit" }, 0.3), 9);
+  assert.equal(packageCost(current, 0.3), null);
+});
+test("private Norwegian references work without creating public product matches", () => {
+  const product = { id: "se", country: "SE", quantity: 500, unit: "g" };
+  const item = {
+    id: "item",
+    product_id: "se",
+    quantity: 2,
+    personal_no_price: 50,
+    personal_no_price_recorded_at: new Date().toISOString(),
+  };
+  const [row] = buildShoppingRows(
+    [item],
+    { se: product },
+    { se: [current] },
+    {},
+    { rate: 100 },
+  );
+  assert.equal(row.noCost, 100);
+  assert.equal(row.seCost, 60);
+  assert.equal(row.personal, true);
+  assert.equal(row.cmp.status, "ok");
+  const [unmatched] = buildShoppingRows(
+    [{ ...item, personal_no_price: null }],
+    { se: product },
+    { se: [current] },
+    {},
+    { rate: 100 },
+  );
+  assert.equal(unmatched.noCost, null);
+  assert.equal(unmatched.seCost, 60);
+  assert.equal(unmatched.cmp.status, "missing");
+});
+
+test("fuel savings point to the correct country and never turn a missing price into zero", async () => {
+  const { fuelDifferenceText } = await import("../src/lib/pricing.js");
+  assert.match(fuelDifferenceText(1000, 800), /200,00 kr lavere i Sverige/);
+  assert.match(fuelDifferenceText(800, 1000), /200,00 kr dyrere/);
+  assert.equal(fuelDifferenceText(800, 800), "Samme beregnede pris");
+  assert.equal(fuelDifferenceText(null, 800), "Prisgrunnlag mangler");
+});
