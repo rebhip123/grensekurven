@@ -45,9 +45,12 @@ export function toBaseUnit(qty, unit) {
   return { qty: Number(qty) * f, unit: fam };
 }
 
-// Alder i hele dager basert på observert/bekreftet dato
+// Alder i hele dager basert på bekreftelsestid (confirmed_at: når butikken
+// sist ble kontrollert). Endret-tid (changed_at/price_date) brukes aldri som
+// ferskhetsgrunnlag – en pris uendret siden changed_at er bekreftet uendret,
+// ikke umålt eller gammel. Mangler bekreftelsestid, vises usikkerheten.
 export function obsAgeDays(obs) {
-  const d = obs?.confirmed_at || obs?.price_date;
+  const d = obs?.confirmed_at;
   if (!d) return null;
   const t = new Date(d).getTime();
   if (Number.isNaN(t)) return null;
@@ -63,7 +66,7 @@ export function freshnessStatus(obs) {
   }
   const age = obsAgeDays(obs);
   if (age == null) {
-    return { key: "old", label: "Veiledende pris", tone: "amber", description: "Prisdato mangler eller er ugyldig" };
+    return { key: "old", label: "Veiledende pris", tone: "amber", description: "Bekreftelsestid mangler eller er ugyldig – ferskheten er usikker" };
   }
   if (age <= 7) {
     return { key: "fresh", label: "Oppdatert", tone: "green", description: "Observert eller bekreftet siste 7 dager" };

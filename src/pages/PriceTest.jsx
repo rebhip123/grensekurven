@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Loader2, AlertTriangle, Info, Database } from "lucide-react";
 import { formatKr, seToNok, PRICE_TYPE_LABELS, KILDE_LABELS } from "@/lib/pricing";
+import ControlledPairs from "@/components/ControlledPairs";
 
 const fmtDateTime = (iso) => {
   if (!iso) return "–";
@@ -96,7 +97,7 @@ export default function PriceTest() {
             noObs: pickCurrentObs(currentObs, m.no_product_id),
             seObs: pickCurrentObs(currentObs, m.se_product_id),
           }))
-          .filter((r) => r.noP && r.seP);
+          .filter((r) => r.noP && r.seP && !(r.match.notes || "").startsWith("Kontrollert par"));
 
         const seSample = currentObs
           .filter((o) => o.source === "primat" && !o.is_demo)
@@ -173,13 +174,15 @@ export default function PriceTest() {
         </p>
       )}
 
+      <ControlledPairs />
+
       {/* Godkjente sammenligninger */}
       <h2 className="mt-6 text-sm font-bold text-slate-900">Godkjente sammenligninger ({approvedPairs.length})</h2>
       {approvedPairs.length === 0 ? (
         <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p className="flex items-start gap-2">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            Ingen godkjente koblinger mellom ekte norske og svenske varer ennå. Null GTIN-overlapp er verifisert: feltene er riktige strekkoder (tekststrenger, ledende nuller bevart), men samme vare har ulik EAN i Norge og Sverige, og Primat sin demo-katalog inneholder generiske varer uten de samme SKU-ene. Navnelikhet gir kun forslag til manuell godkjenning nedenfor.
+            Ingen godkjente koblinger mellom ekte norske og svenske varer ennå. GTIN-overlapp mangler i dagens utvalg (60 norske MENY-varer mot 317 svenske demovarer), men null overlapp kan skyldes utvalget – samme varetype kan ha lik EAN på tvers av land (prøvesatt: ingen treff i dette utvalget). Samme variant kontrolleres derfor på merke, variant og størrelse, jf. de kontrollerte parene over. Navnelikhet gir kun forslag til manuell godkjenning.
           </p>
         </div>
       ) : (
@@ -243,7 +246,7 @@ export default function PriceTest() {
                   </p>
                   <PriceCell obs={r.seObs} rate={rate} />
                   <p className="mt-1 text-xs text-slate-500">
-                    {r.seObs ? `${r.seObs.store_name} · observert ${fmtDateTime(r.seObs.confirmed_at)} · hentet ${fmtDateTime(r.seObs.updated_date)}` : "Ingen pris registrert"}
+                    {r.seObs ? `${r.seObs.store_name} · butikken kontrollert ${fmtDateTime(r.seObs.confirmed_at)} · prisen uendret siden ${fmtDateTime(r.seObs.changed_at)} · hentet ${fmtDateTime(r.seObs.updated_date)}` : "Ingen pris registrert"}
                   </p>
                 </div>
               </div>
@@ -254,6 +257,9 @@ export default function PriceTest() {
 
       {/* Svenske priser */}
       <h2 className="mt-6 text-sm font-bold text-slate-900">Svenske priser (utvalg fra databasen)</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Tidsstempler (Primat): butikken kontrollert = confirmed_at (når butikken sist ble kontrollert); pris uendret siden = changed_at (når prisen sist endret seg). Uendret siden changed_at betyr bekreftet uendret, ikke umålt – ferskhet vurderes alltid etter bekreftelsestid.
+      </p>
       <div className="mt-2 space-y-2">
         {seSample.map((o) => (
           <div key={o.id} className="rounded-xl border border-[#E5E0D5] bg-white p-3">
@@ -261,7 +267,7 @@ export default function PriceTest() {
               <div>
                 <p className="text-sm font-bold text-slate-900">{o.store_name || o.store_chain}</p>
                 <p className="text-xs text-slate-500">
-                  {PRICE_TYPE_LABELS[o.price_type] || o.price_type} · observert {fmtDateTime(o.confirmed_at)} · hentet {fmtDateTime(o.updated_date)} · {KILDE_LABELS[o.source] || o.source}
+                  {PRICE_TYPE_LABELS[o.price_type] || o.price_type} · butikken kontrollert {fmtDateTime(o.confirmed_at)} · pris uendret siden {fmtDateTime(o.changed_at)} · hentet {fmtDateTime(o.updated_date)} · {KILDE_LABELS[o.source] || o.source}
                 </p>
               </div>
               <div className="text-right">
@@ -288,7 +294,7 @@ export default function PriceTest() {
               <div>
                 <p className="text-sm font-bold text-slate-900">{o.store_name}</p>
                 <p className="text-xs text-slate-500">
-                  Nettpris · {PRICE_TYPE_LABELS[o.price_type] || o.price_type} · observert {fmtDateTime(o.confirmed_at)} · hentet {fmtDateTime(o.updated_date)} · {KILDE_LABELS[o.source] || o.source}
+                  Nettpris · {PRICE_TYPE_LABELS[o.price_type] || o.price_type} · lest live {fmtDateTime(o.confirmed_at)} · hentet {fmtDateTime(o.updated_date)} · {KILDE_LABELS[o.source] || o.source}
                 </p>
               </div>
               <div className="text-right">
@@ -306,10 +312,11 @@ export default function PriceTest() {
       <h2 className="mt-6 text-sm font-bold text-slate-900">Primat-tilgang (dokumentert)</h2>
       <div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-4 text-sm text-slate-700">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Appen bruker i dag Primats åpne demo-endepunkt (primat.nu/api/v3/demo) uten API-nøkkel. Ingen aktiv konto eller betaling.</li>
-          <li>Ekte butikkpriser krever nøkkel: 1-times testnøkkel umiddelbart, deretter 30 dager gratis prøveperiode (kort må registreres, kanselleres før utløp), deretter App-nivå 249 SEK/mnd (250 kall/min, 100 000 rader/dag, uten prishistorikk). Historikk krever høyere nivå.</li>
-          <li>Data kan ikke selges videre som datasett på noe nivå. Tjenesten er under utvikling og struktur/priser kan endres.</li>
-          <li>Ingen betaling eller oppgradering er aktivert fra appens side.</li>
+          <li>Endpoint: https://primat.nu/api/v3/demo/products (GET, ?q=søkeord), API-versjon v3. Flaten er udokumentert (står ikke i OpenAPI-listen) og kan endres eller forsvinne uten varsel. Ingen API-nøkkel, ingen konto, ingen betaling.</li>
+          <li>Innhold: ekte, identifiserbare butikkvarer per butikk – GTIN, merke, kategori og butikk-ID hos ICA, Coop, Willys, Hemköp og City Gross. Ikke generiske eksempler og ikke frosne v1/v2-data: butikkene kontrolleres daglig (confirmed_at 0–2 dager gamle), mens changed_at viser når prisen sist endret seg (noe flere måneder tilbake – da er prisen bekreftet uendret siden).</li>
+          <li>Begrensninger: noen varer mangler GTIN og har generiske navn («Nötfärs», «Banan ca») – disse presenteres aldri som merkevarer eller bekreftede priser. Butikk-ID er kjedens egen id, men butikkens fysiske sted er ikke identifisert – vises aldri som en bekreftet pris ved en bestemt grensebutikk.</li>
+          <li>Gratisnivå forutsetter attribusjon «Prisdata från primat.nu» med lenke til primat.nu; data kan ikke selges videre som datasett. Tjenesten er under utvikling og struktur/priser kan endres.</li>
+          <li>Ekte butikkpriser krever nøkkel: 1-times testnøkkel umiddelbart, deretter 30 dager gratis prøveperiode (kort må registreres, kanselleres før utløp), deretter App-nivå 249 SEK/mnd (250 kall/min, 100 000 rader/dag, uten prishistorikk). Ingen betaling eller oppgradering er aktivert fra appens side.</li>
         </ul>
       </div>
     </div>

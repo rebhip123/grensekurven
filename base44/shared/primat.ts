@@ -175,6 +175,11 @@ export async function syncPrimatQueries(base44, queries) {
     if (!store) continue;
     const ps = item.prices || {};
     const comparison = ps.comparison || {};
+    // Primat-semantikk (v3-dokumentasjon): changed_at = når prisen sist ENDRET
+    // seg (prisens dato – uendret siden den betyr bekreftet uendret, ikke
+    // umålt). confirmed_at = når butikken sist ble kontrollert. Ferskhet i
+    // appen vurderes kun etter confirmed_at (src/lib/pricing.js → obsAgeDays);
+    // changed_at brukes bare som prisens dato, aldri som ferskhetsbevis.
     const confirmedAt = item.confirmed_at || item.changed_at || null;
     for (const typeKey of TYPE_KEYS) {
       const price = priceOf(ps, typeKey);
