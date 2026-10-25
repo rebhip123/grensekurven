@@ -43,6 +43,9 @@
       "enum": [
         "primat",
         "kassalapp",
+        "meny",
+        "oda",
+        "openprices",
         "manual"
       ],
       "description": "Datakilde"
@@ -50,6 +53,10 @@
     "source_product_id": {
       "type": "string",
       "description": "Leverand\u00f8rens opprinnelige produkt-ID"
+    },
+    "source_url": {
+      "type": "string",
+      "description": "Lenke til produktet hos kilden"
     },
     "dedup_key": {
       "type": "string",

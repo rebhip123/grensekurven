@@ -22,11 +22,22 @@
       "type": "string",
       "description": "Ekstern butikk-ID hos datakilden"
     },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "store",
+        "online"
+      ],
+      "description": "Om prisen gjelder fysisk butikk eller nettbutikk"
+    },
     "source": {
       "type": "string",
       "enum": [
         "primat",
         "kassalapp",
+        "meny",
+        "oda",
+        "openprices",
         "manual"
       ],
       "description": "Datakilde"
