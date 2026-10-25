@@ -1,243 +1,208 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import {
-  Search as SearchIcon,
+  Search,
   ShoppingBasket,
   ArrowRight,
   Milk,
   Coffee,
-  Croissant,
   Droplets,
   Beef,
   Cookie,
-  Fuel as FuelIcon,
-  Info,
+  Carrot,
+  Fuel,
+  RefreshCw,
 } from "lucide-react";
-import { priceInfo, comparePair, formatKr, packageText, fmtDate } from "@/lib/pricing";
+import { base44 } from "@/api/base44Client";
+import { fmtDate } from "@/lib/pricing";
+import { buildCatalogRows } from "@/lib/catalog";
+import ProductRow from "@/components/ProductRow";
 
-const KATEGORIER = [
-  { navn: "Kjøtt", icon: Beef, q: "kött" },
-  { navn: "Ost", icon: Milk, q: "ost" },
-  { navn: "Bacon", icon: Croissant, q: "bacon" },
-  { navn: "Brus", icon: Droplets, q: "cola" },
-  { navn: "Kaffe", icon: Coffee, q: "kaffe" },
-  { navn: "Godteri", icon: Cookie, q: "godis" },
+const CATEGORIES = [
+  { id: "meat", name: "Kjøtt og bacon", icon: Beef },
+  { id: "dairy", name: "Ost og meieri", icon: Milk },
+  { id: "drinks", name: "Brus og drikke", icon: Droplets },
+  { id: "coffee", name: "Kaffe og te", icon: Coffee },
+  { id: "sweets", name: "Godteri", icon: Cookie },
+  { id: "produce", name: "Frukt og grønt", icon: Carrot },
 ];
-
-function statusText(cmp) {
-  if (cmp.status === "ok" && cmp.savingKr > 0)
-    return cmp.approx
-      ? `Ca. spart ${formatKr(cmp.savingKr)} (eldre priser)`
-      : `Spar ${formatKr(cmp.savingKr)}${cmp.savingPct != null ? ` (${cmp.savingPct} %)` : ""}`;
-  if (cmp.status === "ok") return "Ingen sparing i Sverige";
-  if (cmp.status === "demo") return "Eksempel";
-  return "Pris mangler";
-}
 
 export default function Home() {
   const navigate = useNavigate();
-  const [rate, setRate] = useState(null);
-  const [pairs, setPairs] = useState(null);
-
+  const [catalog, setCatalog] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const r = (await base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })).items?.[0] || null;
-        if (!cancelled) setRate(r);
-        const matches = (await base44.entities.ProductMatches.filter({ status: "approved" }, { limit: 8 })).items || [];
-        const ids = [...new Set(matches.flatMap((m) => [m.no_product_id, m.se_product_id]))];
-        const prods = ids.length
-          ? (await base44.entities.Products.filter({ id: { $in: ids } }, { limit: 50 })).items || []
-          : [];
-        const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
-        const obs = ids.length
-          ? (await base44.entities.PriceObservations.filter({ product_id: { $in: ids }, is_current: true }, { limit: 300 })).items || []
-          : [];
-        const obsByProduct = {};
-        for (const o of obs) (obsByProduct[o.product_id] ||= []).push(o);
-        const built = [];
-        for (const m of matches) {
-          const noP = byId[m.no_product_id];
-          const seP = byId[m.se_product_id];
-          if (!noP || !seP) continue;
-          const noInfo = priceInfo(obsByProduct[noP.id] || [], "NO", { rate: r?.rate });
-          const seInfo = priceInfo(obsByProduct[seP.id] || [], "SE", { rate: r?.rate });
-          const cmp = comparePair(noInfo, seInfo, {
-            rate: r?.rate,
-            noSize: { qty: noP.quantity ?? 1, unit: noP.unit },
-            seSize: { qty: seP.quantity ?? 1, unit: seP.unit },
-          });
-          built.push({ noP, seP, noInfo, seInfo, cmp, method: m.match_method });
-        }
-        built.sort((a, b) => (b.cmp.status === "ok" ? 1 : 0) - (a.cmp.status === "ok" ? 1 : 0));
-        if (!cancelled) setPairs(built);
-      } catch {
-        if (!cancelled) setPairs([]);
-      }
-    })();
+    setError(false);
+    base44.functions
+      .invoke("searchProducts", { country: "SE", limit: 8 })
+      .then((res) => {
+        if (!cancelled) setCatalog(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
-
+  }, [attempt]);
+  const rows = catalog ? buildCatalogRows(catalog) : [];
+  const rate = catalog?.rate;
   return (
     <div className="px-4 pt-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#165D39]">
-          <ShoppingBasket className="text-white" size={24} strokeWidth={1.7} />
+      <header className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#165D39]">
+          <ShoppingBasket size={23} strokeWidth={1.7} className="text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Grensekurven</h1>
-          <p className="text-xs text-slate-500">Se hvor mye billigere det er i Sverige.</p>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            Grensekurven
+          </h1>
+          <p className="text-[11px] text-slate-500">
+            Din oversikt før grensehandelen
+          </p>
         </div>
-      </div>
-
-      {/* Søkefelt */}
+        <span className="ml-auto rounded-full bg-[#EBF1E6] px-3 py-1.5 text-[10px] font-semibold text-[#165D39]">
+          Norge ↔ Sverige
+        </span>
+      </header>
+      <section className="relative mt-6 overflow-hidden rounded-[28px] bg-[#165D39] p-6 text-white">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C9DFC0]">
+          Litt mer oversikt. En smartere handletur.
+        </span>
+        <h2 className="mt-3 max-w-[310px] text-3xl font-bold leading-tight tracking-tight">
+          Sjekk svenske priser før du drar.
+        </h2>
+        <p className="mt-3 max-w-sm text-xs leading-relaxed text-white/75">
+          Finn matvarer og tilbud, se prisene i norske kroner og bygg
+          handlelisten din.
+        </p>
+        <Link
+          to="/sok"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#E4EDC8] px-5 py-3 text-xs font-bold text-[#17482E]"
+        >
+          Se matvarer <ArrowRight size={15} />
+        </Link>
+      </section>
       <button
         onClick={() => navigate("/sok")}
-        className="mt-6 flex w-full items-center gap-3 rounded-full border border-[#E5E0D5] bg-white px-5 py-4 text-left shadow-sm transition-shadow hover:shadow-md"
+        className="mt-4 flex w-full items-center gap-3 rounded-full border border-[#E5E0D5] bg-white px-5 py-4 text-left shadow-sm"
       >
-        <SearchIcon size={20} strokeWidth={1.7} className="text-slate-400" />
-        <span className="text-sm text-slate-400">Søk etter varer, f.eks. kaffe eller ost…</span>
+        <Search size={19} className="text-[#165D39]" />
+        <span className="text-sm text-slate-400">
+          Søk etter kaffe, ost, brus …
+        </span>
       </button>
-
-      {/* Valutakurs */}
-      <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1EEE6]">
-          <ArrowRight size={18} strokeWidth={1.7} className="hidden" />
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3">
+        <div>
+          <p className="text-xs font-semibold text-slate-900">
+            🇸🇪 Svenske kroner → norske kroner
+          </p>
+          <p className="mt-0.5 text-[10px] text-slate-500">
+            {rate
+              ? `Norges Bank · ${fmtDate(rate.rate_date)} · kortkurs kan avvike`
+              : "NOK-beløp vises når valutakurs er tilgjengelig"}
+          </p>
         </div>
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-slate-900">Svensk krone (SEK)</p>
-          {rate ? (
-            <p className="text-xs text-slate-500">
-              1 SEK = {(rate.rate / 100).toLocaleString("nb-NO", { maximumFractionDigits: 4 })} kr · Norges Bank
-            </p>
-          ) : (
-            <p className="text-xs text-slate-500">Kurs hentes fra Norges Bank</p>
-          )}
-        </div>
-        {rate ? (
-          <span className="rounded-full bg-[#E7F2EC] px-2.5 py-1 text-[10px] font-semibold text-[#165D39]">
-            Ekte kurs
-          </span>
-        ) : (
-          <span className="rounded-full bg-[#F1EEE6] px-2.5 py-1 text-[10px] font-semibold text-slate-500">
-            Kobles til
-          </span>
+        {rate && (
+          <p className="shrink-0 text-sm font-bold text-[#165D39]">
+            1 SEK ≈{" "}
+            {(rate.rate / 100).toLocaleString("nb-NO", {
+              maximumFractionDigits: 3,
+            })}{" "}
+            NOK
+          </p>
         )}
       </div>
-
-      {/* Sammenlign mat og drivstoff */}
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-3xl bg-[#165D39] p-5 text-white">
-          <p className="text-sm font-bold">Mat</p>
-          <p className="mt-1 text-xs text-white/70">Sammenlign MENY i Norge med Willys i Sverige.</p>
-          <Link
-            to="/sok"
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#165D39] transition-opacity hover:opacity-90"
-          >
-            Sammenlign mat <ArrowRight size={14} />
-          </Link>
-        </div>
         <Link
           to="/drivstoff"
-          className="flex flex-col rounded-3xl border border-[#E5E0D5] bg-white p-5 transition-shadow hover:shadow-sm"
+          className="rounded-2xl border border-[#E5E0D5] bg-white p-4"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1EEE6]">
-            <FuelIcon size={18} strokeWidth={1.7} className="text-[#165D39]" />
-          </div>
-          <p className="mt-3 text-sm font-bold text-slate-900">Drivstoff</p>
-          <p className="mt-1 text-xs text-slate-500">Bensin 95 og diesel, med literkalkulator.</p>
+          <Fuel size={20} className="text-[#165D39]" />
+          <p className="mt-2 text-sm font-bold">Bensin og diesel</p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Se registrerte priser i begge land
+          </p>
+        </Link>
+        <Link to="/handleliste" className="rounded-2xl bg-[#EAF0DC] p-4">
+          <ShoppingBasket size={20} className="text-[#165D39]" />
+          <p className="mt-2 text-sm font-bold text-[#17482E]">
+            Din handleliste
+          </p>
+          <p className="mt-1 text-[11px] text-[#45614C]">
+            Samle varene og få et prisoverslag
+          </p>
         </Link>
       </div>
-
-      {/* Kategorier – vanlige grensehandelsvarer */}
-      <h2 className="mt-7 text-base font-bold text-slate-900">Populære grensevarer</h2>
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        {KATEGORIER.map(({ navn, icon: Icon, q }) => (
+      <h2 className="mt-7 text-base font-bold text-slate-900">
+        Hva skal du handle?
+      </h2>
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        {CATEGORIES.map(({ id, name, icon: Icon }) => (
           <Link
-            key={navn}
-            to={`/sok?kategori=${encodeURIComponent(q)}`}
-            className="flex flex-col items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white py-4 transition-shadow hover:shadow-sm"
+            key={id}
+            to={`/sok?kategori=${id}`}
+            className="flex flex-col items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white py-4 text-center hover:border-[#ACC9B8]"
           >
-            <Icon size={22} strokeWidth={1.6} className="text-[#165D39]" />
-            <span className="text-[11px] font-semibold text-slate-700">{navn}</span>
+            <Icon size={22} strokeWidth={1.5} className="text-[#165D39]" />
+            <span className="text-[10px] font-semibold text-slate-700">
+              {name}
+            </span>
           </Link>
         ))}
       </div>
-
-      {/* Populære sammenligninger – ekte data fra databasen */}
-      <h2 className="mt-7 text-base font-bold text-slate-900">Populære sammenligninger</h2>
-      <div className="mt-3 space-y-3">
-        {pairs == null && <p className="py-4 text-center text-xs text-slate-400">Laster…</p>}
-        {pairs != null &&
-          pairs.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-[#D8D2C4] bg-white p-6 text-center">
-              <Info size={16} className="mx-auto text-slate-400" />
-              <p className="mt-2 text-sm font-semibold text-slate-900">Ingen sammenligninger ennå</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Administrator kan hente priser fra MENY og Willys i Admin-panelet.
-              </p>
-            </div>
-          )}
-        {pairs != null &&
-          pairs.map((p) => {
-            const saving = p.cmp.status === "ok" && p.cmp.savingKr > 0;
-            const demo = p.cmp.status === "demo";
-            return (
-              <Link
-                key={p.noP.id}
-                to={`/produkt/${p.noP.id}`}
-                className="flex items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-shadow hover:shadow-sm"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F1EEE6]">
-                  <ShoppingBasket size={20} strokeWidth={1.6} className="text-[#165D39]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{p.noP.name}</p>
-                  <p className="truncate text-xs text-slate-500">
-                    🇸🇪 {p.seP.name}
-                    {p.method === "fuzzy" ? " · tilsvarer" : ""}
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    {packageText(p.noP) || "–"} · {p.noInfo.obs?.store_name || "MENY"} /{" "}
-                    {p.seInfo.obs?.store_name || "Willys"}
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    {[
-                      p.noInfo.obs ? fmtDate(p.noInfo.obs.confirmed_at || p.noInfo.obs.price_date) : null,
-                      p.seInfo.obs ? fmtDate(p.seInfo.obs.confirmed_at || p.seInfo.obs.price_date) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" / ") || "Ukjent dato"}
-                  </p>
-                  {demo && <p className="text-[10px] font-semibold text-amber-700">Eksempeldata</p>}
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-slate-400">🇳🇴 {formatKr(p.noInfo.nok)}</p>
-                  <p className="text-[10px] text-slate-400">🇸🇪 {formatKr(p.seInfo.nok)}</p>
-                  <p
-                    className={
-                      "mt-0.5 text-[11px] font-bold " +
-                      (saving
-                        ? p.cmp.approx
-                          ? "text-amber-700"
-                          : "text-[#165D39]"
-                        : demo
-                          ? "text-amber-700"
-                          : "text-slate-500")
-                    }
-                  >
-                    {statusText(p.cmp)}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
+      <div className="mt-7 flex items-center justify-between">
+        <h2 className="text-base font-bold text-slate-900">
+          Svenske varer og tilbud
+        </h2>
+        <Link to="/sok" className="text-xs font-semibold text-[#165D39]">
+          Se alle →
+        </Link>
       </div>
+      <p className="mt-1 text-[11px] text-slate-500">
+        Svenske priser vises også når norsk sammenligning mangler.
+      </p>
+      <div className="mt-3 space-y-3">
+        {!catalog && !error && (
+          <p className="py-6 text-center text-xs text-slate-400" role="status">
+            Laster matvarer …
+          </p>
+        )}
+        {error && (
+          <div className="rounded-2xl border border-[#E5E0D5] bg-white p-5 text-center">
+            <p className="text-sm text-slate-700">
+              Kunne ikke hente vareoversikten.
+            </p>
+            <button
+              onClick={() => setAttempt((v) => v + 1)}
+              className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#165D39]"
+            >
+              <RefreshCw size={14} />
+              Prøv igjen
+            </button>
+          </div>
+        )}
+        {catalog && !rows.length && (
+          <p className="rounded-2xl border border-[#E5E0D5] bg-white p-5 text-sm text-slate-600">
+            Ingen gjeldende svenske priser å vise akkurat nå. Du kan fortsatt
+            planlegge handlelisten og se drivstoffoversikten.
+          </p>
+        )}
+        {rows.map((vm) => (
+          <ProductRow
+            key={vm.product.id}
+            vm={vm}
+            onClick={() => navigate(`/produkt/${vm.product.id}`)}
+          />
+        ))}
+      </div>
+      <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
+        Prisene gjelder oppgitt butikk eller nettbutikk og kan variere.
+        Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
+        godkjent varesammenligning. Prisdata från primat.nu.
+      </p>
     </div>
   );
 }

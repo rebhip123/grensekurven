@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readCatalog } from "../base44/shared/catalog.js";
+import { memoryClient } from "./helpers.mjs";
+const now = new Date("2026-10-25T12:00:00Z");
+const products = [
+  { id: "milk", name: "Mjölk", brand: "Test", country: "SE" },
+  { id: "cola", name: "Test Cola", country: "SE" },
+  { id: "no", name: "Melk", country: "NO" },
+  { id: "old", name: "Utgått ost", country: "SE" },
+];
+const observation = {
+  store_country: "SE",
+  is_current: true,
+  price: 20,
+  confirmed_at: now.toISOString(),
+  store_id: "shop",
+  store_name: "Testbutikk",
+};
+const initial = {
+  Products: products,
+  PriceObservations: products.map((p) => ({
+    ...observation,
+    id: `obs-${p.id}`,
+    product_id: p.id,
+    store_country: p.country,
+    ...(p.id === "old" ? { valid_until: "2026-10-24" } : {}),
+  })),
+  ProductMatches: [
+    { no_product_id: "no", se_product_id: "milk", status: "pending" },
+  ],
+  ExchangeRates: [{ currency: "SEK", rate: 94, rate_date: "2026-10-23" }],
+};
+test("browsing returns Swedish products even with no approved comparisons and paginates SDK reads", async () => {
+  const result = await readCatalog(memoryClient(initial, 1), {}, now);
+  assert.deepEqual(result.items.map((p) => p.id).sort(), ["cola", "milk"]);
+  assert.equal(result.matches.length, 0);
+  assert.equal(result.rate.rate, 94);
+});
+test("Norwegian search synonyms, categories and country filters apply independently", async () => {
+  const db = memoryClient(initial);
+  assert.deepEqual(
+    (await readCatalog(db, { q: "melk" }, now)).items.map((p) => p.id),
+    ["milk"],
+  );
+  assert.deepEqual(
+    (await readCatalog(db, { category: "drinks" }, now)).items.map((p) => p.id),
+    ["cola"],
+  );
+  assert.deepEqual(
+    (await readCatalog(db, { country: "NO" }, now)).items.map((p) => p.id),
+    ["no"],
+  );
+  assert.equal((await readCatalog(db, { q: ".*" }, now)).items.length, 0);
+});
+test("only approved counterparts and their current observations are returned", async () => {
+  const db = memoryClient({
+    ...initial,
+    ProductMatches: [
+      { no_product_id: "no", se_product_id: "milk", status: "approved" },
+    ],
+  });
+  const result = await readCatalog(db, { q: "melk" }, now);
+  assert.equal(result.related_products[0].id, "no");
+  assert.equal(result.related_observations[0].product_id, "no");
+});
+test("pagination does not present a partial catalogue as the complete selection", async () => {
+  const result = await readCatalog(memoryClient(initial), { limit: 1 }, now);
+  assert.equal(result.total, 2);
+  assert.equal(result.has_more, true);
+  assert.equal(result.items.length, 1);
+});

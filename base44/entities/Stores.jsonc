@@ -38,13 +38,23 @@
         "meny",
         "oda",
         "openprices",
-        "manual"
+        "manual",
+        "store_offers"
       ],
       "description": "Datakilde"
     },
     "is_demo": {
       "type": "boolean",
-      "description": "Eksempeldata \u2013 ikke ekte butikker"
+      "description": "Eksempeldata – ikke ekte butikker"
+    },
+    "location": {
+      "type": "string"
+    },
+    "location_verified": {
+      "type": "boolean"
+    },
+    "source_url": {
+      "type": "string"
     }
   },
   "required": [

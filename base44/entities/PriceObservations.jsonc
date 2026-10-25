@@ -59,7 +59,7 @@
     },
     "min_packages": {
       "type": "number",
-      "description": "Antall pakker som m\u00e5 kj\u00f8pes for flerpakningstilbud"
+      "description": "Antall pakker som må kjøpes for flerpakningstilbud"
     },
     "price_date": {
       "type": "string",
@@ -67,11 +67,11 @@
     },
     "confirmed_at": {
       "type": "string",
-      "description": "N\u00e5r prisen sist ble kontrollert (Primat confirmed_at)"
+      "description": "Når prisen sist ble kontrollert (Primat confirmed_at)"
     },
     "changed_at": {
       "type": "string",
-      "description": "N\u00e5r prisen sist endret seg (Primat changed_at)"
+      "description": "Når prisen sist endret seg (Primat changed_at)"
     },
     "is_current": {
       "type": "boolean",
@@ -79,11 +79,58 @@
     },
     "is_demo": {
       "type": "boolean",
-      "description": "Eksempeldata \u2013 ikke ekte butikkpriser"
+      "description": "Eksempeldata – ikke ekte butikkpriser"
     },
     "raw": {
       "type": "string",
-      "description": "Full r\u00e5 API-respons for prisen"
+      "description": "Full rå API-respons for prisen"
+    },
+    "price_basis": {
+      "type": "string",
+      "enum": [
+        "package",
+        "bundle",
+        "unit"
+      ],
+      "description": "Pris per pakke, samlet flerkjøpspris eller per vektenhet"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "fetched_at": {
+      "type": "string"
+    },
+    "valid_from": {
+      "type": "string"
+    },
+    "valid_until": {
+      "type": "string",
+      "description": "Siste gyldige dag, YYYY-MM-DD gjelder hele dagen i Europe/Stockholm"
+    },
+    "membership_required": {
+      "type": "boolean"
+    },
+    "deposit_extra": {
+      "type": "boolean"
+    },
+    "max_packages": {
+      "type": "number"
+    },
+    "conditions": {
+      "type": "string"
+    },
+    "dedup_key": {
+      "type": "string"
+    },
+    "location_verified": {
+      "type": "boolean"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "store",
+        "online"
+      ]
     }
   },
   "required": [

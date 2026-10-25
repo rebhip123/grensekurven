@@ -2,6 +2,9 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { syncPrimatQueries } from "../../shared/primat.ts";
 import { syncKassalappQuery, getKassalKey } from "../../shared/kassalapp.ts";
 import { fetchAndStoreRate } from "../../shared/exchange.ts";
+import { syncMenyPrices } from "../../shared/norwegian.ts";
+import { syncSwedishOffers } from "../../shared/swedishOffers.js";
+import { load } from "npm:cheerio@1.2.0";
 
 // Standard søkelister for den daglige prisoppdateringen
 const SE_QUERIES = [
@@ -18,14 +21,23 @@ const SE_QUERIES = [
 ];
 const NO_QUERIES = ["melk", "brød", "egg", "cola", "kaffe"];
 
-export default async function(req) {
+export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+    if (user.role !== "admin")
+      return Response.json({ error: "Forbidden" }, { status: 403 });
 
-    const result = { status: "ok", errors: [], primat: null, kassalapp: null, rate: null };
+    const result = {
+      status: "ok",
+      errors: [],
+      primat: null,
+      kassalapp: null,
+      meny: null,
+      store_offers: null,
+      rate: null,
+    };
 
     try {
       const rate = await fetchAndStoreRate(base44);
@@ -37,11 +49,34 @@ export default async function(req) {
     try {
       const primat = await syncPrimatQueries(base44, SE_QUERIES);
       result.primat = primat.summary;
-      for (const e of primat.summary?.errors || []) result.errors.push("Primat: " + e);
+      for (const e of primat.summary?.errors || [])
+        result.errors.push("Primat: " + e);
       if (primat.summary?.status === "error") result.status = "partial";
     } catch (e) {
       result.errors.push("Primat: " + (e.message || String(e)));
       result.status = "partial";
+    }
+
+    try {
+      const offers = await syncSwedishOffers(base44, { load });
+      result.store_offers = offers.summary;
+      for (const error of offers.summary.errors) result.errors.push(error);
+    } catch (error) {
+      result.errors.push(
+        "Svenske butikktilbud: " + (error.message || String(error)),
+      );
+    }
+
+    try {
+      const norwegian = await syncMenyPrices(base44, {
+        keywords: NO_QUERIES,
+        maxProducts: 30,
+      });
+      result.meny = norwegian.summary || norwegian;
+      for (const error of result.meny.errors || [])
+        result.errors.push("MENY: " + error);
+    } catch (error) {
+      result.errors.push("MENY: " + (error.message || String(error)));
     }
 
     if (!getKassalKey()) {
@@ -55,7 +90,8 @@ export default async function(req) {
         products_updated: 0,
         observations_created: 0,
         matches_created: 0,
-        errors: "Ingen Kassalapp API-nøkkel – norske priser ikke hentet",
+        errors:
+          "Valgfri Kassalapp-kilde er ikke konfigurert. Norske priser hentes separat fra MENY.",
       });
     } else {
       const kLog = {
@@ -81,10 +117,15 @@ export default async function(req) {
         }
       }
       const kStatus =
-        kLog.errors.length === 0 ? "ok" : kLog.products_created + kLog.products_updated > 0 ? "partial" : "error";
+        kLog.errors.length === 0
+          ? "ok"
+          : kLog.products_created + kLog.products_updated > 0
+            ? "partial"
+            : "error";
       result.kassalapp = { status: kStatus, ...kLog };
       for (const e of kLog.errors) result.errors.push("Kassalapp: " + e);
-      if (kStatus === "error" && result.status === "ok") result.status = "partial";
+      if (kStatus === "error" && result.status === "ok")
+        result.status = "partial";
       await base44.entities.SyncLogs.create({
         source: "kassalapp",
         query: NO_QUERIES.join(", ").slice(0, 500),
@@ -100,12 +141,19 @@ export default async function(req) {
 
     // E-post til administrator ved feil (sendes av den planlagte arbeidsflyten)
     try {
-      const admins = (await base44.asServiceRole.entities.User.filter({ role: "admin" }, "-created_date", 10)) || [];
+      const admins =
+        (await base44.asServiceRole.entities.User.filter(
+          { role: "admin" },
+          "-created_date",
+          10,
+        )) || [];
       result.admin_email = admins[0]?.email || null;
     } catch {
       result.admin_email = null;
     }
 
+    if (result.errors.length && result.status === "ok")
+      result.status = "partial";
     result.errors_text = result.errors.join(" | ").slice(0, 2000) || null;
     return Response.json(result);
   } catch (error) {
