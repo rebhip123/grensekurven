@@ -12,6 +12,8 @@ import {
   freshnessStatus,
   packageCost,
   seToNok,
+  pickPrice,
+  comparisonFreshness,
 } from "../src/lib/pricing.js";
 import { buildShoppingRows } from "../src/lib/shopping.js";
 const current = {
@@ -213,6 +215,67 @@ test("guided pairs (8-30 days) show numbers but are never confirmed savings", ()
     ...current,
     confirmed_at: new Date(now - 9 * 86400000).toISOString(),
   }).key, "guided");
+});
+
+test("a cheaper guided price never displaces a fresh price in confirmed savings", () => {
+  const now = Date.now();
+  const freshObs = {
+    ...current,
+    id: "obs-fresh",
+    store_id: "shop-fresh",
+    store_country: "NO",
+    price: 50,
+    currency: "NOK",
+  };
+  const guidedCheaper = {
+    ...current,
+    id: "obs-guided",
+    store_id: "shop-guided",
+    store_country: "NO",
+    price: 30,
+    currency: "NOK",
+    confirmed_at: new Date(now - 20 * 86400000).toISOString(),
+  };
+  const picks = pickPrice([freshObs, guidedCheaper], "NO");
+  assert.equal(picks.base.id, "obs-fresh");
+  assert.equal(picks.total, 50);
+  assert.equal(picks.guidedAlt.id, "obs-guided");
+  // Uten fersk pris forblir veiledende valgbar, som eget grunnlag.
+  const onlyGuided = pickPrice([guidedCheaper], "NO");
+  assert.equal(onlyGuided.base.id, "obs-guided");
+  assert.equal(onlyGuided.guidedAlt, null);
+  // Sammenligning av fersk norsk pris mot fersk svensk pris forblir ok,
+  // selv om en veiledende norsk pris var billigere.
+  const seFresh = priceInfo([current], "SE", { rate: 100 });
+  const noFresh = priceInfo([freshObs], "NO");
+  const ok = comparePair(noFresh, seFresh, {
+    noSize: { qty: 1, unit: "kg" },
+    seSize: { qty: 1000, unit: "g" },
+  });
+  assert.equal(ok.status, "ok");
+  assert.equal(ok.savingKr, 20);
+});
+
+test("comparisonFreshness picks the actually oldest control time on whole-day ties", () => {
+  const now = Date.now();
+  const newerNo = {
+    ...current,
+    confirmed_at: new Date(now - 2.1 * 86400000).toISOString(),
+  };
+  const olderSe = {
+    ...current,
+    confirmed_at: new Date(now - 2.9 * 86400000).toISOString(),
+  };
+  const cmp = comparisonFreshness(newerNo, olderSe, now);
+  assert.equal(cmp.key, "fresh");
+  assert.equal(cmp.oldest_age_days, 2);
+  assert.equal(new Date(cmp.oldest_at).getTime(), Date.parse(olderSe.confirmed_at));
+  // Reversert rekkefølge gir samme eldste kontrolltid.
+  const cmpReversed = comparisonFreshness(olderSe, newerNo, now);
+  assert.equal(
+    new Date(cmpReversed.oldest_at).getTime(),
+    Date.parse(olderSe.confirmed_at),
+  );
 });
 
 test("fuel savings point to the correct country and never turn a missing price into zero", async () => {

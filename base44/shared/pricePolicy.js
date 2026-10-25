@@ -165,7 +165,8 @@ export function comparisonFreshness(noObs, seObs, now = Date.now()) {
       oldest_at: null,
       oldest_age_days: null,
     };
-  const oldest = parts.reduce((a, b) => (b.age > a.age ? b : a));
+  // Samme alder i hele dager: den tidligste kontrolltiden regnes som eldst.
+  const oldest = parts.reduce((a, b) => (b.at < a.at ? b : a));
   const key =
     oldest.age <= FRESH_MAX_DAYS
       ? "fresh"

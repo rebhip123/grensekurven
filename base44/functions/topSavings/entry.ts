@@ -100,6 +100,9 @@ export default async function (req) {
       const no = products.get(match.no_product_id);
       const se = products.get(match.se_product_id);
       if (!no || !se) continue;
+      // Eksempelprodukter inngår aldri i listen over reelle besparelser,
+      // uansett prisers datoer.
+      if (no.is_demo || se.is_demo) continue;
       const noBase = baseUnit(no);
       const seBase = baseUnit(se);
       if (!noBase || !seBase || noBase.unit !== seBase.unit) continue;

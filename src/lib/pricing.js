@@ -170,28 +170,40 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
   const cheapest = (values) =>
     values.slice().sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] ||
     null;
-  let selected = null,
-    total = null;
-  for (const observation of candidates) {
-    const single = cheapest(
-      unconditional.filter((o) => o.store_id === observation.store_id),
-    );
-    const cost = packageCost(observation, packages, single);
-    if (cost != null && (total == null || cost < total)) {
-      selected = observation;
-      total = cost;
+  const best = (pool) => {
+    let selected = null,
+      total = null;
+    for (const observation of pool) {
+      const single = cheapest(
+        unconditional.filter((o) => o.store_id === observation.store_id),
+      );
+      const cost = packageCost(observation, packages, single);
+      if (cost != null && (total == null || cost < total)) {
+        selected = observation;
+        total = cost;
+      }
     }
-  }
+    return { selected, total };
+  };
+  // Nylig kontrollerte priser (0–7 dager) velges alltid først. En eldre,
+  // billigere veiledende pris (8–30 dager) fortrenger dem aldri i bekreftede
+  // beregninger; veiledende alternativer returneres separat i guidedAlt.
+  const fresh = candidates.filter((o) => freshnessStatus(o).key === "fresh");
+  const guidedPool = candidates.filter(
+    (o) => freshnessStatus(o).key !== "fresh",
+  );
+  const primary = best(fresh.length ? fresh : guidedPool);
   return {
-    base: selected,
+    base: primary.selected,
     member: cheapest(
       candidates.filter(
         (o) => o.membership_required || o.price_type === "member",
       ),
     ),
-    multi: selected?.min_packages > 1 ? selected : null,
+    multi: primary.selected?.min_packages > 1 ? primary.selected : null,
     preview: cheapest(candidates),
-    total,
+    guidedAlt: fresh.length ? best(guidedPool).selected : null,
+    total: primary.total,
     otherStore: false,
   };
 }
@@ -210,6 +222,7 @@ export function priceInfo(
     nok: country === "SE" ? seToNok(average, rate) : average,
     member: picks?.member || null,
     multi: picks?.multi || null,
+    guidedAlt: picks?.guidedAlt || null,
     demo: !!chosen?.is_demo,
     stale: !!chosen && freshness.key !== "fresh",
     fresh: freshness.key === "fresh",

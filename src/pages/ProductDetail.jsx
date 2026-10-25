@@ -71,6 +71,13 @@ function PriceCard({ country, info, rate, product }) {
       {unitPriceText(obs) && (
         <p className="mt-1 text-xs text-slate-500">{unitPriceText(obs)}</p>
       )}
+      {info.guidedAlt && info.guidedAlt.id !== obs.id && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-900">
+          Eldre, billigere veiledende tilbud finnes:{" "}
+          {formatKr(perPackagePrice(info.guidedAlt))}{" "}
+          {info.guidedAlt.currency || ""} per pakke (ikke bekreftet).
+        </p>
+      )}
       <p className="mt-3 text-xs font-semibold text-slate-700">
         {obs.store_name} · {PRICE_TYPE_LABELS[obs.price_type] || "Pris"}
       </p>
@@ -356,29 +363,49 @@ export default function ProductDetail() {
       </div>
       {["ok", "guided"].includes(comparison.status) &&
         (comparison.savingKr > 0 ? (
-          <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9DFC0]">
-              {comparison.status === "guided"
-                ? "Veiledende besparelse"
-                : "Du sparer"}
-            </p>
-            <p className="mt-1 text-3xl font-bold tracking-tight">
-              Ca. {formatKr(comparison.savingKr)}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-[#C9DFC0]">
-              {comparison.savingPct} % billigere i Sverige
-            </p>
-            <p className="mt-2 text-[10px] leading-relaxed text-white/60">
-              Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} · Sverige{" "}
-              {fmtDate(seInfo.obs?.confirmed_at)} (
-              {comparison.freshness.description.toLowerCase()}). Beregnet{" "}
-              {comparison.basisLabel}. Gjelder butikkene og vilkårene over.{" "}
-              {rate
-                ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.`
-                : ""}{" "}
-              Pant, reise og eventuell valutapåslag kommer i tillegg.
-            </p>
-          </div>
+          comparison.status === "ok" ? (
+            <div className="mt-4 rounded-2xl bg-[#165D39] p-5 text-white">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9DFC0]">
+                Du sparer
+              </p>
+              <p className="mt-1 text-3xl font-bold tracking-tight">
+                Ca. {formatKr(comparison.savingKr)}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#C9DFC0]">
+                {comparison.savingPct} % billigere i Sverige
+              </p>
+              <p className="mt-2 text-[10px] leading-relaxed text-white/60">
+                Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} ·
+                Sverige {fmtDate(seInfo.obs?.confirmed_at)} (
+                {comparison.freshness.description.toLowerCase()}). Beregnet{" "}
+                {comparison.basisLabel}. Gjelder butikkene og vilkårene over.{" "}
+                {rate ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : ""}{" "}
+                Pant, reise og eventuell valutapåslag kommer i tillegg.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-[#E5E0D5] bg-[#F1EEE6] p-5">
+              <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
+                Veiledende besparelse
+              </span>
+              <p className="mt-2 text-3xl font-bold tracking-tight text-[#17482E]">
+                Ca. {formatKr(comparison.savingKr)}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#45614C]">
+                {comparison.savingPct} % billigere i Sverige (veiledende)
+              </p>
+              <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
+                Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} ·
+                Sverige {fmtDate(seInfo.obs?.confirmed_at)} (
+                {comparison.freshness.description.toLowerCase()}). Beregnet{" "}
+                {comparison.basisLabel}. Minst én av prisene er eldre enn 7
+                dager, så besparelsen er veiledende og inngår ikke i bekreftede
+                summer.{" "}
+                {rate ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : ""}{" "}
+                Pant, reise og eventuell valutapåslag kommer i tillegg.
+              </p>
+            </div>
+          )
         ) : (
           <div className="mt-4 rounded-2xl bg-[#EAF0DC] p-5">
             <p className="text-sm font-bold text-[#17482E]">
