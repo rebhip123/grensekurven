@@ -195,17 +195,13 @@ export default function Home() {
         const saving =
           okRows.reduce((s, r) => s + r.noCost, 0) -
           okRows.reduce((s, r) => s + r.seCost, 0);
-        const pricedRows = rows.filter(
-          (r) => r.noCost != null || r.seCost != null,
-        );
-        const sePriced = rows.filter((r) => r.seCost != null);
-        const estimate = sePriced.length
-          ? sePriced.reduce((s, r) => s + r.seCost, 0)
-          : null;
+        // Prisoverslag og prisdekning regnes over de samme varene: bare dem
+        // som faktisk inngår i det svenske beløpet.
+        const swedish = swedishEstimate(rows);
         setListSummary({
-          count: rows.length,
-          priced: pricedRows.length,
-          estimate,
+          count: swedish.total,
+          priced: swedish.coverage,
+          estimate: swedish.estimate,
           saving: saving > 0 ? saving : null,
         });
       } catch {

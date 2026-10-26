@@ -9,7 +9,7 @@ import {
   packageText,
   fmtDate,
   offerConditions,
-} from "./pricing";
+} from "./pricing.js";
 
 // Slår sammen sidene som er lastet inn (første side + «Vis flere»), slik at
 // posisjon, filtre og alle innlastede varer kan gjenopprettes ved retur.

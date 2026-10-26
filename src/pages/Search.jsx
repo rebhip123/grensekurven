@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
-import { buildCatalogRows } from "@/lib/catalog";
+import { buildCatalogRows, mergeCatalogPages } from "@/lib/catalog";
+import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
+
+const PAGE_SIZE = 24;
 
 export default function Search() {
   const navigate = useNavigate();
@@ -13,24 +16,45 @@ export default function Search() {
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
-  const offset = Math.max(0, Number(params.get("fra")) || 0);
-  const [rows, setRows] = useState([]);
-  const [catalog, setCatalog] = useState(null);
+  // Filtreringen ligger i URL-en, så den overlever både tilbake-navigasjon
+  // og deling av lenke.
+  const filterKey = JSON.stringify([q, country, category, storeId]);
+  const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const change = (key, value) => {
+
+  // Alle innlastede sider («Vis flere») holdes sammen, slik at retur fra en
+  // vare viser hele listen – ikke bare første side.
+  const catalog = useMemo(() => mergeCatalogPages(pages), [pages]);
+  const rows = useMemo(
+    () => (catalog ? buildCatalogRows(catalog) : []),
+    [catalog],
+  );
+
+  const change = (name, value) => {
     const next = new URLSearchParams(params);
-    value ? next.set(key, value) : next.delete(key);
-    if (key !== "fra") next.delete("fra");
-    if (key === "land") next.delete("butikk");
-    setParams(next, { replace: key === "q" });
+    value ? next.set(name, value) : next.delete(name);
+    next.delete("fra");
+    setParams(next, { replace: name === "q" });
   };
+
   useEffect(() => {
+    const restored = takeCatalogReturn(filterKey);
+    if (restored) {
+      setPages(restored.pages);
+      setError(false);
+      setLoading(false);
+      const y = restored.scrollY;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => window.scrollTo(0, y)),
+      );
+      return;
+    }
     let cancelled = false;
+    setPages([]);
     setLoading(true);
     setError(false);
-    if (!offset) setRows([]);
     const timer = setTimeout(
       async () => {
         try {
@@ -39,23 +63,10 @@ export default function Search() {
             country,
             category,
             store_id: storeId,
-            offset,
-            limit: 24,
+            offset: 0,
+            limit: PAGE_SIZE,
           });
-          if (cancelled) return;
-          setCatalog(res.data);
-          setRows((previous) =>
-            offset
-              ? [
-                  ...new Map(
-                    [...previous, ...buildCatalogRows(res.data)].map((vm) => [
-                      vm.product.id,
-                      vm,
-                    ]),
-                  ).values(),
-                ]
-              : buildCatalogRows(res.data),
-          );
+          if (!cancelled) setPages([res.data]);
         } catch {
           if (!cancelled) setError(true);
         } finally {
@@ -68,7 +79,37 @@ export default function Search() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q, country, category, storeId, offset, attempt]);
+  }, [filterKey, attempt]);
+
+  const loaded = pages.reduce(
+    (count, page) => count + (page?.items?.length || 0),
+    0,
+  );
+  const showMore = async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await base44.functions.invoke("searchProducts", {
+        q,
+        country,
+        category,
+        store_id: storeId,
+        offset: loaded,
+        limit: PAGE_SIZE,
+      });
+      setPages((previous) => [...previous, res.data]);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openProduct = (productId) => {
+    rememberCatalogReturn(filterKey, pages, window.scrollY);
+    navigate(`/produkt/${productId}`);
+  };
+
   return (
     <div className="px-4 pt-6">
       <h1 className="text-lg font-bold tracking-tight text-slate-900">
@@ -103,16 +144,16 @@ export default function Search() {
         ))}
       </div>
       <div
-      className="mt-2 flex gap-2 overflow-x-auto pb-1"
-      aria-label="Varekategorier"
+        className="mt-2 flex gap-2 overflow-x-auto pb-1"
+        aria-label="Varekategorier"
       >
-      {[{ id: "", name: "Alle varer" }, ...CATEGORIES].map((c) => (
-        <button
-          key={c.id}
-          aria-pressed={category === c.id}
-          onClick={() => change("kategori", c.id)}
-          className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium ${category === c.id ? "bg-[#E4EDC8] text-[#17482E]" : "border border-[#E5E0D5] bg-white text-slate-500"}`}
-        >
+        {[{ id: "", name: "Alle varer" }, ...CATEGORIES].map((c) => (
+          <button
+            key={c.id}
+            aria-pressed={category === c.id}
+            onClick={() => change("kategori", c.id)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium ${category === c.id ? "bg-[#E4EDC8] text-[#17482E]" : "border border-[#E5E0D5] bg-white text-slate-500"}`}
+          >
             {c.name}
           </button>
         ))}
@@ -129,7 +170,9 @@ export default function Search() {
           {(catalog?.stores || []).map((store) => (
             <option key={store.id} value={store.id}>
               {store.name}
-              {store.location_verified ? "" : " · svensk kjedepris, sted ikke verifisert"}
+              {store.location_verified
+                ? ""
+                : " · svensk kjedepris, sted ikke verifisert"}
             </option>
           ))}
         </select>
@@ -159,7 +202,7 @@ export default function Search() {
           <ProductRow
             key={vm.product.id}
             vm={vm}
-            onClick={() => navigate(`/produkt/${vm.product.id}`)}
+            onClick={() => openProduct(vm.product.id)}
           />
         ))}
       </div>
@@ -185,7 +228,7 @@ export default function Search() {
       {catalog?.has_more && !error && (
         <button
           disabled={loading}
-          onClick={() => change("fra", String(offset + 24))}
+          onClick={showMore}
           className="mt-5 w-full rounded-full border border-[#165D39] px-4 py-3 text-xs font-bold text-[#165D39] disabled:opacity-50"
         >
           {loading ? "Laster …" : "Vis flere varer"}

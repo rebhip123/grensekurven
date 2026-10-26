@@ -125,9 +125,18 @@ export default function ProductDetail() {
     let cancelled = false;
     setData(null);
     setError(null);
-    setQty(1);
-    setPersonalPrice("");
     setAdded(false);
+    // Etter innlogging: gjenopprett antall og egen pris brukeren hadde skrevet.
+    let draft = null;
+    try {
+      const raw = sessionStorage.getItem(`vare-utkast:${id}`);
+      if (raw) draft = JSON.parse(raw);
+      sessionStorage.removeItem(`vare-utkast:${id}`);
+    } catch {
+      draft = null;
+    }
+    setQty(draft?.qty || 1);
+    setPersonalPrice(draft?.personalPrice || "");
     (async () => {
       try {
         const [product, obsPage, matchPage, ratePage] = await Promise.all([
@@ -247,6 +256,11 @@ export default function ProductDetail() {
     try {
       // Handleliste er privat: gjester sendes til innlogging med retur til varen.
       if (!(await base44.auth.isAuthenticated())) {
+        // Ta vare på antall og egen pris gjennom innloggingsrunden.
+        sessionStorage.setItem(
+          `vare-utkast:${id}`,
+          JSON.stringify({ qty, personalPrice }),
+        );
         base44.auth.redirectToLogin(
           window.location.pathname + window.location.search,
         );
