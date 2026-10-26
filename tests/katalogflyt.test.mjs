@@ -113,7 +113,11 @@ test("verifisert butikkpris får ingen forbehold", () => {
 });
 
 test("usikker pakning skjuler dokumentert enhetspris", () => {
-  const withUnit = observation({ unit_price: 40, unit_price_unit: "kg" });
+  const withUnit = observation({
+    source: "primat",
+    unit_price: 40,
+    unit_price_unit: "kg",
+  });
   const [sikker] = rowsFor(withUnit);
   const [usikker] = rowsFor(withUnit, { package_uncertain: true });
   assert.ok(sikker.unitText);
