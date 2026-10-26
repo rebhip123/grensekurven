@@ -6,6 +6,8 @@ import {
   isActivePrice,
   freshnessStatus,
   comparisonFreshness,
+  combinedFreshness,
+  isUsablePrice,
   controlTime,
   FRESH_MAX_DAYS,
   GUIDED_MAX_DAYS,
@@ -16,8 +18,10 @@ export {
   campaignStatus,
   obsAgeDays,
   isActivePrice,
+  isUsablePrice,
   freshnessStatus,
   comparisonFreshness,
+  combinedFreshness,
   controlTime,
   FRESH_MAX_DAYS,
   GUIDED_MAX_DAYS,
@@ -131,7 +135,8 @@ export function offerConditions(obs) {
   ].filter(Boolean);
 }
 // Complete groups only; leftovers require a single price in the SAME store.
-export function packageCost(obs, packages = 1, singlePrice = null) {
+// Hvert prisledd returneres slik at ferskheten kan vurderes for hele totalen.
+export function packageCostParts(obs, packages = 1, singlePrice = null) {
   const quantity = Number(packages),
     unit = perPackagePrice(obs);
   if (!obs || unit == null || !Number.isFinite(quantity) || quantity <= 0)
@@ -141,15 +146,23 @@ export function packageCost(obs, packages = 1, singlePrice = null) {
   if (obs.max_packages && quantity > obs.max_packages) return null;
   const group = Math.max(1, Number(obs.min_packages) || 1);
   if (!Number.isInteger(group)) return null;
-  if (group === 1) return unit * quantity;
+  if (group === 1)
+    return { total: unit * quantity, parts: [{ obs, packages: quantity }] };
   if (quantity < group) return null;
   const remainder = quantity % group;
   if (remainder && (!singlePrice || singlePrice.store_id !== obs.store_id))
     return null;
-  return (
-    Math.floor(quantity / group) * unit * group +
-    remainder * (perPackagePrice(singlePrice) || 0)
-  );
+  const whole = Math.floor(quantity / group) * group;
+  const parts = [{ obs, packages: whole }];
+  if (remainder) parts.push({ obs: singlePrice, packages: remainder });
+  return {
+    total:
+      whole * unit + (remainder ? remainder * perPackagePrice(singlePrice) : 0),
+    parts,
+  };
+}
+export function packageCost(obs, packages = 1, singlePrice = null) {
+  return packageCostParts(obs, packages, singlePrice)?.total ?? null;
 }
 export function pickPrice(observations, country, { packages = 1 } = {}) {
   const candidates = (observations || []).filter(
@@ -170,20 +183,53 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
   const cheapest = (values) =>
     values.slice().sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] ||
     null;
+  // Resten av et flerkjøp prises med en stykkpris fra SAMME butikk. En fersk
+  // stykkpris foretrekkes alltid foran en eldre, slik at et ferskt tilbud ikke
+  // blandes med en gammel pris uten at det synes i statusen.
+  const singleFor = (observation) => {
+    const sameStore = unconditional.filter(
+      (o) => o.store_id === observation.store_id,
+    );
+    const freshSingles = sameStore.filter(
+      (o) => freshnessStatus(o).key === "fresh",
+    );
+    return cheapest(freshSingles.length ? freshSingles : sameStore);
+  };
   const best = (pool) => {
-    let selected = null,
-      total = null;
+    const options = [];
     for (const observation of pool) {
-      const single = cheapest(
-        unconditional.filter((o) => o.store_id === observation.store_id),
+      const cost = packageCostParts(
+        observation,
+        packages,
+        singleFor(observation),
       );
-      const cost = packageCost(observation, packages, single);
-      if (cost != null && (total == null || cost < total)) {
-        selected = observation;
-        total = cost;
-      }
+      if (!cost) continue;
+      options.push({
+        observation,
+        total: cost.total,
+        parts: cost.parts,
+        freshness: combinedFreshness(cost.parts.map((part) => part.obs)),
+      });
     }
-    return { selected, total };
+    if (!options.length)
+      return {
+        selected: null,
+        total: null,
+        parts: [],
+        freshness: combinedFreshness([]),
+      };
+    const cheapestOf = (list) =>
+      list.slice().sort((a, b) => a.total - b.total)[0];
+    // Bekreftede (alle ledd ferske) valg går foran blandede, selv om et
+    // blandet valg skulle være billigere.
+    const confirmed = options.filter((o) => o.freshness.key === "fresh");
+    const winner = cheapestOf(confirmed.length ? confirmed : options);
+    return {
+      selected: winner.observation,
+      total: winner.total,
+      parts: winner.parts,
+      freshness: winner.freshness,
+    };
   };
   // Nylig kontrollerte priser (0–7 dager) velges alltid først. En eldre,
   // billigere veiledende pris (8–30 dager) fortrenger dem aldri i bekreftede
@@ -204,6 +250,8 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
     preview: cheapest(candidates),
     guidedAlt: fresh.length ? best(guidedPool).selected : null,
     total: primary.total,
+    parts: primary.parts,
+    freshness: primary.freshness,
     otherStore: false,
   };
 }
@@ -213,17 +261,25 @@ export function priceInfo(
   { packages = 1, rate = null } = {},
 ) {
   const picks = pickPrice(observations, country, { packages });
-  const chosen = picks?.base || null,
-    freshness = freshnessStatus(chosen);
+  const chosen = picks?.base || null;
+  // Alle leddene som faktisk inngår i beløpet (flerkjøp + eventuell rest)
+  // følger med videre, slik at ferskheten gjelder hele totalen.
+  const parts = picks?.parts?.length
+    ? picks.parts
+    : chosen
+      ? [{ obs: chosen, packages }]
+      : [];
+  const freshness = picks?.freshness || combinedFreshness(parts.map((p) => p.obs));
   const average = chosen ? picks.total / packages : null;
   return {
     obs: chosen,
     preview: chosen || picks?.preview || null,
     nok: country === "SE" ? seToNok(average, rate) : average,
+    parts,
     member: picks?.member || null,
     multi: picks?.multi || null,
     guidedAlt: picks?.guidedAlt || null,
-    demo: !!chosen?.is_demo,
+    demo: parts.some((part) => !!part.obs?.is_demo),
     stale: !!chosen && freshness.key !== "fresh",
     fresh: freshness.key === "fresh",
     freshness,
@@ -252,8 +308,12 @@ export function comparePair(
     seInfo.nok <= 0
   )
     return { status: "missing" };
-  // Begge priser vurderes hver for seg; eldste gyldige kontrolltid styrer.
-  const cmpFresh = comparisonFreshness(noInfo.obs, seInfo.obs);
+  // Alle ledd som inngår i hver side vurderes; eldste gyldige kontrolltid
+  // styrer hele sammenligningen.
+  const cmpFresh = comparisonFreshness(
+    noInfo.parts?.length ? noInfo.parts.map((p) => p.obs) : noInfo.obs,
+    seInfo.parts?.length ? seInfo.parts.map((p) => p.obs) : seInfo.obs,
+  );
   if (cmpFresh.key === "missing") return { status: "missing" };
   const noBase = noSize && toBaseUnit(noSize.qty, noSize.unit);
   const seBase = seSize && toBaseUnit(seSize.qty, seSize.unit);

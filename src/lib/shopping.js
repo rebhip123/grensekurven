@@ -5,6 +5,21 @@ import {
   packagesNeeded,
 } from "./pricing.js";
 
+// Svensk prisoverslag og dekning regnes over nøyaktig de varene som faktisk
+// inngår i det svenske beløpet (pris finnes og er ikke eksempeldata).
+export function swedishEstimate(rows) {
+  const priced = (rows || []).filter(
+    (row) => row.seCost != null && !row.seInfo?.demo,
+  );
+  return {
+    estimate: priced.length
+      ? priced.reduce((total, row) => total + row.seCost, 0)
+      : null,
+    coverage: priced.length,
+    total: (rows || []).length,
+  };
+}
+
 export function buildShoppingRows(
   items,
   productsById,

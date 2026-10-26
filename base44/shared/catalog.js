@@ -1,7 +1,4 @@
-import {
-  isActivePrice,
-  freshnessStatus,
-} from "./pricePolicy.js";
+import { isUsablePrice } from "./pricePolicy.js";
 import {
   CATEGORIES,
   categoryFor,
@@ -54,13 +51,9 @@ const OBS_FIELDS = [
   "channel",
   "location_verified",
 ];
-function usable(obs, now) {
-  if (obs.is_demo) return false;
-  if (!isActivePrice(obs, now)) return false;
-  // Ikke bekreftet (manglende/ugyldig/framtidig kontrolltid eller >30 dager)
-  // teller ikke som aktuell butikkpris.
-  return freshnessStatus(obs, now).key !== "missing";
-}
+// Samme regel som forsiden bruker: startdato, sluttdato, kontrolltidspunkt og
+// eksempeldata vurderes identisk i hele appen.
+const usable = (obs, now) => isUsablePrice(obs, now);
 
 // Butikkvalgene i katalogen: ett valg per butikknavn, med oppslag fra
 // hvilken som helst kildepost (store_id) i gruppen til navnet den tilhører.

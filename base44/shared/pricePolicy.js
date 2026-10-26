@@ -145,17 +145,88 @@ export function freshnessStatus(obs, now = Date.now()) {
   };
 }
 
+// Kan prisen brukes som en aktuell, dokumentert pris? Dette er den ene
+// regelen forsiden, varesøket og backend-katalogen deler: startdato,
+// sluttdato, kontrolltidspunkt og eksempeldata vurderes likt.
+export function isUsablePrice(obs, now = Date.now()) {
+  return (
+    !!obs &&
+    !obs.is_demo &&
+    isActivePrice(obs, now) &&
+    freshnessStatus(obs, now).key !== "missing"
+  );
+}
+
+// Ferskhet for en pris som kan bestå av flere ledd (f.eks. et flerkjøp pluss
+// en stykkpris for resten). Det svakeste leddet avgjør: en fersk «3 for 30»
+// kombinert med en gammel stykkpris gir aldri en bekreftet fersk total.
+export function combinedFreshness(observations, now = Date.now()) {
+  const list = (Array.isArray(observations) ? observations : [observations]).filter(
+    Boolean,
+  );
+  if (!list.length) return freshnessStatus(null, now);
+  for (const obs of list) {
+    if (!isActivePrice(obs, now)) return freshnessStatus(obs, now);
+  }
+  if (list.some((obs) => obs.is_demo))
+    return {
+      key: "demo",
+      label: "Eksempeldata",
+      tone: "amber",
+      description: "Eksempeldata er aldri bekreftede priser",
+    };
+  const ages = list.map((obs) => obsAgeDays(obs, now));
+  if (ages.some((age) => age == null))
+    return {
+      key: "missing",
+      label: "Ikke bekreftet",
+      tone: "slate",
+      description: "Dokumentert kontrolltidspunkt mangler for minst én av prisene",
+    };
+  const age = Math.max(...ages);
+  if (age <= FRESH_MAX_DAYS)
+    return {
+      key: "fresh",
+      label: "Oppdatert",
+      tone: "green",
+      description:
+        age === 0 ? "Kontrollert i dag" : `Eldste kontroll: for ${age} dager siden`,
+    };
+  if (age <= GUIDED_MAX_DAYS)
+    return {
+      key: "guided",
+      label: "Veiledende pris",
+      tone: "amber",
+      description: `Eldste kontroll: for ${age} dager siden`,
+    };
+  return {
+    key: "missing",
+    label: "Utdatert",
+    tone: "slate",
+    description: `Eldste kontroll: for ${age} dager siden`,
+  };
+}
+
 // Ferskheten i en NO/SE-sammenligning styres av den eldste gyldige
 // kontrolltiden. Mangler én dato, er sammenligningen ikke bekreftet.
+// Hver side kan være en enkelt observasjon eller alle leddene som inngår.
 export function comparisonFreshness(noObs, seObs, now = Date.now()) {
+  const toList = (value) =>
+    (Array.isArray(value) ? value : [value]).filter(Boolean);
   const parts = [
-    { label: "Norge", obs: noObs },
-    { label: "Sverige", obs: seObs },
-  ].map(({ label, obs }) => ({
-    label,
-    age: obsAgeDays(obs, now),
-    at: controlTime(obs?.confirmed_at, now),
-  }));
+    { label: "Norge", list: toList(noObs) },
+    { label: "Sverige", list: toList(seObs) },
+  ].map(({ label, list }) => {
+    const ats = list.map((obs) => controlTime(obs?.confirmed_at, now));
+    if (!list.length || ats.some((at) => at == null))
+      return { label, age: null, at: null };
+    const oldestAt = Math.min(...ats);
+    return {
+      label,
+      age: Math.floor((now - oldestAt) / DAY_MS),
+      at: oldestAt,
+    };
+  });
   if (parts.some((p) => p.at == null))
     return {
       key: "missing",

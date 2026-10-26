@@ -9,8 +9,8 @@ import {
   ListPlus,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { formatKr } from "@/lib/pricing";
-import { buildShoppingRows } from "@/lib/shopping";
+import { formatKr, isUsablePrice } from "@/lib/pricing";
+import { buildShoppingRows, swedishEstimate } from "@/lib/shopping";
 import OfferRow from "@/components/OfferRow";
 import { Image } from "@/components/ui/image";
 
@@ -47,14 +47,15 @@ export default function Home() {
         if (cancelled) return;
         const rateRow = ratePage.items?.[0] || null;
         setRate(rateRow);
-        const today = todayIso();
+        // Samme regler som varesøket: startdato, sluttdato, dokumentert
+        // kontrolltidspunkt og eksempeldata. Fremtidige og ugyldige tilbud
+        // regnes aldri som gjeldende.
         const valid = (offerPage.items || []).filter(
           (o) =>
             o.store_country === "SE" &&
             o.location_verified === true &&
             o.channel !== "online" &&
-            !o.is_demo &&
-            (!o.valid_until || o.valid_until >= today),
+            isUsablePrice(o),
         );
         const ids = [...new Set(valid.map((o) => o.product_id))];
         const prods = ids.length

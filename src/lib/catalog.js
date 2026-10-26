@@ -11,6 +11,48 @@ import {
   offerConditions,
 } from "./pricing";
 
+// Slår sammen sidene som er lastet inn (første side + «Vis flere»), slik at
+// posisjon, filtre og alle innlastede varer kan gjenopprettes ved retur.
+export function mergeCatalogPages(pages) {
+  const valid = (pages || []).filter(Boolean);
+  if (!valid.length) return null;
+  const first = valid[0];
+  const last = valid[valid.length - 1];
+  const unique = (rows) => [
+    ...new Map((rows || []).map((row) => [row.id, row])).values(),
+  ];
+  return {
+    ...first,
+    items: unique(valid.flatMap((page) => page.items || [])),
+    observations: unique(valid.flatMap((page) => page.observations || [])),
+    matches: unique(valid.flatMap((page) => page.matches || [])),
+    related_products: unique(
+      valid.flatMap((page) => page.related_products || []),
+    ),
+    related_observations: unique(
+      valid.flatMap((page) => page.related_observations || []),
+    ),
+    total: first.total,
+    has_more: !!last.has_more,
+    truncated: valid.some((page) => page.truncated),
+  };
+}
+
+// Land- og kildeetikett for én pris. En norsk nettbutikk (MENY, Oda) er en
+// nettpris, aldri en svensk kjedepris – uansett verifiseringsflagg.
+function storeLabel(obs) {
+  const online =
+    obs.channel === "online" || ["meny", "oda"].includes(obs.source);
+  if (online) return " · nettpris";
+  if (
+    obs.source === "primat" &&
+    obs.store_country === "SE" &&
+    !obs.location_verified
+  )
+    return " · svensk kjedepris, sted ikke verifisert";
+  return "";
+}
+
 export function buildCatalogRows(data) {
   const observations = [
     ...(data.observations || []),
@@ -79,9 +121,11 @@ export function buildCatalogRows(data) {
         nok != null
           ? `≈ ${formatKr(nok).replace(/ kr$/, "")} NOK${multiple ? " totalt" : ""}`
           : null,
-      unitText: unitPriceText(display),
+      // Dokumentert enhetspris vises bare når pakningen er entydig.
+      unitText:
+        display && !product.package_uncertain ? unitPriceText(display) : null,
       storeText: display
-        ? `${display.store_name || "Ukjent butikk"}${display.channel === "online" || ["meny", "oda"].includes(display.source) ? " · nettpris" : display.source === "primat" && !display.location_verified ? " · svensk kjedepris, sted ikke verifisert" : ""}`
+        ? `${display.store_name || "Ukjent butikk"}${storeLabel(display)}`
         : null,
       dateText: display?.valid_until
         ? `Til og med ${fmtDate(display.valid_until)}`
