@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import {
@@ -27,6 +27,7 @@ import {
   KILDE_LABELS,
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
+import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
 
 function PriceField({ country, info, rate, product }) {
   const obs = info.preview;
@@ -121,20 +122,15 @@ export default function ProductDetail() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
+  // Settes synkront, så et raskt dobbeltklikk ikke rekker å lagre varen to ganger.
+  const submitting = useRef(false);
   useEffect(() => {
     let cancelled = false;
     setData(null);
     setError(null);
     setAdded(false);
     // Etter innlogging: gjenopprett antall og egen pris brukeren hadde skrevet.
-    let draft = null;
-    try {
-      const raw = sessionStorage.getItem(`vare-utkast:${id}`);
-      if (raw) draft = JSON.parse(raw);
-      sessionStorage.removeItem(`vare-utkast:${id}`);
-    } catch {
-      draft = null;
-    }
+    const draft = takeProductDraft(id);
     setQty(draft?.qty || 1);
     setPersonalPrice(draft?.personalPrice || "");
     (async () => {
@@ -251,16 +247,15 @@ export default function ProductDetail() {
   const personalSaving =
     personalValid && seInfo.nok != null ? ownNoPrice - seInfo.nok : null;
   const addToList = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
     setSaving(true);
     setActionError(null);
     try {
       // Handleliste er privat: gjester sendes til innlogging med retur til varen.
       if (!(await base44.auth.isAuthenticated())) {
         // Ta vare på antall og egen pris gjennom innloggingsrunden.
-        sessionStorage.setItem(
-          `vare-utkast:${id}`,
-          JSON.stringify({ qty, personalPrice }),
-        );
+        saveProductDraft(id, { qty, personalPrice });
         base44.auth.redirectToLogin(
           window.location.pathname + window.location.search,
         );
@@ -304,6 +299,7 @@ export default function ProductDetail() {
     } catch {
       setActionError("Kunne ikke lagre varen. Prøv igjen.");
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };

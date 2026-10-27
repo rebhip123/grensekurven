@@ -68,6 +68,11 @@ export function storeOptions(current) {
         id: obs.store_id,
         name,
         location_verified: !!obs.location_verified,
+        // Land og kilde følger med, slik at filteret kan merke norsk nettpris
+        // kontra svensk kjedepris uten å gjette.
+        country: obs.store_country || null,
+        channel: obs.channel || null,
+        source: obs.source || null,
       });
     }
   }

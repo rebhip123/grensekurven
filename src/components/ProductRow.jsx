@@ -36,9 +36,14 @@ export default function ProductRow({ vm, onClick }) {
           {[vm.flag, vm.storeText].filter(Boolean).join(" ")}
           {vm.dateText ? ` · ${vm.dateText}` : ""}
         </p>
+        {vm.unitText && (
+          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+            {vm.unitText}
+          </p>
+        )}
         {vm.pairText && (
           <p className="mt-0.5 truncate text-[11px] font-semibold text-[#45614C]">
-            Norsk referanse: {vm.pairText}
+            {vm.pairLabel || "Referanse"}: {vm.pairText}
           </p>
         )}
         {vm.conditions?.length > 0 && (

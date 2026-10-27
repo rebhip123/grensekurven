@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
-import { buildCatalogRows, mergeCatalogPages } from "@/lib/catalog";
+import {
+  buildCatalogRows,
+  mergeCatalogPages,
+  storeOptionLabel,
+} from "@/lib/catalog";
+import { changeFilter } from "@/lib/catalogFilters";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
 
@@ -32,14 +37,17 @@ export default function Search() {
     [catalog],
   );
 
+  // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
-    const next = new URLSearchParams(params);
-    value ? next.set(name, value) : next.delete(name);
-    next.delete("fra");
-    setParams(next, { replace: name === "q" });
+    setParams(changeFilter(params, name, value), { replace: name === "q" });
   };
 
+  // Hvilket filter svarene som er underveis gjelder for. Et «Vis flere»-svar som
+  // kommer etter et filterbytte skal ikke blandes inn i den nye listen.
+  const activeKey = useRef(filterKey);
+
   useEffect(() => {
+    activeKey.current = filterKey;
     const restored = takeCatalogReturn(filterKey);
     if (restored) {
       setPages(restored.pages);
@@ -86,6 +94,7 @@ export default function Search() {
     0,
   );
   const showMore = async () => {
+    const key = filterKey;
     setLoading(true);
     setError(false);
     try {
@@ -97,11 +106,12 @@ export default function Search() {
         offset: loaded,
         limit: PAGE_SIZE,
       });
+      if (activeKey.current !== key) return;
       setPages((previous) => [...previous, res.data]);
     } catch {
-      setError(true);
+      if (activeKey.current === key) setError(true);
     } finally {
-      setLoading(false);
+      if (activeKey.current === key) setLoading(false);
     }
   };
 
@@ -169,10 +179,7 @@ export default function Search() {
           <option value="">Alle tilgjengelige butikker</option>
           {(catalog?.stores || []).map((store) => (
             <option key={store.id} value={store.id}>
-              {store.name}
-              {store.location_verified
-                ? ""
-                : " · svensk kjedepris, sted ikke verifisert"}
+              {storeOptionLabel(store)}
             </option>
           ))}
         </select>

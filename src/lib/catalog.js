@@ -166,6 +166,13 @@ export function buildCatalogRows(data) {
               return `${other.country === "NO" ? "🇳🇴" : "🇸🇪"} ${mult ? `${p.min_packages} for ` : ""}${amt} ${p.currency || (other.country === "NO" ? "NOK" : "SEK")}${other.sold_by_weight ? "/kg" : ""}`;
             })()
           : null,
+      // Referanseetiketten følger referansens eget land, ikke varens.
+      pairLabel:
+        other && otherInfo?.preview
+          ? other.country === "NO"
+            ? "Norsk referanse"
+            : "Svensk referanse"
+          : null,
       conditions: offerConditions(display),
       saving:
         (comparison.status === "ok" || comparison.status === "guided") &&
