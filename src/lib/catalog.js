@@ -38,12 +38,17 @@ export function mergeCatalogPages(pages) {
   };
 }
 
-// Land- og kildeetikett for én pris. En norsk nettbutikk (MENY, Oda) er en
-// nettpris, aldri en svensk kjedepris – uansett verifiseringsflagg.
+// En norsk nettbutikk (MENY, Oda) er en nettpris, aldri en svensk kjedepris –
+// uansett verifiseringsflagg.
+function isOnline(store) {
+  return (
+    store.channel === "online" || ["meny", "oda"].includes(store.source)
+  );
+}
+
+// Land- og kildeetikett for én pris (rad i listen).
 function storeLabel(obs) {
-  const online =
-    obs.channel === "online" || ["meny", "oda"].includes(obs.source);
-  if (online) return " · nettpris";
+  if (isOnline(obs)) return " · nettpris";
   if (
     obs.source === "primat" &&
     obs.store_country === "SE" &&
@@ -51,6 +56,23 @@ function storeLabel(obs) {
   )
     return " · svensk kjedepris, sted ikke verifisert";
   return "";
+}
+
+// Etikett for valgene i butikkfilteret. Samme regel som radene, men med landet
+// skrevet ut, slik at en norsk nettbutikk ikke fremstår som svensk kjedepris.
+export function storeOptionLabel(store) {
+  if (!store) return "";
+  const name = store.name || "Ukjent butikk";
+  const country = store.store_country || store.country;
+  if (isOnline(store))
+    return `${name} · ${country === "NO" ? "norsk nettpris" : "nettpris"}`;
+  if (
+    store.source === "primat" &&
+    country === "SE" &&
+    !store.location_verified
+  )
+    return `${name} · svensk kjedepris, sted ikke verifisert`;
+  return name;
 }
 
 export function buildCatalogRows(data) {

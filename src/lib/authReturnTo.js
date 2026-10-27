@@ -2,28 +2,58 @@
 // after sign-in, e.g. the MCP OAuth consent page). Keep the redirect
 // validation in one place — it is security-sensitive and easy to drift.
 
-// Resolve ?returnTo= to a safe same-origin path, else "/".
-//
+// Bootstrap params that are never part of a destination path.
+const STRIPPED_PARAMS = [
+  "access_token",
+  "clear_access_token",
+  "app_id",
+  "app_base_url",
+  "functions_version",
+  "from_url",
+];
+
+// Where may a post-login destination come from? Our own origin, plus the app's
+// published base URL — the SDK builds its login redirect from that host, so a
+// destination captured there has a different origin than the running preview.
+// Only the PATH of an accepted URL is ever used, so the origin itself is never
+// navigated to.
+function allowedOrigins() {
+  const origins = new Set([window.location.origin]);
+  const base = import.meta.env?.VITE_BASE44_APP_BASE_URL;
+  if (base) {
+    try {
+      origins.add(new URL(base).origin);
+    } catch {
+      // Ugyldig base-URL skal aldri åpne for en ekstern destinasjon.
+    }
+  }
+  return origins;
+}
+
 // The same-origin check alone is not enough: a value like /.//evil.com or
 // /\evil.com parses same-origin but normalizes to a protocol-relative
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
-export function safeReturnTo() {
-  const raw = new URLSearchParams(window.location.search).get("returnTo");
-  if (!raw) return "/";
+function safePath(raw) {
+  if (!raw) return null;
   try {
     const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin) return "/";
-    // Only access_token/clear_access_token are still URL-read by app-params.js, but the
-    // whole bootstrap set stays stripped: one going back to a URL read must not silently
-    // become injectable again. Normal app-flow params (e.g. the OAuth consent ctx) are kept.
-    for (const p of ["access_token", "clear_access_token", "app_id", "app_base_url", "functions_version", "from_url"]) {
-      url.searchParams.delete(p);
-    }
+    if (!allowedOrigins().has(url.origin)) return null;
+    for (const p of STRIPPED_PARAMS) url.searchParams.delete(p);
     const path = url.pathname + url.search;
-    if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return "/";
+    if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\"))
+      return null;
     return path;
   } catch {
-    return "/";
+    return null;
   }
+}
+
+// Resolve the post-login destination. `returnTo` is the app's own param;
+// `from_url` is what base44.auth.redirectToLogin()/loginWithProvider() attach
+// (e.g. a guest sent to login from a product page). Both go through the same
+// validation, and `returnTo` wins when both are present.
+export function safeReturnTo() {
+  const params = new URLSearchParams(window.location.search);
+  return safePath(params.get("returnTo")) || safePath(params.get("from_url")) || "/";
 }
