@@ -11,6 +11,295 @@ const MENY_UA = "Mozilla/5.0 (compatible; Grensekurven/1.0; Base44)";
 
 const UNIT_FACTOR = { kg: 1, g: 0.001, l: 1, ml: 0.001, stk: 1, st: 1 };
 
+// Målutvalget for norsk side. Hver gruppe har sin egen andel av kvoten, slik at
+// overlappende søkeord ikke fyller hele kjøringen med samme varegruppe.
+// Rekkefølgen er prioritet: baby/MME matches før basisvarer, slik at
+// "babygrøt" ikke blir en basisvare.
+// share = andel av produkthentingene per kjøring.
+export const MENY_GROUPS = [
+  {
+    id: "baby_mme",
+    label: "Baby og morsmelkerstatning",
+    share: 0.15,
+    keywords: [
+      "morsmelkerstatning",
+      "mme",
+      "spedbarn",
+      "smabarn",
+      "babymat",
+      "barnemat",
+      "babygrot",
+      "babygraut",
+      "velling",
+      "barnegrøt",
+      "bleier",
+      "hipp",
+      "nestle",
+    ],
+  },
+  {
+    id: "ost_meieri",
+    label: "Ost og meieri",
+    share: 0.25,
+    keywords: [
+      "jarlsberg",
+      "norvegia",
+      "gulost",
+      "brunost",
+      "hvitost",
+      "brie",
+      "camembert",
+      "mozzarella",
+      "parmesan",
+      "fløte",
+      "flote",
+      "rømme",
+      "romme",
+      "smør",
+      "smor",
+      "bremykt",
+      "yoghurt",
+      "skyr",
+      "kesam",
+      "cottage",
+      "melk",
+      "ost",
+    ],
+  },
+  {
+    id: "kjott_bacon",
+    label: "Kjøtt og bacon",
+    share: 0.25,
+    keywords: [
+      "kjottdeig",
+      "karbonadedeig",
+      "bacon",
+      "kyllingfil",
+      "kyllinglar",
+      "kjottboller",
+      "polse",
+      "skinke",
+      "kotelett",
+      "ribbe",
+      "hoyrygg",
+      "indrefilet",
+      "storf",
+      "svin",
+      "kalkun",
+      "salami",
+      "spekemat",
+      "serranoskinke",
+    ],
+  },
+  {
+    id: "basisvarer",
+    label: "Basisvarer",
+    share: 0.25,
+    keywords: [
+      "hvetemel",
+      "sammalt",
+      "sukker",
+      "salt",
+      "havregryn",
+      "ris",
+      "spaghetti",
+      "pasta",
+      "makrell",
+      "tomater",
+      "olje",
+      "egg",
+      "gulrot",
+      "potet",
+      "banan",
+      "epler",
+      "brod",
+      "knekkebrod",
+      "kaffe",
+      "kaffekapsler",
+      "torkgjær",
+      "mel",
+    ],
+  },
+  {
+    id: "drikke_godt",
+    label: "Drikke og godsaker",
+    share: 0.1,
+    keywords: [
+      "coca",
+      "pepsi",
+      "farris",
+      "saft",
+      "chips",
+      "potetgull",
+      "sjokolade",
+      "smagodt",
+      "brus",
+    ],
+  },
+];
+
+// Vindu per gruppe: hvor mange kandidater vi vurderer når eldste kontroll
+// skal prioriteres. Vinduet roteres mellom kjøringer, så hele sitemapen
+// kommer gjennom over tid uten at vi leser tusenvis av rader per kjøring.
+const GROUP_WINDOW = 120;
+
+function hashString(value) {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function slugTokens(url) {
+  return normSlug(String(url || ""))
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+function keywordMatches(tokens, keyword) {
+  const k = normSlug(keyword);
+  return tokens.some(
+    (t) => t === k || (k.length >= 4 && (t.startsWith(k) || t.endsWith(k))),
+  );
+}
+
+// Fast produktnøkkel ut fra MENY-URLen (URLen slutter med GTIN).
+export function menyProductKey(url) {
+  const m = String(url || "").match(/-(\d{8,14})$/);
+  return m
+    ? `meny:gtin:${m[1]}`
+    : `meny:url:${String(url || "").split("/").pop()}`;
+}
+
+// Hvilken gruppe en MENY-URL hører til, og hvilket søkeord som traff.
+export function assignMenyGroup(url) {
+  const tokens = slugTokens(url);
+  for (const group of MENY_GROUPS) {
+    const hit = group.keywords.find((k) => keywordMatches(tokens, k));
+    if (hit) return { group: group.id, keyword: normSlug(hit) };
+  }
+  return null;
+}
+
+// Bygger kandidatlisten per gruppe. Rekkefølgen innenfor hver gruppe roteres
+// med kjøringsnummeret, slik at vinduet ikke alltid er de samme varene.
+export function buildGroupCandidates(urls, { window = GROUP_WINDOW, runIndex = 0 } = {}) {
+  const perGroup = new Map();
+  for (const url of urls) {
+    const hit = assignMenyGroup(url);
+    if (!hit) continue;
+    const key = menyProductKey(url);
+    const list = perGroup.get(hit.group) || [];
+    list.push({
+      url,
+      key,
+      group: hit.group,
+      keyword: hit.keyword,
+      order: (hashString(url) + runIndex * 2654435761) >>> 0,
+    });
+    perGroup.set(hit.group, list);
+  }
+  const out = [];
+  for (const list of perGroup.values()) {
+    const seen = new Set();
+    const unique = list.filter((c) => (seen.has(c.key) ? false : seen.add(c.key)));
+    unique.sort((a, b) => a.order - b.order);
+    out.push(...unique.slice(0, window));
+  }
+  return out;
+}
+
+function allocateQuotas(maxProducts, groupIds) {
+  const active = MENY_GROUPS.filter((g) => groupIds.has(g.id));
+  const totalShare = active.reduce((sum, g) => sum + g.share, 0) || 1;
+  const quotas = new Map();
+  let used = 0;
+  for (const g of active) {
+    const q = Math.max(1, Math.round((g.share / totalShare) * maxProducts));
+    quotas.set(g.id, q);
+    used += q;
+  }
+  while (used > maxProducts) {
+    for (const [id, q] of quotas) {
+      if (used <= maxProducts) break;
+      if (q > 1) {
+        quotas.set(id, q - 1);
+        used -= 1;
+      }
+    }
+  }
+  return quotas;
+}
+
+// Balansert utvalg: hver gruppe får sin kvote, innenfor kvoten går varer som
+// aldri er kontrollert først, deretter eldste confirmed_at. Et søkeord fyller
+// aldri mer enn halve kvoten i sin gruppe.
+export function selectBalancedCandidates(
+  candidates,
+  { maxProducts = 30, checkedAt = new Map() } = {},
+) {
+  const byGroup = new Map();
+  for (const c of candidates) {
+    const list = byGroup.get(c.group) || [];
+    list.push(c);
+    byGroup.set(c.group, list);
+  }
+  const tier = (value) => (value ? 1 : 0);
+  for (const list of byGroup.values()) {
+    list.sort((a, b) => {
+      const ta = checkedAt.get(a.key);
+      const tb = checkedAt.get(b.key);
+      if (tier(ta) !== tier(tb)) return tier(ta) - tier(tb);
+      if (ta && tb && ta !== tb) return ta < tb ? -1 : 1;
+      return a.order - b.order;
+    });
+  }
+  const quotas = allocateQuotas(maxProducts, new Set(byGroup.keys()));
+  const picked = [];
+  const usedKeyword = new Map();
+  const takenKeys = new Set();
+  for (const [groupId, quota] of quotas) {
+    const list = byGroup.get(groupId) || [];
+    const cap = Math.max(1, Math.ceil(quota / 2));
+    let taken = 0;
+    for (const c of list) {
+      if (taken >= quota || picked.length >= maxProducts) break;
+      if (takenKeys.has(c.key)) continue;
+      const key = `${groupId}|${c.keyword}`;
+      if ((usedKeyword.get(key) || 0) >= cap) continue;
+      usedKeyword.set(key, (usedKeyword.get(key) || 0) + 1);
+      takenKeys.add(c.key);
+      picked.push(c);
+      taken += 1;
+    }
+  }
+  // Fyll resten round-robin dersom en gruppe ikke hadde nok kandidater.
+  if (picked.length < maxProducts) {
+    const lists = [...byGroup.entries()].map(([id, list]) => ({
+      id,
+      list: list.filter((c) => !takenKeys.has(c.key)),
+      index: 0,
+    }));
+    let progress = true;
+    while (picked.length < maxProducts && progress) {
+      progress = false;
+      for (const entry of lists) {
+        if (picked.length >= maxProducts) break;
+        const c = entry.list[entry.index];
+        if (!c) continue;
+        entry.index += 1;
+        progress = true;
+        if (takenKeys.has(c.key)) continue;
+        takenKeys.add(c.key);
+        picked.push(c);
+      }
+    }
+  }
+  return picked;
+}
+
 function parseNumber(v) {
   if (typeof v === "number" && isFinite(v)) return v;
   if (typeof v === "string") {
@@ -87,23 +376,41 @@ async function fetchMenyUrls(keywords) {
 // "4-pakk 0,5l" = 4 × 500 ml. quantity er alltid totalt innhold i pakken.
 // Kan størrelsen ikke tolkes entydig settes package_uncertain – slike varer
 // skal aldri inngå i bekreftede besparelser.
-export function parsePackage(name, title) {
+export function parsePackage(name, title, extra = {}) {
   const hay = `${name || ""} ${title || ""}`;
   const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
+  // Kapsel- og tablettvarer oppgir pakningens nettomengde i tillegg til antall
+  // enheter. "10x57g" er ti kapsler med 57 g netto, ikke 10 × 57 g (= 570 g).
+  // Beskrivelsen fra produktsiden brukes som dokumentasjon på varekategorien.
+  const context = `${hay} ${extra.description || ""} ${extra.category || ""}`;
+  const pieceGoods = /kapsel|tablett/i.test(context);
+  const isWeightUnit = (unit) => unit === "g" || unit === "kg";
+  // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
+  const multiPack = (size, unit, count, sizeFirst) => {
+    if (pieceGoods && isWeightUnit(unit) && count > 1) {
+      return {
+        quantity: size,
+        unit,
+        pack_count: count,
+        package_label: `${count} stk · ${label(size, unit)}`,
+      };
+    }
+    return {
+      quantity: Number((size * count).toPrecision(12)),
+      unit,
+      pack_count: count,
+      package_label: sizeFirst
+        ? `${label(size, unit)} × ${count}`
+        : `${count} × ${label(size, unit)}`,
+    };
+  };
   // Flerpakning, størrelse først: "0,33l x4 boks", "330ml x6"
   let m = hay.match(/(\d+[.,]?\d*)\s*(kg|g|ml|l)\s*[x×]\s*(\d{1,3})\b(?![a-z])/i);
   if (m) {
     const size = parseNumber(m[1]);
     const unit = m[2].toLowerCase();
     const count = parseNumber(m[3]);
-    if (size > 0 && count > 0) {
-      return {
-        quantity: size * count,
-        unit,
-        pack_count: count,
-        package_label: `${label(size, unit)} × ${count}`,
-      };
-    }
+    if (size > 0 && count > 0) return multiPack(size, unit, count, true);
   }
   // Flerpakning, antall først: "6x1,5l", "4 × 330 ml"
   m = hay.match(/\b(\d{1,3})\s*[x×]\s*(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i);
@@ -111,14 +418,7 @@ export function parsePackage(name, title) {
     const count = parseNumber(m[1]);
     const size = parseNumber(m[2]);
     const unit = m[3].toLowerCase();
-    if (size > 0 && count > 0) {
-      return {
-        quantity: size * count,
-        unit,
-        pack_count: count,
-        package_label: `${count} × ${label(size, unit)}`,
-      };
-    }
+    if (size > 0 && count > 0) return multiPack(size, unit, count, false);
   }
   // Flerpakning med ord: "4pk 0,5l", "6-pk 0,33 l", "4-pakk 0,5l",
   // "6 boks 0,33 l", "6 stk 0,33 l", "6 flaske 1,5l"
@@ -140,6 +440,15 @@ export function parsePackage(name, title) {
             unit,
             pack_count: 1,
             package_label: label(size, unit),
+          };
+        }
+        // Kapsler/tabletter oppgir nettomengden for hele pakken: "10 stk 57 g".
+        if (pieceGoods && isWeightUnit(unit)) {
+          return {
+            quantity: size,
+            unit,
+            pack_count: count,
+            package_label: `${count} stk · ${label(size, unit)}`,
           };
         }
         // "6 stk 600 g" kan bety 6 stk à totalt 600 g – for vektvarer er
@@ -242,7 +551,10 @@ async function fetchMenyProduct(url) {
     const brand = prod.brand?.name || prod.brand || null;
     const category = prod.category || null;
     if (price == null || price <= 0) return null;
-    const pkg = parsePackage(prod.name, title);
+    const pkg = parsePackage(prod.name, title, {
+      description: prod.description || "",
+      category: prod.category || "",
+    });
     return {
       url,
       name: prod.name,
@@ -257,6 +569,32 @@ async function fetchMenyProduct(url) {
     };
   }
   return null;
+}
+
+// Siste dokumenterte kontroll per produktnøkkel. Brukes til å prioritere de
+// varene som er kontrollert lengst siden (og varer som aldri er hentet).
+async function loadLastChecked(base44, keys) {
+  const lastChecked = new Map();
+  if (!keys.length) return lastChecked;
+  const products = await chunkedFilter(base44, "Products", "dedup_key", keys);
+  if (!products.length) return lastChecked;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const observations = await chunkedFilter(
+    base44,
+    "PriceObservations",
+    "product_id",
+    products.map((p) => p.id),
+    100,
+  );
+  for (const o of observations) {
+    if (o.source !== "meny" || !o.confirmed_at) continue;
+    const product = byId.get(o.product_id);
+    if (!product) continue;
+    const previous = lastChecked.get(product.dedup_key);
+    if (!previous || o.confirmed_at < previous)
+      lastChecked.set(product.dedup_key, o.confirmed_at);
+  }
+  return lastChecked;
 }
 
 export async function syncMenyPrices(
@@ -283,15 +621,50 @@ export async function syncMenyPrices(
     log.errors.push("Valutakurs: " + (e.message || String(e)));
   }
 
-  // 1: kandidat-URLs fra sitemap
-  let candidateUrls = [];
+  // 1: kandidat-URLs fra sitemap, fordelt på grupper med egen kvote. Innenfor
+  // hver gruppe går aldri-kontrollerte varer og eldste kontrolltidspunkt først,
+  // så hele målutvalget dekkes gjennom flere kjøringer.
+  let allUrls = [];
   try {
-    candidateUrls = await fetchMenyUrls(keywords);
+    allUrls = await fetchMenyUrls(keywords);
   } catch (e) {
     log.errors.push("Sitemap: " + (e.message || String(e)));
   }
-  if (candidateUrls.length > maxProducts)
-    candidateUrls = candidateUrls.slice(0, maxProducts);
+  let runIndex = 0;
+  try {
+    const previousRuns = await base44.entities.SyncLogs.filter(
+      { source: "meny" },
+      { limit: 200 },
+    );
+    runIndex = (previousRuns.items || []).length;
+  } catch (e) {
+    log.errors.push("Rotasjon: " + (e.message || String(e)));
+  }
+  const pool = buildGroupCandidates(allUrls, { runIndex });
+  let candidateUrls = [];
+  if (pool.length) {
+    const lastChecked = await loadLastChecked(
+      base44,
+      pool.map((c) => c.key),
+    );
+    const chosen = selectBalancedCandidates(pool, {
+      maxProducts,
+      checkedAt: lastChecked,
+    });
+    const labelFor = (id) =>
+      MENY_GROUPS.find((g) => g.id === id)?.label || id;
+    log.groups = chosen.reduce((acc, c) => {
+      const name = labelFor(c.group);
+      acc[name] = (acc[name] || 0) + 1;
+      return acc;
+    }, {});
+    log.rotation = {
+      run: runIndex,
+      pool: pool.length,
+      never_checked: chosen.filter((c) => !lastChecked.get(c.key)).length,
+    };
+    candidateUrls = chosen.map((c) => c.url);
+  }
   log.candidate_urls = candidateUrls.length;
   if (!candidateUrls.length) {
     log.status = "error";
@@ -624,7 +997,11 @@ export async function syncMenyPrices(
         : "error";
   await base44.entities.SyncLogs.create({
     source: "meny",
-    query: log.query,
+    query: log.groups
+      ? `grupper: ${Object.entries(log.groups)
+          .map(([name, count]) => `${name}=${count}`)
+          .join(", ")}`
+      : log.query,
     status: log.status,
     products_fetched: log.products_fetched,
     products_created: log.products_created,

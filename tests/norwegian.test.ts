@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { parsePackage } from "../base44/shared/norwegian.ts";
+import {
+  parsePackage,
+  assignMenyGroup,
+  selectBalancedCandidates,
+  buildGroupCandidates,
+  menyProductKey,
+} from "../base44/shared/norwegian.ts";
 import {
   computeUnitPrice,
   resolvePrimatPackage,
@@ -265,5 +271,164 @@ describe("butikkfilter – identiske etiketter grupperes", () => {
     expect(stores).toHaveLength(2);
     expect(stores.filter((s) => s.name === "Coop")).toHaveLength(1);
     expect(nameByStoreId.get("b")).toBe("Coop");
+  });
+});
+
+describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", () => {
+  const starbucksDesc =
+    "STARBUCKS by NESPRESSO kaffekapsler balansert med toner av nøtter.";
+  const starbucksTitle = "Kjøp Starbucks. Colombia 10x57g hos MENY - 62,90 kr | MENY";
+
+  it("10x57g kapsler gir 10 stk · 57 g, ikke 570 g", () => {
+    expect(
+      parsePackage("Starbucks", starbucksTitle, {
+        description: starbucksDesc,
+        category: "Drikke",
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 57 g",
+    });
+  });
+
+  it("uten kapselkontekst multipliseres vekten som før", () => {
+    expect(parsePackage("Starbucks", starbucksTitle)).toEqual({
+      quantity: 570,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 57 g",
+    });
+  });
+
+  it("0,33lx10 boks (Coca-Cola) gir 3,3 l fordelt på 10", () => {
+    expect(
+      parsePackage(
+        "Coca-cola",
+        "Kjøp Coca-cola. 0,33lx10 boks Sleek hos MENY - 119,00 kr | MENY",
+      ),
+    ).toEqual({
+      quantity: 3.3,
+      unit: "l",
+      pack_count: 10,
+      package_label: "0,33 l × 10",
+    });
+  });
+
+  it("kapsler med stk-form gir fortsatt nettomengde", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
+        description: "kaffekapsler",
+      }),
+    ).toEqual({
+      quantity: 55,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 55 g",
+    });
+  });
+});
+
+describe("MENY-utvalg – grupper og balanse", () => {
+  const url = (path, gtin) => `https://meny.no/varer/${path}-${gtin}`;
+  const gtin = (n) => String(4500000000000 + n);
+
+  it("plasserer varer i riktig gruppe", () => {
+    expect(assignMenyGroup(url("meieri/ost/jarlsberg", gtin(1))).group).toBe(
+      "ost_meieri",
+    );
+    expect(assignMenyGroup(url("kjott/kjottdeig", gtin(2))).group).toBe(
+      "kjott_bacon",
+    );
+    expect(assignMenyGroup(url("kolonial/havregryn", gtin(3))).group).toBe(
+      "basisvarer",
+    );
+    expect(
+      assignMenyGroup(url("barn/morsmelkerstatning", gtin(4))).group,
+    ).toBe("baby_mme");
+    expect(assignMenyGroup(url("drikke/brus/coca-cola", gtin(5))).group).toBe(
+      "drikke_godt",
+    );
+    expect(assignMenyGroup(url("dyrehage/kattefor", gtin(6)))).toBe(null);
+  });
+
+  it("babygrøt blir baby, ikke basisvare", () => {
+    expect(assignMenyGroup(url("barn/babygrot/nestle", gtin(7))).group).toBe(
+      "baby_mme",
+    );
+  });
+
+  it("hver gruppe får sin kvote ved 20 hentinger", () => {
+    const groups = [
+      ["meieri/ost/jarlsberg", 6],
+      ["kjott/bacon", 6],
+      ["kolonial/havregryn", 6],
+      ["barn/morsmelkerstatning", 6],
+      ["drikke/brus/coca-cola", 6],
+    ];
+    const urls = [];
+    let n = 100;
+    for (const [path, count] of groups) {
+      for (let i = 0; i < count; i++) urls.push(url(`${path}-${i}`, gtin(n++)));
+    }
+    const pool = buildGroupCandidates(urls);
+    const chosen = selectBalancedCandidates(pool, { maxProducts: 20 });
+    const counts = chosen.reduce((acc, c) => {
+      acc[c.group] = (acc[c.group] || 0) + 1;
+      return acc;
+    }, {});
+    expect(counts.ost_meieri).toBe(5);
+    expect(counts.kjott_bacon).toBe(5);
+    expect(counts.basisvarer).toBe(5);
+    expect(counts.baby_mme).toBe(3);
+    expect(counts.drikke_godt).toBe(2);
+    expect(chosen).toHaveLength(20);
+  });
+
+  it("ett overlappende søkeord fyller ikke hele gruppekvoten", () => {
+    const urls = [];
+    for (let i = 0; i < 8; i++) urls.push(url(`meieri/ost/ost-${i}`, gtin(200 + i)));
+    for (let i = 0; i < 8; i++)
+      urls.push(url(`meieri/ost/jarlsberg-${i}`, gtin(300 + i)));
+    const pool = buildGroupCandidates(urls);
+    const chosen = selectBalancedCandidates(pool, { maxProducts: 6 });
+    const perKeyword = chosen.reduce((acc, c) => {
+      acc[c.keyword] = (acc[c.keyword] || 0) + 1;
+      return acc;
+    }, {});
+    expect(chosen).toHaveLength(6);
+    expect(perKeyword.ost).toBeLessThanOrEqual(3);
+    expect(perKeyword.jarlsberg).toBeLessThanOrEqual(3);
+    expect(perKeyword.ost + perKeyword.jarlsberg).toBe(6);
+  });
+
+  it("eldste kontroll går først, aldri-kontrollerte før dem igjen", () => {
+    const urls = [];
+    for (let i = 0; i < 6; i++) urls.push(url(`meieri/ost/ost-${i}`, gtin(400 + i)));
+    const pool = buildGroupCandidates(urls);
+    const checkedAt = new Map([
+      [menyProductKey(url("meieri/ost/ost-0", gtin(400))), "2026-10-26T05:00:00Z"],
+      [menyProductKey(url("meieri/ost/ost-1", gtin(401))), "2026-10-20T05:00:00Z"],
+    ]);
+    const chosen = selectBalancedCandidates(pool, {
+      maxProducts: 6,
+      checkedAt,
+    });
+    const urlsOrdered = chosen.map((c) => c.url);
+    // Fire varer er aldri kontrollert og går før de to som er kontrollert.
+    expect(urlsOrdered.slice(0, 4).every((u) => !/ost-(0|1)-/.test(u))).toBe(
+      true,
+    );
+    // Blant de kontrollerte går eldste kontroll (20.10) før nyeste (26.10).
+    expect(urlsOrdered[4]).toContain("ost-1");
+    expect(urlsOrdered[5]).toContain("ost-0");
+  });
+
+  it("samme vare kommer ikke to ganger selv om to søkeord treffer", () => {
+    const dupe = url("meieri/ost/norvegia", gtin(500));
+    const pool = buildGroupCandidates([dupe, dupe, dupe]);
+    const chosen = selectBalancedCandidates(pool, { maxProducts: 10 });
+    expect(chosen).toHaveLength(1);
   });
 });
