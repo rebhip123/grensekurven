@@ -19,7 +19,13 @@ export default async function(req) {
           .slice(0, 30)
       : [];
     const maxProducts = Math.min(Math.max(Number(body.max_products) || 30, 1), 60);
-    const result = await syncMenyPrices(base44, { keywords, maxProducts });
+    // Uten søkeord brukes det balanserte utvalget; med søkeord er kjøringen
+    // målrettet og begrenses til de varene som er nevnt.
+    const result = await syncMenyPrices(base44, {
+      keywords,
+      maxProducts,
+      balanced: keywords.length === 0,
+    });
     return Response.json(result);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

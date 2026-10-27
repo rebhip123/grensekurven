@@ -5,6 +5,8 @@ import {
   selectBalancedCandidates,
   buildGroupCandidates,
   menyProductKey,
+  resolveRunCursor,
+  dueScore,
 } from "../base44/shared/norwegian.ts";
 import {
   computeUnitPrice,
@@ -439,10 +441,11 @@ describe("MENY-utvalg – grupper og balanse", () => {
     expect(perKeyword.ost + perKeyword.jarlsberg).toBe(6);
   });
 
-  it("eldste kontroll går først, aldri-kontrollerte før dem igjen", () => {
+  it("mest forfalt kontroll går først, aldri-kontrollerte rangeres i vinduet", () => {
     const urls = [];
     for (let i = 0; i < 6; i++) urls.push(url(`meieri/ost/ost-${i}`, gtin(400 + i)));
     const pool = buildGroupCandidates(urls);
+    const now = Date.parse("2026-10-27T05:00:00Z");
     const checkedAt = new Map([
       [menyProductKey(url("meieri/ost/ost-0", gtin(400))), "2026-10-26T05:00:00Z"],
       [menyProductKey(url("meieri/ost/ost-1", gtin(401))), "2026-10-20T05:00:00Z"],
@@ -450,15 +453,60 @@ describe("MENY-utvalg – grupper og balanse", () => {
     const chosen = selectBalancedCandidates(pool, {
       maxProducts: 6,
       checkedAt,
+      now,
     });
     const urlsOrdered = chosen.map((c) => c.url);
-    // Fire varer er aldri kontrollert og går før de to som er kontrollert.
-    expect(urlsOrdered.slice(0, 4).every((u) => !/ost-(0|1)-/.test(u))).toBe(
+    // Varen kontrollert for 7 dager siden er mest forfalt og går først.
+    expect(urlsOrdered[0]).toContain("ost-1");
+    // Deretter de fire som aldri er kontrollert.
+    expect(urlsOrdered.slice(1, 5).every((u) => !/ost-(0|1)-/.test(u))).toBe(
       true,
     );
-    // Blant de kontrollerte går eldste kontroll (20.10) før nyeste (26.10).
-    expect(urlsOrdered[4]).toContain("ost-1");
+    // Varen kontrollert i går er minst forfalt og går sist.
     expect(urlsOrdered[5]).toContain("ost-0");
+  });
+
+  it("eksisterende varer kontrolleres på nytt selv med mange nye kandidater", () => {
+    const urls = [];
+    for (let i = 0; i < 60; i++)
+      urls.push(url(`meieri/ost/ost-${i}`, gtin(800 + i)));
+    const pool = buildGroupCandidates(urls);
+    const now = Date.parse("2026-10-27T05:00:00Z");
+    const checkedAt = new Map(
+      [0, 1, 2].map((i) => [
+        menyProductKey(url(`meieri/ost/ost-${i}`, gtin(800 + i))),
+        "2026-10-22T05:00:00Z",
+      ]),
+    );
+    const chosen = selectBalancedCandidates(pool, {
+      maxProducts: 5,
+      checkedAt,
+      now,
+    });
+    expect(chosen).toHaveLength(5);
+    // Alle tre eksisterende varene er forfalt og må kontrolleres på nytt.
+    expect(chosen.filter((c) => checkedAt.has(c.key))).toHaveLength(3);
+  });
+
+  it("avslutter når max_products er mindre enn antall grupper", () => {
+    const groups = [
+      "meieri/ost/jarlsberg",
+      "kjott/bacon",
+      "kolonial/havregryn",
+      "barn/morsmelkerstatning",
+      "drikke/brus/coca-cola",
+    ];
+    const urls = [];
+    let n = 900;
+    for (const path of groups)
+      for (let i = 0; i < 4; i++) urls.push(url(`${path}-${i}`, gtin(n++)));
+    const pool = buildGroupCandidates(urls);
+    for (let max = 1; max <= 5; max++) {
+      const chosen = selectBalancedCandidates(pool, { maxProducts: max });
+      expect(chosen).toHaveLength(max);
+      expect(new Set(chosen.map((c) => c.key)).size).toBe(max);
+    }
+    expect(selectBalancedCandidates(pool, { maxProducts: 0 })).toHaveLength(0);
   });
 
   it("ny kjøring velger andre varer når utvalget er større enn vinduet", () => {
@@ -503,5 +551,116 @@ describe("MENY-utvalg – grupper og balanse", () => {
     const pool = buildGroupCandidates([dupe, dupe, dupe]);
     const chosen = selectBalancedCandidates(pool, { maxProducts: 10 });
     expect(chosen).toHaveLength(1);
+  });
+});
+
+describe("parsePackage – mengde per kapsel kontra dokumentert nettovekt", () => {
+  const capsuleUrl =
+    "https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-7613036961721";
+
+  it("10 × 5,7 g kaffekapsler gir 57 g totalt", () => {
+    expect(
+      parsePackage("Starbucks", "Starbucks Colombia 10 × 5,7 g kaffekapsler", {
+        url: capsuleUrl,
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 5,7 g",
+    });
+  });
+
+  it("samme regel for x-formen uten mellomrom", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10x5,7g kaffekapsler", {
+        description: "kaffekapsler",
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 5,7 g",
+    });
+  });
+
+  it("dokumentert nettovekt for hele pakken blir stående som total", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
+        description: "kaffekapsler",
+      }),
+    ).toEqual({
+      quantity: 55,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 55 g",
+    });
+  });
+
+  it("kategori/URL alene overstyrer ikke en tydelig mengdeangivelse", () => {
+    expect(
+      parsePackage("Kaffe", "Kaffebønner 500 g", {
+        url: capsuleUrl,
+        category: "Kaffekapsler",
+      }),
+    ).toEqual({
+      quantity: 500,
+      unit: "g",
+      pack_count: 1,
+      package_label: "500 g",
+    });
+  });
+
+  it("motstridende opplysninger gir usikker pakning", () => {
+    const parsed = parsePackage(
+      "Starbucks",
+      "Starbucks Colombia 10 × 5,7 g kaffekapsler",
+      { url: capsuleUrl, description: "Nettovekt 50 g" },
+    );
+    expect(parsed.package_uncertain).toBe(true);
+    expect(parsed.quantity).toBe(null);
+  });
+
+  it("bekreftet nettovekt gir fortsatt sikker pakning", () => {
+    expect(
+      parsePackage("Starbucks", "Starbucks Colombia 10 × 5,7 g kaffekapsler", {
+        url: capsuleUrl,
+        description: "Nettovekt 57 g",
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 5,7 g",
+    });
+  });
+});
+
+describe("fortsettelsespunkt og forfall for rotasjonen", () => {
+  it("fortsetter forbi 200 synklogger", () => {
+    expect(resolveRunCursor(250, 200)).toBe(250);
+    expect(resolveRunCursor(1000, 200)).toBe(1000);
+  });
+
+  it("seedes fra logger når punktet mangler", () => {
+    expect(resolveRunCursor(undefined, 42)).toBe(42);
+    expect(resolveRunCursor(null, 200)).toBe(200);
+    expect(resolveRunCursor(undefined, 0)).toBe(0);
+  });
+
+  it("tåler ugyldig punkt uten å stoppe rotasjonen", () => {
+    expect(resolveRunCursor("abc", 7)).toBe(7);
+    expect(resolveRunCursor(-5, 3)).toBe(3);
+  });
+
+  it("aldri-kontrollerte rangeres innenfor ferskhetsvinduet", () => {
+    const now = Date.parse("2026-10-27T05:00:00Z");
+    expect(dueScore(null, now)).toBeLessThan(7);
+    expect(dueScore("2026-10-20T05:00:00Z", now)).toBeGreaterThan(
+      dueScore(null, now),
+    );
+    expect(dueScore("2026-10-26T05:00:00Z", now)).toBeLessThan(
+      dueScore(null, now),
+    );
   });
 });

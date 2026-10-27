@@ -143,6 +143,18 @@ export const MENY_GROUPS = [
 // kommer gjennom over tid uten at vi leser tusenvis av rader per kjøring.
 const GROUP_WINDOW = 120;
 
+// Ferskhetsvinduet som besparelser bygger på: en pris som ikke er kontrollert
+// innenfor dette antallet dager er ikke "nylig kontrollert".
+export const FRESHNESS_DAYS = 7;
+// Eksisterende varer skal kontrolleres på nytt godt innenfor vinduet. En vare
+// som aldri er kontrollert rangeres derfor som om den var REFRESH_AT_DAYS
+// gammel: gamle nok eksisterende varer går foran nye kandidater, men nylig
+// kontrollerte varer slipper ikke til igjen med en gang.
+const REFRESH_AT_DAYS = 3;
+
+// Kapsler og tabletter veier sjelden over dette per enhet.
+const PER_PIECE_MAX_G = 25;
+
 function hashString(value) {
   let h = 2166136261;
   for (let i = 0; i < value.length; i++) {
@@ -211,34 +223,69 @@ export function buildGroupCandidates(urls, { window = GROUP_WINDOW, runIndex = 0
   return out;
 }
 
+// Fordeler kvoten etter gruppeandel. Summen er alltid nøyaktig maxProducts
+// (eller antall grupper, om budsjettet er mindre), og beregningen avsluttes
+// også når max_products er mindre enn antall aktive grupper. Den forrige
+// utgaven ga hver gruppe minst 1 plass og kunne derfor aldri bli ferdig når
+// budsjettet var mindre enn antall grupper.
 function allocateQuotas(maxProducts, groupIds) {
-  const active = MENY_GROUPS.filter((g) => groupIds.has(g.id));
-  const totalShare = active.reduce((sum, g) => sum + g.share, 0) || 1;
+  const active = MENY_GROUPS.filter(
+    (g) => groupIds.has(g.id) && Number(g.share) > 0,
+  );
   const quotas = new Map();
-  let used = 0;
-  for (const g of active) {
-    const q = Math.max(1, Math.round((g.share / totalShare) * maxProducts));
-    quotas.set(g.id, q);
-    used += q;
-  }
-  while (used > maxProducts) {
-    for (const [id, q] of quotas) {
-      if (used <= maxProducts) break;
-      if (q > 1) {
-        quotas.set(id, q - 1);
-        used -= 1;
-      }
+  const budget = Math.min(Math.floor(maxProducts) || 0, active.length);
+  if (budget <= 0) return quotas;
+  // Ved lite budsjett velges de gruppene med størst andel først.
+  const ordered = [...active].sort((a, b) => b.share - a.share);
+  const targets = new Map();
+  for (let i = 0; i < budget; i += 1) targets.set(ordered[i].id, 1);
+  // Resten av budsjettet går til den gruppen som er minst dekket i forhold
+  // til sin andel. Hver runde deler ut én plass, så løkken avsluttes alltid.
+  for (let left = Math.floor(maxProducts) - budget; left > 0; left -= 1) {
+    let best = null;
+    for (const g of ordered) {
+      const have = targets.get(g.id) || 0;
+      const score = g.share / (have + 1);
+      if (!best || score > best.score) best = { g, score };
     }
+    if (!best) break;
+    targets.set(best.g.id, (targets.get(best.g.id) || 0) + 1);
   }
+  for (const g of MENY_GROUPS)
+    if (targets.has(g.id)) quotas.set(g.id, targets.get(g.id));
   return quotas;
 }
 
-// Balansert utvalg: hver gruppe får sin kvote, innenfor kvoten går varer som
-// aldri er kontrollert først, deretter eldste confirmed_at. Et søkeord fyller
-// aldri mer enn halve kvoten i sin gruppe.
+// Hvor forfalt en vare er: dager siden siste dokumenterte kontroll. Varer som
+// aldri er kontrollert rangeres på REFRESH_AT_DAYS, slik at eksisterende varer
+// blir kontrollert på nytt innenfor ferskhetsvinduet selv når det finnes mange
+// nye kandidater.
+export function dueScore(lastChecked, now = Date.now()) {
+  if (!lastChecked) return REFRESH_AT_DAYS;
+  const ts = Date.parse(lastChecked);
+  if (!Number.isFinite(ts)) return REFRESH_AT_DAYS;
+  return Math.max(0, (now - ts) / 86400000);
+}
+
+// Varig fortsettelsespunkt for rotasjonen. Tidligere ble kjøringsnummeret
+// utledet av antall synklogger begrenset til 200, så rotasjonen stoppet når
+// loggen var full. Punktet lagres i SyncCheckpoints og fortsetter uavhengig av
+// hvor mange logger som finnes; logger brukes bare som engangsmigrering.
+export function resolveRunCursor(checkpoint, logCount) {
+  if (checkpoint !== null && checkpoint !== undefined && checkpoint !== "") {
+    const cursor = Number(checkpoint);
+    if (Number.isFinite(cursor) && cursor >= 0) return Math.floor(cursor);
+  }
+  const logs = Number(logCount);
+  return Number.isFinite(logs) && logs > 0 ? Math.floor(logs) : 0;
+}
+
+// Balansert utvalg: hver gruppe får sin kvote, og innenfor kvoten går den mest
+// forfalte kontrollen først (se dueScore). Et søkeord fyller aldri mer enn
+// halve kvoten i sin gruppe.
 export function selectBalancedCandidates(
   candidates,
-  { maxProducts = 30, checkedAt = new Map() } = {},
+  { maxProducts = 30, checkedAt = new Map(), now = Date.now() } = {},
 ) {
   const byGroup = new Map();
   for (const c of candidates) {
@@ -246,13 +293,13 @@ export function selectBalancedCandidates(
     list.push(c);
     byGroup.set(c.group, list);
   }
-  const tier = (value) => (value ? 1 : 0);
   for (const list of byGroup.values()) {
     list.sort((a, b) => {
-      const ta = checkedAt.get(a.key);
-      const tb = checkedAt.get(b.key);
-      if (tier(ta) !== tier(tb)) return tier(ta) - tier(tb);
-      if (ta && tb && ta !== tb) return ta < tb ? -1 : 1;
+      const da = dueScore(checkedAt.get(a.key), now);
+      const db = dueScore(checkedAt.get(b.key), now);
+      if (db !== da) return db - da;
+      // Søkeordene fra den daglige jobben prioriteres ved likt behov.
+      if (!!b.matched !== !!a.matched) return a.matched ? -1 : 1;
       return a.order - b.order;
     });
   }
@@ -379,26 +426,62 @@ async function fetchMenyUrls(keywords) {
 export function parsePackage(name, title, extra = {}) {
   const hay = `${name || ""} ${title || ""}`;
   const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
-  // Kapsel- og tablettvarer oppgir pakningens nettomengde i tillegg til antall
-  // enheter. "10x57g" er ti kapsler med 57 g netto, ikke 10 × 57 g (= 570 g).
-  // Beskrivelsen fra produktsiden brukes som dokumentasjon på varekategorien.
-  // Også URL/kategori-stien teller som dokumentasjon: MENY legger kapsler under
-  // /kaffekapsler/, og da er vekten nettomengde for hele pakken.
+  const uncertain = () => ({
+    quantity: null,
+    unit: null,
+    pack_count: null,
+    package_label: null,
+    package_uncertain: true,
+  });
+  // Kapsel- og tablettvarer oppgir mengden på to måter som må holdes fra
+  // hverandre:
+  //   "10 × 5,7 g"  = mengden er oppgitt PER enhet → totalt 10 × 5,7 = 57 g
+  //   "10 stk 57 g" = pakkens dokumenterte nettovekt → totalt 57 g
+  // Vekten avgjør: en mengde under PER_PIECE_MAX_G er per enhet, en større
+  // mengde er pakkens nettovekt. Kategori/URL alene overstyrer aldri en tydelig
+  // mengdeangivelse – den avgjør bare om varen i det hele tatt er kapsel/
+  // tablett. "kaps" fanger kapsel/kapsler/kapslene, også "kaffekapsler".
   const context = `${hay} ${extra.description || ""} ${extra.category || ""} ${extra.url || ""}`;
-  // "kaps" fanger både kapsel/kapsler/kapslene; "kaffekapsler" inneholder
-  // ikke "kapsel" og ble derfor feiltolket som 10 × 57 g = 570 g.
   const pieceGoods = /kaps|tablett/i.test(context);
   const isWeightUnit = (unit) => unit === "g" || unit === "kg";
-  // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
-  const multiPack = (size, unit, count, sizeFirst) => {
-    if (pieceGoods && isWeightUnit(unit) && count > 1) {
+  const toGrams = (size, unit) => (unit === "kg" ? size * 1000 : size);
+  const documentedNetWeight = () => {
+    const m = String(extra.description || "").match(
+      /nettovekt\s*[:\s]*(\d+[.,]?\d*)\s*(kg|g)\b/i,
+    );
+    return m ? toGrams(parseNumber(m[1]), m[2].toLowerCase()) : null;
+  };
+  // Kapselregelen gir null når den ikke gjelder, og usikker pakning når
+  // kilden motsier seg selv (f.eks. 10 × 5,7 g mot dokumentert nettovekt 50 g).
+  const pieceAmount = (size, unit, count) => {
+    if (!pieceGoods || !isWeightUnit(unit) || !(count > 1)) return null;
+    const perPiece = toGrams(size, unit) <= PER_PIECE_MAX_G;
+    const totalGrams = perPiece
+      ? toGrams(size * count, unit)
+      : toGrams(size, unit);
+    const documented = documentedNetWeight();
+    if (documented != null) {
+      const tolerance = Math.max(1, documented * 0.05);
+      if (Math.abs(totalGrams - documented) > tolerance) return uncertain();
+    }
+    if (perPiece)
       return {
-        quantity: size,
+        quantity: Number((size * count).toPrecision(12)),
         unit,
         pack_count: count,
-        package_label: `${count} stk · ${label(size, unit)}`,
+        package_label: `${count} × ${label(size, unit)}`,
       };
-    }
+    return {
+      quantity: size,
+      unit,
+      pack_count: count,
+      package_label: `${count} stk · ${label(size, unit)}`,
+    };
+  };
+  // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
+  const multiPack = (size, unit, count, sizeFirst) => {
+    const piece = pieceAmount(size, unit, count);
+    if (piece) return piece;
     return {
       quantity: Number((size * count).toPrecision(12)),
       unit,
@@ -446,15 +529,10 @@ export function parsePackage(name, title, extra = {}) {
             package_label: label(size, unit),
           };
         }
-        // Kapsler/tabletter oppgir nettomengden for hele pakken: "10 stk 57 g".
-        if (pieceGoods && isWeightUnit(unit)) {
-          return {
-            quantity: size,
-            unit,
-            pack_count: count,
-            package_label: `${count} stk · ${label(size, unit)}`,
-          };
-        }
+        // Kapsler/tabletter: "10 stk 57 g" er pakkens nettovekt, mens
+        // "10 × 5,7 g" er mengden per enhet.
+        const piece = pieceAmount(size, unit, count);
+        if (piece) return piece;
         // "6 stk 600 g" kan bety 6 stk à totalt 600 g – for vektvarer er
         // dette usikkert og gir aldri automatisk flerpakning.
         if (
@@ -602,9 +680,54 @@ async function loadLastChecked(base44, keys) {
   return lastChecked;
 }
 
+// Leser og skriver det varige fortsettelsespunktet. Mangler punktet (eldre
+// installasjon), seedes det én gang fra antall eksisterende synklogger.
+async function loadRunCursor(base44, log) {
+  let logCount = 0;
+  try {
+    const logs = await base44.entities.SyncLogs.filter(
+      { source: "meny" },
+      { limit: 200 },
+    );
+    logCount = (logs.items || []).length;
+  } catch (e) {
+    log.errors.push("Rotasjon: " + (e.message || String(e)));
+  }
+  try {
+    const rows = await base44.entities.SyncCheckpoints.filter(
+      { source: "meny" },
+      { limit: 1 },
+    );
+    const row = (rows.items || [])[0];
+    return {
+      id: row?.id || null,
+      cursor: resolveRunCursor(row?.cursor, logCount),
+      seeded_from_logs: !row,
+    };
+  } catch (e) {
+    log.errors.push("Fortsettelsespunkt: " + (e.message || String(e)));
+    return { id: null, cursor: resolveRunCursor(null, logCount), seeded_from_logs: true };
+  }
+}
+
+async function saveRunCursor(base44, checkpoint, next, log) {
+  const payload = { cursor: next, last_run_at: new Date().toISOString() };
+  try {
+    if (checkpoint.id)
+      await base44.entities.SyncCheckpoints.update(checkpoint.id, payload);
+    else
+      await base44.entities.SyncCheckpoints.create({
+        source: "meny",
+        ...payload,
+      });
+  } catch (e) {
+    log.errors.push("Fortsettelsespunkt: " + (e.message || String(e)));
+  }
+}
+
 export async function syncMenyPrices(
   base44,
-  { keywords = [], maxProducts = 30 } = {},
+  { keywords = [], maxProducts = 30, balanced = true } = {},
 ) {
   const log = {
     source: "meny",
@@ -626,26 +749,26 @@ export async function syncMenyPrices(
     log.errors.push("Valutakurs: " + (e.message || String(e)));
   }
 
-  // 1: kandidat-URLs fra sitemap, fordelt på grupper med egen kvote. Innenfor
-  // hver gruppe går aldri-kontrollerte varer og eldste kontrolltidspunkt først,
-  // så hele målutvalget dekkes gjennom flere kjøringer.
+  // 1: kandidat-URLs fra sitemap, fordelt på grupper med egen kvote. Den
+  // daglige jobben (balanced) vurderer hele sitemapen slik at alle gruppene i
+  // målutvalget dekkes – også når den bare sender de faste søkeordene. Innenfor
+  // hver gruppe går mest forfalt kontroll først (dueScore), så både nye varer
+  // og eksisterende varer inne i ferskhetsvinduet blir kontrollert på nytt.
+  // Målrettede kjøringer kan fortsatt begrenses med balanced: false.
   let allUrls = [];
   try {
-    allUrls = await fetchMenyUrls(keywords);
+    allUrls = await fetchMenyUrls(balanced ? [] : keywords);
   } catch (e) {
     log.errors.push("Sitemap: " + (e.message || String(e)));
   }
-  let runIndex = 0;
-  try {
-    const previousRuns = await base44.entities.SyncLogs.filter(
-      { source: "meny" },
-      { limit: 200 },
-    );
-    runIndex = (previousRuns.items || []).length;
-  } catch (e) {
-    log.errors.push("Rotasjon: " + (e.message || String(e)));
-  }
-  const pool = buildGroupCandidates(allUrls, { runIndex });
+  const checkpoint = await loadRunCursor(base44, log);
+  const runIndex = checkpoint.cursor;
+  await saveRunCursor(base44, checkpoint, runIndex + 1, log);
+  const wanted = keywords.map(normSlug).filter(Boolean);
+  const pool = buildGroupCandidates(allUrls, { runIndex }).map((c) => ({
+    ...c,
+    matched: wanted.length ? wanted.some((k) => normSlug(c.url).includes(k)) : false,
+  }));
   let candidateUrls = [];
   if (pool.length) {
     const lastChecked = await loadLastChecked(
@@ -667,6 +790,8 @@ export async function syncMenyPrices(
       run: runIndex,
       pool: pool.length,
       never_checked: chosen.filter((c) => !lastChecked.get(c.key)).length,
+      refresh_existing: chosen.filter((c) => lastChecked.get(c.key)).length,
+      window_days: FRESHNESS_DAYS,
     };
     candidateUrls = chosen.map((c) => c.url);
   }

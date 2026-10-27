@@ -1,0 +1,43 @@
+{
+  "name": "SyncCheckpoints",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "description": "Datakilde, f.eks. meny"
+    },
+    "cursor": {
+      "type": "number",
+      "description": "Antall kj\u00f8ringer gjennomf\u00f8rt \u2013 varig fortsettelsespunkt for rotasjonen"
+    },
+    "last_run_at": {
+      "type": "string",
+      "description": "N\u00e5r fortsettelsespunktet sist ble oppdatert"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
