@@ -9,6 +9,7 @@ import {
   storeOptionLabel,
 } from "@/lib/catalog";
 import { changeFilter } from "@/lib/catalogFilters";
+import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
 
@@ -106,12 +107,12 @@ export default function Search() {
         offset: loaded,
         limit: PAGE_SIZE,
       });
-      if (activeKey.current !== key) return;
+      if (!pageStillApplies(key, activeKey.current)) return;
       setPages((previous) => [...previous, res.data]);
     } catch {
-      if (activeKey.current === key) setError(true);
+      if (pageStillApplies(key, activeKey.current)) setError(true);
     } finally {
-      if (activeKey.current === key) setLoading(false);
+      if (pageStillApplies(key, activeKey.current)) setLoading(false);
     }
   };
 

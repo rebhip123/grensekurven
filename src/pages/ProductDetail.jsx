@@ -28,6 +28,7 @@ import {
   PRICE_TYPE_LABELS,
 } from "@/lib/pricing";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
+import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 
 function PriceField({ country, info, rate, product }) {
   const obs = info.preview;
@@ -247,8 +248,7 @@ export default function ProductDetail() {
   const personalSaving =
     personalValid && seInfo.nok != null ? ownNoPrice - seInfo.nok : null;
   const addToList = async () => {
-    if (submitting.current) return;
-    submitting.current = true;
+    if (!claimOnce(submitting)) return;
     setSaving(true);
     setActionError(null);
     try {
@@ -299,7 +299,7 @@ export default function ProductDetail() {
     } catch {
       setActionError("Kunne ikke lagre varen. Prøv igjen.");
     } finally {
-      submitting.current = false;
+      releaseOnce(submitting);
       setSaving(false);
     }
   };

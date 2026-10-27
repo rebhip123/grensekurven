@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildCatalogRows, storeOptionLabel } from "../src/lib/catalog.js";
+
+const now = new Date("2026-10-27T10:00:00Z").toISOString();
+
+function obs(overrides = {}) {
+  return {
+    id: "o1",
+    product_id: "no1",
+    store_id: "meny-online",
+    store_name: "Meny",
+    store_country: "NO",
+    source: "meny",
+    channel: "online",
+    price_type: "regular",
+    price: 39.9,
+    currency: "NOK",
+    confirmed_at: now,
+    is_current: true,
+    location_verified: true,
+    ...overrides,
+  };
+}
+
+const noProduct = {
+  id: "no1",
+  name: "Kaffe",
+  country: "NO",
+  quantity: 500,
+  unit: "g",
+  package_label: "500 g",
+};
+const seProduct = {
+  id: "se1",
+  name: "Kaffe",
+  country: "SE",
+  quantity: 500,
+  unit: "g",
+  package_label: "500 g",
+};
+
+function rowsFor(product, extra = {}) {
+  return buildCatalogRows({
+    items: [product],
+    observations: extra.observations || [],
+    related_products: extra.related_products || [],
+    related_observations: extra.related_observations || [],
+    matches: extra.matches || [],
+    rate: { rate: 94 },
+  });
+}
+
+test("butikkvalgene skiller norsk nettpris, uverifisert kjedepris og verifisert butikk", () => {
+  assert.equal(
+    storeOptionLabel({
+      name: "Meny",
+      store_country: "NO",
+      channel: "online",
+      source: "meny",
+    }),
+    "Meny · norsk nettpris",
+  );
+  assert.equal(
+    storeOptionLabel({
+      name: "Willys",
+      country: "SE",
+      source: "primat",
+      location_verified: false,
+    }),
+    "Willys · svensk kjedepris, sted ikke verifisert",
+  );
+  assert.equal(
+    storeOptionLabel({
+      name: "Willys Strömstad",
+      country: "SE",
+      source: "store_offers",
+      location_verified: true,
+    }),
+    "Willys Strömstad",
+  );
+  assert.equal(storeOptionLabel(null), "");
+});
+
+test("referanseetiketten følger referansens land, ikke varens", () => {
+  const [noRow] = rowsFor(noProduct, {
+    observations: [obs()],
+    related_products: [seProduct],
+    related_observations: [
+      obs({
+        id: "o2",
+        product_id: "se1",
+        store_id: "willys",
+        store_name: "Willys",
+        store_country: "SE",
+        source: "primat",
+        channel: "store",
+        price: 29.9,
+        currency: "SEK",
+        location_verified: true,
+      }),
+    ],
+    matches: [
+      { status: "approved", no_product_id: "no1", se_product_id: "se1" },
+    ],
+  });
+  assert.equal(noRow.pairLabel, "Svensk referanse");
+  assert.match(noRow.pairText, /SEK/);
+
+  const [seRow] = rowsFor(
+    seProduct,
+    {
+      observations: [
+        obs({
+          id: "o2",
+          product_id: "se1",
+          store_id: "willys",
+          store_name: "Willys",
+          store_country: "SE",
+          source: "primat",
+          channel: "store",
+          price: 29.9,
+          currency: "SEK",
+          location_verified: true,
+        }),
+      ],
+      related_products: [noProduct],
+      related_observations: [obs()],
+      matches: [
+        { status: "approved", no_product_id: "no1", se_product_id: "se1" },
+      ],
+    },
+  );
+  assert.equal(seRow.pairLabel, "Norsk referanse");
+  assert.match(seRow.pairText, /NOK/);
+});
+
+test("uten godkjent varepar finnes ingen referanseetiket", () => {
+  const [row] = rowsFor(noProduct, {
+    observations: [obs()],
+    matches: [
+      { status: "pending", no_product_id: "no1", se_product_id: "se1" },
+    ],
+  });
+  assert.equal(row.pairLabel, null);
+  assert.equal(row.pairText, null);
+});

@@ -285,3 +285,83 @@ test("fuel savings point to the correct country and never turn a missing price i
   assert.equal(fuelDifferenceText(800, 800), "Samme beregnede pris");
   assert.equal(fuelDifferenceText(null, 800), "Prisgrunnlag mangler");
 });
+
+test("a fresh multi-buy keeps an older single price for the remainder, but is never confirmed fresh", () => {
+  const day = 86400000;
+  const recent = new Date(Date.now() - 1 * day).toISOString();
+  const older = new Date(Date.now() - 20 * day).toISOString();
+  const bundle = {
+    id: "multi",
+    store_id: "willys",
+    store_name: "Willys",
+    store_country: "SE",
+    source: "store_offers",
+    channel: "store",
+    price_type: "multiprice",
+    price_basis: "bundle",
+    min_packages: 3,
+    price: 30,
+    currency: "SEK",
+    is_current: true,
+    confirmed_at: recent,
+    valid_until: "2030-01-01",
+    location_verified: true,
+  };
+  const single = {
+    id: "single",
+    store_id: "willys",
+    store_name: "Willys",
+    store_country: "SE",
+    source: "primat",
+    channel: "store",
+    price_type: "regular",
+    price: 12,
+    currency: "SEK",
+    is_current: true,
+    confirmed_at: older,
+    location_verified: true,
+  };
+  // 4 pakker = 3 for 30 + 1 à 12 fra samme butikk.
+  assert.equal(packageCost(bundle, 4, single), 42);
+  const pick = pickPrice([bundle, single], "SE", { packages: 4 });
+  assert.equal(pick.total, 42);
+  assert.equal(pick.base.id, "multi");
+  assert.equal(pick.parts.length, 2);
+  // Eldste ledd avgjør: totalen er veiledende, aldri bekreftet fersk.
+  assert.equal(pick.freshness.key, "guided");
+  assert.notEqual(pick.freshness.key, "fresh");
+  // En stykkpris i en annen butikk kan ikke prissette resten.
+  assert.equal(packageCost(bundle, 4, { ...single, store_id: "ica" }), null);
+});
+
+test("future offers are never used as an active price", () => {
+  const now = Date.now();
+  const tomorrow = new Date(now + 86400000).toISOString().slice(0, 10);
+  const future = {
+    id: "future",
+    store_id: "willys",
+    store_name: "Willys",
+    store_country: "SE",
+    source: "store_offers",
+    channel: "store",
+    price_type: "offer",
+    price: 9.9,
+    currency: "SEK",
+    is_current: true,
+    confirmed_at: new Date(now - 3600000).toISOString(),
+    valid_from: tomorrow,
+    valid_until: "2030-01-01",
+  };
+  assert.equal(campaignStatus(future, now), "upcoming");
+  assert.equal(freshnessStatus(future, now).key, "missing");
+  const regular = {
+    ...current,
+    id: "regular",
+    price: 25,
+    confirmed_at: new Date(now - 3600000).toISOString(),
+  };
+  const pick = pickPrice([future, regular], "SE", { packages: 1 });
+  assert.equal(pick.base.id, "regular");
+  assert.equal(pick.preview.id, "regular");
+  assert.equal(pick.total, 25);
+});
