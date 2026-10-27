@@ -382,8 +382,12 @@ export function parsePackage(name, title, extra = {}) {
   // Kapsel- og tablettvarer oppgir pakningens nettomengde i tillegg til antall
   // enheter. "10x57g" er ti kapsler med 57 g netto, ikke 10 × 57 g (= 570 g).
   // Beskrivelsen fra produktsiden brukes som dokumentasjon på varekategorien.
-  const context = `${hay} ${extra.description || ""} ${extra.category || ""}`;
-  const pieceGoods = /kapsel|tablett/i.test(context);
+  // Også URL/kategori-stien teller som dokumentasjon: MENY legger kapsler under
+  // /kaffekapsler/, og da er vekten nettomengde for hele pakken.
+  const context = `${hay} ${extra.description || ""} ${extra.category || ""} ${extra.url || ""}`;
+  // "kaps" fanger både kapsel/kapsler/kapslene; "kaffekapsler" inneholder
+  // ikke "kapsel" og ble derfor feiltolket som 10 × 57 g = 570 g.
+  const pieceGoods = /kaps|tablett/i.test(context);
   const isWeightUnit = (unit) => unit === "g" || unit === "kg";
   // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
   const multiPack = (size, unit, count, sizeFirst) => {
@@ -554,6 +558,7 @@ async function fetchMenyProduct(url) {
     const pkg = parsePackage(prod.name, title, {
       description: prod.description || "",
       category: prod.category || "",
+      url,
     });
     return {
       url,

@@ -316,6 +316,42 @@ describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", 
     });
   });
 
+  it("pakningsrettelsen er stabil ved ny import av samme side", () => {
+    const first = parsePackage("Starbucks", starbucksTitle, {
+      description: starbucksDesc,
+      category: "Drikke",
+    });
+    const second = parsePackage("Starbucks", starbucksTitle, {
+      description: starbucksDesc,
+      category: "Drikke",
+    });
+    expect(second).toEqual(first);
+    expect(second.quantity).toBe(57);
+  });
+
+  it("kapsel-kategori i URL-en er nok dokumentasjon, uten beskrivelse", () => {
+    expect(
+      parsePackage(
+        "Starbucks",
+        "Kjøp Starbucks. Colombia 10x57g hos MENY - 62,90 kr | MENY",
+        {
+          url: "https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-7613036961721",
+        },
+      ),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 57 g",
+    });
+  });
+
+  it("manglende antall i kapselpakning gir usikkert, ikke gjetning", () => {
+    expect(parsePackage("Starbucks", "Starbucks Colombia kaffekapsler", {
+      description: "kaffekapsler",
+    }).package_uncertain).toBe(true);
+  });
+
   it("kapsler med stk-form gir fortsatt nettomengde", () => {
     expect(
       parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
@@ -423,6 +459,43 @@ describe("MENY-utvalg – grupper og balanse", () => {
     // Blant de kontrollerte går eldste kontroll (20.10) før nyeste (26.10).
     expect(urlsOrdered[4]).toContain("ost-1");
     expect(urlsOrdered[5]).toContain("ost-0");
+  });
+
+  it("ny kjøring velger andre varer når utvalget er større enn vinduet", () => {
+    const urls = [];
+    for (let i = 0; i < 300; i++)
+      urls.push(url(`meieri/ost/ost-${i}`, gtin(600 + i)));
+    const run0 = buildGroupCandidates(urls, { runIndex: 0 })
+      .filter((c) => c.group === "ost_meieri")
+      .slice(0, 40)
+      .map((c) => c.key);
+    const run5 = buildGroupCandidates(urls, { runIndex: 5 })
+      .filter((c) => c.group === "ost_meieri")
+      .slice(0, 40)
+      .map((c) => c.key);
+    const shared = run5.filter((k) => run0.includes(k));
+    expect(run5).toHaveLength(40);
+    expect(shared.length).toBeLessThan(10);
+  });
+
+  it("varer kontrollert i forrige kjøring prioriteres bort i neste", () => {
+    const urls = [];
+    for (let i = 0; i < 60; i++)
+      urls.push(url(`meieri/ost/ost-${i}`, gtin(700 + i)));
+    const first = selectBalancedCandidates(buildGroupCandidates(urls), {
+      maxProducts: 5,
+    });
+    const checkedAt = new Map(
+      first.map((c) => [c.key, "2026-10-27T05:00:00Z"]),
+    );
+    const second = selectBalancedCandidates(buildGroupCandidates(urls), {
+      maxProducts: 5,
+      checkedAt,
+    });
+    expect(second).toHaveLength(5);
+    expect(second.filter((c) => first.some((f) => f.key === c.key))).toHaveLength(
+      0,
+    );
   });
 
   it("samme vare kommer ikke to ganger selv om to søkeord treffer", () => {
