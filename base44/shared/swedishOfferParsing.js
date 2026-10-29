@@ -107,19 +107,27 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     const card = $(element);
     const name = clean(card.find("h3").first().text());
     if (!name) return;
-    const integerEl = card
-      .find("span")
+    // Prisfeltet er elementet med klassen text-[4.375rem]. Vanligvis et <span>
+    // med hele kroner og øre i nabo-diven, men noen kort oppgir flerkjøpet i
+    // selve prisfeltet som «2 for 50»: antall for totalpris i hele kroner.
+    const priceEl = card
+      .find("span, p")
       .filter((_, el) =>
         ($(el).attr("class") || "").includes("text-[4.375rem]"),
       )
       .first();
-    const integer = clean(integerEl.text());
-    const cents = clean(integerEl.next("div").find("span").first().text());
-    if (!/^\d{1,5}$/.test(integer) || !/^\d{2}$/.test(cents)) {
+    const priceText = clean(priceEl.text());
+    const bundle = priceText.match(/^(\d{1,2})\s*(?:för|for)\s+(\d{1,5})$/i);
+    const cents = clean(priceEl.next("div").find("span").first().text());
+    if (!bundle && (!/^\d{1,5}$/.test(priceText) || !/^\d{2}$/.test(cents))) {
       warnings.push(`Kort ${index + 1}: ukjent prisformat`);
       return;
     }
-    const sourcePrice = Number(integer) + Number(cents) / 100;
+    // Prisen er totalpris for hele flerkjøpet, aldri per enhet.
+    const bundleCount = bundle ? Number(bundle[1]) : null;
+    const sourcePrice = bundle
+      ? Number(bundle[2])
+      : Number(priceText) + Number(cents) / 100;
     if (!(sourcePrice > 0)) return;
     const description = clean(card.find("h3").first().next("p").text());
     const fullText = clean(
@@ -146,6 +154,11 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     const brandPart = description.split(",")[0];
     const brand =
       brandPart && !/\d|fryst|fersk/i.test(brandPart) ? brandPart : null;
+    // Flerkjøp kan stå i prisfeltet («2 for 50») eller i beskrivelsen
+    // («3 brett for»). Begge er samme prisgrunnlag: oppgitt pris gjelder hele
+    // kjøpet, og enhetsprisen regnes ut av min_packages.
+    const isBundle = Boolean(bundleCount || min);
+    const minPackages = bundleCount || (min ? Number(min[1]) : 1);
     offers.push({
       name,
       brand,
@@ -157,9 +170,9 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
         /\b(?:ulike|olika|varianter)\b/i.test(description),
       source_id: `${source.id}:${name.toLowerCase()}:${description.toLowerCase()}`,
       price,
-      price_basis: min ? "bundle" : weighted ? "unit" : "package",
-      price_type: min ? "multiprice" : membership ? "member" : "offer",
-      min_packages: min ? Number(min[1]) : 1,
+      price_basis: isBundle ? "bundle" : weighted ? "unit" : "package",
+      price_type: isBundle ? "multiprice" : membership ? "member" : "offer",
+      min_packages: minPackages,
       max_packages: max ? Number(max[1]) : null,
       membership_required: membership,
       deposit_extra: /\+\s*PANT/i.test(fullText),

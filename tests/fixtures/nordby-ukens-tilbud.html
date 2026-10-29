@@ -1,0 +1,151 @@
+<!-- Representativt utdrag av https://www.nordbysupermarket.se/ukens-tilbud (29.10.2026).
+     Markup er gjengitt som kilden: <article> per tilbudskort, pris i element med
+     klassen text-[4.375rem], enten som <span> kr + øre i nabo-div, eller som
+     «2 for 50» i en <p>. Bilder er utelatt. Kort 1 og 6 er de to kortene som
+     gir «ukjent prisformat»; kort 8 har et format parseren fortsatt skal varsle om. -->
+<main class="flex flex-col grow">
+  <section heading="Innholdskomponent">
+    <div class="editor-content"><h2 style="text-align: center">ALLE AKTUELLE KAMPANJETILBUD</h2><p style="text-align: center">Tilbudene gjelder t.o.m. søndag 01. november</p></div>
+  </section>
+  <section heading="Komponent for ukens tilbud">
+    <div class="grid gap-6 md:grid-cols-3">
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-1.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Gryteretter</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Toro, flere smaker, pr stk</p>
+          <p class="text-red-700 text-center text-[4.375rem] font-extrabold tracking-normal leading-none">2 for 50</p>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-2.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Indrefilet av svin</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Danish Crown, fryst, pr kg</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">79</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+              <span class="text-lg font-medium tracking-normal leading-none">PR KG</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-3.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Jarlsberg</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Tine, hel bit</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">89</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+              <span class="text-lg font-medium tracking-normal leading-none">PR KG</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-4.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Høyrygg</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Irland, fersk</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">129</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+              <span class="text-lg font-medium tracking-normal leading-none">PR KG</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-5.jpg" alt=""></picture><div class="flex items-center justify-center absolute top-2 right-2 w-24 h-24 rounded-full border-2 text-3xl">2 kg</div></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Kyllingbrystfilet</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Emsland, fryst, 2 kg</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">149</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative">
+          <picture><img src="kort-5.jpg" alt=""></picture>
+          <div class="text-center text-3xl p-0.5 absolute top-0 left-0 right-0 text-white bg-sky-700 border-sky-700">UKENS APPDEAL</div>
+          <div class="text-center p-1 absolute -bottom-2 left-5 right-5 text-sm rounded-full font-semibold text-white bg-sky-700 border-sky-700">Spesialtilbud for app-brukere</div>
+        </div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Brie</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Mon Ami, 200 g (maks 2 stk)</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">19</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-6.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Super Crunch</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Aviko, flere varianter, 650–750 g, fryst</p>
+          <p class="text-red-700 text-center text-[4.375rem] font-extrabold tracking-normal leading-none">2 for 50</p>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-7.jpg" alt=""></picture><div class="flex items-center justify-center absolute top-2 right-2 w-24 h-24 rounded-full border-2 text-3xl">3 brett</div></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Coca-Cola / Cola-Cola Zero Sugar</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">24x0,33 liter, Retro, 3 brett for</p>
+          <div class="text-red-700 font-futura-pt-condensed text-center flex items-stretch justify-center">
+            <span class="text-[4.375rem] font-extrabold tracking-normal leading-none">269</span>
+            <div class="flex flex-col items-start justify-between pl-1 py-1.5">
+              <div class="flex items-center">
+                <span class="text-3xl font-extrabold tracking-normal leading-none">95</span>
+                <span class="text-lg font-extrabold tracking-normal leading-none ml-0.5">/SEK</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bg-white w-full rounded-img overflow-hidden shadow-box flex flex-col">
+        <div class="relative"><picture><img src="kort-8.jpg" alt=""></picture></div>
+        <div class="px-4 py-6 h-full flex flex-col justify-between">
+          <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Annonse</h3>
+          <p class="text-center text-lg tracking-normal leading-none mb-4">Se butikken</p>
+          <p class="text-red-700 text-center text-[4.375rem] font-extrabold tracking-normal leading-none">Se butikken</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+</main>
