@@ -17,6 +17,7 @@ import {
   priceStatus,
   fmtDate,
   packageText,
+  reservePrice,
   offerAlternative,
   offerConditions,
   KILDE_LABELS,
@@ -34,8 +35,10 @@ import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 
-function PriceField({ country, info, rate, product }) {
-  const obs = info.preview;
+function PriceField({ country, info, rate, product, reserve = null }) {
+  // Reservation: en pris prisvelgeren avviste, vist med sin egen valuta og
+  // merking – den inngår aldri i en beregning.
+  const obs = info.preview || reserve;
   const swedish = country === "SE";
   if (!obs)
     return (
@@ -109,8 +112,9 @@ function PriceField({ country, info, rate, product }) {
       )}
       {!info.obs && (
         <p className="mt-1 text-[11px] font-semibold text-amber-800">
-          Tilbudsvilkåret er ikke oppfylt for valgt antall – prisen inngår ikke
-          i beregningen.
+          {conditions.length > 0
+            ? "Prisen er betinget – vilkårene over må være oppfylt, og den inngår ikke i beregningen."
+            : "Prisen kan ikke brukes i beregningen – den vises bare som opplysning."}
         </p>
       )}
       <p className="mt-1 text-[10px] text-slate-400">
@@ -256,6 +260,14 @@ export default function ProductDetail() {
     noUncertain: !!noProduct?.package_uncertain,
     seUncertain: !!seProduct?.package_uncertain,
   });
+  // Prisvelgeren avgjør grunnlaget. En pris den avviser, vises som
+  // reservepris med forklaring – aldri i en beregning.
+  const noReserve = noInfo.obs
+    ? null
+    : reservePrice(product.country === "NO" ? obs : counterpartPrices, "NO");
+  const seReserve = seInfo.obs
+    ? null
+    : reservePrice(product.country === "SE" ? obs : counterpartPrices, "SE");
   const ownNoPrice = Number(personalPrice.replace(",", "."));
   const personalAllowed =
     product.country === "SE" &&
@@ -386,12 +398,14 @@ export default function ProductDetail() {
               info={seInfo}
               rate={rate}
               product={seProduct}
+              reserve={seReserve}
             />
             <PriceField
               country="NO"
               info={noInfo}
               rate={rate}
               product={noProduct}
+              reserve={noReserve}
             />
           </>
         ) : (
@@ -401,12 +415,14 @@ export default function ProductDetail() {
               info={noInfo}
               rate={rate}
               product={noProduct}
+              reserve={noReserve}
             />
             <PriceField
               country="SE"
               info={seInfo}
               rate={rate}
               product={seProduct}
+              reserve={seReserve}
             />
           </>
         )}

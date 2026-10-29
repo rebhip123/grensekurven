@@ -50,7 +50,12 @@ function sideView(side) {
   const product = side.product;
   const price = side.primary;
   if (!price) return { available: false, product };
-  const approximated = price.currency === "SEK";
+  const approximated = price.currency === "SEK" && price.nok != null;
+  // En reservepris i feil valuta vises i sin egen valuta, aldri omregnet.
+  const amountText =
+    price.nok != null
+      ? `${approximated ? "ca. " : ""}${formatAmount(price.nok)}`
+      : formatAmount(price.packagePrice, price.currency || "NOK");
   return {
     available: true,
     product,
@@ -60,6 +65,7 @@ function sideView(side) {
     sourceLabel: sideSourceLabel(side),
     nok: price.nok,
     approximated,
+    amountText,
     original: approximated ? formatAmount(price.packagePrice, "SEK") : null,
     unitValue: price.unitValue,
     unit: price.unit,

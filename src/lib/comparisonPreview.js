@@ -1,9 +1,9 @@
 import {
   comparePair,
   freshnessStatus,
-  isActivePrice,
   perPackagePrice,
   priceInfo,
+  reservePrice,
   seToNok,
   sideUnitPrice,
 } from "./pricing.js";
@@ -102,11 +102,7 @@ export function sidePrices(obsList, productId, country) {
   const info = priceInfo(own, country);
   // Når ingen pris kan brukes som grunnlag, vises den aktive prisen likevel –
   // merket, og uten beregnet besparelse.
-  const fallback = info.obs
-    ? null
-    : [...own]
-        .filter((o) => isActivePrice(o))
-        .sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] || null;
+  const fallback = info.obs ? null : reservePrice(own, country);
   const primary = info.preview || fallback;
   const alternatives = [info.offerAlt, info.member, info.multi, info.guidedAlt]
     .filter((o) => o && o.id !== primary?.id)
@@ -132,8 +128,15 @@ export function sidePrices(obsList, productId, country) {
 
 function buildPrice(obs, product, rate) {
   const packagePrice = perPackagePrice(obs);
-  const nok =
-    obs.currency === "SEK" ? seToNok(packagePrice, rate?.rate) : packagePrice;
+  // En pris i annen valuta enn sidens egen kan vises, men regnes aldri om:
+  // den er ikke et beregningsgrunnlag.
+  const expected = product.country === "SE" ? "SEK" : "NOK";
+  const foreignCurrency = Boolean(obs.currency) && obs.currency !== expected;
+  const nok = foreignCurrency
+    ? null
+    : obs.currency === "SEK"
+      ? seToNok(packagePrice, rate?.rate)
+      : packagePrice;
   // Enhetspris per kg/l/stk i NOK – samme regel som resten av appen.
   const unitPrice = sideUnitPrice(
     nok,
@@ -146,6 +149,8 @@ function buildPrice(obs, product, rate) {
     label: priceLabel(obs),
     packagePrice,
     currency: obs.currency,
+    // Valutaen hører til et annet land enn siden – vist, aldri beregnet.
+    foreignCurrency,
     nok,
     unitValue: unitPrice?.value ?? null,
     unit: unitPrice?.unit ?? null,
@@ -249,21 +254,40 @@ const blocked = (reason, info) => ({
   info,
 });
 
+// Hvorfor en reservepris ikke kan brukes som grunnlag. Samme forklaring på alle
+// flater, og alltid uten et beløp.
+function unusableNote(side, country) {
+  const price = side.primary;
+  if (!price) return `${country} pris mangler`;
+  if (price.foreignCurrency)
+    return `${country} pris står i ${price.currency} (forventet ${
+      country === "svensk" ? "SEK" : "NOK"
+    })`;
+  if (price.freshness?.key === "missing")
+    return `${country} pris er ${price.freshness.label.toLowerCase()}`;
+  return `${country} pris kan ikke brukes som grunnlag (${price.label.toLowerCase()})`;
+}
+
 // Prisvakten. Gjenbruker de felles reglene for ferskhet og sammenlignbar
 // mengde (comparePair), og faller aldri tilbake til å sammenligne ulike
 // pakkepriser: uten dokumentert mengde i samme måleenhet vises ingen kr-beløp
 // og ingen prosent.
+// Bare prisvelgerens grunnlag (`base`) kan regnes med. `primary` er prisen som
+// vises, og kan være en reservepris – den gir aldri en besparelse.
 export function priceGuard(noSide, seSide) {
-  const no = noSide.primary;
-  const se = seSide.primary;
+  const no = noSide.base;
+  const se = seSide.base;
   const info = [];
   if (no && !noSide.hasRegular)
     info.push(`Ordinær norsk pris mangler – viser ${no.label.toLowerCase()}`);
   if (se && !seSide.hasRegular)
     info.push(`Ordinær svensk pris mangler – viser ${se.label.toLowerCase()}`);
 
-  if (!no || !se) {
-    const missing = [!no && "norsk", !se && "svensk"].filter(Boolean);
+  if (!noSide.primary || !seSide.primary) {
+    const missing = [
+      !noSide.primary && "norsk",
+      !seSide.primary && "svensk",
+    ].filter(Boolean);
     return {
       status: "missing",
       saving: null,
@@ -291,6 +315,14 @@ export function priceGuard(noSide, seSide) {
         ),
         info,
       };
+    // Ingen side kan ha et grunnlag prisvelgeren har avvist: reserveprisen
+    // vises med forklaringen sin, men gir aldri en beregnet forskjell.
+    return blocked(
+      withoutBase
+        .map(([side, country]) => unusableNote(side, country))
+        .join(" · "),
+      info,
+    );
   }
   if (noSide.product.package_uncertain || seSide.product.package_uncertain)
     return blocked("pakningsstørrelsen er ikke entydig dokumentert", info);

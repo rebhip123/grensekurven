@@ -349,6 +349,24 @@ export function priceInfo(
     otherStore: false,
   };
 }
+// Reservepris: en aktiv pris som prisvelgeren ikke kunne bruke som grunnlag
+// (feil valuta, utgått dato, medlemskap eller uoppfylt minstekjøp). Den vises
+// med sin egen valuta og merking, men gir aldri en beregning.
+export function reservePrice(observations, country) {
+  const own = (observations || []).filter(
+    (o) => !o.is_demo && perPackagePrice(o) != null && isActivePrice(o),
+  );
+  const cheapest = (list) =>
+    list.slice().sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] ||
+    null;
+  const expected = country === "SE" ? "SEK" : "NOK";
+  // En pris i sidens egen valuta foretrekkes; ellers vises den vi har.
+  return (
+    cheapest(own.filter((o) => !o.currency || o.currency === expected)) ||
+    cheapest(own)
+  );
+}
+
 // Et billigere, ferskt tilbud vises som et tydelig alternativ når den ordinære
 // prisen er grunnlaget. Tilbudet inngår ikke i beregningen, og vilkårene følger
 // med. Beløpet står i prisens egen valuta, som ellers i appen.
@@ -367,8 +385,9 @@ export function offerAlternative(info) {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+  // Butikken og vilkårene hører med, ellers kan tilbudet ikke etterprøves.
   const parts = [
-    `Tilbud ${amount(price)} ${currency}`,
+    `Tilbud ${amount(price)} ${currency}${alt.store_name ? ` hos ${alt.store_name}` : ""}`,
     `${amount(saving)} ${currency} under ordinærpris`,
     "ikke i beregningen",
   ];

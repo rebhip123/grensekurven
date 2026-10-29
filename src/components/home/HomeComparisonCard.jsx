@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import CategoryIcon from "@/components/CategoryIcon";
 import { productIconGroup } from "@/lib/productIcon";
-import { formatAmount, untilLabel } from "@/lib/comparisonPreview";
+import { untilLabel } from "@/lib/comparisonPreview";
 import { formatKr } from "@/lib/pricing";
 
 const BADGE = {
@@ -107,8 +107,7 @@ function Side({ country, view, emphasizeUnit }) {
             : "text-[15px] font-bold leading-snug text-slate-900"
         }
       >
-        {view.approximated ? "ca. " : ""}
-        {formatAmount(view.nok)}
+        {view.amountText}
       </p>
       {view.original && (
         <p className="text-[12px] leading-snug text-slate-500">

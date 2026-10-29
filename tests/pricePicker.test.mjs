@@ -113,6 +113,7 @@ test("regresjon: ordinær pris er grunnlaget i den felles prisvelgeren", () => {
   assert.equal(info.basis, "regular");
   assert.equal(info.hasRegular, true);
   assert.match(offerAlternative(info), /Tilbud 80,00 NOK/);
+  assert.match(offerAlternative(info), /hos Kiwi/);
   assert.match(offerAlternative(info), /20,00 NOK under ordinærpris/);
   assert.match(offerAlternative(info), /ikke i beregningen/);
 });
@@ -299,4 +300,93 @@ test("flerkjøp brukes bare når antallet faktisk oppfyller vilkåret", () => {
   assert.equal(picks.base.id, "se-single");
   assert.equal(picks.basis, "regular");
   assert.equal(picks.total, 36);
+});
+
+// Regresjon fra GitHub-kontrollen: prisvelgeren avviser en norsk pris som står
+// i SEK, men reserveprisen ble likevel regnet med og ga en «bekreftet»
+// prisforskjell på forsiden.
+const foreignNo = obs({
+  id: "no-sek",
+  product_id: "no",
+  store_id: "meny",
+  store_name: "MENY",
+  store_country: "NO",
+  source: "meny",
+  price: 40,
+  currency: "SEK",
+});
+
+test("regresjon: norsk pris i feil valuta gir ingen beregnet besparelse", () => {
+  const side = sidePrices([foreignNo], "no", "NO");
+  assert.equal(side.base, null);
+  assert.equal(side.primary.id, "no-sek");
+
+  const card = buildCard(
+    { match_id: "m1", title: "Test" },
+    MATCH,
+    { no: NO, se: SE },
+    [foreignNo, seRegular],
+    RATE,
+  );
+  const view = homeCardView(card);
+  assert.equal(card.price.status, "blocked");
+  assert.equal(card.price.saving, null);
+  assert.equal(card.ready, false);
+  assert.match(card.price.blocking.join(" "), /norsk pris står i SEK/);
+  assert.match(card.price.blocking.join(" "), /forventet NOK/);
+  // Reserveprisen vises i sin egen valuta, uten omregning og uten beløp.
+  assert.equal(view.no.nok, null);
+  assert.match(view.no.amountText, /40,00 SEK/);
+  assert.equal(view.diffText, null);
+  assert.equal(view.saving, null);
+  assert.doesNotMatch(JSON.stringify(card.price), /pct/);
+});
+
+test("regresjon: gyldig pris ved siden av valutafeilen er fortsatt grunnlaget", () => {
+  const card = buildCard(
+    { match_id: "m1", title: "Test" },
+    MATCH,
+    { no: NO, se: SE },
+    [foreignNo, noRegular, seRegular],
+    RATE,
+  );
+  assert.equal(card.price.status, "confirmed");
+  assert.equal(card.noSide.base.obs.id, "no-reg");
+  assert.equal(card.price.saving.kr, 50);
+  assert.equal(card.price.saving.pct, 50);
+});
+
+test("regresjon: samme valutafeil gir ingen besparelse i søket, på produktsiden eller i handlelisten", () => {
+  const noInfo = priceInfo([foreignNo], "NO");
+  const seInfo = priceInfo([seRegular], "SE", { rate: RATE.rate });
+  assert.equal(noInfo.obs, null);
+  assert.equal(noInfo.nok, null);
+  const comparison = comparePair(noInfo, seInfo, SIZES);
+  assert.equal(comparison.status, "missing");
+  assert.equal(comparison.savingKr, undefined);
+
+  const [row] = buildCatalogRows({
+    items: [NO],
+    observations: [foreignNo],
+    related_products: [SE],
+    related_observations: [seRegular],
+    matches: [MATCH],
+    rate: RATE,
+  });
+  assert.equal(row.display, null);
+  assert.equal(row.saving, null);
+  assert.equal(row.savingText, null);
+  assert.equal(row.status, "missing");
+
+  const [shopRow] = buildShoppingRows(
+    [{ id: "i1", product_id: "no", quantity: 1 }],
+    { no: NO, se: SE },
+    { no: [foreignNo], se: [seRegular] },
+    { no: MATCH, se: MATCH },
+    RATE,
+  );
+  assert.equal(shopRow.cmp.status, "missing");
+  assert.equal(shopRow.noReferenceCost, null);
+  assert.equal(shopRow.savingSame, null);
+  assert.equal(savingTotals([shopRow]).saving, null);
 });
