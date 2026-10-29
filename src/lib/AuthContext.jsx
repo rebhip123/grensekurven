@@ -1,7 +1,8 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
-import { clearProductDrafts } from '@/lib/productDraft';
+import { queryClientInstance } from '@/lib/query-client';
+import { PUBLIC_HOME, clearPrivateSessionData } from '@/lib/sessionExit';
 
 const AuthContext = createContext();
 
@@ -102,8 +103,9 @@ export const AuthProvider = ({ children }) => {
       if (error.status === 401 || error.status === 403) {
         window.localStorage.removeItem('base44_access_token');
         window.localStorage.removeItem('token');
-        // Økten er avvist: private utkast skal ikke bli stående for neste bruker.
-        clearProductDrafts();
+        // Økten er avvist: private utkast og bufrede private visninger skal
+        // ikke bli stående for neste bruker.
+        clearPrivateSessionData({ queryClient: queryClientInstance });
         window.location.reload();
       }
     }
@@ -112,12 +114,14 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
-    // Private utkast (antall og egen norsk pris) hører til forrige bruker.
-    clearProductDrafts();
-    
+    // Private utkast (antall og egen norsk pris) og bufrede private visninger
+    // hører til forrige bruker og skal være borte før neste slipper til.
+    clearPrivateSessionData({ queryClient: queryClientInstance });
+
     if (shouldRedirect) {
-      // Use the SDK's logout method which handles token cleanup and redirect
-      base44.auth.logout(window.location.href);
+      // SDK-en fjerner token og laster appen på nytt. Brukeren skal lande på
+      // den offentlige forsiden, ikke på den private siden hen sto på.
+      base44.auth.logout(PUBLIC_HOME);
     } else {
       // Just remove the token without redirect
       base44.auth.logout();
