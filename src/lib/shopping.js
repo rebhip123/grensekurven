@@ -132,13 +132,13 @@ export function buildShoppingRows(
       ? priceInfo(
           personalObservations || obsByProduct[noProduct.id] || [],
           "NO",
-          { packages: noPackages ?? 1, rate: rate?.rate },
+          { packages: noPackages ?? 1, rate },
         )
       : null;
     const seInfo = seProduct
       ? priceInfo(obsByProduct[seProduct.id] || [], "SE", {
           packages: sePackages ?? 1,
-          rate: rate?.rate,
+          rate,
         })
       : null;
     const cmp = comparePair(noInfo, seInfo, {

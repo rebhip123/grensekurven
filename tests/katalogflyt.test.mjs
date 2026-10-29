@@ -6,6 +6,7 @@ import {
   rememberCatalogReturn,
   takeCatalogReturn,
 } from "../src/lib/catalogReturn.js";
+import { rateRow } from "./helpers.mjs";
 
 const now = new Date("2026-10-25T12:00:00Z").toISOString();
 
@@ -46,7 +47,7 @@ function rowsFor(obs, productOverrides = {}) {
     related_products: [],
     related_observations: [],
     matches: [],
-    rate: { rate: 94 },
+    rate: rateRow(94),
   });
 }
 

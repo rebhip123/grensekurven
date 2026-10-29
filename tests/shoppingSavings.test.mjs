@@ -5,6 +5,7 @@ import {
   savingTotals,
   swedishEstimate,
 } from "../src/lib/shopping.js";
+import { rateRow } from "./helpers.mjs";
 
 const now = new Date().toISOString();
 
@@ -71,7 +72,7 @@ function setup({ noPrice = 40, sePrice = 50 } = {}) {
     ],
   };
   // Norges Bank-kurs per 100 SEK: 100 = 1:1.
-  const rate = { rate: 100 };
+  const rate = rateRow(100);
   const rows = (items) =>
     buildShoppingRows(items, products, obsByProduct, matchByProduct, rate);
   return { rows };

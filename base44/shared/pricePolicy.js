@@ -258,3 +258,203 @@ export function comparisonFreshness(noObs, seObs, now = Date.now()) {
     oldest_age_days: oldest.age,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Én felles valutavakt for hele appen – frontend, katalogbackend og toppliste.
+//
+// Kursen er Norges Banks SEK-kurs: NOK per 100 SEK. Den er bare gyldig sammen
+// med bankens rate_date. Alder regnes i kalenderdager i Europe/Oslo, slik at
+// døgnskifte og sommertid ikke endrer svaret.
+//
+//   valid   0–7 dager    kan inngå i bekreftet sammenligning
+//   guided  8–30 dager   omregnet beløp merkes «Veiledende valutakurs – ikke bekreftet»
+//   missing over 30 dager, manglende/ugyldig/framtidig kursdato eller kursverdi
+//                        som ikke er et positivt, endelig tall: ingen omregning
+//                        og ingen beregnet NO/SE-forskjell. Originale priser kan
+//                        fortsatt vises.
+//
+// En tallverdi uten kursdato gir aldri omregning. Det svakeste grunnlaget av
+// varepriser og valutakurs styrer sammenligningens status (weakBasis).
+// ---------------------------------------------------------------------------
+
+export const RATE_VALID_MAX_DAYS = 7;
+export const RATE_GUIDED_MAX_DAYS = 30;
+export const RATE_GUIDED_LABEL = "Veiledende valutakurs – ikke bekreftet";
+export const RATE_SOURCE_LABEL = "Norges Bank";
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// Dagens kalenderdato i Europe/Oslo.
+export function osloDate(now = new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Oslo",
+  }).format(new Date(now));
+}
+
+// Kalenderdatoen (YYYY-MM-DD) en kursdato gjelder, eller null når den ikke kan
+// leses. En dato uten klokkeslett gjelder hele dagen; et tidsstempel regnes i
+// Europe/Oslo.
+export function rateCalendarDate(value) {
+  if (value == null || value === "") return null;
+  const text = String(value).trim();
+  const parts = DATE_ONLY.exec(text);
+  if (parts) {
+    const [year, month, day] = parts.slice(1).map(Number);
+    const check = new Date(Date.UTC(year, month - 1, day));
+    // Avviser datoer som 2026-02-31.
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day
+    )
+      return null;
+    return text;
+  }
+  const at = Date.parse(text);
+  if (!Number.isFinite(at)) return null;
+  return osloDate(new Date(at));
+}
+
+// Antall kalenderdager fra kursdatoen til i dag. Negativ = framtidig dato.
+export function calendarAgeDays(dateValue, now = new Date()) {
+  const from = rateCalendarDate(dateValue);
+  if (!from) return null;
+  const today = osloDate(now);
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  return Math.round(
+    (Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / DAY_MS,
+  );
+}
+
+function missingRate(reason, description) {
+  return {
+    key: "missing",
+    value: null,
+    date: null,
+    age_days: null,
+    reason,
+    label: "Valutakurs mangler",
+    tone: "slate",
+    description,
+  };
+}
+
+// Vurderer en lagret kursrad ({ rate, rate_date }). Returnerer alltid et objekt,
+// også når raden mangler eller er ubrukelig.
+export function rateStatus(row, now = new Date()) {
+  if (!row || typeof row !== "object")
+    return missingRate("no_rate", "Ingen valutakurs er registrert");
+  const value = row.rate;
+  // Kursverdien må være et positivt, endelig tall – ikke tekst, null, NaN
+  // eller Infinity.
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
+    return missingRate("invalid_value", "Kursverdien er ikke et positivt tall");
+  if (row.rate_date == null || row.rate_date === "")
+    return missingRate("no_date", "Kursen mangler kursdato");
+  const date = rateCalendarDate(row.rate_date);
+  if (!date) return missingRate("invalid_date", "Kursdatoen kan ikke leses");
+  const age = calendarAgeDays(date, now);
+  if (age == null) return missingRate("invalid_date", "Kursdatoen kan ikke leses");
+  if (age < 0)
+    return missingRate("future_date", `Kursdatoen ${date} ligger fram i tid`);
+  if (age <= RATE_VALID_MAX_DAYS)
+    return {
+      key: "valid",
+      value,
+      date,
+      age_days: age,
+      reason: null,
+      label: "Gyldig valutakurs",
+      tone: "green",
+      description:
+        age === 0
+          ? "Kurs fra Norges Bank i dag"
+          : `Kurs fra Norges Bank for ${age} ${age === 1 ? "dag" : "dager"} siden`,
+    };
+  if (age <= RATE_GUIDED_MAX_DAYS)
+    return {
+      key: "guided",
+      value,
+      date,
+      age_days: age,
+      reason: null,
+      label: RATE_GUIDED_LABEL,
+      tone: "amber",
+      description: `Kurs fra Norges Bank for ${age} dager siden (8–30 dager)`,
+    };
+  return {
+    ...missingRate(
+      "too_old",
+      `Kursen er ${age} dager gammel (eldre enn 30 dager)`,
+    ),
+    date,
+    age_days: age,
+  };
+}
+
+// Godtar både en kursrad ({ rate, rate_date }) og en ferdig vakt.
+export function rateGuard(source, now = new Date()) {
+  if (
+    source &&
+    typeof source === "object" &&
+    "age_days" in source &&
+    "key" in source
+  )
+    return source;
+  return rateStatus(source, now);
+}
+
+// SEK → NOK med samme vakt. Uten gyldig eller veiledende kurs blir det ingen
+// omregning, uansett hvor mange tall som finnes.
+export function convertSekToNok(sek, guard) {
+  if (sek == null) return null;
+  const amount = Number(sek);
+  if (!Number.isFinite(amount)) return null;
+  const rate = rateGuard(guard);
+  if (rate.key !== "valid" && rate.key !== "guided") return null;
+  const value = Number(rate.value);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return (amount * value) / 100;
+}
+
+export const CAUSE_LABELS = {
+  price: "prisen",
+  rate: "valutakursen",
+  both: "prisen og valutakursen",
+};
+
+export function causeKey(causes) {
+  const list = (causes || []).filter(Boolean);
+  const price = list.includes("price");
+  const rate = list.includes("rate");
+  if (price && rate) return "both";
+  return price ? "price" : "rate";
+}
+
+// Det svakeste grunnlaget styrer: prisene og kursen må begge holde for en
+// bekreftet sammenligning. causes sier om det er prisen, kursen eller begge.
+export function weakBasis(priceKey, guard) {
+  const rate = rateGuard(guard);
+  const causes = [];
+  if (priceKey === "missing") causes.push("price");
+  if (rate.key === "missing") causes.push("rate");
+  if (causes.length) return { key: "blocked", causes };
+  if (priceKey === "demo") return { key: "demo", causes: ["price"] };
+  if (priceKey === "guided") causes.push("price");
+  if (rate.key === "guided") causes.push("rate");
+  return causes.length
+    ? { key: "guided", causes }
+    : { key: "confirmed", causes: [] };
+}
+
+// «Kurs 93,59 (28.10.2026), Norges Bank» – eller null når kursen ikke kan brukes.
+export function rateNote(guard) {
+  const rate = rateGuard(guard);
+  if (rate.key === "missing") return null;
+  const amount = Number(rate.value).toLocaleString("nb-NO", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `Kurs ${amount} (${rate.date}), ${RATE_SOURCE_LABEL}`;
+}

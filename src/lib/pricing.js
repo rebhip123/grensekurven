@@ -11,6 +11,20 @@ import {
   controlTime,
   FRESH_MAX_DAYS,
   GUIDED_MAX_DAYS,
+  RATE_VALID_MAX_DAYS,
+  RATE_GUIDED_MAX_DAYS,
+  RATE_GUIDED_LABEL,
+  RATE_SOURCE_LABEL,
+  CAUSE_LABELS,
+  osloDate,
+  rateCalendarDate,
+  calendarAgeDays,
+  rateStatus,
+  rateGuard,
+  convertSekToNok,
+  weakBasis,
+  rateNote,
+  causeKey,
 } from "../../base44/shared/pricePolicy.js";
 export {
   perPackagePrice,
@@ -25,6 +39,20 @@ export {
   controlTime,
   FRESH_MAX_DAYS,
   GUIDED_MAX_DAYS,
+  RATE_VALID_MAX_DAYS,
+  RATE_GUIDED_MAX_DAYS,
+  RATE_GUIDED_LABEL,
+  RATE_SOURCE_LABEL,
+  CAUSE_LABELS,
+  osloDate,
+  rateCalendarDate,
+  calendarAgeDays,
+  rateStatus,
+  rateGuard,
+  convertSekToNok,
+  weakBasis,
+  rateNote,
+  causeKey,
 };
 
 export const UNIT_FACTOR = {
@@ -66,15 +94,10 @@ export function formatKr(value, decimals = 2) {
     }) + " kr"
   );
 }
+// SEK → NOK går alltid gjennom valutavakten. Et løst tall uten kursdato gir
+// ingen omregning, og en kurs eldre enn 30 dager gir ingen NOK-verdi.
 export function seToNok(sek, rate) {
-  if (
-    sek == null ||
-    !Number.isFinite(Number(sek)) ||
-    !Number.isFinite(Number(rate)) ||
-    Number(rate) <= 0
-  )
-    return null;
-  return (Number(sek) * Number(rate)) / 100;
+  return convertSekToNok(sek, rateGuard(rate));
 }
 export function unitFamily(unit) {
   const u = (unit || "").toLowerCase();
@@ -331,10 +354,14 @@ export function priceInfo(
       : [];
   const freshness = picks?.freshness || combinedFreshness(parts.map((p) => p.obs));
   const average = chosen ? picks.total / packages : null;
+  // Valutavakten følger med prisen videre, slik at sammenligningen bruker
+  // nøyaktig samme kursvurdering som omregningen gjorde.
+  const guard = rateGuard(rate);
   return {
     obs: chosen,
     preview: chosen || picks?.preview || null,
-    nok: country === "SE" ? seToNok(average, rate) : average,
+    nok: country === "SE" ? convertSekToNok(average, guard) : average,
+    rate: guard,
     parts,
     member: picks?.member || null,
     multi: picks?.multi || null,
@@ -457,15 +484,25 @@ export function unitDiffText(cmp) {
 // enhetsprisene er like.
 export const DIFF_MARKS = {
   guided: "Veiledende – ikke bekreftet",
+  guided_rate: RATE_GUIDED_LABEL,
+  guided_both: "Veiledende pris og valutakurs – ikke bekreftet",
   demo: "Eksempeldata – ikke ekte priser",
 };
 
 // Én linje for flatene som viser forskjellen samlet (søk, handleliste,
-// produktside): tallet følger alltid sammenligningens status.
+// produktside): tallet følger alltid sammenligningens status, og merkingen
+// sier om det er prisen, kursen eller begge som gjør den veiledende.
 export function unitDiffLine(cmp) {
   const text = unitDiffText(cmp);
   if (!text) return null;
-  const mark = DIFF_MARKS[cmp?.status];
+  let mark = DIFF_MARKS[cmp?.status];
+  if (cmp?.status === "guided") {
+    const causes = cmp.cause || [];
+    if (causes.includes("rate"))
+      mark = causes.includes("price")
+        ? DIFF_MARKS.guided_both
+        : DIFF_MARKS.guided_rate;
+  }
   return mark ? `${mark} · ${text}` : text;
 }
 
@@ -483,21 +520,46 @@ export function comparePair(
     seUncertain = false,
   } = {},
 ) {
-  // Usikker eller manglende mengde gir aldri en bekreftet forskjell.
-  if (noUncertain || seUncertain) return { status: "missing" };
-  const noUnit = sideUnitPrice(noInfo?.nok, noInfo?.obs, noSize, noUncertain);
-  const seUnit = sideUnitPrice(seInfo?.nok, seInfo?.obs, seSize, seUncertain);
-  if (!noUnit || !seUnit) return { status: "missing" };
-  // Kg og liter sammenlignes aldri.
-  if (noUnit.unit !== seUnit.unit)
-    return { status: "incompatible", unit: noUnit.unit, otherUnit: seUnit.unit };
+  // Én valutavakt for hele sammenligningen. Kursen følger med fra prisvalget
+  // når den ikke er oppgitt; et løst tall uten kursdato gir ingen omregning.
+  const guard = rateGuard(rate ?? seInfo?.rate ?? noInfo?.rate ?? null);
   // Alle ledd som inngår i hver side vurderes; eldste gyldige kontrolltid
   // styrer hele sammenligningen.
   const cmpFresh = comparisonFreshness(
-    noInfo.parts?.length ? noInfo.parts.map((p) => p.obs) : noInfo.obs,
-    seInfo.parts?.length ? seInfo.parts.map((p) => p.obs) : seInfo.obs,
+    noInfo?.parts?.length ? noInfo.parts.map((p) => p.obs) : noInfo?.obs,
+    seInfo?.parts?.length ? seInfo.parts.map((p) => p.obs) : seInfo?.obs,
   );
-  if (cmpFresh.key === "missing") return { status: "missing" };
+  // Det svakeste grunnlaget – prisene eller kursen – styrer statusen.
+  const basis = weakBasis(cmpFresh.key, guard);
+  // Usikker eller manglende mengde gir aldri en bekreftet forskjell.
+  if (noUncertain || seUncertain)
+    return { status: "missing", cause: ["price"], rate: guard, freshness: cmpFresh };
+  const noUnit = sideUnitPrice(noInfo?.nok, noInfo?.obs, noSize, noUncertain);
+  const seUnit = sideUnitPrice(seInfo?.nok, seInfo?.obs, seSize, seUncertain);
+  // Uten omregnede NOK-verdier finnes ingen forskjell: en gammel eller ugyldig
+  // kurs gir ingen beregning, bare de originale prisene.
+  if (!noUnit || !seUnit)
+    return {
+      status: "missing",
+      cause: basis.key === "blocked" ? basis.causes : ["price"],
+      rate: guard,
+      freshness: cmpFresh,
+    };
+  // Kg og liter sammenlignes aldri.
+  if (noUnit.unit !== seUnit.unit)
+    return {
+      status: "incompatible",
+      unit: noUnit.unit,
+      otherUnit: seUnit.unit,
+      rate: guard,
+    };
+  if (basis.key === "blocked")
+    return {
+      status: "missing",
+      cause: basis.causes,
+      rate: guard,
+      freshness: cmpFresh,
+    };
   // Positiv forskjell = Sverige billigst.
   const diff = noUnit.value - seUnit.value;
   const unchanged = Math.abs(diff) < 0.005;
@@ -520,6 +582,8 @@ export function comparePair(
     return {
       status: "demo",
       ...result,
+      cause: ["price"],
+      rate: guard,
       freshness: {
         key: "demo",
         label: "Eksempeldata",
@@ -527,11 +591,18 @@ export function comparePair(
         description: "Eksempeldata er aldri bekreftede priser",
       },
     };
-  // Veiledende par (8–30 dager) vises med tall, men er aldri bekreftede
-  // besparelser og inngår ikke i bekreftede summer.
-  if (cmpFresh.key === "guided")
-    return { status: "guided", ...result, freshness: cmpFresh };
-  return { status: "ok", ...result, freshness: cmpFresh };
+  // Veiledende par (8–30 dager) og veiledende kurs (8–30 dager) vises med tall,
+  // men er aldri bekreftede besparelser og inngår ikke i bekreftede summer.
+  // `cause` sier om det er prisen, kursen eller begge.
+  if (basis.key === "guided")
+    return {
+      status: "guided",
+      ...result,
+      cause: basis.causes,
+      rate: guard,
+      freshness: cmpFresh,
+    };
+  return { status: "ok", ...result, cause: [], rate: guard, freshness: cmpFresh };
 }
 
 export function packagesNeeded(desiredBase, product) {
@@ -554,6 +625,61 @@ export function effectivePriceNok(obs, country, rate) {
 }
 export function bestPrice(observations, country) {
   return pickPrice(observations, country)?.base || null;
+}
+
+// Én linje for alle flater: benyttet kursdato og Norges Bank, og en tydelig
+// advarsel når kursen er veiledende eller ikke kan brukes.
+export function rateStatusLine(guard) {
+  const rate = rateGuard(guard);
+  if (rate.key === "missing")
+    return `Valutakursen kan ikke brukes. ${rate.description}.`;
+  if (rate.key === "guided")
+    return `${RATE_GUIDED_LABEL}. ${rateNote(rate)}.`;
+  return `${rateNote(rate)}.`;
+}
+
+// Drivstoff følger samme valutavakt som varene: samme 7/30-dagers grense for
+// både prisene og kursen. Uten brukbar kurs finnes ingen omregnet svensk
+// kostnad og ingen beregnet forskjell – bare de opprinnelige literprisene.
+export function fuelComparison(noRow, seRow, rate, liters) {
+  const guard = rateGuard(rate);
+  const toObs = (row) =>
+    row
+      ? {
+          price: Number(row.price),
+          currency: row.currency,
+          confirmed_at: row.price_date,
+          is_current: true,
+        }
+      : null;
+  const noFresh = freshnessStatus(toObs(noRow));
+  const seFresh = freshnessStatus(toObs(seRow));
+  const priceKey = !noRow || !seRow
+    ? "missing"
+    : noFresh.key === "missing" || seFresh.key === "missing"
+      ? "missing"
+      : noFresh.key === "guided" || seFresh.key === "guided"
+        ? "guided"
+        : "fresh";
+  const basis = weakBasis(priceKey, guard);
+  const amount = Number(liters);
+  const litersOk = Number.isFinite(amount) && amount > 0;
+  const usable = basis.key !== "blocked" && litersOk;
+  const noPrice = noRow ? Number(noRow.price) : null;
+  const seNok = seRow ? convertSekToNok(Number(seRow.price), guard) : null;
+  const noCost = usable && Number.isFinite(noPrice) ? noPrice * amount : null;
+  const seCost = usable && seNok != null ? seNok * amount : null;
+  return {
+    rate: guard,
+    basis,
+    causes: basis.causes,
+    priceStatus: { no: noFresh, se: seFresh },
+    noCost,
+    seCost,
+    difference:
+      noCost != null && seCost != null ? noCost - seCost : null,
+    litersOk,
+  };
 }
 
 export function fuelDifferenceText(norwegianCost, swedishCost) {

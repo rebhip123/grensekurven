@@ -94,7 +94,7 @@ export function buildCatalogRows(data) {
   for (const obs of observations) (grouped[obs.product_id] ||= []).push(obs);
   return (data.items || []).map((product) => {
     const own = priceInfo(grouped[product.id] || [], product.country, {
-      rate: data.rate?.rate,
+      rate: data.rate,
     });
     const display = own.preview;
     const match = (data.matches || []).find(
@@ -109,7 +109,7 @@ export function buildCatalogRows(data) {
       : null;
     const otherInfo = other
       ? priceInfo(grouped[other.id] || [], other.country, {
-          rate: data.rate?.rate,
+          rate: data.rate,
         })
       : null;
     const noProduct = product.country === "NO" ? product : other;
@@ -148,7 +148,7 @@ export function buildCatalogRows(data) {
       ? bundlePrice(display)
       : perPackagePrice(display);
     const nok =
-      product.country === "SE" ? seToNok(displayPrice, data.rate?.rate) : null;
+      product.country === "SE" ? seToNok(displayPrice, data.rate) : null;
     const amount = formatKr(displayPrice).replace(/ kr$/, "");
     return {
       product,

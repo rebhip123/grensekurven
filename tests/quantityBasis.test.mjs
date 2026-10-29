@@ -5,6 +5,7 @@ import {
   savingTotals,
   swedishEstimate,
 } from "../src/lib/shopping.js";
+import { rateRow } from "./helpers.mjs";
 
 const now = new Date().toISOString();
 
@@ -28,7 +29,7 @@ function observation({ country, product, store, price, ...extra }) {
 }
 
 // Syntetisk varepar med ferske priser og kurs 1:1 (Norges Bank-kurs per 100 SEK).
-function pairRows({ no, se, items, rate = 100 }) {
+function pairRows({ no, se, items, rate = rateRow(100) }) {
   const products = {
     no_x: { id: "no_x", name: "Norsk vare", country: "NO", ...no.product },
     se_x: { id: "se_x", name: "Svensk vare", country: "SE", ...se.product },
@@ -48,7 +49,7 @@ function pairRows({ no, se, items, rate = 100 }) {
     products,
     obsByProduct,
     { no_x: match, se_x: match },
-    { rate },
+    rate,
   );
 }
 

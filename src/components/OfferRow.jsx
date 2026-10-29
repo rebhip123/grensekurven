@@ -1,5 +1,12 @@
 import { Image } from "@/components/ui/image";
-import { formatKr, seToNok, offerConditions, fmtDate } from "@/lib/pricing";
+import {
+  RATE_GUIDED_LABEL,
+  formatKr,
+  rateGuard,
+  seToNok,
+  offerConditions,
+  fmtDate,
+} from "@/lib/pricing";
 import CategoryIcon from "@/components/CategoryIcon";
 
 export default function OfferRow({ product, obs, rate, onClick }) {
@@ -7,7 +14,9 @@ export default function OfferRow({ product, obs, rate, onClick }) {
   const bundle = Number(obs.min_packages) > 1;
   const perKg = product?.sold_by_weight || obs.price_basis === "unit";
   const amount = formatKr(obs.price).replace(/ kr$/, "");
-  const nok = seToNok(obs.price, rate?.rate);
+  // Valutavakten: en kurs som ikke kan brukes gir ingen NOK-verdi.
+  const nok = seToNok(obs.price, rate);
+  const rateKey = rateGuard(rate).key;
   const conditions = offerConditions(obs);
   return (
     <button
@@ -64,6 +73,11 @@ export default function OfferRow({ product, obs, rate, onClick }) {
         {nok != null && (
           <p className="text-[11px] text-slate-500">
             ≈ {formatKr(nok).replace(/ kr$/, "")} NOK{perKg ? "/kg" : ""}
+          </p>
+        )}
+        {nok != null && rateKey === "guided" && (
+          <p className="text-[10px] font-semibold text-amber-800">
+            {RATE_GUIDED_LABEL}
           </p>
         )}
       </div>

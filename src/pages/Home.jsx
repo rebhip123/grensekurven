@@ -9,7 +9,7 @@ import {
   ListPlus,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { formatKr, isUsablePrice } from "@/lib/pricing";
+import { formatKr, isUsablePrice, rateStatusLine } from "@/lib/pricing";
 import {
   buildShoppingRows,
   savingTotals,
@@ -21,11 +21,6 @@ import { Image } from "@/components/ui/image";
 
 const HERO_URL =
   "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/0fc293c7c_generated_image.png";
-
-const todayIso = () =>
-  new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Oslo",
-  }).format(new Date());
 
 export default function Home() {
   const navigate = useNavigate();
@@ -398,16 +393,8 @@ export default function Home() {
       </section>
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
-        {rate
-          ? `1 SEK = ${(rate.rate / 100)
-              .toLocaleString("nb-NO", { maximumFractionDigits: 2 })
-              .replace(".", ",")} NOK${
-              rate.rate_date === todayIso()
-                ? " · oppdatert i dag"
-                : ` · oppdatert ${rate.rate_date}`
-            }`
-          : "Valutakurs mangler – svenske beløp vises i SEK"}
-        . Prisene gjelder oppgitt butikk eller nettbutikk og kan variere.
+        {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
+        og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
         godkjent og nylig kontrollert varesammenligning.
       </p>

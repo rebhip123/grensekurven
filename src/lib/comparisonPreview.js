@@ -1,8 +1,13 @@
 import {
+  RATE_GUIDED_LABEL,
+  RATE_SOURCE_LABEL,
   comparePair,
   freshnessStatus,
   perPackagePrice,
   priceInfo,
+  rateNote,
+  rateStatus,
+  rateGuard,
   reservePrice,
   seToNok,
   sideUnitPrice,
@@ -94,12 +99,12 @@ export function isConditionalPrice(obs) {
 // Én felles prisvelger for hele appen: forsiden bruker nøyaktig samme grunnlag
 // som søket, produktsiden og handlelisten (priceInfo → pickPrice). `country` kan
 // utelates når listen allerede gjelder én vare.
-export function sidePrices(obsList, productId, country) {
+export function sidePrices(obsList, productId, country, rate = null) {
   const own = (obsList || []).filter(
     (o) =>
       o.product_id === productId && !o.is_demo && perPackagePrice(o) != null,
   );
-  const info = priceInfo(own, country);
+  const info = priceInfo(own, country, { rate });
   // Når ingen pris kan brukes som grunnlag, vises den aktive prisen likevel –
   // merket, og uten beregnet besparelse.
   const fallback = info.obs ? null : reservePrice(own, country);
@@ -135,7 +140,7 @@ function buildPrice(obs, product, rate) {
   const nok = foreignCurrency
     ? null
     : obs.currency === "SEK"
-      ? seToNok(packagePrice, rate?.rate)
+      ? seToNok(packagePrice, rate)
       : packagePrice;
   // Enhetspris per kg/l/stk i NOK – samme regel som resten av appen.
   const unitPrice = sideUnitPrice(
@@ -274,7 +279,9 @@ function unusableNote(side, country) {
 // og ingen prosent.
 // Bare prisvelgerens grunnlag (`base`) kan regnes med. `primary` er prisen som
 // vises, og kan være en reservepris – den gir aldri en besparelse.
-export function priceGuard(noSide, seSide) {
+export function priceGuard(noSide, seSide, rate = null) {
+  // Valutavakten: kursen følger med fra prisene, og en kurs som ikke kan
+  // brukes gir ingen beregnet forskjell – bare de originale prisene.
   const no = noSide.base;
   const se = seSide.base;
   const info = [];
@@ -336,10 +343,14 @@ export function priceGuard(noSide, seSide) {
   if (no.nok == null || se.nok == null)
     return blocked("valutakurs mangler", info);
 
+  // Kursen som faktisk ble brukt til omregningen følger med inn i
+  // sammenligningen, slik at det svakeste grunnlaget styrer statusen.
+  const guard = rateGuard(rate ?? noSide.info?.rate ?? seSide.info?.rate ?? null);
   const result = comparePair(
     { obs: no.obs, nok: no.nok, parts: [{ obs: no.obs, packages: 1 }] },
     { obs: se.obs, nok: se.nok, parts: [{ obs: se.obs, packages: 1 }] },
     {
+      rate: guard,
       noSize: { qty: noSide.product.quantity, unit: noSide.product.unit },
       seSize: { qty: seSide.product.quantity, unit: seSide.product.unit },
       noUncertain: Boolean(noSide.product.package_uncertain),
@@ -348,19 +359,28 @@ export function priceGuard(noSide, seSide) {
   );
 
   if (result.status === "missing" || result.status === "incompatible") {
-    const unconfirmed = [
-      [noSide, "norsk"],
-      [seSide, "svensk"],
-    ]
-      .filter(([side]) => side.primary.freshness.key === "missing")
-      .map(
-        ([side, country]) =>
-          `${country} pris er ${side.primary.freshness.label.toLowerCase()}`,
+    const causes = result.cause || [];
+    const reasons = [];
+    if (causes.includes("price")) {
+      const unconfirmed = [
+        [noSide, "norsk"],
+        [seSide, "svensk"],
+      ]
+        .filter(([side]) => side.primary.freshness.key === "missing")
+        .map(
+          ([side, country]) =>
+            `${country} pris er ${side.primary.freshness.label.toLowerCase()}`,
+        );
+      reasons.push(
+        unconfirmed.length ? unconfirmed.join(" og ") : "prisene er ikke bekreftet",
+      );
+    }
+    if (causes.includes("rate"))
+      reasons.push(
+        `valutakursen kan ikke brukes – ${result.rate.description.toLowerCase()}`,
       );
     return blocked(
-      unconfirmed.length
-        ? unconfirmed.join(" og ")
-        : "prisene kan ikke sammenlignes",
+      reasons.length ? reasons.join(" · ") : "prisene kan ikke sammenlignes",
       info,
     );
   }
@@ -377,14 +397,25 @@ export function priceGuard(noSide, seSide) {
       result.savingKr > 0 ? "Sverige" : result.savingKr < 0 ? "Norge" : null,
   };
 
-  // Veiledende priser (8–30 dager) vises med tall, men er aldri bekreftet.
-  if (result.status === "guided")
+  // Veiledende priser eller veiledende kurs (8–30 dager) vises med tall, men
+  // er aldri bekreftet. Merkingen sier om det er prisen, kursen eller begge.
+  if (result.status === "guided") {
+    const causes = result.cause || [];
+    const blocking = [];
+    if (causes.includes("price"))
+      blocking.push(`veiledende pris – ${result.freshness.description}`);
+    if (causes.includes("rate"))
+      blocking.push(
+        `${RATE_GUIDED_LABEL} (${RATE_SOURCE_LABEL} ${result.rate.date})`,
+      );
     return {
       status: "guided",
       saving,
-      blocking: [`veiledende pris – ${result.freshness.description}`],
+      blocking,
       info,
+      rate: result.rate,
     };
+  }
 
   // Medlemskap og minstekjøp gjør prisen betinget, uansett price_type.
   const conditionalSides = [
@@ -413,17 +444,17 @@ export function buildCard(cfg, match, productById, obsList, rate) {
 
   const noSide = buildSide(
     noP,
-    sidePrices(obsList, noP.id, noP.country || "NO"),
+    sidePrices(obsList, noP.id, noP.country || "NO", rate),
     rate,
   );
   const seSide = buildSide(
     seP,
-    sidePrices(obsList, seP.id, seP.country || "SE"),
+    sidePrices(obsList, seP.id, seP.country || "SE", rate),
     rate,
   );
   const assessment = pairAssessment(match.id || cfg.match_id);
   const relation = resolveRelation(assessment, noP, seP);
-  const price = priceGuard(noSide, seSide);
+  const price = priceGuard(noSide, seSide, rate);
   const suitable = assessment ? assessment.suitable !== false : true;
 
   return {
@@ -440,6 +471,8 @@ export function buildCard(cfg, match, productById, obsList, rate) {
       differences: differences(noP, seP),
     },
     price: { ...price, label: PRICE_STATUS_LABELS[price.status] },
+    rate: rateStatus(rate),
+    rateNote: rateNote(rate),
     ready: suitable && price.status === "confirmed",
   };
 }

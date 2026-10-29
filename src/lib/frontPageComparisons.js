@@ -109,6 +109,9 @@ function statusView(price) {
   let note = base.note;
   if (price.status === "conditional")
     note = `Kjøpsvilkår: ${blocking}`.replace(/ · $/, "");
+  else if (price.status === "guided")
+    // Merkingen sier om det er prisen, kursen eller begge som gjør den veiledende.
+    note = blocking || base.note;
   else if (price.status === "blocked" || price.status === "missing")
     note = blocking || null;
   return { key: price.status, tone: base.tone, label: base.label, note };
@@ -157,6 +160,8 @@ export function homeCardView(card) {
     diffText,
     saving,
     status: statusView(card.price),
+    rateNote: card.rateNote || null,
+    rateKey: card.rate?.key || null,
     pairText: shortAssessment(card.pair),
   };
 }

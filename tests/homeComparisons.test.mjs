@@ -5,14 +5,16 @@ import {
   buildFrontPageCards,
   homeCardView,
 } from "../src/lib/frontPageComparisons.js";
+import { rateRow } from "./helpers.mjs";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
 const dateIn = (days) =>
   new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
 
-// Kurs 93,58 per 100 SEK gjør 1 SEK ≈ 0,9358 kr, som i produksjon.
-const RATE = { rate: 93.58, rate_date: "2026-10-29" };
+// Kurs 93,58 per 100 SEK gjør 1 SEK ≈ 0,9358 kr, som i produksjon. Kursdatoen
+// er alltid i dag, slik at testen ikke avhenger av kjøredato.
+const RATE = rateRow(93.58);
 
 const [KJOTT, BACON, BARILLA, MUTTI] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
 const BRIE = "6ae3420838179ffc3980ba7b";

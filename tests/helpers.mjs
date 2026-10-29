@@ -1,3 +1,17 @@
+import { osloDate } from "../base44/shared/pricePolicy.js";
+
+// Kontrollert valutakursrad: NOK per 100 SEK med kursdato i dag (Europe/Oslo).
+// Testene skal aldri avhenge av hvilken dato de kjøres på, og en kurs uten
+// kursdato gir aldri omregning.
+export function rateRow(rate = 100) {
+  return {
+    currency: "SEK",
+    rate,
+    rate_date: osloDate(),
+    source: "norges-bank",
+  };
+}
+
 export function offerCard({
   name = "Testost",
   description = "Testmerke, 900 g",

@@ -22,6 +22,9 @@ import {
   offerConditions,
   KILDE_LABELS,
   PRICE_TYPE_LABELS,
+  RATE_GUIDED_LABEL,
+  rateGuard,
+  rateStatusLine,
 } from "@/lib/pricing";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
@@ -58,7 +61,17 @@ function PriceField({ country, info, rate, product, reserve = null }) {
     );
   const multiple = Number(obs.min_packages) > 1;
   const price = multiple ? bundlePrice(obs) : perPackagePrice(obs);
-  const nok = swedish ? seToNok(price, rate?.rate) : null;
+  // Valutaen valideres før omregning: bare en svensk pris som faktisk står i
+  // SEK kan regnes om. En reservepris i feil valuta vises i sin egen valuta,
+  // med forklaring og uten sammenligning.
+  const expectedCurrency = swedish ? "SEK" : "NOK";
+  const foreignCurrency =
+    Boolean(obs.currency) && obs.currency !== expectedCurrency;
+  const nok =
+    swedish && !foreignCurrency && obs.currency === "SEK"
+      ? seToNok(price, rate)
+      : null;
+  const rateKey = rateGuard(rate).key;
   const conditions = offerConditions(obs);
   const alternative = offerAlternative(info);
   return (
@@ -80,6 +93,22 @@ function PriceField({ country, info, rate, product, reserve = null }) {
       {nok != null && (
         <p className="text-[11px] text-slate-500">
           ≈ {formatKr(nok).replace(/ kr$/, "")} NOK{multiple ? " totalt" : ""}
+        </p>
+      )}
+      {nok != null && rateKey === "guided" && (
+        <p className="text-[10px] font-semibold text-amber-800">
+          {RATE_GUIDED_LABEL}
+        </p>
+      )}
+      {foreignCurrency && (
+        <p className="text-[10px] font-medium text-amber-800">
+          Prisen står i {obs.currency} (forventet {expectedCurrency}) – vises uten
+          omregning og uten sammenligning.
+        </p>
+      )}
+      {swedish && nok == null && !foreignCurrency && (
+        <p className="text-[10px] text-slate-500">
+          Ingen NOK-verdi – valutakursen kan ikke brukes.
         </p>
       )}
       {unitPriceText(obs) && (
@@ -247,14 +276,15 @@ export default function ProductDetail() {
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
     "NO",
-    { packages: qty, rate: rate?.rate },
+    { packages: qty, rate },
   );
   const seInfo = priceInfo(
     product.country === "SE" ? obs : counterpartPrices,
     "SE",
-    { packages: qty, rate: rate?.rate },
+    { packages: qty, rate },
   );
   const comparison = comparePair(noInfo, seInfo, {
+    rate,
     noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
     seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
     noUncertain: !!noProduct?.package_uncertain,
@@ -615,12 +645,7 @@ export default function ProductDetail() {
               eventuelt valutapåslag kommer i tillegg.
             </p>
           )}
-          {rate && (
-            <p>
-              Kurs fra Norges Bank {fmtDate(rate.rate_date)}: 100 SEK ={" "}
-              {rate.rate} NOK.
-            </p>
-          )}
+          <p>{rateStatusLine(rate)}</p>
         </div>
         <div className="mt-3">
           <p className="text-xs font-semibold text-slate-700">

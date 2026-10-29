@@ -13,6 +13,7 @@ import {
 import { homeCardView } from "../src/lib/frontPageComparisons.js";
 import { buildCatalogRows } from "../src/lib/catalog.js";
 import { buildShoppingRows, savingTotals } from "../src/lib/shopping.js";
+import { rateRow } from "./helpers.mjs";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
@@ -20,7 +21,7 @@ const dateIn = (days) =>
   new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
 
 // Kurs 100 gjør SEK 1:1 med NOK, så regnestykket kan leses direkte.
-const RATE = { rate: 100, rate_date: "2026-10-29" };
+const RATE = rateRow(100);
 const SIZES = {
   noSize: { qty: 1, unit: "kg" },
   seSize: { qty: 1, unit: "kg" },
@@ -161,7 +162,7 @@ test("regresjon: søket bruker samme grunnlag og viser tilbudet som alternativ",
 
 test("regresjon: produktsiden bruker samme grunnlag og viser tilbudet", () => {
   const noInfo = priceInfo([noRegular, noOffer], "NO");
-  const seInfo = priceInfo([seRegular], "SE", { rate: RATE.rate });
+  const seInfo = priceInfo([seRegular], "SE", { rate: RATE });
   const comparison = comparePair(noInfo, seInfo, SIZES);
   assert.equal(comparison.status, "ok");
   assert.equal(comparison.unit, "kg");
@@ -240,7 +241,7 @@ test("medlemspris er aldri et grunnlag, men vises med vilkåret sitt", () => {
     membership_required: true,
     price: 40,
   });
-  const info = priceInfo([member], "SE", { rate: RATE.rate });
+  const info = priceInfo([member], "SE", { rate: RATE });
   assert.equal(info.obs, null);
   assert.equal(info.nok, null);
   assert.equal(info.preview.id, "se-member");
@@ -272,21 +273,21 @@ test("flerkjøp brukes bare når antallet faktisk oppfyller vilkåret", () => {
     price: 30,
   });
   // Én pakke oppfyller ikke «3 for 30».
-  assert.equal(priceInfo([multi], "SE", { rate: RATE.rate }).obs, null);
-  const three = priceInfo([multi], "SE", { rate: RATE.rate, packages: 3 });
+  assert.equal(priceInfo([multi], "SE", { rate: RATE }).obs, null);
+  const three = priceInfo([multi], "SE", { rate: RATE, packages: 3 });
   assert.equal(three.obs.id, "se-multi");
   assert.equal(three.nok, 10);
   // Maksantall og utløpsdato kontrolleres som før.
   const capped = priceInfo(
     [{ ...multi, max_packages: 2 }],
     "SE",
-    { rate: RATE.rate, packages: 3 },
+    { rate: RATE, packages: 3 },
   );
   assert.equal(capped.obs, null);
   const expired = priceInfo(
     [{ ...multi, valid_until: dateIn(-1) }],
     "SE",
-    { rate: RATE.rate, packages: 3 },
+    { rate: RATE, packages: 3 },
   );
   assert.equal(expired.obs, null);
   // Finnes en ordinær pris, er den grunnlaget – også når flerkjøpet er billigere.
@@ -358,7 +359,7 @@ test("regresjon: gyldig pris ved siden av valutafeilen er fortsatt grunnlaget", 
 
 test("regresjon: samme valutafeil gir ingen besparelse i søket, på produktsiden eller i handlelisten", () => {
   const noInfo = priceInfo([foreignNo], "NO");
-  const seInfo = priceInfo([seRegular], "SE", { rate: RATE.rate });
+  const seInfo = priceInfo([seRegular], "SE", { rate: RATE });
   assert.equal(noInfo.obs, null);
   assert.equal(noInfo.nok, null);
   const comparison = comparePair(noInfo, seInfo, SIZES);

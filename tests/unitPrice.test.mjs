@@ -9,8 +9,11 @@ import {
   unitDiffText,
 } from "../src/lib/pricing.js";
 
+import { rateRow } from "./helpers.mjs";
+
 const now = new Date().toISOString();
 const RATE = 93.59; // Norges Bank, per 100 SEK
+const RATE_GUARD = rateRow(RATE);
 
 // Én pris side: nok er pakkeprisen i NOK (svensk pris omregnet).
 function side({ price, currency = "NOK", size, basis = "package", unitPriceUnit = null, daysOld = 0, demo = false, type = "regular" }) {
@@ -31,6 +34,7 @@ function side({ price, currency = "NOK", size, basis = "package", unitPriceUnit 
 const sizes = (no, se) => ({
   noSize: no ?? null,
   seSize: se ?? null,
+  rate: RATE_GUARD,
 });
 
 test("kjøttdeig: forskjellen er per kg, ikke per pakke", () => {

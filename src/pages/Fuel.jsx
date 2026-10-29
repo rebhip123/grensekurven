@@ -3,7 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Fuel as FuelIcon, Info, Plus } from "lucide-react";
-import { formatKr, fmtDate, seToNok, fuelDifferenceText } from "@/lib/pricing";
+import {
+  CAUSE_LABELS,
+  DIFF_MARKS,
+  causeKey,
+  formatKr,
+  fmtDate,
+  fuelComparison,
+  RATE_GUIDED_LABEL,
+  rateStatusLine,
+  seToNok,
+  fuelDifferenceText,
+} from "@/lib/pricing";
 import FuelReportForm from "@/components/FuelReportForm";
 
 const TYPES = [
@@ -74,7 +85,10 @@ function PriceLine({ row, country, rate }) {
     );
   }
   const fresh = freshness(row);
-  const nok = isNO ? null : seToNok(row.price, rate?.rate);
+  // Kursen vurderes med samme vakt som varene: uten brukbar kurs vises bare
+  // den opprinnelige literprisen.
+  const guard = rateStatusLine(rate);
+  const nok = isNO ? null : seToNok(row.price, rate);
   return (
     <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -110,8 +124,18 @@ function PriceLine({ row, country, rate }) {
           {row.currency}/l
         </span>
       </p>
-      {nok != null && rate != null && (
+      {nok != null && (
         <p className="text-xs text-slate-500">≈ {formatKr(nok)} i NOK</p>
+      )}
+      {nok != null && guard.startsWith(RATE_GUIDED_LABEL) && (
+        <p className="text-[10px] font-semibold text-amber-800">
+          {RATE_GUIDED_LABEL}
+        </p>
+      )}
+      {!isNO && nok == null && (
+        <p className="text-[10px] text-slate-500">
+          Ingen NOK-verdi – valutakursen kan ikke brukes.
+        </p>
       )}
       <p className="mt-2 text-[11px] text-slate-400">
         {isUserReport(row)
@@ -150,21 +174,17 @@ export default function Fuel() {
 
   const noPrice = pick(rows, "NO", fuelSel);
   const sePrice = pick(rows, "SE", fuelSel);
-  const noNok = noPrice?.price ?? null;
-  const seNok = sePrice ? seToNok(sePrice.price, rate?.rate) : null;
   const litersN = parseFloat(String(liters).replace(",", "."));
-  const noCost = noNok != null && litersN > 0 ? noNok * litersN : null;
-  const seCost = seNok != null && litersN > 0 ? seNok * litersN : null;
-  const bothFresh =
-    (!noPrice || freshness(noPrice).fresh) &&
-    (!sePrice || freshness(sePrice).fresh);
-  const diff = noCost != null && seCost != null ? noCost - seCost : null;
-  const missing =
-    !noPrice ||
-    !sePrice ||
-    rate == null ||
-    !Number.isFinite(litersN) ||
-    litersN <= 0;
+  // Samme valutavakt som varene: pris og kurs må begge holde.
+  const fuel = fuelComparison(noPrice, sePrice, rate, litersN);
+  const { noCost, seCost } = fuel;
+  const missing = noCost == null || seCost == null;
+  const noGas = !noPrice || !sePrice;
+  const causeText = fuel.causes.length
+    ? `Kalkulatoren vises når ${CAUSE_LABELS[causeKey(fuel.causes)]} kan brukes.${
+        fuel.causes.includes("rate") ? ` ${fuel.rate.description}.` : ""
+      }`
+    : "Fyll inn antall liter for å regne ut prisforskjellen.";
 
   return (
     <div className="px-4 pt-6">
@@ -255,8 +275,9 @@ export default function Fuel() {
 
         {missing ? (
           <p className="mt-3 text-[11px] text-amber-700">
-            Kalkulatoren vises når pris er registrert i begge land og kursen er
-            hentet.
+            {noGas && !fuel.causes.includes("rate")
+              ? "Kalkulatoren vises når pris er registrert i begge land."
+              : causeText}
           </p>
         ) : (
           <div className="mt-4 space-y-1.5 text-xs">
@@ -278,14 +299,18 @@ export default function Fuel() {
                 {fuelDifferenceText(noCost, seCost)}
               </span>
             </div>
-            {!bothFresh && (
-              <p className="text-[10px] text-amber-700">
-                Én eller flere priser er utdaterte (brukerrapporterte etter 48
-                timer, andre etter 7 dager) – beregningen er omtrentlig.
+            {fuel.basis.key === "guided" && (
+              <p className="text-[10px] font-semibold text-amber-800">
+                {fuel.causes.includes("rate")
+                  ? fuel.causes.includes("price")
+                    ? DIFF_MARKS.guided_both
+                    : RATE_GUIDED_LABEL
+                  : DIFF_MARKS.guided}
+                {" – "}inngår ikke i en bekreftet besparelse.
               </p>
             )}
             <p className="text-[10px] text-slate-400">
-              Kurs {rate.rate} ({rate.rate_date}), Norges Bank.
+              {rateStatusLine(rate)}
             </p>
           </div>
         )}

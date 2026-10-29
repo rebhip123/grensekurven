@@ -7,6 +7,7 @@ import {
   sidePrices,
 } from "../src/lib/comparisonPreview.js";
 import { PAIR_ASSESSMENTS } from "../src/lib/pairAssessments.js";
+import { rateRow } from "./helpers.mjs";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
@@ -81,7 +82,7 @@ function build({
     match,
     { no: noP, se: seP },
     observations,
-    { rate: 100, rate_date: "2026-10-29" },
+    rateRow(100),
   );
 }
 

@@ -16,6 +16,7 @@ import {
   comparisonFreshness,
 } from "../src/lib/pricing.js";
 import { buildShoppingRows } from "../src/lib/shopping.js";
+import { rateRow } from "./helpers.mjs";
 const current = {
   id: "obs",
   store_id: "shop",
@@ -36,8 +37,8 @@ test("Primat per-unit multiprice is not divided twice, including existing rows",
   };
   assert.equal(perPackagePrice(obs), 7);
   assert.equal(bundlePrice(obs), 35);
-  assert.equal(priceInfo([obs], "SE", { packages: 1, rate: 100 }).nok, null);
-  assert.equal(priceInfo([obs], "SE", { packages: 5, rate: 100 }).nok * 5, 35);
+  assert.equal(priceInfo([obs], "SE", { packages: 1, rate: rateRow(100) }).nok, null);
+  assert.equal(priceInfo([obs], "SE", { packages: 5, rate: rateRow(100) }).nok * 5, 35);
 });
 test("bundle totals, leftovers, membership and purchase limits are respected", () => {
   const multi = {
@@ -56,7 +57,7 @@ test("bundle totals, leftovers, membership and purchase limits are respected", (
 });
 test("offers can be browsed without silently applying their conditions to savings", () => {
   const obs = { ...current, price_type: "member" };
-  const info = priceInfo([obs], "SE", { rate: 94 });
+  const info = priceInfo([obs], "SE", { rate: rateRow(94) });
   assert.equal(info.obs, null);
   assert.equal(info.preview.id, obs.id);
   assert.equal(info.nok, null);
@@ -89,13 +90,13 @@ test("fetch date and last changed date do not masquerade as confirmed freshness"
     "fresh",
   );
   assert.equal(
-    priceInfo([{ ...current, valid_until: "2020-01-01" }], "SE", { rate: 100 })
+    priceInfo([{ ...current, valid_until: "2020-01-01" }], "SE", { rate: rateRow(100) })
       .obs,
     null,
   );
 });
 test("normalizes units and refuses missing rates or incompatible dimensions", () => {
-  const se = priceInfo([current], "SE", { rate: 100 });
+  const se = priceInfo([current], "SE", { rate: rateRow(100) });
   const no = priceInfo([{ ...current, store_country: "NO", price: 50 }], "NO");
   const equal = comparePair(no, se, {
     noSize: { qty: 1000, unit: "g" },
@@ -161,7 +162,7 @@ test("private Norwegian references work without creating public product matches"
     { se: product },
     { se: [current] },
     {},
-    { rate: 100 },
+    rateRow(100),
   );
   assert.equal(row.noCost, 100);
   assert.equal(row.seCost, 60);
@@ -172,7 +173,7 @@ test("private Norwegian references work without creating public product matches"
     { se: product },
     { se: [current] },
     {},
-    { rate: 100 },
+    rateRow(100),
   );
   assert.equal(unmatched.noCost, null);
   assert.equal(unmatched.seCost, 60);
@@ -182,7 +183,7 @@ test("private Norwegian references work without creating public product matches"
 test("guided pairs (8-30 days) show numbers but are never confirmed savings", () => {
   const now = Date.now();
   const size = { noSize: { qty: 1, unit: "kg" }, seSize: { qty: 1000, unit: "g" } };
-  const se = priceInfo([current], "SE", { rate: 100 });
+  const se = priceInfo([current], "SE", { rate: rateRow(100) });
   const guidedNo = priceInfo(
     [
       {
@@ -249,7 +250,7 @@ test("a cheaper guided price never displaces a fresh price in confirmed savings"
   assert.equal(onlyGuided.guidedAlt, null);
   // Sammenligning av fersk norsk pris mot fersk svensk pris forblir ok,
   // selv om en veiledende norsk pris var billigere.
-  const seFresh = priceInfo([current], "SE", { rate: 100 });
+  const seFresh = priceInfo([current], "SE", { rate: rateRow(100) });
   const noFresh = priceInfo([freshObs], "NO");
   const ok = comparePair(noFresh, seFresh, {
     noSize: { qty: 1, unit: "kg" },

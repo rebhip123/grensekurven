@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
+import { rateRow } from "./helpers.mjs";
 
 test("actual product cards render bundle total, NOK, conditions and store without invented savings", async () => {
   const server = await createServer({
@@ -47,7 +48,7 @@ test("actual product cards render bundle total, NOK, conditions and store withou
           valid_until: "2099-10-25",
         },
       ],
-      rate: { rate: 100 },
+      rate: rateRow(100),
       matches: [],
     });
     const html = renderToStaticMarkup(
@@ -108,7 +109,7 @@ test("actual product cards show the documented unit price only for certain packa
             location_verified: true,
           },
         ],
-        rate: { rate: 94 },
+        rate: rateRow(94),
         matches: [],
       });
       return renderToStaticMarkup(
@@ -198,7 +199,7 @@ test("søkeresultatet viser aldri en umerket grønn forskjell fra veiledende ell
             status: "approved",
           },
         ],
-        rate: { rate: 100 },
+        rate: rateRow(100),
       });
       return {
         vm,
@@ -247,6 +248,7 @@ test("produktsidens besparelsesboks merker veiledende og eksempeldata", async ()
     const noObs = { ...base, confirmed_at: old };
     const seObs = { ...base, price: 150, currency: "SEK", confirmed_at: now };
     const sizes = {
+      rate: rateRow(100),
       noSize: { qty: 1, unit: "kg" },
       seSize: { qty: 1, unit: "kg" },
     };
@@ -262,7 +264,7 @@ test("produktsidens besparelsesboks merker veiledende og eksempeldata", async ()
         noInfo: { obs: noObs },
         seInfo: { obs: seObs },
         relation: { kind: "similar" },
-        rate: { rate: 100, rate_date: "2026-10-29" },
+        rate: rateRow(100),
       }),
     );
     // Norge er billigst, men boksen er veiledende – og prosenten sier at

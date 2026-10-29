@@ -12,6 +12,7 @@ import { changeFilter } from "@/lib/catalogFilters";
 import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
+import { rateStatusLine } from "@/lib/pricing";
 
 const PAGE_SIZE = 24;
 
@@ -243,8 +244,9 @@ export default function Search() {
         </button>
       )}
       <p className="mt-5 text-[10px] leading-relaxed text-slate-400">
-        Nettpriser og butikktilbud er merket. App-/medlemspriser og flerkjøp har
-        egne vilkår. Utgåtte tilbud brukes ikke. Prisdata från primat.nu.
+        {rateStatusLine(catalog?.rate)} Nettpriser og butikktilbud er merket.
+        App-/medlemspriser og flerkjøp har egne vilkår. Utgåtte tilbud brukes
+        ikke. Prisdata från primat.nu.
       </p>
     </div>
   );
