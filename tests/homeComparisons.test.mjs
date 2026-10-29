@@ -278,14 +278,52 @@ test("Veiledende priser viser forskjellen, men alltid med veiledende-merking", (
   assert.equal(kjott.ready, false);
 });
 
-test("Kildemerking skiller MENY-nettpris, svensk referanse og dokumentert butikkpris", () => {
+test("Kildemerking: norsk referansepris, navngitt svensk butikk og kjedereferanse", () => {
   const list = cards();
   const kjott = byId(list, KJOTT);
-  assert.equal(kjott.view.no.sourceLabel, "MENY-nettpris");
+  // Den norske siden navngir ikke butikkjeden; kilden ligger i detaljene.
+  assert.equal(kjott.view.no.sourceLabel, "Norsk referansepris");
+  assert.equal(kjott.view.no.storeLine, null);
+  assert.doesNotMatch(JSON.stringify(kjott.view.no), /MENY/);
+  // Svensk kjedepris uten dokumentert sted er en kjedereferanse, med navn.
   assert.equal(kjott.view.se.sourceLabel, "Svensk kjede-/referansepris");
+  assert.equal(kjott.view.se.storeLine, "Coop – kjedereferanse");
+  assert.equal(kjott.view.se.storeLine.includes("dokumentert"), false);
+  // Dokumentert butikkpris navngir butikken og merkes som dokumentert lokal pris.
   const bacon = byId(list, BACON);
   assert.equal(bacon.view.se.sourceLabel, "Dokumentert butikkpris");
+  assert.equal(bacon.view.se.storeLine, "MaxiMat Svinesund · dokumentert butikkpris");
   assert.equal(bacon.view.se.original, "59,95 SEK");
+});
+
+test("Kortet viser riktig når Norge er billigst eller enhetsprisen er lik", () => {
+  const base = observations();
+  // Norge 20 kr/400 g = 50 kr/kg mot Sverige 80 SEK/500 g ≈ 149,7 kr/kg.
+  const norwayCheapest = base.map((o) =>
+    o.id === "o1" ? { ...o, price: 20 } : o.id === "o2" ? { ...o, price: 80 } : o,
+  );
+  const norway = byId(
+    buildFrontPageCards(MATCHES, PRODUCTS, norwayCheapest, RATE),
+    KJOTT,
+  );
+  assert.equal(norway.view.saving.cheaper, "Norge");
+  assert.match(norway.view.diffText, /lavere per kg i Norge/);
+  assert.doesNotMatch(norway.view.diffText, /i Sverige/);
+
+  // Lik enhetspris: 40 kr/400 g = 100 kr/kg, og samme beløp omregnet på svensk side.
+  const equalPrice = base.map((o) =>
+    o.id === "o1"
+      ? { ...o, price: 40 }
+      : o.id === "o2"
+        ? { ...o, price: 50 / (RATE.rate / 100) }
+        : o,
+  );
+  const equal = byId(
+    buildFrontPageCards(MATCHES, PRODUCTS, equalPrice, RATE),
+    KJOTT,
+  );
+  assert.equal(equal.view.diffText, "Samme enhetspris");
+  assert.equal(equal.view.saving.cheaper, null);
 });
 
 test("Alle fire kort har vurdering på linje med GTIN-grunnlaget", () => {

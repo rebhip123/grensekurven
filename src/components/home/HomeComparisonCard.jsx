@@ -3,7 +3,6 @@ import { Image } from "@/components/ui/image";
 import CategoryIcon from "@/components/CategoryIcon";
 import { productIconGroup } from "@/lib/productIcon";
 import { untilLabel } from "@/lib/comparisonPreview";
-import { formatKr } from "@/lib/pricing";
 
 const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
@@ -31,20 +30,22 @@ const TONE_AMOUNT = {
   none: "text-amber-800",
 };
 
+// Produktbildet er alltid varens eget bilde – det norske bildet kopieres aldri
+// over til den svenske varianten. Mangler bildet, vises kategoriikonet.
 function Thumb({ product }) {
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#F9F7F2]">
+    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F9F7F2] sm:h-20 sm:w-20">
       {product.image_url ? (
         <Image
           src={product.image_url}
           alt={`${product.brand || ""} ${product.name}`.trim()}
-          className="h-8 w-8"
+          className="h-16 w-16 sm:h-20 sm:w-20"
           fittingType="fit"
         />
       ) : (
         <CategoryIcon
           category={productIconGroup(product)}
-          size={16}
+          size={26}
           className="text-[#165D39]"
         />
       )}
@@ -56,10 +57,10 @@ function Side({ country, view, emphasizeUnit }) {
   if (!view.available)
     return (
       <div className="min-w-0">
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">
+        <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
           {country}
         </p>
-        <p className="mt-1 text-[13px] font-medium text-amber-800">
+        <p className="mt-2 text-sm font-medium text-amber-800">
           Ingen pris registrert
         </p>
       </div>
@@ -68,73 +69,81 @@ function Side({ country, view, emphasizeUnit }) {
     view.priceLabel !== "Vanlig pris" || Boolean(view.validUntil);
   return (
     <div className="min-w-0">
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
         {country}
       </p>
       <Link
         to={`/produkt/${view.product.id}`}
-        className="mt-1 flex items-center gap-1.5"
+        className="mt-2 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
       >
         <Thumb product={view.product} />
-        <span className="min-w-0">
-          <span className="block truncate text-[12px] font-medium text-slate-600">
-            {view.brand}
-          </span>
-          <span className="block break-words text-[13px] font-semibold leading-snug text-slate-900">
-            {view.name}
-          </span>
+        <span className="mt-2 block break-words text-[15px] font-semibold leading-snug text-slate-900">
+          {view.name}
+        </span>
+        <span className="mt-0.5 block break-words text-sm leading-snug text-slate-500">
+          {view.brand}
         </span>
       </Link>
-      <p className="mt-1 text-[12px] font-medium text-slate-700">
+      <p className="mt-1 text-sm font-medium text-slate-700">
         {view.packageLabel}
       </p>
+      {/* Enhetsprisen er hovedgrunnlaget; pakkeprisen står rett under. */}
       {view.unitValue != null && (
         <p
           className={
             emphasizeUnit
-              ? "text-[14px] font-bold leading-snug text-slate-900"
-              : "text-[12px] leading-snug text-slate-600"
+              ? "break-words text-lg font-bold leading-snug text-slate-900"
+              : "break-words text-sm font-semibold leading-snug text-slate-700"
           }
         >
           {view.approximated ? "ca. " : ""}
-          {formatKr(view.unitValue, 2)}/{view.unit}
+          {Number(view.unitValue).toLocaleString("nb-NO", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}{" "}
+          kr/{view.unit}
         </p>
       )}
       <p
         className={
           emphasizeUnit
-            ? "text-[13px] font-semibold leading-snug text-slate-800"
-            : "text-[15px] font-bold leading-snug text-slate-900"
+            ? "mt-0.5 break-words text-[15px] font-semibold leading-snug text-slate-700"
+            : "mt-0.5 break-words text-base font-bold leading-snug text-slate-900"
         }
       >
         {view.amountText}
+        <span className="text-sm font-medium text-slate-500">
+          {view.soldByWeight ? " /kg" : " per pakke"}
+        </span>
       </p>
       {view.original && (
-        <p className="text-[12px] leading-snug text-slate-500">
+        <p className="text-sm leading-snug text-slate-500">
           {view.original}
         </p>
       )}
-      <p className="mt-1 text-[12px] leading-snug text-slate-500">
-        {view.sourceLabel}
+      {/* Norsk side: «Norsk referansepris». Svensk side: navngitt butikk/kjede,
+          og kjedereferanse skilles fra dokumentert lokal pris. */}
+      <p className="mt-1 break-words text-sm font-medium leading-snug text-slate-600">
+        {view.storeLine || view.sourceLabel}
       </p>
       {showType && (
-        <p className="text-[12px] font-medium leading-snug text-amber-800">
+        <p className="break-words text-sm font-medium leading-snug text-amber-800">
           {view.priceLabel}
           {view.validUntil ? ` · ${untilLabel(view.validUntil)}` : ""}
         </p>
       )}
       {view.conditions.length > 0 && (
-        <p className="text-[12px] font-medium leading-snug text-amber-800">
+        <p className="break-words text-sm font-medium leading-snug text-amber-800">
           {view.conditions.join(" · ")}
         </p>
       )}
       {view.alternative && (
-        <p className="mt-0.5 text-[11px] leading-snug text-amber-800">
+        <p className="mt-0.5 break-words text-sm leading-snug text-amber-800">
           {view.alternative}
         </p>
       )}
       {!view.hasRegular && (
-        <p className="text-[12px] font-medium leading-snug text-amber-800">
+        <p className="break-words text-sm font-medium leading-snug text-amber-800">
           Ordinær pris mangler
         </p>
       )}
@@ -142,46 +151,44 @@ function Side({ country, view, emphasizeUnit }) {
   );
 }
 
-
-
 export default function HomeComparisonCard({ card }) {
   const { view, pair } = card;
   return (
-    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-3">
+    <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded-full border px-2 py-0.5 text-[12px] font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
+          className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
         >
           {pair.label}
         </span>
         {view.unitMain && (
-          <span className="text-[12px] font-medium text-slate-500">
+          <span className="text-sm font-medium text-slate-500">
             Sammenlignes per {view.no.unit}
           </span>
         )}
       </div>
-      <h3 className="mt-1 text-[15px] font-bold leading-snug text-slate-900">
+      <h3 className="mt-2 break-words text-base font-bold leading-snug text-slate-900">
         {card.title}
       </h3>
       {view.pairText && (
-        <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
+        <p className="mt-1 break-words text-sm leading-snug text-slate-600">
           {view.pairText}
         </p>
       )}
 
-      <div className="mt-2 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-2 gap-4">
         <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
       </div>
 
       <div
-        className={`mt-2.5 rounded-lg p-2.5 ${
+        className={`mt-4 rounded-2xl p-4 ${
           TONE_BOX[view.status.tone] || TONE_BOX.none
         }`}
       >
         {view.diffText && (
           <p
-            className={`text-[12px] font-semibold uppercase tracking-wide ${
+            className={`text-sm font-semibold uppercase tracking-wide ${
               TONE_LABEL[view.status.tone] || TONE_LABEL.none
             }`}
           >
@@ -189,25 +196,20 @@ export default function HomeComparisonCard({ card }) {
           </p>
         )}
         <p
-          className={`text-[14px] font-bold leading-snug ${
+          className={`break-words text-lg font-bold leading-snug ${
             view.diffText ? TONE_AMOUNT[view.status.tone] || TONE_AMOUNT.none : "text-amber-800"
           }`}
         >
           {view.diffText || view.status.label}
         </p>
         {view.diffText ? (
-          <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
+          <p className="mt-1 text-sm leading-snug text-slate-600">
             Sammenlignet {view.basis}.
           </p>
         ) : null}
         {view.status.note && (
-          <p className="mt-0.5 text-[12px] leading-snug text-amber-800">
+          <p className="mt-1 break-words text-sm leading-snug text-amber-800">
             {view.status.note}
-          </p>
-        )}
-        {view.unitGap != null && (
-          <p className="text-[12px] leading-snug text-slate-600">
-            Tilsvarer ca. {formatKr(view.unitGap)} per {view.no.unit}.
           </p>
         )}
       </div>

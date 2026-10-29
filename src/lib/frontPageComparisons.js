@@ -31,9 +31,11 @@ export const FRONT_PAGE_PAIRS = [
   },
 ];
 
-// Kildemerkingen følger prisenes eget grunnlag: MENY er en nettpris, Primat er
-// en kjedepris uten dokumentert butikksted, og butikktilbud er bare en
-// dokumentert butikkpris når stedet er verifisert.
+// Kildemerkingen følger prisenes eget grunnlag. Den norske siden kalles alltid
+// «Norsk referansepris» – selve kilden, butikken og kontrolldatoen står i
+// produktdetaljene og i databasen. Svenske priser er en kjedepris uten
+// dokumentert butikksted, eller en dokumentert butikkpris når stedet er
+// verifisert.
 export function sideSourceLabel(side) {
   const price = side.primary;
   if (!price) return "Ingen pris registrert";
@@ -41,9 +43,23 @@ export function sideSourceLabel(side) {
     return price.locationVerified
       ? "Dokumentert butikkpris"
       : "Butikkens tilbudsside (referanse)";
-  if (price.sourceLabel === "meny") return "MENY-nettpris";
+  if (side.product.country === "NO") return "Norsk referansepris";
   if (price.sourceLabel === "primat") return "Svensk kjede-/referansepris";
   return KILDE_LABELS[price.sourceLabel] || "Referansepris";
+}
+
+// Butikk-/kjedelinjen på svensk side. En navngitt butikk er bare en dokumentert
+// lokal pris når stedet er verifisert; ellers er prisen en kjedereferanse.
+export function storeLine(side) {
+  const price = side.primary;
+  if (!price || side.product.country !== "SE") return null;
+  if (price.locationVerified)
+    return price.store
+      ? `${price.store} · dokumentert butikkpris`
+      : "Dokumentert butikkpris";
+  return price.store
+    ? `${price.store} – kjedereferanse`
+    : "Kjedereferanse uten dokumentert sted";
 }
 
 function sideView(side) {
@@ -62,7 +78,9 @@ function sideView(side) {
     brand: product.brand || "Ukjent merke",
     name: product.name,
     packageLabel: product.package_label || "Pakning ikke dokumentert",
+    soldByWeight: Boolean(product.sold_by_weight),
     sourceLabel: sideSourceLabel(side),
+    storeLine: storeLine(side),
     nok: price.nok,
     approximated,
     amountText,

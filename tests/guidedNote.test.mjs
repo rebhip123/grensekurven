@@ -8,7 +8,16 @@ import { osloDate } from "../base44/shared/pricePolicy.js";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
-const daysAgoDate = (days) => osloDate(new Date(Date.now() - days * DAY));
+// Kalenderdatoen N dager tilbake i Oslo-tid. Prisens alder regnes som medgått
+// tid, men valutakursens alder regnes i kalenderdager – derfor må datoen regnes
+// fra dagens Oslo-dato, ikke fra et klokkeslett. Ellers blir «8 dager siden» til
+// 7 kalenderdager når testen kjøres sent på kvelden, og kursen feilaktig fersk.
+const daysAgoDate = (days) => {
+  const [year, month, day] = osloDate().split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day - days))
+    .toISOString()
+    .slice(0, 10);
+};
 
 // Syntetiske varepar med kjent alder på prisene og valutakursen.
 function pairRows({ noAge, seAge, rateAge, id }) {

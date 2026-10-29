@@ -17,11 +17,14 @@ import {
 } from "@/lib/shopping";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
+import CategoryIcon from "@/components/CategoryIcon";
 import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
+import { CATEGORY_LINKS } from "@/lib/categoryLinks";
 
-const HERO_URL =
-  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/0fc293c7c_generated_image.png";
+// Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
+const PIG_URL =
+  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 // Oppsummeringen regnes alltid fra råvarene som er hentet, aldri fra et lagret
 // beløp. Da kan aldersgrensene vurderes på nytt uten nye nettverkskall.
@@ -251,67 +254,84 @@ export default function Home() {
       ? `Svensk prisoverslag: ca. ${formatKr(listSummary.estimate).replace(/ kr$/, "")} NOK`
       : "Svensk prisoverslag mangler";
 
+  const submitSearch = (e) => {
+    e.preventDefault();
+    navigate(
+      query.trim() ? `/sok?q=${encodeURIComponent(query.trim())}` : "/sok",
+    );
+  };
+
   return (
     <div className="px-4 pt-5">
-      {/* 1. Kompakt topp */}
+      {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#165D39]">
-          <ShoppingBasket size={21} strokeWidth={1.7} className="text-white" />
-        </div>
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-900">
+        <Image
+          src={PIG_URL}
+          alt="Grensekurven-gris med kr-mynt og strikkelue"
+          className="h-14 w-14 shrink-0"
+          fittingType="fit"
+        />
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
           </h1>
-          <p className="text-[11px] font-medium text-[#165D39]">
+          <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
         </div>
       </header>
 
-      {/* 2. Lavt toppbilde og søk */}
-      <section className="relative mt-4">
-        <div className="h-[150px] w-full overflow-hidden rounded-3xl">
-          <Image
-            src={HERO_URL}
-            alt="Skandinavisk vei gjennom skog"
-            className="h-full w-full"
-            fittingType="fill"
+      {/* 2. Søk høyt på siden – samme søkeflyt som før */}
+      <form onSubmit={submitSearch} role="search" className="mt-4">
+        <div className="flex items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
+          <Search size={20} className="shrink-0 text-[#165D39]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Søk etter vare eller merke"
+            aria-label="Søk etter vare eller merke"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
+          <button
+            type="submit"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#165D39] text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+            aria-label="Søk"
+          >
+            <ArrowRight size={18} />
+          </button>
         </div>
-        <form
-          className="absolute inset-x-3 bottom-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate(
-              query.trim()
-                ? `/sok?q=${encodeURIComponent(query.trim())}`
-                : "/sok",
-            );
-          }}
-        >
-          <div className="flex items-center gap-2 rounded-full bg-white px-4 py-3 shadow-md">
-            <Search size={18} className="shrink-0 text-[#165D39]" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Søk etter vare eller merke"
-              aria-label="Søk etter vare eller merke"
-              className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-            />
-          </div>
-        </form>
+      </form>
+
+      {/* 3. Kategorier fra det eksisterende utvalget */}
+      <section aria-label="Kategorier" className="mt-3">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {CATEGORY_LINKS.map((category) => (
+            <Link
+              key={category.id}
+              to={`/sok?kategori=${category.id}`}
+              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+            >
+              <CategoryIcon
+                category={category.id}
+                size={16}
+                className="text-[#165D39]"
+              />
+              {category.name}
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/* 3. Fire utvalgte sammenligninger (godkjente varepar) */}
+      {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
       <HomeComparisons />
 
-      {/* 4. Fire snarveier i to kolonner */}
-      <section className="mt-4 grid grid-cols-2 gap-3">
+      {/* 5. Fire snarveier i to kolonner */}
+      <section className="mt-6 grid grid-cols-2 gap-3">
         {shortcuts.map(({ label, icon: Icon, action }) => (
           <button
             key={label}
             onClick={action}
-            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8]"
+            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6]">
               <Icon size={17} strokeWidth={1.8} className="text-[#165D39]" />
@@ -321,7 +341,7 @@ export default function Home() {
         ))}
       </section>
 
-      {/* 5. Din handleliste */}
+      {/* 6. Din handleliste – samme tall og prisdekning som før */}
       <section className="mt-6">
         <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
         {listSummary == null ? (
@@ -339,7 +359,7 @@ export default function Home() {
         ) : (
           <Link
             to="/handleliste"
-            className="mt-3 flex items-center gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8]"
+            className="mt-3 flex items-center gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">
               <ShoppingBasket size={20} strokeWidth={1.7} className="text-white" />
@@ -369,7 +389,7 @@ export default function Home() {
         )}
       </section>
 
-      {/* 6. Ukens tilbud */}
+      {/* 7. Ukens tilbud */}
       <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">

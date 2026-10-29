@@ -90,10 +90,11 @@ export default function HomeComparisons() {
       <h2 className="text-base font-bold text-slate-900">
         Utvalgte sammenligninger
       </h2>
-      <p className="mt-1 text-[12px] leading-snug text-slate-500">
-        Norske priser er MENYs nettpris, ikke lokal butikkpris. Svenske priser er
-        kjedepriser (referanse) når butikksted ikke er dokumentert. Svenske beløp
-        er omregnet med Norges Bank-kurs og derfor merket ca.
+      <p className="mt-1 text-sm leading-snug text-slate-600">
+        Norsk side er en dokumentert norsk referansepris, ikke en garanti for
+        laveste pris i Norge. Svensk side er en navngitt butikkpris når stedet er
+        dokumentert, ellers en kjedereferanse. Svenske beløp er omregnet med
+        Norges Bank-kurs og derfor merket ca.
       </p>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         {cards.map((card) => (
