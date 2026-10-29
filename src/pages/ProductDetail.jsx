@@ -29,6 +29,14 @@ import {
 } from "@/lib/pricing";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
+import {
+  differences,
+  resolveRelation,
+  withoutBrandDifference,
+} from "@/lib/comparisonPreview";
+import { pairAssessment } from "@/lib/pairAssessments";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
+import PairSummary from "@/components/product/PairSummary";
 
 function PriceField({ country, info, rate, product }) {
   const obs = info.preview;
@@ -116,6 +124,8 @@ function PriceField({ country, info, rate, product }) {
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Utløpte tilbud revurderes når fanen blir aktiv igjen, uten ny henting.
+  useTabActiveTick();
   const [data, setData] = useState(null);
   const [qty, setQty] = useState(1);
   const [personalPrice, setPersonalPrice] = useState("");
@@ -181,6 +191,7 @@ export default function ProductDetail() {
             obs: obsPage.items || [],
             others: otherProducts.items || [],
             otherObs: otherPrices.items || [],
+            match: matchPage.items?.[0] || null,
             rate: ratePage.items?.[0] || null,
           });
       } catch {
@@ -212,12 +223,21 @@ export default function ProductDetail() {
         Laster vare …
       </p>
     );
-  const { product, obs, others, otherObs, rate } = data;
+  const { product, obs, others, otherObs, rate, match } = data;
   const other = others[0];
   // Never attribute another approved SKU's price to the selected counterpart.
   const counterpartPrices = otherObs.filter((o) => o.product_id === other?.id);
   const noProduct = product.country === "NO" ? product : other;
   const seProduct = product.country === "SE" ? product : other;
+  // Vurderingen gjelder selve vareparet, ikke pristypen, og vises uansett
+  // hvilken av de to varene som er åpen.
+  const relation =
+    match && noProduct && seProduct
+      ? resolveRelation(pairAssessment(match.id), noProduct, seProduct)
+      : null;
+  const pairDifferences = relation
+    ? withoutBrandDifference(differences(noProduct, seProduct))
+    : [];
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
     "NO",
@@ -347,6 +367,14 @@ export default function ProductDetail() {
         </p>
       )}
 
+      {/* Vareparet: begge varer med merke, navn og pakning */}
+      <PairSummary
+        relation={relation}
+        noProduct={noProduct}
+        seProduct={seProduct}
+        differences={pairDifferences}
+      />
+
       {/* To kompakte prisfelt */}
       <div className="mt-4 space-y-3">
         {product.country === "SE" ? (
@@ -433,7 +461,9 @@ export default function ProductDetail() {
           comparison.status === "ok" ? (
             <div className="mt-4 rounded-2xl bg-[#165D39] p-4 text-white">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9DFC0]">
-                Du sparer
+                {relation?.kind === "similar"
+                  ? "Ca. prisforskjell"
+                  : "Du sparer"}
               </p>
               <p className="mt-1 text-2xl font-bold tracking-tight">
                 Ca. {formatKr(comparison.savingKr)}
@@ -624,6 +654,23 @@ export default function ProductDetail() {
                   )}
                 </p>
               ),
+          )}
+          {relation && (
+            <p>
+              GTIN: Norge {noProduct?.barcode || "ikke oppgitt"} · Sverige{" "}
+              {seProduct?.barcode || "ikke oppgitt"}.
+            </p>
+          )}
+          {Number.isFinite(comparison.savingKr) && noInfo.nok != null && seInfo.nok != null && (
+            <p>
+              Slik er prisforskjellen beregnet: norsk pris{" "}
+              {formatKr(noInfo.nok)} per pakke (
+              {packageText(noProduct) || "ukjent pakning"}), svensk pris{" "}
+              {formatKr(seInfo.nok)} per pakke omregnet til NOK (
+              {packageText(seProduct) || "ukjent pakning"}). Beløpet gjelder{" "}
+              {comparison.basisLabel}, og reise, pant og eventuelt
+              valutapåslag kommer i tillegg.
+            </p>
           )}
           {rate && (
             <p>

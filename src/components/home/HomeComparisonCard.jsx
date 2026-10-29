@@ -10,6 +10,27 @@ const BADGE = {
   similar: "border-amber-300 bg-amber-50 text-amber-800",
 };
 
+// Én farge per prisstatus: bekreftet er grønn, veiledende og betinget er
+// dempet gul, og uten grunnlag er merkingen nøytral.
+const TONE_BOX = {
+  confirmed: "bg-[#F9F7F2]",
+  guided: "border border-amber-200 bg-amber-50",
+  conditional: "border border-amber-200 bg-amber-50",
+  none: "bg-[#F9F7F2]",
+};
+const TONE_LABEL = {
+  confirmed: "text-[#165D39]",
+  guided: "text-amber-800",
+  conditional: "text-amber-800",
+  none: "text-slate-500",
+};
+const TONE_AMOUNT = {
+  confirmed: "text-[#165D39]",
+  guided: "text-amber-800",
+  conditional: "text-amber-800",
+  none: "text-amber-800",
+};
+
 function Thumb({ product }) {
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#F9F7F2]">
@@ -124,7 +145,7 @@ function savingText(saving) {
 }
 
 export default function HomeComparisonCard({ card }) {
-  const { view, pair, price } = card;
+  const { view, pair } = card;
   return (
     <article className="rounded-2xl border border-[#E5E0D5] bg-white p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -142,30 +163,50 @@ export default function HomeComparisonCard({ card }) {
       <h3 className="mt-1 text-[15px] font-bold leading-snug text-slate-900">
         {card.title}
       </h3>
-      <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
-        {view.pairText}
-      </p>
+      {view.pairText && (
+        <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
+          {view.pairText}
+        </p>
+      )}
 
       <div className="mt-2 grid grid-cols-2 gap-3">
         <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
       </div>
 
-      <div className="mt-2.5 rounded-lg bg-[#F9F7F2] p-2.5">
+      <div
+        className={`mt-2.5 rounded-lg p-2.5 ${
+          TONE_BOX[view.status.tone] || TONE_BOX.none
+        }`}
+      >
+        {view.saving && (
+          <p
+            className={`text-[12px] font-semibold uppercase tracking-wide ${
+              TONE_LABEL[view.status.tone] || TONE_LABEL.none
+            }`}
+          >
+            {view.status.label}
+          </p>
+        )}
         <p
           className={`text-[14px] font-bold leading-snug ${
-            view.saving ? "text-[#165D39]" : "text-amber-800"
+            view.saving ? TONE_AMOUNT[view.status.tone] || TONE_AMOUNT.none : "text-amber-800"
           }`}
         >
           {view.saving
             ? savingText(view.saving)
-            : "Ingen beregnet prisforskjell"}
+            : view.status.label}
         </p>
-        <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
-          {view.saving
-            ? `Sammenlignet ${view.basis}.`
-            : `${price.label}${price.blocking.length ? ` – ${price.blocking.join(" · ")}` : ""}.`}
-        </p>
+        {view.saving ? (
+          <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
+            Sammenlignet {view.basis}.
+          </p>
+        ) : null}
+        {view.status.note && (
+          <p className="mt-0.5 text-[12px] leading-snug text-amber-800">
+            {view.status.note}
+          </p>
+        )}
         {view.unitGap != null && (
           <p className="text-[12px] leading-snug text-slate-600">
             Tilsvarer ca. {formatKr(view.unitGap)} per {view.no.unit}.

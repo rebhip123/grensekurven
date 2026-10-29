@@ -199,7 +199,13 @@ export function resolveRelation(assessment, noP, seP) {
   };
 }
 
-function differences(noP, seP) {
+// Merke står på hver side i visningen, så den linjen gjentas ikke i korte
+// vurderingstekster.
+export function withoutBrandDifference(lines) {
+  return (lines || []).filter((line) => !line.startsWith("Ulikt merke:"));
+}
+
+export function differences(noP, seP) {
   const out = [];
   if ((noP.brand || "").toLowerCase() !== (seP.brand || "").toLowerCase())
     out.push(`Ulikt merke: ${noP.brand || "ukjent"} mot ${seP.brand || "ukjent"}`);

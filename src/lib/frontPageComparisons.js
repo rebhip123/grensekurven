@@ -1,4 +1,8 @@
-import { buildCard, formatAmount } from "./comparisonPreview.js";
+import {
+  buildCard,
+  formatAmount,
+  withoutBrandDifference,
+} from "./comparisonPreview.js";
 import { KILDE_LABELS, toBaseUnit } from "./pricing.js";
 
 // De fire vareparene som er godkjent og vises på forsiden, i visningsrekkefølge.
@@ -62,10 +66,39 @@ function sideView(side) {
   };
 }
 
-function packageNote(card) {
-  const differences = card.pair.differences;
-  if (!differences.length) return card.pair.note;
-  return `${card.pair.note} ${differences.join(" · ")}.`;
+// Kort vurderingstekst: merke og pakning står allerede på hver side, så her
+// gjentas bare det som faktisk skiller varene. GTIN og hele beregningen ligger
+// i produktdetaljene.
+function shortAssessment(pair) {
+  return withoutBrandDifference(pair.differences).join(" · ");
+}
+
+// Merking og farge styres av price.status, ikke av om det finnes et tall.
+const STATUS_VIEW = {
+  confirmed: { tone: "confirmed", label: "Bekreftet prisforskjell", note: null },
+  guided: {
+    tone: "guided",
+    label: "Veiledende prisforskjell – ikke bekreftet",
+    note: "Minst én pris er 8–30 dager gammel.",
+  },
+  conditional: {
+    tone: "conditional",
+    label: "Betinget prisforskjell – krever vilkår",
+    note: null,
+  },
+  blocked: { tone: "none", label: "Ingen beregnet prisforskjell", note: null },
+  missing: { tone: "none", label: "Prisgrunnlag mangler", note: null },
+};
+
+function statusView(price) {
+  const base = STATUS_VIEW[price.status] || STATUS_VIEW.blocked;
+  const blocking = (price.blocking || []).join(" · ");
+  let note = base.note;
+  if (price.status === "conditional")
+    note = `Kjøpsvilkår: ${blocking}`.replace(/ · $/, "");
+  else if (price.status === "blocked" || price.status === "missing")
+    note = blocking || null;
+  return { key: price.status, tone: base.tone, label: base.label, note };
 }
 
 // Alt visningen trenger, regnet ut fra de samme prisvaktene som resten av appen.
@@ -106,7 +139,8 @@ export function homeCardView(card) {
     basis,
     unitGap,
     saving,
-    pairText: packageNote(card),
+    status: statusView(card.price),
+    pairText: shortAssessment(card.pair),
   };
 }
 

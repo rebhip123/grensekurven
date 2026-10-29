@@ -128,10 +128,10 @@ const MATCHES = [
   { id: BRIE, no_product_id: "no_brie", se_product_id: "se_brie", status: "pending" },
 ];
 
-function observations({ baconUntil = dateIn(3) } = {}) {
-  return [
-    obs({ id: "o1", product_id: "no_kjott", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 64.9, currency: "NOK" }),
-    obs({ id: "o2", product_id: "se_kjott", store_name: "Coop", store_chain: "coop", store_country: "SE", channel: "store", source: "primat", price: 65, currency: "SEK", location_verified: false }),
+function observations({ baconUntil = dateIn(3), kjottAge = 1, barillaMember = false } = {}) {
+  const list = [
+    obs({ id: "o1", product_id: "no_kjott", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 64.9, currency: "NOK", confirmed_at: daysAgo(kjottAge) }),
+    obs({ id: "o2", product_id: "se_kjott", store_name: "Coop", store_chain: "coop", store_country: "SE", channel: "store", source: "primat", price: 65, currency: "SEK", location_verified: false, confirmed_at: daysAgo(kjottAge) }),
     obs({ id: "o3", product_id: "no_bacon", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 43.9, currency: "NOK" }),
     obs({ id: "o4", product_id: "se_bacon", store_name: "MaxiMat Svinesund", store_chain: "maximat", store_country: "SE", channel: "store", source: "store_offers", price_type: "offer", price: 59.95, currency: "SEK", valid_until: baconUntil, location_verified: true }),
     obs({ id: "o5", product_id: "no_barilla", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 34.5, currency: "NOK" }),
@@ -139,6 +139,12 @@ function observations({ baconUntil = dateIn(3) } = {}) {
     obs({ id: "o7", product_id: "se_barilla", store_name: "ICA", store_chain: "ica", store_country: "SE", channel: "store", source: "primat", price_type: "multiprice", price: 15, min_packages: 2, currency: "SEK", location_verified: false }),
     obs({ id: "o8", product_id: "no_mutti", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 30, currency: "NOK" }),
     obs({ id: "o9", product_id: "se_mutti", store_name: "Coop", store_chain: "coop", store_country: "SE", channel: "store", source: "primat", price: 29.29, currency: "SEK", location_verified: false }),
+  ];
+  if (!barillaMember) return list;
+  // Bare medlemspris på svensk side: prisen er betinget, ikke bekreftet.
+  return [
+    ...list.filter((o) => !["o6", "o7"].includes(o.id)),
+    obs({ id: "o6m", product_id: "se_barilla", store_name: "ICA", store_chain: "ica", store_country: "SE", channel: "store", source: "primat", price_type: "member", membership_required: true, price: 18, currency: "SEK", location_verified: false }),
   ];
 }
 
@@ -178,7 +184,9 @@ test("Kjøttdeig: tilsvarende vare med synlig fettforskjell og kr/kg som hovedm�
   assert.equal(card.pair.label, "Tilsvarende vare");
   assert.equal(card.pair.mismatch, false);
   assert.match(card.view.pairText, /Fettinnhold 14 % mot 12 %/);
-  assert.match(card.view.pairText, /Ulikt merke: First price mot Scan/);
+  assert.match(card.view.pairText, /Pakning 400 g mot 500 g/);
+  // Merket står på hver side, så det gjentas ikke i vurderingsteksten.
+  assert.doesNotMatch(card.view.pairText, /Ulikt merke/);
 
   // Ulike pakninger: enhetspris er hovedsammenligningen.
   assert.equal(card.view.unitMain, true);
@@ -215,7 +223,10 @@ test("Identiske varer beholder identisk-merking, og ordinær pris velges foran f
   assert.equal(barilla.pair.label, "Identisk vare");
   assert.equal(mutti.pair.kind, "identical");
   assert.equal(mutti.pair.mismatch, false);
-  assert.match(mutti.view.pairText, /Samme GTIN/);
+  // Identiske varer har ingen forskjeller å gjenta på kortet; GTIN ligger i
+  // produktdetaljene.
+  assert.equal(mutti.view.pairText, "");
+  assert.equal(mutti.noSide.product.barcode, mutti.seSide.product.barcode);
 
   // ICA 20,95 (ordinær) brukes – ikke 15 SEK flerkjøp.
   assert.equal(barilla.seSide.primary.obs.price, 20.95);

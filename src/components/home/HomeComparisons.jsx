@@ -1,15 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import {
   FRONT_PAGE_PAIRS,
   buildFrontPageCards,
 } from "@/lib/frontPageComparisons";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 // De fire godkjente vareparene, rett under søket på forsiden. Krever ingen
 // innlogging: bare godkjente koblinger, produkter, priser og valutakurs leses.
 export default function HomeComparisons() {
-  const [cards, setCards] = useState(null);
+  const [source, setSource] = useState(null);
+  const tick = useTabActiveTick();
+  // Kortene regnes ut på nytt når fanen blir aktiv, slik at et tilbud som er
+  // utløpt mens fanen lå i bakgrunnen forsvinner uten ny henting.
+  const cards = useMemo(
+    () =>
+      source
+        ? buildFrontPageCards(
+            source.matches,
+            source.products,
+            source.observations,
+            source.rate,
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [source, tick],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +50,8 @@ export default function HomeComparisons() {
           ),
         ].filter(Boolean);
         if (!productIds.length) {
-          if (!cancelled) setCards([]);
+          if (!cancelled)
+            setSource({ matches: [], products: {}, observations: [], rate: null });
           return;
         }
         const [productPage, obsPage] = await Promise.all([
@@ -47,18 +65,17 @@ export default function HomeComparisons() {
           ),
         ]);
         if (cancelled) return;
-        setCards(
-          buildFrontPageCards(
-            matches,
-            Object.fromEntries(
-              (productPage.items || []).map((p) => [p.id, p]),
-            ),
-            obsPage.items || [],
-            ratePage.items?.[0] || null,
+        setSource({
+          matches,
+          products: Object.fromEntries(
+            (productPage.items || []).map((p) => [p.id, p]),
           ),
-        );
+          observations: obsPage.items || [],
+          rate: ratePage.items?.[0] || null,
+        });
       } catch {
-        if (!cancelled) setCards([]);
+        if (!cancelled)
+          setSource({ matches: [], products: {}, observations: [], rate: null });
       }
     })();
     return () => {
