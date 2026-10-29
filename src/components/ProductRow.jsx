@@ -65,6 +65,11 @@ export default function ProductRow({ vm, onClick }) {
             {vm.conditions.join(" · ")}
           </p>
         )}
+        {vm.offerText && (
+          <p className="mt-0.5 text-[11px] leading-snug text-amber-800">
+            {vm.offerText}
+          </p>
+        )}
       </div>
       <div className="shrink-0 text-right">
         <p className="text-sm font-bold tracking-tight text-slate-900">

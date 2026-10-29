@@ -3,7 +3,12 @@ import {
   formatAmount,
   withoutBrandDifference,
 } from "./comparisonPreview.js";
-import { KILDE_LABELS, toBaseUnit, unitDiffText } from "./pricing.js";
+import {
+  KILDE_LABELS,
+  offerAlternative,
+  toBaseUnit,
+  unitDiffText,
+} from "./pricing.js";
 
 // De fire vareparene som er godkjent og vises på forsiden, i visningsrekkefølge.
 // Kortet tegnes bare når koblingen faktisk er godkjent i databasen, slik at
@@ -61,6 +66,8 @@ function sideView(side) {
     priceLabel: price.label,
     validUntil: price.validUntil,
     conditions: price.conditions,
+    // Billigere tilbud vises som alternativ når ordinærprisen er grunnlaget.
+    alternative: offerAlternative(side.info),
     hasRegular: side.hasRegular,
     freshness: price.freshness,
   };

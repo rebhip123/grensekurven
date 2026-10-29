@@ -175,8 +175,12 @@ test("medlemspris vises med vilkår og er ikke bekreftet", () => {
   assert.equal(card.pair.label, "Tilsvarende vare");
   assert.equal(card.price.status, "conditional");
   assert.equal(card.ready, false);
-  assert.ok(card.price.saving, "medlemsprisen vises tydelig merket");
+  // En medlemspris er aldri et standardgrunnlag, så den gir ingen besparelse.
+  assert.equal(card.price.saving, null);
   assert.match(card.price.blocking.join(" "), /medlemskap/i);
+  // Prisen vises likevel, med vilkåret sitt.
+  assert.equal(card.seSide.primary.obs.price_type, "member");
+  assert.ok(card.seSide.primary.conditions.length > 0);
 });
 
 test("minstekjøp gir vilkår selv når price_type er vanlig pris", () => {

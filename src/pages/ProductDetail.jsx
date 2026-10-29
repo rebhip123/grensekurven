@@ -17,6 +17,7 @@ import {
   priceStatus,
   fmtDate,
   packageText,
+  offerAlternative,
   offerConditions,
   KILDE_LABELS,
   PRICE_TYPE_LABELS,
@@ -56,6 +57,7 @@ function PriceField({ country, info, rate, product }) {
   const price = multiple ? bundlePrice(obs) : perPackagePrice(obs);
   const nok = swedish ? seToNok(price, rate?.rate) : null;
   const conditions = offerConditions(obs);
+  const alternative = offerAlternative(info);
   return (
     <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4">
       <div className="flex items-center justify-between gap-2">
@@ -98,6 +100,11 @@ function PriceField({ country, info, rate, product }) {
       {conditions.length > 0 && (
         <p className="mt-1 text-[11px] font-medium text-amber-800">
           {conditions.join(" · ")}
+        </p>
+      )}
+      {alternative && (
+        <p className="mt-1 text-[11px] leading-snug text-amber-800">
+          {alternative}
         </p>
       )}
       {!info.obs && (

@@ -11,6 +11,7 @@ import {
   formatKr,
   packageText,
   fmtDate,
+  offerAlternative,
   offerConditions,
 } from "./pricing.js";
 
@@ -194,6 +195,8 @@ export function buildCatalogRows(data) {
             : "Svensk referanse"
           : null,
       conditions: offerConditions(display),
+      // Et billigere tilbud vises som alternativ – aldri som grunnlaget.
+      offerText: offerAlternative(own),
       saving:
         (comparison.status === "ok" || comparison.status === "guided") &&
         comparison.savingKr > 0

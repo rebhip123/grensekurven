@@ -180,8 +180,10 @@ export function packageCost(obs, packages = 1, singlePrice = null) {
 export function pickPrice(observations, country, { packages = 1 } = {}) {
   const candidates = (observations || []).filter(
     (o) =>
-      o.store_country === country &&
-      (!o.currency || o.currency === (country === "SE" ? "SEK" : "NOK")) &&
+      (!country || o.store_country === country) &&
+      (!country ||
+        !o.currency ||
+        o.currency === (country === "SE" ? "SEK" : "NOK")) &&
       o.price_type !== "deposit" &&
       perPackagePrice(o) != null &&
       freshnessStatus(o).key !== "missing",
@@ -244,24 +246,69 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
       freshness: winner.freshness,
     };
   };
-  // Nylig kontrollerte priser (0–7 dager) velges alltid først. En eldre,
-  // billigere veiledende pris (8–30 dager) fortrenger dem aldri i bekreftede
-  // beregninger; veiledende alternativer returneres separat i guidedAlt.
+  const isMember = (o) =>
+    Boolean(o.membership_required) || o.price_type === "member";
+  const isBundled = (o) => Number(o.min_packages) > 1;
+  const isPlainRegular = (o) =>
+    (!o.price_type || o.price_type === "regular") &&
+    !isMember(o) &&
+    !isBundled(o);
+  const isPlainOffer = (o) =>
+    o.price_type === "offer" && !isMember(o) && !isBundled(o);
+  // Rekkefølgen er hele regelen, og den er lik for alle flater.
+  const BASIS_TIERS = [
+    ["regular", isPlainRegular],
+    ["offer", isPlainOffer],
+    ["conditional", (o) => !isMember(o)],
+  ];
+  const bestBase = (pool) => {
+    for (const [basis, keep] of BASIS_TIERS) {
+      const result = best(pool.filter(keep));
+      if (result.selected) return { ...result, basis };
+    }
+    return null;
+  };
+  // Ferske priser (0–7 dager) går alltid foran veiledende (8–30 dager). Innenfor
+  // hver gruppe velges grunnlaget i én fast rekkefølge: ordinær pris uten
+  // medlemskap og minstekjøp, deretter et gyldig tilbud, deretter et flerkjøp
+  // der antallet faktisk oppfyller vilkåret. En medlemspris er aldri grunnlag.
   const fresh = candidates.filter((o) => freshnessStatus(o).key === "fresh");
   const guidedPool = candidates.filter(
     (o) => freshnessStatus(o).key !== "fresh",
   );
-  const primary = best(fresh.length ? fresh : guidedPool);
+  const freshPick = bestBase(fresh);
+  const primary = freshPick ||
+    bestBase(guidedPool) || {
+      selected: null,
+      total: null,
+      parts: [],
+      freshness: combinedFreshness([]),
+      basis: null,
+    };
+  const base = primary.selected;
+  // Et billigere, ferskt tilbud vises som et tydelig alternativ når den ordinære
+  // prisen er grunnlaget. Det inngår aldri i selve beregningen.
+  const offerAlt =
+    base && primary.basis === "regular"
+      ? best(
+          (freshPick ? fresh : guidedPool).filter(
+            (o) => o !== base && isPlainOffer(o),
+          ),
+        ).selected
+      : null;
   return {
-    base: primary.selected,
+    base,
+    basis: primary.basis,
+    offerAlt,
     member: cheapest(
       candidates.filter(
         (o) => o.membership_required || o.price_type === "member",
       ),
     ),
-    multi: primary.selected?.min_packages > 1 ? primary.selected : null,
+    multi: base?.min_packages > 1 ? base : null,
     preview: cheapest(candidates),
-    guidedAlt: fresh.length ? best(guidedPool).selected : null,
+    guidedAlt: freshPick ? bestBase(guidedPool)?.selected || null : null,
+    hasRegular: candidates.some(isPlainRegular),
     total: primary.total,
     parts: primary.parts,
     freshness: primary.freshness,
@@ -291,6 +338,9 @@ export function priceInfo(
     parts,
     member: picks?.member || null,
     multi: picks?.multi || null,
+    basis: picks?.basis || null,
+    offerAlt: picks?.offerAlt || null,
+    hasRegular: !!picks?.hasRegular,
     guidedAlt: picks?.guidedAlt || null,
     demo: parts.some((part) => !!part.obs?.is_demo),
     stale: !!chosen && freshness.key !== "fresh",
@@ -299,6 +349,34 @@ export function priceInfo(
     otherStore: false,
   };
 }
+// Et billigere, ferskt tilbud vises som et tydelig alternativ når den ordinære
+// prisen er grunnlaget. Tilbudet inngår ikke i beregningen, og vilkårene følger
+// med. Beløpet står i prisens egen valuta, som ellers i appen.
+export function offerAlternative(info) {
+  const alt = info?.offerAlt;
+  const base = info?.obs;
+  if (!alt || !base || alt.id === base.id) return null;
+  const price = perPackagePrice(alt);
+  const regular = perPackagePrice(base);
+  if (price == null || regular == null) return null;
+  const saving = regular - price;
+  if (!(saving > 0.004)) return null;
+  const currency = alt.currency || "NOK";
+  const amount = (value) =>
+    value.toLocaleString("nb-NO", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const parts = [
+    `Tilbud ${amount(price)} ${currency}`,
+    `${amount(saving)} ${currency} under ordinærpris`,
+    "ikke i beregningen",
+  ];
+  const conditions = offerConditions(alt);
+  if (conditions.length) parts.push(conditions.join(" · "));
+  return parts.join(" · ");
+}
+
 // Enhetspris (per kg, l eller stk) i NOK. `nok` er pakkeprisen i NOK – den
 // svenske er allerede omregnet. En pris som allerede gjelder per kg/l deles
 // ikke på pakningsstørrelsen en gang til, og et dokumentert totalinnhold

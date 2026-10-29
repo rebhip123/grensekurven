@@ -2,8 +2,8 @@ import {
   comparePair,
   freshnessStatus,
   isActivePrice,
-  isUsablePrice,
   perPackagePrice,
+  priceInfo,
   seToNok,
   sideUnitPrice,
 } from "./pricing.js";
@@ -91,35 +91,43 @@ export function isConditionalPrice(obs) {
   );
 }
 
-const cheapest = (list) =>
-  [...list].sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] || null;
-
-// Aktive priser uten eksempeldata. Den felles ferskhetsregelen avgjør hvilke
-// priser som kan brukes: pris uten dokumentert kontrolltidspunkt, eller eldre
-// enn 30 dager, er ikke brukbar. Finnes ingen brukbar pris, vises den aktive
-// prisen likevel – merket som ikke bekreftet, og uten beregnet besparelse.
-export function sidePrices(obsList, productId) {
-  const candidates = (obsList || []).filter(
+// Én felles prisvelger for hele appen: forsiden bruker nøyaktig samme grunnlag
+// som søket, produktsiden og handlelisten (priceInfo → pickPrice). `country` kan
+// utelates når listen allerede gjelder én vare.
+export function sidePrices(obsList, productId, country) {
+  const own = (obsList || []).filter(
     (o) =>
-      o.product_id === productId &&
-      !o.is_demo &&
-      isActivePrice(o) &&
-      perPackagePrice(o) != null,
+      o.product_id === productId && !o.is_demo && perPackagePrice(o) != null,
   );
-  const usable = candidates.filter((o) => isUsablePrice(o));
-  const pool = usable.length ? usable : candidates;
-  const regular = pool.filter((o) => o.price_type === "regular");
-  const offers = pool.filter((o) => o.price_type === "offer");
-  // Vanlig pris er standard, deretter tilbud. Finnes bare medlems- eller
-  // flerkjøpspris, vises den – med vilkårene sine.
-  const primary = cheapest(
-    regular.length ? regular : offers.length ? offers : pool,
-  );
-  const alternatives = pool
-    .filter((o) => o !== primary)
-    .sort((a, b) => perPackagePrice(a) - perPackagePrice(b))
+  const info = priceInfo(own, country);
+  // Når ingen pris kan brukes som grunnlag, vises den aktive prisen likevel –
+  // merket, og uten beregnet besparelse.
+  const fallback = info.obs
+    ? null
+    : [...own]
+        .filter((o) => isActivePrice(o))
+        .sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] || null;
+  const primary = info.preview || fallback;
+  const alternatives = [info.offerAlt, info.member, info.multi, info.guidedAlt]
+    .filter((o) => o && o.id !== primary?.id)
+    .filter((o, index, list) => list.findIndex((x) => x.id === o.id) === index)
     .slice(0, 3);
-  return { primary, alternatives, hasRegular: regular.length > 0 };
+  return {
+    info,
+    base: info.obs,
+    primary,
+    alternatives,
+    hasRegular: info.hasRegular,
+    // Medlemspris eller uoppfylt minstekjøp: prisen vises med vilkårene sine,
+    // men er aldri et sammenligningsgrunnlag.
+    conditional: Boolean(
+      !info.obs &&
+        primary &&
+        (primary.membership_required ||
+          primary.price_type === "member" ||
+          Number(primary.min_packages) > 1),
+    ),
+  };
 }
 
 function buildPrice(obs, product, rate) {
@@ -156,11 +164,14 @@ function buildPrice(obs, product, rate) {
 function buildSide(product, prices, rate) {
   return {
     product,
+    info: prices.info,
+    base: prices.base ? buildPrice(prices.base, product, rate) : null,
     primary: prices.primary ? buildPrice(prices.primary, product, rate) : null,
     alternatives: prices.alternatives.map((obs) =>
       buildPrice(obs, product, rate),
     ),
     hasRegular: prices.hasRegular,
+    conditional: prices.conditional,
   };
 }
 
@@ -260,6 +271,27 @@ export function priceGuard(noSide, seSide) {
       info,
     };
   }
+  // Uten et standardgrunnlag (ordinær pris, gyldig tilbud eller oppfylt
+  // flerkjøp) på begge sider finnes ingen sammenlignbar pris. Medlemskap og
+  // uoppfylt minstekjøp gir vilkårsmerking – aldri et beløp.
+  const withoutBase = [
+    [noSide, "norsk"],
+    [seSide, "svensk"],
+  ].filter(([side]) => !side.base);
+  if (withoutBase.length) {
+    const conditionalSides = withoutBase.filter(([side]) => side.conditional);
+    if (conditionalSides.length)
+      return {
+        status: "conditional",
+        saving: null,
+        blocking: conditionalSides.flatMap(([side, country]) =>
+          side.primary.conditions.map(
+            (note) => `${note.toLowerCase()} (${country} side)`,
+          ),
+        ),
+        info,
+      };
+  }
   if (noSide.product.package_uncertain || seSide.product.package_uncertain)
     return blocked("pakningsstørrelsen er ikke entydig dokumentert", info);
   if (no.unitValue == null || se.unitValue == null)
@@ -347,8 +379,16 @@ export function buildCard(cfg, match, productById, obsList, rate) {
   const seP = productById[match.se_product_id];
   if (!noP || !seP) return null;
 
-  const noSide = buildSide(noP, sidePrices(obsList, noP.id), rate);
-  const seSide = buildSide(seP, sidePrices(obsList, seP.id), rate);
+  const noSide = buildSide(
+    noP,
+    sidePrices(obsList, noP.id, noP.country || "NO"),
+    rate,
+  );
+  const seSide = buildSide(
+    seP,
+    sidePrices(obsList, seP.id, seP.country || "SE"),
+    rate,
+  );
   const assessment = pairAssessment(match.id || cfg.match_id);
   const relation = resolveRelation(assessment, noP, seP);
   const price = priceGuard(noSide, seSide);

@@ -129,6 +129,11 @@ function Side({ country, view, emphasizeUnit }) {
           {view.conditions.join(" · ")}
         </p>
       )}
+      {view.alternative && (
+        <p className="mt-0.5 text-[11px] leading-snug text-amber-800">
+          {view.alternative}
+        </p>
+      )}
       {!view.hasRegular && (
         <p className="text-[12px] font-medium leading-snug text-amber-800">
           Ordinær pris mangler

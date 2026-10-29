@@ -717,6 +717,13 @@ export default function ShoppingList() {
                   {r.unitDiff}
                 </p>
               )}
+              {(r.noOfferAlt || r.seOfferAlt) && (
+                <p className="mt-0.5 text-[10px] leading-snug text-amber-800">
+                  {r.noOfferAlt && `🇳🇴 ${r.noOfferAlt}`}
+                  {r.noOfferAlt && r.seOfferAlt && " · "}
+                  {r.seOfferAlt && `🇸🇪 ${r.seOfferAlt}`}
+                </p>
+              )}
 
               {r.product?.country === "SE" &&
                 !r.product.is_variant_group &&

@@ -4,6 +4,7 @@ import {
   toBaseUnit,
   packagesNeeded,
   formatAmount,
+  offerAlternative,
   pairUnitPrices,
   unitDiffLine,
 } from "./pricing.js";
@@ -242,6 +243,9 @@ export function buildShoppingRows(
       noExtraNote,
       extraNote,
       unitPrices,
+      // Billigere tilbud per side vises som alternativ, aldri som grunnlag.
+      noOfferAlt: offerAlternative(noInfo),
+      seOfferAlt: offerAlternative(seInfo),
       unitDiff: unitDiffLine(cmp),
       mode,
       personal,
