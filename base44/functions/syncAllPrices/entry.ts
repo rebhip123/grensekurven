@@ -151,6 +151,9 @@ export default async function (req) {
     // Et kastet synk skal fortsatt gi arbeidsflyten et resultat den kan varsle
     // om. Svaret er derfor 200 med status «error»: et 5xx-svar ville avsluttet
     // kjøringen før varselsteget, og feilen ville aldri blitt meldt.
+    // Merk: denne grenen skriver ingen egen SyncLogs-rad. Bare feil inne i de
+    // enkelte delene logges; krasjer synken før det punktet, finnes feilteksten
+    // bare i dette svaret og i varselet – ikke i SyncLogs.
     const message = (error?.message || String(error)).slice(0, 2000);
     return Response.json({
       status: "error",

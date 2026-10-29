@@ -36,6 +36,13 @@ export default async function (req) {
         base44.asServiceRole.integrations.Core.SendEmail(message),
     });
 
+    // Varselfeil skal kunne leses i Logs, ikke bare i arbeidsflytens siste steg.
+    const { notified, notify_reason, notify_error } = result.body;
+    if (result.httpStatus === 200 && !notified && notify_reason !== "sync_ok")
+      console.error(
+        `Prissynk-varsel ikke sendt (${notify_reason}): ${notify_error || "ukjent årsak"}`,
+      );
+
     return Response.json(result.body, { status: result.httpStatus });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
