@@ -65,19 +65,18 @@
       },
       {
         "alert": {
-          "call": "send_email",
+          "call": "invoke_backend_function",
           "with": {
-            "template_name": "SyncAlert",
-            "to": "${ .sync_all.admin_email }",
-            "description": "Varsler administratoren om feil i den daglige prissynkroniseringen",
-            "variables": {
+            "function_name": "notifySyncError",
+            "args": {
               "status": "${ .sync_all.status }",
               "errors_text": "${ .sync_all.errors_text }"
             }
           },
           "then": "end",
           "x-base44": {
-            "title": "Varsle admin"
+            "title": "Varsle admin",
+            "description": "Sender feilvarselet fra backend, ikke fra arbeidsflyten"
           }
         }
       }

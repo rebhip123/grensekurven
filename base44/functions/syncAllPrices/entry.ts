@@ -139,24 +139,23 @@ export default async function (req) {
       });
     }
 
-    // E-post til administrator ved feil (sendes av den planlagte arbeidsflyten)
-    try {
-      const admins =
-        (await base44.asServiceRole.entities.User.filter(
-          { role: "admin" },
-          "-created_date",
-          10,
-        )) || [];
-      result.admin_email = admins[0]?.email || null;
-    } catch {
-      result.admin_email = null;
-    }
+    // Selve varselet sendes av notifySyncError, som arbeidsflyten kaller etter
+    // denne funksjonen. Her sendes ingen e-post, og mottakeren slås ikke opp –
+    // det finnes bare én varslingsvei.
 
     if (result.errors.length && result.status === "ok")
       result.status = "partial";
     result.errors_text = result.errors.join(" | ").slice(0, 2000) || null;
     return Response.json(result);
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    // Et kastet synk skal fortsatt gi arbeidsflyten et resultat den kan varsle
+    // om. Svaret er derfor 200 med status «error»: et 5xx-svar ville avsluttet
+    // kjøringen før varselsteget, og feilen ville aldri blitt meldt.
+    const message = (error?.message || String(error)).slice(0, 2000);
+    return Response.json({
+      status: "error",
+      errors: [message],
+      errors_text: message,
+    });
   }
 }
