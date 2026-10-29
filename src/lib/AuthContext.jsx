@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
+import { clearProductDrafts } from '@/lib/productDraft';
 
 const AuthContext = createContext();
 
@@ -101,6 +102,8 @@ export const AuthProvider = ({ children }) => {
       if (error.status === 401 || error.status === 403) {
         window.localStorage.removeItem('base44_access_token');
         window.localStorage.removeItem('token');
+        // Økten er avvist: private utkast skal ikke bli stående for neste bruker.
+        clearProductDrafts();
         window.location.reload();
       }
     }
@@ -109,6 +112,8 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
+    // Private utkast (antall og egen norsk pris) hører til forrige bruker.
+    clearProductDrafts();
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect

@@ -15,6 +15,7 @@ import {
 } from "@/lib/pricing";
 
 import { buildShoppingRows, savingTotals } from "@/lib/shopping";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import GuidedNote from "@/components/shopping/GuidedNote";
 
 const UNIT_OPTIONS = ["kg", "g", "l", "ml", "stk"];
@@ -43,6 +44,10 @@ export default function ShoppingList() {
   const localSeq = useRef(0);
   const localVersions = useRef({});
   const reloadToken = useRef(0);
+  // Priser og valutakurs vurderes på nytt når fanen blir aktiv igjen. Radene
+  // regnes fra råvarene som allerede ligger i minnet, så dette gir bare en ny
+  // rendring: mengder, ulagrede inndata og rader i skrivekøen beholdes.
+  useTabActiveTick();
 
   const setLoadedItems = (next) => {
     itemsRef.current = next;
