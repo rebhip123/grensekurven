@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Minus, Trash2, ShoppingBasket, Scale } from "lucide-react";
 import { createWriteQueue } from "@/lib/saveQueue";
+import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
   formatKr,
@@ -34,6 +35,11 @@ export default function ShoppingList() {
   const itemsRef = useRef([]);
   const listRef = useRef(null);
   const submitting = useRef(false);
+  // En gjeninnlasting er bare sann på hentetidspunktet: rader som er endret
+  // etterpå beholder den lokale mengden, og det eldste svaret forkastes.
+  const localSeq = useRef(0);
+  const localVersions = useRef({});
+  const reloadToken = useRef(0);
 
   const setLoadedItems = (next) => {
     itemsRef.current = next;
@@ -41,6 +47,8 @@ export default function ShoppingList() {
   };
 
   const applyLocal = (id, patch) => {
+    localSeq.current += 1;
+    localVersions.current[id] = localSeq.current;
     itemsRef.current = itemsRef.current.map((row) =>
       row.id === id ? { ...row, ...patch } : row,
     );
@@ -58,6 +66,8 @@ export default function ShoppingList() {
   const reloadItems = async () => {
     const current = listRef.current;
     if (!current) return;
+    const token = ++reloadToken.current;
+    const startedAt = localSeq.current;
     const rows =
       (
         await base44.entities.ShoppingListItems.filter(
@@ -65,7 +75,16 @@ export default function ShoppingList() {
           { limit: 200 },
         )
       ).items || [];
-    setLoadedItems(rows);
+    // En nyere gjeninnlasting har allerede tatt over svaret.
+    if (token !== reloadToken.current) return;
+    setLoadedItems(
+      mergeReloadedItems(rows, itemsRef.current, {
+        startedAt,
+        versionOf: (id) => localVersions.current[id] || 0,
+        busy: (id) =>
+          Boolean(writes.current?.saving(id) || writes.current?.pending(id)),
+      }),
+    );
   };
 
   const writes = useRef(null);
