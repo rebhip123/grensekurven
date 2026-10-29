@@ -354,10 +354,10 @@ describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", 
     }).package_uncertain).toBe(true);
   });
 
-  it("kapsler med stk-form gir fortsatt nettomengde", () => {
+  it("kapsler med stk-form og dokumentert nettomengde gir nettomengden", () => {
     expect(
       parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
-        description: "kaffekapsler",
+        description: "kaffekapsler. Nettovekt 55 g",
       }),
     ).toEqual({
       quantity: 55,
@@ -365,6 +365,14 @@ describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", 
       pack_count: 10,
       package_label: "10 stk · 55 g",
     });
+  });
+
+  it("kapsler med stk-form uten dokumentasjon er usikre", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
+        description: "kaffekapsler",
+      }).package_uncertain,
+    ).toBe(true);
   });
 });
 
@@ -571,9 +579,9 @@ describe("parsePackage – mengde per kapsel kontra dokumentert nettovekt", () =
     });
   });
 
-  it("samme regel for x-formen uten mellomrom", () => {
+  it("samme regel når x-en har mellomrom", () => {
     expect(
-      parsePackage("Nespresso", "Nespresso 10x5,7g kaffekapsler", {
+      parsePackage("Nespresso", "Nespresso 10 x 5,7 g kaffekapsler", {
         description: "kaffekapsler",
       }),
     ).toEqual({
@@ -587,7 +595,7 @@ describe("parsePackage – mengde per kapsel kontra dokumentert nettovekt", () =
   it("dokumentert nettovekt for hele pakken blir stående som total", () => {
     expect(
       parsePackage("Nespresso", "Nespresso 10 stk 55 g", {
-        description: "kaffekapsler",
+        description: "kaffekapsler. Nettovekt 55 g",
       }),
     ).toEqual({
       quantity: 55,
@@ -662,5 +670,114 @@ describe("fortsettelsespunkt og forfall for rotasjonen", () => {
     expect(dueScore("2026-10-26T05:00:00Z", now)).toBeLessThan(
       dueScore(null, now),
     );
+  });
+});
+
+describe("parsePackage – ordlyden avgjør, ikke vekten", () => {
+  const capsuleUrl =
+    "https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-7613036961721";
+
+  it("«10 × 5,7 g» gir 57 g", () => {
+    expect(
+      parsePackage("Starbucks", "Starbucks Colombia 10 × 5,7 g", {
+        url: capsuleUrl,
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 5,7 g",
+    });
+  });
+
+  it("«10 × 50 g» gir 500 g – vekten per enhet avgjør ikke", () => {
+    expect(
+      parsePackage("Kaffe", "Kaffe 10 × 50 g", { url: capsuleUrl }),
+    ).toEqual({
+      quantity: 500,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 × 50 g",
+    });
+  });
+
+  it("«10 stk – nettovekt 20 g» gir 20 g", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk – nettovekt 20 g", {
+        description: "kaffekapsler",
+      }),
+    ).toEqual({
+      quantity: 20,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 20 g",
+    });
+  });
+
+  it("«10 stk 57 g» uten dokumentert nettomengde er usikker", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk 57 g", {
+        description: "kaffekapsler",
+      }).package_uncertain,
+    ).toBe(true);
+  });
+
+  it("«10 stk 57 g» med dokumentert nettomengde gir 57 g", () => {
+    expect(
+      parsePackage("Nespresso", "Nespresso 10 stk 57 g", {
+        description: "kaffekapsler. Nettovekt 57 g",
+      }),
+    ).toEqual({
+      quantity: 57,
+      unit: "g",
+      pack_count: 10,
+      package_label: "10 stk · 57 g",
+    });
+  });
+
+  it("dokumentert nettomengde som motsier uttrykkelig mengde gir usikker", () => {
+    const parsed = parsePackage("Kaffe", "Kaffe 10 × 50 g", {
+      url: capsuleUrl,
+      description: "Nettovekt 300 g",
+    });
+    expect(parsed.package_uncertain).toBe(true);
+    expect(parsed.quantity).toBe(null);
+  });
+});
+
+describe("kandidatvinduet skjuler aldri gamle priser", () => {
+  const url = (path, gtin) => `https://meny.no/varer/${path}-${gtin}`;
+  const gtin = (n) => String(4600000000000 + n);
+
+  it("gammel vare utenfor vinduet vurderes før nye kandidater", () => {
+    const urls = [];
+    for (let i = 0; i < 300; i++) urls.push(url(`meieri/ost/ost-${i}`, gtin(i)));
+    const oldUrl = url("meieri/ost/gammel-ost", gtin(900));
+    urls.push(oldUrl);
+    const oldKey = menyProductKey(oldUrl);
+
+    // Uten kjennskap til eksisterende varer begrenses oppdagelsen til vinduet.
+    const blind = buildGroupCandidates(urls, { window: 20, runIndex: 4 });
+    expect(blind).toHaveLength(20);
+    const blindHasOld = blind.some((c) => c.key === oldKey);
+
+    // Med kjennskap til eksisterende varer tas den gamle varen alltid med.
+    const pool = buildGroupCandidates(urls, {
+      window: 20,
+      runIndex: 4,
+      existingKeys: new Set([oldKey]),
+    });
+    expect(pool.some((c) => c.key === oldKey)).toBe(true);
+    expect(pool.length).toBe(blind.length + (blindHasOld ? 0 : 1));
+
+    // Og med eldste kontroll går den foran de nye kandidatene.
+    const now = Date.parse("2026-10-29T05:00:00Z");
+    const chosen = selectBalancedCandidates(pool, {
+      maxProducts: 5,
+      checkedAt: new Map([[oldKey, "2026-09-29T05:00:00Z"]]),
+      now,
+    });
+    expect(chosen).toHaveLength(5);
+    expect(chosen[0].key).toBe(oldKey);
   });
 });

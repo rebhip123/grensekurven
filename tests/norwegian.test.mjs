@@ -126,3 +126,46 @@ test("MENY import works without a paid key, preserves GTIN and archives changed 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("synkloggen lagrer både opprettede og oppdaterte produkter", async () => {
+  const db = memoryClient();
+  const originalFetch = globalThis.fetch;
+  const url = "https://meny.no/varer/ost/loggost-0000000000002";
+  let name = "Loggost 900 g";
+  globalThis.fetch = async (input) => {
+    const endpoint = String(input);
+    if (endpoint.includes("norges-bank"))
+      return new Response(
+        JSON.stringify({
+          data: {
+            dataSets: [
+              { series: { "0:0:0:0": { observations: { 0: ["94"] } } } },
+            ],
+            structure: {
+              dimensions: { observation: [{ values: [{ id: "2026-10-23" }] }] },
+            },
+          },
+        }),
+      );
+    if (endpoint.includes("/sitemap/"))
+      return new Response(`<urlset><url><loc>${url}</loc></url></urlset>`);
+    return new Response(
+      `<title>${name}</title><script type="application/ld+json">${JSON.stringify({ "@type": "Product", name, gtin13: "0000000000002", offers: { price: 30, priceCurrency: "NOK" } })}</script>`,
+    );
+  };
+  try {
+    await syncMenyPrices(db, { keywords: ["loggost"], maxProducts: 5 });
+    name = "Loggost 1 kg";
+    await syncMenyPrices(db, { keywords: ["loggost"], maxProducts: 5 });
+    const logs = db.data.SyncLogs;
+    assert.equal(logs.length, 2);
+    assert.equal(logs[0].products_created, 1);
+    assert.equal(logs[0].products_updated, 0);
+    assert.equal(logs[1].products_created, 0);
+    assert.equal(logs[1].products_updated, 1);
+    assert.equal(db.data.Products[0].quantity, 1);
+    assert.equal(db.data.Products[0].unit, "kg");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

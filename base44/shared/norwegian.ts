@@ -152,9 +152,6 @@ export const FRESHNESS_DAYS = 7;
 // kontrollerte varer slipper ikke til igjen med en gang.
 const REFRESH_AT_DAYS = 3;
 
-// Kapsler og tabletter veier sjelden over dette per enhet.
-const PER_PIECE_MAX_G = 25;
-
 function hashString(value) {
   let h = 2166136261;
   for (let i = 0; i < value.length; i++) {
@@ -197,7 +194,13 @@ export function assignMenyGroup(url) {
 
 // Bygger kandidatlisten per gruppe. Rekkefølgen innenfor hver gruppe roteres
 // med kjøringsnummeret, slik at vinduet ikke alltid er de samme varene.
-export function buildGroupCandidates(urls, { window = GROUP_WINDOW, runIndex = 0 } = {}) {
+// Vinduet begrenser bare oppdagelsen av NYE varer. Varer vi allerede har priser
+// på (existingKeys) tas alltid med, slik at vinduet aldri skjuler en gammel pris
+// som trenger ny kontroll.
+export function buildGroupCandidates(
+  urls,
+  { window = GROUP_WINDOW, runIndex = 0, existingKeys = null } = {},
+) {
   const perGroup = new Map();
   for (const url of urls) {
     const hit = assignMenyGroup(url);
@@ -218,7 +221,13 @@ export function buildGroupCandidates(urls, { window = GROUP_WINDOW, runIndex = 0
     const seen = new Set();
     const unique = list.filter((c) => (seen.has(c.key) ? false : seen.add(c.key)));
     unique.sort((a, b) => a.order - b.order);
-    out.push(...unique.slice(0, window));
+    if (!existingKeys || existingKeys.size === 0) {
+      out.push(...unique.slice(0, window));
+      continue;
+    }
+    const known = unique.filter((c) => existingKeys.has(c.key));
+    const fresh = unique.filter((c) => !existingKeys.has(c.key)).slice(0, window);
+    out.push(...known, ...fresh);
   }
   return out;
 }
@@ -433,44 +442,48 @@ export function parsePackage(name, title, extra = {}) {
     package_label: null,
     package_uncertain: true,
   });
-  // Kapsel- og tablettvarer oppgir mengden på to måter som må holdes fra
-  // hverandre:
-  //   "10 × 5,7 g"  = mengden er oppgitt PER enhet → totalt 10 × 5,7 = 57 g
-  //   "10 stk 57 g" = pakkens dokumenterte nettovekt → totalt 57 g
-  // Vekten avgjør: en mengde under PER_PIECE_MAX_G er per enhet, en større
-  // mengde er pakkens nettovekt. Kategori/URL alene overstyrer aldri en tydelig
-  // mengdeangivelse – den avgjør bare om varen i det hele tatt er kapsel/
-  // tablett. "kaps" fanger kapsel/kapsler/kapslene, også "kaffekapsler".
+  // Kapsel- og tablettvarer oppgir mengden på flere måter, og skillet skal
+  // ligge i ordlyden – ikke i hvor stor vekten er:
+  //   "10 × 5,7 g" / "10 × 50 g" = uttrykkelig mengde PER enhet → multipliseres
+  //   "10x57g"                   = MENYs pakkebetegnelse: antall og pakkens vekt
+  //   "10 stk – nettovekt 20 g"  = dokumentert totalvekt → brukes som den er
+  // En vekt som bare står sammen med et antall ("10 stk 57 g") kan bety både
+  // per enhet og for hele pakken. Slike varer merkes usikre med mindre kilden
+  // dokumenterer nettomengden. Vekten alene avgjør aldri hva tallet betyr.
+  // "kaps" fanger kapsel/kapsler/kapslene, også "kaffekapsler".
   const context = `${hay} ${extra.description || ""} ${extra.category || ""} ${extra.url || ""}`;
   const pieceGoods = /kaps|tablett/i.test(context);
   const isWeightUnit = (unit) => unit === "g" || unit === "kg";
   const toGrams = (size, unit) => (unit === "kg" ? size * 1000 : size);
+  // Dokumentert nettomengde: "Nettovekt 57 g", "Netto: 0,5 kg".
   const documentedNetWeight = () => {
-    const m = String(extra.description || "").match(
-      /nettovekt\s*[:\s]*(\d+[.,]?\d*)\s*(kg|g)\b/i,
+    const m = `${hay} ${extra.description || ""}`.match(
+      /(?:nettovekt|netto)\s*[:\s–-]*(\d+[.,]?\d*)\s*(kg|g)\b/i,
     );
     return m ? toGrams(parseNumber(m[1]), m[2].toLowerCase()) : null;
   };
-  // Kapselregelen gir null når den ikke gjelder, og usikker pakning når
-  // kilden motsier seg selv (f.eks. 10 × 5,7 g mot dokumentert nettovekt 50 g).
-  const pieceAmount = (size, unit, count) => {
+  const agrees = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.05);
+  // perUnit       = uttrykkelig mengde per enhet → totalen multipliseres
+  // packNotation  = MENYs klebete form "10x57g" → vekten er pakkens vekt
+  // stkWeight     = "10 stk 57 g" → tvetydig, krever dokumentert nettomengde
+  // Regelen gir null når den ikke gjelder, og usikker pakning når kilden
+  // motsier seg selv (f.eks. 10 × 5,7 g mot dokumentert nettovekt 50 g).
+  const pieceAmount = (size, unit, count, mode = "perUnit") => {
     if (!pieceGoods || !isWeightUnit(unit) || !(count > 1)) return null;
-    const perPiece = toGrams(size, unit) <= PER_PIECE_MAX_G;
-    const totalGrams = perPiece
-      ? toGrams(size * count, unit)
-      : toGrams(size, unit);
+    const stated = toGrams(size, unit);
     const documented = documentedNetWeight();
-    if (documented != null) {
-      const tolerance = Math.max(1, documented * 0.05);
-      if (Math.abs(totalGrams - documented) > tolerance) return uncertain();
-    }
-    if (perPiece)
+    if (mode === "perUnit") {
+      if (documented != null && !agrees(stated * count, documented))
+        return uncertain();
       return {
         quantity: Number((size * count).toPrecision(12)),
         unit,
         pack_count: count,
         package_label: `${count} × ${label(size, unit)}`,
       };
+    }
+    if (mode === "stkWeight" && documented == null) return uncertain();
+    if (documented != null && !agrees(stated, documented)) return uncertain();
     return {
       quantity: size,
       unit,
@@ -479,8 +492,8 @@ export function parsePackage(name, title, extra = {}) {
     };
   };
   // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
-  const multiPack = (size, unit, count, sizeFirst) => {
-    const piece = pieceAmount(size, unit, count);
+  const multiPack = (size, unit, count, sizeFirst, pieceMode = "perUnit") => {
+    const piece = pieceAmount(size, unit, count, pieceMode);
     if (piece) return piece;
     return {
       quantity: Number((size * count).toPrecision(12)),
@@ -499,13 +512,25 @@ export function parsePackage(name, title, extra = {}) {
     const count = parseNumber(m[3]);
     if (size > 0 && count > 0) return multiPack(size, unit, count, true);
   }
-  // Flerpakning, antall først: "6x1,5l", "4 × 330 ml"
-  m = hay.match(/\b(\d{1,3})\s*[x×]\s*(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i);
+  // Flerpakning, antall først: "6x1,5l", "4 × 330 ml". Mellomrom rundt x-en
+  // skiller uttrykkelig mengde per enhet ("10 × 50 g") fra MENYs klebete
+  // pakkebetegnelse ("10x57g" = 10 stk, 57 g i pakken).
+  m = hay.match(
+    /\b(\d{1,3})(\s*)[x×](\s*)(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i,
+  );
   if (m) {
     const count = parseNumber(m[1]);
-    const size = parseNumber(m[2]);
-    const unit = m[3].toLowerCase();
-    if (size > 0 && count > 0) return multiPack(size, unit, count, false);
+    const size = parseNumber(m[4]);
+    const unit = m[5].toLowerCase();
+    const spaced = Boolean(m[2]) && Boolean(m[3]);
+    if (size > 0 && count > 0)
+      return multiPack(
+        size,
+        unit,
+        count,
+        false,
+        spaced ? "perUnit" : "packNotation",
+      );
   }
   // Flerpakning med ord: "4pk 0,5l", "6-pk 0,33 l", "4-pakk 0,5l",
   // "6 boks 0,33 l", "6 stk 0,33 l", "6 flaske 1,5l"
@@ -529,9 +554,9 @@ export function parsePackage(name, title, extra = {}) {
             package_label: label(size, unit),
           };
         }
-        // Kapsler/tabletter: "10 stk 57 g" er pakkens nettovekt, mens
-        // "10 × 5,7 g" er mengden per enhet.
-        const piece = pieceAmount(size, unit, count);
+        // Kapsler/tabletter: "10 stk 57 g" er tvetydig og krever dokumentert
+        // nettomengde, mens "10 × 5,7 g" er mengden per enhet.
+        const piece = pieceAmount(size, unit, count, "stkWeight");
         if (piece) return piece;
         // "6 stk 600 g" kan bety 6 stk à totalt 600 g – for vektvarer er
         // dette usikkert og gir aldri automatisk flerpakning.
@@ -654,30 +679,59 @@ async function fetchMenyProduct(url) {
   return null;
 }
 
-// Siste dokumenterte kontroll per produktnøkkel. Brukes til å prioritere de
-// varene som er kontrollert lengst siden (og varer som aldri er hentet).
-async function loadLastChecked(base44, keys) {
+// Alle MENY-varer vi allerede har priser på, med siste dokumenterte kontroll
+// per produktnøkkel. Listen brukes til to ting: vinduet skal aldri skjule en
+// eksisterende vare som trenger ny kontroll (keys), og kontrolltidspunktet
+// avgjør hvem som er mest forfalt (lastChecked). Én gjennomlesing holder – den
+// er uavhengig av hvor mange kandidater sitemapen byr på.
+async function loadMenyCatalog(base44, log) {
+  const keys = new Set();
+  const keyById = new Map();
   const lastChecked = new Map();
-  if (!keys.length) return lastChecked;
-  const products = await chunkedFilter(base44, "Products", "dedup_key", keys);
-  if (!products.length) return lastChecked;
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const observations = await chunkedFilter(
-    base44,
-    "PriceObservations",
-    "product_id",
-    products.map((p) => p.id),
-    100,
-  );
-  for (const o of observations) {
-    if (o.source !== "meny" || !o.confirmed_at) continue;
-    const product = byId.get(o.product_id);
-    if (!product) continue;
-    const previous = lastChecked.get(product.dedup_key);
-    if (!previous || o.confirmed_at < previous)
-      lastChecked.set(product.dedup_key, o.confirmed_at);
+  try {
+    let cursor;
+    for (let page = 0; page < 40; page += 1) {
+      const res = await base44.entities.Products.filter(
+        { source: "meny" },
+        { limit: 250, cursor },
+      );
+      for (const p of res.items || []) {
+        if (!p.dedup_key) continue;
+        keys.add(p.dedup_key);
+        keyById.set(p.id, p.dedup_key);
+      }
+      cursor = res.next_cursor;
+      if (!cursor) break;
+    }
+  } catch (e) {
+    log.errors.push("Eksisterende varer: " + (e.message || String(e)));
+    return { keys, lastChecked };
   }
-  return lastChecked;
+  try {
+    const ids = [...keyById.keys()];
+    for (let i = 0; i < ids.length; i += 100) {
+      let cursor;
+      for (let page = 0; page < 20; page += 1) {
+        const res = await base44.entities.PriceObservations.filter(
+          { product_id: { $in: ids.slice(i, i + 100) }, is_current: true },
+          { limit: 250, cursor },
+        );
+        for (const o of res.items || []) {
+          if (o.source !== "meny" || !o.confirmed_at) continue;
+          const key = keyById.get(o.product_id);
+          if (!key) continue;
+          const previous = lastChecked.get(key);
+          if (!previous || o.confirmed_at < previous)
+            lastChecked.set(key, o.confirmed_at);
+        }
+        cursor = res.next_cursor;
+        if (!cursor) break;
+      }
+    }
+  } catch (e) {
+    log.errors.push("Kontrolltidspunkt: " + (e.message || String(e)));
+  }
+  return { keys, lastChecked };
 }
 
 // Leser og skriver det varige fortsettelsespunktet. Mangler punktet (eldre
@@ -765,16 +819,19 @@ export async function syncMenyPrices(
   const runIndex = checkpoint.cursor;
   await saveRunCursor(base44, checkpoint, runIndex + 1, log);
   const wanted = keywords.map(normSlug).filter(Boolean);
-  const pool = buildGroupCandidates(allUrls, { runIndex }).map((c) => ({
+  // Vinduet per gruppe begrenser bare nye varer; varer vi allerede har priser
+  // på tas alltid med i vurderingen, så en gammel pris aldri skjules.
+  const catalog = await loadMenyCatalog(base44, log);
+  const pool = buildGroupCandidates(allUrls, {
+    runIndex,
+    existingKeys: catalog.keys,
+  }).map((c) => ({
     ...c,
     matched: wanted.length ? wanted.some((k) => normSlug(c.url).includes(k)) : false,
   }));
   let candidateUrls = [];
   if (pool.length) {
-    const lastChecked = await loadLastChecked(
-      base44,
-      pool.map((c) => c.key),
-    );
+    const lastChecked = catalog.lastChecked;
     const chosen = selectBalancedCandidates(pool, {
       maxProducts,
       checkedAt: lastChecked,
@@ -789,6 +846,7 @@ export async function syncMenyPrices(
     log.rotation = {
       run: runIndex,
       pool: pool.length,
+      existing_considered: pool.filter((c) => catalog.keys.has(c.key)).length,
       never_checked: chosen.filter((c) => !lastChecked.get(c.key)).length,
       refresh_existing: chosen.filter((c) => lastChecked.get(c.key)).length,
       window_days: FRESHNESS_DAYS,
@@ -1135,6 +1193,7 @@ export async function syncMenyPrices(
     status: log.status,
     products_fetched: log.products_fetched,
     products_created: log.products_created,
+    products_updated: log.products_updated,
     observations_created: log.observations_created,
     matches_created: log.matches_created,
     errors: log.errors.join(" | ").slice(0, 4000) || null,
