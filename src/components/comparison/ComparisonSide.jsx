@@ -6,9 +6,15 @@ import { KILDE_LABELS, formatKr } from "@/lib/pricing";
 const ICON_GROUPS = [
   [/kjøtt|kjott|kjött|kött|meat|biff|svin|kylling|bacon|farse|deig|chark/, "meat"],
   [/ost|meieri|dairy|melk|brie|fløte/, "dairy"],
-  [/pasta|saus|skafferi|pantry|gryn|hermetikk|middagstilbeh/, "pantry"],
+  [/pasta|saus|skafferi|pantry|gryn|hermetikk|middagstilbehør/, "pantry"],
   [/frukt|grønt|gront|grønnsak|produce/, "produce"],
 ];
+
+const TONE = {
+  green: "bg-[#165D39]/10 text-[#165D39]",
+  amber: "bg-amber-100 text-amber-800",
+  slate: "bg-slate-100 text-slate-600",
+};
 
 function iconGroup(product) {
   const text = `${product.category || ""} ${product.name || ""}`.toLowerCase();
@@ -16,11 +22,11 @@ function iconGroup(product) {
   return hit ? hit[1] : "other";
 }
 
-function Price({ price }) {
+function Price({ price, hasRegular }) {
   if (!price)
     return (
       <p className="mt-1 text-[11px] font-medium text-amber-800">
-        Ingen ordinær pris
+        Ingen pris registrert
       </p>
     );
   return (
@@ -38,10 +44,22 @@ function Price({ price }) {
           {formatKr(price.unitValue, 2)}/{price.unit}
         </p>
       )}
-      <p className="mt-1 inline-block rounded bg-[#F9F7F2] px-1 py-0.5 text-[10px] font-medium text-slate-600">
-        {price.label}
-        {price.validUntil ? ` · ${untilLabel(price.validUntil)}` : ""}
-      </p>
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        <span className="rounded bg-[#F9F7F2] px-1 py-0.5 text-[10px] font-medium text-slate-600">
+          {price.label}
+          {price.validUntil ? ` · ${untilLabel(price.validUntil)}` : ""}
+        </span>
+        <span
+          className={`rounded px-1 py-0.5 text-[9px] font-semibold ${TONE[price.freshness.tone] || TONE.slate}`}
+        >
+          {price.freshness.label}
+        </span>
+      </div>
+      {!hasRegular && (
+        <p className="mt-0.5 text-[10px] font-medium text-amber-800">
+          Ordinær pris mangler
+        </p>
+      )}
       {price.conditions.length > 0 && (
         <p className="mt-0.5 text-[10px] font-medium text-amber-800">
           {price.conditions.join(" · ")}
@@ -97,7 +115,7 @@ export default function ComparisonSide({ country, side, variant }) {
       <p className="text-[10px] text-slate-500">
         {product.package_label || "Pakning ikke dokumentert"}
       </p>
-      <Price price={side.primary} />
+      <Price price={side.primary} hasRegular={side.hasRegular} />
       {side.alternatives.map((alt) => (
         <p
           key={alt.obs.id}

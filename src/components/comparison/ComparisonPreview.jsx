@@ -57,9 +57,11 @@ export default function ComparisonPreview() {
       </h2>
       <p className="mt-1 text-xs text-slate-500">
         {ready} av {data.cards.length} kort er klare for manuell godkjenning.
-        Alle parene er fortsatt pending og vises bare her, ikke på forsiden
-        eller i bekreftede summer. Vanlig pris er standard; medlems- og
-        flerkjøpspris vises som merkede alternativer.
+        Vurderingen av vareparet er skilt fra pristypen: et tilbud, en medlemspris
+        eller et flerkjøp gjør ikke paret uegnet, men bare ferske priser med
+        dokumentert mengde og uten vilkår gir bekreftet besparelse. Veiledende
+        priser vises merket og holdes utenfor bekreftede summer. Alle parene er
+        fortsatt pending og vises bare her, ikke på forsiden.
       </p>
       {data.cards.length === 0 ? (
         <p className="mt-3 text-sm text-slate-500">Ingen kort å vise.</p>

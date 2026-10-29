@@ -1,10 +1,13 @@
 import {
+  comparePair,
+  freshnessStatus,
+  isActivePrice,
+  isUsablePrice,
   perPackagePrice,
   seToNok,
-  isActivePrice,
   toBaseUnit,
-  comparisonFreshness,
-} from "@/lib/pricing";
+} from "./pricing.js";
+import { RELATION_LABELS, pairAssessment } from "./pairAssessments.js";
 
 // Fem utvalgte par som forhåndsvises i pristestvisningen. Parene er fortsatt
 // pending og vises aldri i offentlig sammenligning eller bekreftede summer.
@@ -53,61 +56,77 @@ export function controlLabel(iso) {
   });
 }
 
-function priceLabel(obs) {
-  switch (obs.price_type) {
-    case "regular":
-      return "Vanlig pris";
-    case "offer":
-      return "Tilbudspris";
-    case "member":
-      return "Medlemspris";
-    case "multiprice":
-      return `Flerkjøp${obs.min_packages ? `, ${obs.min_packages} stk` : ""}`;
-    default:
-      return "Pris";
-  }
+const PRICE_LABELS = {
+  regular: "Vanlig pris",
+  offer: "Tilbudspris",
+  member: "Medlemspris",
+  multiprice: "Flerkjøp",
+};
+
+export function priceLabel(obs) {
+  const base = PRICE_LABELS[obs?.price_type] || "Pris";
+  return obs?.price_type === "multiprice" && Number(obs?.min_packages) > 1
+    ? `${base}, ${Number(obs.min_packages)} stk`
+    : base;
 }
 
-function conditions(obs) {
-  const list = [];
-  if (obs.membership_required) list.push("Medlemskap kreves");
-  if (Number(obs.min_packages) > 1)
-    list.push(`Minst ${Number(obs.min_packages)} pakker`);
-  if (Number(obs.max_packages) > 1)
-    list.push(`Maks ${Number(obs.max_packages)} kjøp`);
-  return list;
+// Vilkårene som hører til prisen. Medlemskap og minstekjøp vurderes i tillegg
+// til price_type, slik at en «vanlig» pris med minstekjøp også fanges opp.
+export function conditionNotes(obs) {
+  const notes = [];
+  if (obs?.membership_required || obs?.price_type === "member")
+    notes.push("Medlemskap kreves");
+  if (Number(obs?.min_packages) > 1)
+    notes.push(`Minst ${Number(obs.min_packages)} pakker`);
+  if (Number(obs?.max_packages) > 1)
+    notes.push(`Maks ${Number(obs.max_packages)} kjøp`);
+  return notes;
 }
 
-// Aktive, dokumenterte priser. Utgåtte tilbud og eksempeldata holdes utenfor.
-function activePrices(obsList, productId) {
-  return (obsList || []).filter(
-    (o) =>
-      o.product_id === productId &&
-      o.is_current &&
-      !o.is_demo &&
-      perPackagePrice(o) != null &&
-      isActivePrice(o),
+export function isConditionalPrice(obs) {
+  return (
+    Boolean(obs?.membership_required) ||
+    obs?.price_type === "member" ||
+    Number(obs?.min_packages) > 1
   );
 }
 
 const cheapest = (list) =>
   [...list].sort((a, b) => perPackagePrice(a) - perPackagePrice(b))[0] || null;
 
+// Aktive priser uten eksempeldata. Den felles ferskhetsregelen avgjør hvilke
+// priser som kan brukes: pris uten dokumentert kontrolltidspunkt, eller eldre
+// enn 30 dager, er ikke brukbar. Finnes ingen brukbar pris, vises den aktive
+// prisen likevel – merket som ikke bekreftet, og uten beregnet besparelse.
 export function sidePrices(obsList, productId) {
-  const active = activePrices(obsList, productId);
-  const byType = (type) => active.filter((o) => o.price_type === type);
-  const regular = byType("regular");
-  const offers = byType("offer");
-  const primary = cheapest(regular.length ? regular : offers);
-  const alternatives = [...byType("member"), ...byType("multiprice")]
+  const candidates = (obsList || []).filter(
+    (o) =>
+      o.product_id === productId &&
+      !o.is_demo &&
+      isActivePrice(o) &&
+      perPackagePrice(o) != null,
+  );
+  const usable = candidates.filter((o) => isUsablePrice(o));
+  const pool = usable.length ? usable : candidates;
+  const regular = pool.filter((o) => o.price_type === "regular");
+  const offers = pool.filter((o) => o.price_type === "offer");
+  // Vanlig pris er standard, deretter tilbud. Finnes bare medlems- eller
+  // flerkjøpspris, vises den – med vilkårene sine.
+  const primary = cheapest(
+    regular.length ? regular : offers.length ? offers : pool,
+  );
+  const alternatives = pool
     .filter((o) => o !== primary)
-    .sort((a, b) => perPackagePrice(a) - perPackagePrice(b));
+    .sort((a, b) => perPackagePrice(a) - perPackagePrice(b))
+    .slice(0, 3);
   return { primary, alternatives, hasRegular: regular.length > 0 };
 }
 
 function buildPrice(obs, product, rate) {
   const packagePrice = perPackagePrice(obs);
-  const nok = obs.currency === "SEK" ? seToNok(packagePrice, rate?.rate) : packagePrice;
+  const nok =
+    obs.currency === "SEK" ? seToNok(packagePrice, rate?.rate) : packagePrice;
+  // Usikker eller manglende pakningsstørrelse gir ingen enhetspris.
   const base = product.package_uncertain
     ? null
     : toBaseUnit(product.quantity, product.unit);
@@ -119,8 +138,10 @@ function buildPrice(obs, product, rate) {
     nok,
     unitValue: base && nok != null ? nok / base.qty : null,
     unit: base?.unit || null,
-    conditions: conditions(obs),
-    confirmed: obs.confirmed_at,
+    conditions: conditionNotes(obs),
+    conditional: isConditionalPrice(obs),
+    freshness: freshnessStatus(obs),
+    confirmed: obs.confirmed_at || null,
     validUntil: obs.valid_until || null,
     store: obs.store_name,
     sourceLabel: obs.source,
@@ -131,27 +152,48 @@ function buildSide(product, prices, rate) {
   return {
     product,
     primary: prices.primary ? buildPrice(prices.primary, product, rate) : null,
-    alternatives: prices.alternatives.map((o) => buildPrice(o, product, rate)),
+    alternatives: prices.alternatives.map((obs) =>
+      buildPrice(obs, product, rate),
+    ),
     hasRegular: prices.hasRegular,
   };
 }
 
-function relation(noP, seP) {
-  const sameGtin =
-    noP.barcode && seP.barcode && String(noP.barcode) === String(seP.barcode);
+export function deriveRelation(noP, seP) {
+  const sameGtin = Boolean(
+    noP.barcode && seP.barcode && String(noP.barcode) === String(seP.barcode),
+  );
   const sameBrand =
     (noP.brand || "").toLowerCase() === (seP.brand || "").toLowerCase();
-  const samePackage =
+  const samePackage = Boolean(
     noP.package_label &&
-    seP.package_label &&
-    noP.package_label.replace(/\s/g, "") === seP.package_label.replace(/\s/g, "");
-  const identical = Boolean(sameGtin && sameBrand && samePackage);
+      seP.package_label &&
+      noP.package_label.replace(/\s/g, "") ===
+        seP.package_label.replace(/\s/g, ""),
+  );
   return {
-    identical,
-    label: identical ? "Identisk vare" : "Tilsvarende vare",
-    note: identical
-      ? "Samme GTIN, merke og pakningsstørrelse på begge sider."
-      : "Ikke samme vare: vurder forskjellene under før en eventuell godkjenning.",
+    kind: sameGtin && sameBrand && samePackage ? "identical" : "similar",
+    sameGtin,
+    sameBrand,
+    samePackage,
+  };
+}
+
+// Den strukturerte vurderingen for de fem parene brukes når den finnes.
+// GTIN, merke og pakning brukes bare som kontroll og som fallback.
+export function resolveRelation(assessment, noP, seP) {
+  const derived = deriveRelation(noP, seP);
+  const stored =
+    assessment && (assessment.kind === "identical" || assessment.kind === "similar")
+      ? assessment.kind
+      : null;
+  const kind = stored || derived.kind;
+  return {
+    kind,
+    label: RELATION_LABELS[kind],
+    source: stored ? "assessment" : "derived",
+    mismatch: Boolean(stored) && stored !== derived.kind,
+    derived,
   };
 }
 
@@ -170,38 +212,119 @@ function differences(noP, seP) {
   return out;
 }
 
-function compare(noSide, seSide) {
+export const PRICE_STATUS_LABELS = {
+  confirmed: "Bekreftet besparelse",
+  guided: "Veiledende – ikke bekreftet",
+  conditional: "Vilkår – ikke bekreftet",
+  blocked: "Ingen beregnet besparelse",
+  missing: "Prisgrunnlag mangler",
+};
+
+const blocked = (reason, info) => ({
+  status: "blocked",
+  saving: null,
+  blocking: [reason],
+  info,
+});
+
+// Prisvakten. Gjenbruker de felles reglene for ferskhet og sammenlignbar
+// mengde (comparePair), og faller aldri tilbake til å sammenligne ulike
+// pakkepriser: uten dokumentert mengde i samme måleenhet vises ingen kr-beløp
+// og ingen prosent.
+export function priceGuard(noSide, seSide) {
   const no = noSide.primary;
   const se = seSide.primary;
-  if (!no || !se || no.nok == null || se.nok == null) return null;
-  const sameQuantity =
-    noSide.product.quantity === seSide.product.quantity &&
-    noSide.product.unit === seSide.product.unit;
-  const sameSize =
-    noSide.product.package_label === seSide.product.package_label &&
-    no.unit === se.unit &&
-    no.unitValue != null &&
-    se.unitValue != null;
-  const useUnit =
-    !sameSize && no.unitValue != null && se.unitValue != null && no.unit === se.unit;
-  const noValue = useUnit ? no.unitValue : no.nok;
-  const seValue = useUnit ? se.unitValue : se.nok;
-  const diff = noValue - seValue;
-  const pct = noValue > 0 ? Math.round((diff / noValue) * 100) : null;
-  return {
-    sameQuantity,
-    sameSize,
-    useUnit,
-    unit: no.unit,
-    diff,
-    pct,
-    cheaper: diff > 0 ? "Sverige" : diff < 0 ? "Norge" : null,
-    basis: sameSize
-      ? `Lik pakning (${noSide.product.package_label}), så pakkepris kan sammenlignes direkte.`
-      : useUnit
-        ? `Ulik pakning (${noSide.product.package_label} mot ${seSide.product.package_label}). Prisforskjellen er derfor regnet per ${no.unit}.`
-        : "Pakningsstørrelsen er ikke sammenlignbar; viser pakkepriser.",
+  const info = [];
+  if (no && !noSide.hasRegular)
+    info.push(`Ordinær norsk pris mangler – viser ${no.label.toLowerCase()}`);
+  if (se && !seSide.hasRegular)
+    info.push(`Ordinær svensk pris mangler – viser ${se.label.toLowerCase()}`);
+
+  if (!no || !se) {
+    const missing = [!no && "norsk", !se && "svensk"].filter(Boolean);
+    return {
+      status: "missing",
+      saving: null,
+      blocking: [`${missing.join(" og ")} pris mangler`],
+      info,
+    };
+  }
+  if (noSide.product.package_uncertain || seSide.product.package_uncertain)
+    return blocked("pakningsstørrelsen er ikke entydig dokumentert", info);
+  if (no.unitValue == null || se.unitValue == null)
+    return blocked("dokumentert mengde mangler", info);
+  if (no.unit !== se.unit)
+    return blocked(
+      `måleenhetene er ikke sammenlignbare (${no.unit} mot ${se.unit})`,
+      info,
+    );
+  if (no.nok == null || se.nok == null)
+    return blocked("valutakurs mangler", info);
+
+  const result = comparePair(
+    { obs: no.obs, nok: no.nok, parts: [{ obs: no.obs, packages: 1 }] },
+    { obs: se.obs, nok: se.nok, parts: [{ obs: se.obs, packages: 1 }] },
+    {
+      noSize: { qty: noSide.product.quantity, unit: noSide.product.unit },
+      seSize: { qty: seSide.product.quantity, unit: seSide.product.unit },
+      noUncertain: Boolean(noSide.product.package_uncertain),
+      seUncertain: Boolean(seSide.product.package_uncertain),
+    },
+  );
+
+  if (result.status === "missing" || result.status === "incompatible") {
+    const unconfirmed = [
+      [noSide, "norsk"],
+      [seSide, "svensk"],
+    ]
+      .filter(([side]) => side.primary.freshness.key === "missing")
+      .map(
+        ([side, country]) =>
+          `${country} pris er ${side.primary.freshness.label.toLowerCase()}`,
+      );
+    return blocked(
+      unconfirmed.length
+        ? unconfirmed.join(" og ")
+        : "prisene kan ikke sammenlignes",
+      info,
+    );
+  }
+
+  const saving = {
+    kr: result.savingKr,
+    pct: result.savingPct,
+    basisLabel: result.basisLabel,
+    cheaper:
+      result.savingKr > 0 ? "Sverige" : result.savingKr < 0 ? "Norge" : null,
   };
+
+  // Veiledende priser (8–30 dager) vises med tall, men er aldri bekreftet.
+  if (result.status === "guided")
+    return {
+      status: "guided",
+      saving,
+      blocking: [`veiledende pris – ${result.freshness.description}`],
+      info,
+    };
+
+  // Medlemskap og minstekjøp gjør prisen betinget, uansett price_type.
+  const conditionalSides = [
+    [noSide, "norsk"],
+    [seSide, "svensk"],
+  ].filter(([side]) => side.primary.conditional);
+  if (conditionalSides.length)
+    return {
+      status: "conditional",
+      saving,
+      blocking: conditionalSides.flatMap(([side, country]) =>
+        side.primary.conditions.map(
+          (note) => `${note.toLowerCase()} (${country} side)`,
+        ),
+      ),
+      info,
+    };
+
+  return { status: "confirmed", saving, blocking: [], info };
 }
 
 export function buildCard(cfg, match, productById, obsList, rate) {
@@ -211,48 +334,25 @@ export function buildCard(cfg, match, productById, obsList, rate) {
 
   const noSide = buildSide(noP, sidePrices(obsList, noP.id), rate);
   const seSide = buildSide(seP, sidePrices(obsList, seP.id), rate);
-  const comparison = compare(noSide, seSide);
-  const freshness = comparisonFreshness(
-    noSide.primary?.obs,
-    seSide.primary?.obs,
-  );
-  // Ordinær pris er standard. Kortet regnes som klart først når begge sider
-  // har en vanlig pris og dokumentert pakningsstørrelse.
-  const issues = [];
-  const ordinaryIssue = (side, country) => {
-    if (!side.primary) return `Ordinær ${country} pris mangler`;
-    if (side.primary.obs.price_type !== "regular")
-      return `Bare ${side.primary.label.toLowerCase()} på ${country} side`;
-    return null;
-  };
-  [ordinaryIssue(noSide, "norsk"), ordinaryIssue(seSide, "svensk")]
-    .filter(Boolean)
-    .forEach((issue) => issues.push(issue));
-  if (
-    [noSide, seSide].some(
-      (side) => side.primary && side.primary.unitValue == null,
-    )
-  )
-    issues.push("Dokumentert pakningsstørrelse mangler");
-
-  const nonRegular = [noSide, seSide].filter(
-    (side) => side.primary && side.primary.obs.price_type !== "regular",
-  );
+  const assessment = pairAssessment(match.id || cfg.match_id);
+  const relation = resolveRelation(assessment, noP, seP);
+  const price = priceGuard(noSide, seSide);
+  const suitable = assessment ? assessment.suitable !== false : true;
 
   return {
-    ...cfg,
+    match_id: cfg.match_id,
+    title: cfg.title,
+    variant: cfg.no_variant || null,
     match,
     noSide,
     seSide,
-    relation: relation(noP, seP),
-    differences: differences(noP, seP),
-    comparison,
-    freshness,
-    issues,
-    nonRegularNote: nonRegular.length
-      ? `Merk: ${nonRegular.map((side) => side.primary.label.toLowerCase()).join(" og ")} er brukt, ikke ordinær pris.`
-      : null,
-    ready: issues.length === 0,
-    variant: cfg.no_variant || null,
+    pair: {
+      ...relation,
+      suitable,
+      note: assessment?.note || "Vurder forskjellene under.",
+      differences: differences(noP, seP),
+    },
+    price: { ...price, label: PRICE_STATUS_LABELS[price.status] },
+    ready: suitable && price.status === "confirmed",
   };
 }
