@@ -354,9 +354,10 @@ export default function ShoppingList() {
   );
 
   // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert, og
-  // alltid for SAMME mengde på begge sider (se seEquivalentCost).
+  // alltid for brukerens valgte mengde (noReferenceCost/seReferenceCost) – ikke
+  // for norske hele pakker.
   const comparable = (r) =>
-    r.noCost != null && r.seEquivalentCost != null;
+    r.noReferenceCost != null && r.seReferenceCost != null;
   const okRows = rows.filter((r) => r.cmp.status === "ok" && comparable(r));
   const guidedRows = rows.filter(
     (r) => r.cmp.status === "guided" && comparable(r),
@@ -372,8 +373,8 @@ export default function ShoppingList() {
   const savingTotal = okTotals.saving ?? 0;
   const savingPct =
     okTotals.savingPct != null ? Math.abs(okTotals.savingPct) : null;
-  const demoNoTotal = demoRows.reduce((s, r) => s + r.noCost, 0);
-  const demoSeTotal = demoRows.reduce((s, r) => s + r.seEquivalentCost, 0);
+  const demoNoTotal = demoRows.reduce((s, r) => s + r.noReferenceCost, 0);
+  const demoSeTotal = demoRows.reduce((s, r) => s + r.seReferenceCost, 0);
   const demoPct =
     demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
   const sparText = (r) => {
@@ -436,7 +437,7 @@ export default function ShoppingList() {
           <p className="text-sm font-bold">Estimert besparelse i Sverige</p>
           <div className="mt-3 space-y-1.5 text-xs">
             <div className="flex justify-between text-white/80">
-              <span>Norsk referanse for sammenlignbare varer</span>
+              <span>Norsk referanse for valgt mengde</span>
               <span className="font-bold text-white">{formatKr(noTotal)}</span>
             </div>
             <div className="flex justify-between text-white/80">
@@ -458,9 +459,9 @@ export default function ShoppingList() {
           <p className="mt-3 text-[10px] text-white/60">
             Beregnet på {okRows.length} av {rows.length} varer der begge priser
             er kontrollert siste 7 dager. Veiledende, utdaterte og ikke
-            bekreftede priser inngår ikke i summen. Besparelsen gjelder samme
-            mengde på begge sider; svenske hele pakker kan gi mer innhold, og
-            det står ved hver vare.
+            bekreftede priser inngår ikke i summen. Besparelsen gjelder mengden
+            du har valgt; hele pakker i begge land kan gi mer innhold, og det
+            står ved hver vare.
             {approxRows.length > 0
               ? ` Summen er veiledende og gjelder de oppgitte butikkene og vilkårene.`
               : ""}
@@ -474,7 +475,7 @@ export default function ShoppingList() {
           </p>
           <div className="mt-3 space-y-1.5 text-xs">
             <div className="flex justify-between text-amber-800/80">
-              <span>Norsk referanse for sammenlignbare varer (eksempel)</span>
+              <span>Norsk referanse for valgt mengde (eksempel)</span>
               <span className="font-bold text-amber-900">
                 {formatKr(demoNoTotal)}
               </span>
@@ -660,9 +661,9 @@ export default function ShoppingList() {
                         {r.sePackages}
                       </p>
                     )}
-                  {r.extraNote && (
+                  {(r.noExtraNote || r.extraNote) && (
                     <p className="mt-1 text-[10px] text-slate-400">
-                      {r.extraNote}
+                      {[r.noExtraNote, r.extraNote].filter(Boolean).join(" ")}
                     </p>
                   )}
                   {savingIds[item.id] && (

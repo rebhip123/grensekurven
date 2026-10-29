@@ -9,27 +9,31 @@ import {
 } from "./pricing.js";
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
+const roundAmount = (value) => Math.round(value * 1000) / 1000;
 
 // Én summeringsregel for forsiden og handlelisten. Begge sider av hver vare
-// regnes for SAMME mengde (seEquivalentCost), slik at avrunding til hele pakker
-// aldri blir en falsk besparelse.
+// regnes for brukerens VALGTE mengde (noReferenceCost/seReferenceCost), aldri
+// for norske hele pakker. Pakkeavrunding er et utlegg, ikke en besparelse.
 export function savingTotals(rows) {
   const comparable = (rows || []).filter(
     (row) =>
       row.cmp?.status === "ok" &&
-      row.noCost != null &&
-      row.seEquivalentCost != null,
+      row.noReferenceCost != null &&
+      row.seReferenceCost != null,
   );
-  const noTotal = comparable.reduce((sum, row) => sum + row.noCost, 0);
+  const noTotal = comparable.reduce(
+    (sum, row) => sum + row.noReferenceCost,
+    0,
+  );
   const seTotal = comparable.reduce(
-    (sum, row) => sum + row.seEquivalentCost,
+    (sum, row) => sum + row.seReferenceCost,
     0,
   );
   const saving = comparable.length ? roundMoney(noTotal - seTotal) : null;
   return {
     count: comparable.length,
-    noTotal,
-    seTotal,
+    noTotal: roundMoney(noTotal),
+    seTotal: roundMoney(seTotal),
     saving,
     savingPct:
       saving != null && noTotal > 0
@@ -51,6 +55,15 @@ export function swedishEstimate(rows) {
     coverage: priced.length,
     total: (rows || []).length,
   };
+}
+
+// Overskytende mengde fra avrunding til hele pakker forklares på den siden som
+// avrundes – den er mer innhold, ikke en besparelse.
+function roundedExtraNote(amount, selected, label) {
+  if (!amount || !selected || amount.unit !== selected.unit) return null;
+  const extra = roundAmount(amount.qty - selected.qty);
+  if (!(extra > 1e-6)) return null;
+  return `${label}: ${formatAmount(amount)} dekker ${formatAmount(selected)} · ${formatAmount({ qty: extra, unit: amount.unit })} ekstra.`;
 }
 
 export function buildShoppingRows(
@@ -84,7 +97,9 @@ export function buildShoppingRows(
       item.desired_quantity != null && item.desired_unit
         ? "amount"
         : "packages";
-    const desiredBase =
+    // Brukerens valgte mengde: enten den eksplisitt ønskede mengden, eller
+    // innholdet i de pakkene som er valgt på varens egen side.
+    const selectedAmount =
       mode === "amount"
         ? toBaseUnit(item.desired_quantity, item.desired_unit)
         : toBaseUnit((item.quantity || 1) * product?.quantity, product?.unit);
@@ -93,7 +108,7 @@ export function buildShoppingRows(
         ? null
         : p.id === item.product_id && mode === "packages"
           ? item.quantity
-          : packagesNeeded(desiredBase, p);
+          : packagesNeeded(selectedAmount, p);
     const noPackages = packagesFor(noProduct),
       sePackages = packagesFor(seProduct);
     const personalObservations = personal
@@ -135,6 +150,8 @@ export function buildShoppingRows(
       noUncertain: !!noProduct?.package_uncertain,
       seUncertain: !!seProduct?.package_uncertain,
     });
+    // Faktisk utlegg for hele pakker. Svensk prisoverslag skal fortsatt gjelde
+    // de pakkene du faktisk må kjøpe.
     const noCost =
       noInfo?.nok != null && noPackages != null
         ? noInfo.nok * noPackages
@@ -143,16 +160,12 @@ export function buildShoppingRows(
       seInfo?.nok != null && sePackages != null
         ? seInfo.nok * sePackages
         : null;
-    // Prisoverslaget over er det du faktisk betaler for hele pakker. Besparelsen
-    // må derimot gjelde SAMME mengde på begge sider, ellers blir avrunding til
-    // hele pakker en falsk gevinst (800 g mot 500 g er ikke en besparelse).
     const noBase = noProduct
       ? toBaseUnit(noProduct.quantity, noProduct.unit)
       : null;
     const seBase = seProduct
       ? toBaseUnit(seProduct.quantity, seProduct.unit)
       : null;
-    const sameUnit = !!noBase && !!seBase && noBase.unit === seBase.unit;
     const noAmount =
       noBase && noPackages != null
         ? { qty: noBase.qty * noPackages, unit: noBase.unit }
@@ -161,29 +174,10 @@ export function buildShoppingRows(
       seBase && sePackages != null
         ? { qty: seBase.qty * sePackages, unit: seBase.unit }
         : null;
-    // Svensk pris for nøyaktig den mengden som kjøpes i Norge.
-    const seEquivalentCost =
-      sameUnit && seInfo?.nok != null && noAmount
-        ? roundMoney((seInfo.nok / seBase.qty) * noAmount.qty)
-        : null;
-    const savingSame =
-      noCost != null && seEquivalentCost != null
-        ? roundMoney(noCost - seEquivalentCost)
-        : null;
-    const savingPct =
-      savingSame != null && noCost > 0
-        ? Math.round((savingSame / noCost) * 100)
-        : null;
-    const seExtra =
-      sameUnit && seAmount && noAmount
-        ? roundMoney((seAmount.qty - noAmount.qty) * 1000) / 1000
-        : null;
-    // Mer innhold i svenske hele pakker skal forklares, ikke skjules i tallet.
-    const extraNote =
-      seExtra > 1e-6
-        ? `Svenske hele pakker: ${formatAmount(seAmount)} dekker ${formatAmount(noAmount)} · ${formatAmount({ qty: seExtra, unit: seAmount.unit })} ekstra.`
-        : null;
-    // Enhetsprisene i NOK: samme regel som forsiden, søket og produktsiden.
+    // Enhetsprisene i NOK (per kg/l/stk) er de dokumenterte prisene i
+    // pricing.js. Begge referansebeløpene regnes for brukerens valgte mengde,
+    // slik at norsk avrunding til hele pakker aldri endrer mengdegrunnlaget.
+    // Ulike enheter (kr/kg mot kr/l) gir ingen sammenligning.
     const unitPrices = pairUnitPrices(noInfo, seInfo, {
       noSize: noProduct
         ? { qty: noProduct.quantity, unit: noProduct.unit }
@@ -194,6 +188,37 @@ export function buildShoppingRows(
       noUncertain: !!noProduct?.package_uncertain,
       seUncertain: !!seProduct?.package_uncertain,
     });
+    const comparedUnit =
+      selectedAmount != null && selectedAmount.unit === unitPrices.unit
+        ? unitPrices.unit
+        : null;
+    const noReferenceCost =
+      comparedUnit != null
+        ? roundMoney(unitPrices.no * selectedAmount.qty)
+        : null;
+    const seReferenceCost =
+      comparedUnit != null
+        ? roundMoney(unitPrices.se * selectedAmount.qty)
+        : null;
+    const savingSame =
+      noReferenceCost != null && seReferenceCost != null
+        ? roundMoney(noReferenceCost - seReferenceCost)
+        : null;
+    const savingPct =
+      savingSame != null && noReferenceCost > 0
+        ? Math.round((savingSame / noReferenceCost) * 100)
+        : null;
+    // Overskytende mengde fra avrunding forklares på den siden som avrundes.
+    const noExtraNote = roundedExtraNote(
+      noAmount,
+      selectedAmount,
+      "Norske hele pakker",
+    );
+    const extraNote = roundedExtraNote(
+      seAmount,
+      selectedAmount,
+      "Svenske hele pakker",
+    );
     return {
       item,
       product,
@@ -206,12 +231,15 @@ export function buildShoppingRows(
       cmp,
       noCost,
       seCost,
-      sameAmount: noAmount && seEquivalentCost != null,
+      sameAmount: noReferenceCost != null && seReferenceCost != null,
+      selectedAmount,
       noAmount,
       seAmount,
-      seEquivalentCost,
+      noReferenceCost,
+      seReferenceCost,
       savingSame,
       savingPct,
+      noExtraNote,
       extraNote,
       unitPrices,
       unitDiff: unitDiffLine(cmp),

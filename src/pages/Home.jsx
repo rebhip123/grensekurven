@@ -189,8 +189,8 @@ export default function Home() {
           rateRow,
         );
         // Besparelse: samme summering som i handlelisten, det vil si bare par
-        // der begge priser er nylig kontrollert og for SAMME mengde på begge
-        // sider. Ulike hele pakninger gir aldri en beregnet besparelse.
+        // der begge priser er nylig kontrollert, og alltid for brukerens valgte
+        // mengde. Norsk avrunding til hele pakker gir aldri en besparelse.
         const totals = savingTotals(rows);
         // Prisoverslag og prisdekning regnes over de samme varene: bare dem
         // som faktisk inngår i det svenske beløpet.
