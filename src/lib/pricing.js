@@ -343,14 +343,33 @@ export function formatUnitPrice(value, unit, { approximate = false } = {}) {
 }
 
 // Én visningsregel for hele appen: forskjellen i enhetspris, ikke per pakke.
-// Prosenten bruker norsk enhetspris som grunnlag, og beløpet er regnet ut før
-// avrunding.
+// Prosenten bruker alltid norsk enhetspris som grunnlag, og beløpet er regnet ut
+// før avrunding. Er Norge billigst, er det Sverige som er dyrere – ikke Norge
+// som er «billigere», som ville gitt feil prosentgrunnlag.
 export function unitDiffText(cmp) {
   if (!cmp || !cmp.unit || cmp.savingKr == null) return null;
   if (cmp.sameUnitPrice) return "Samme enhetspris";
-  const country = cmp.savingKr > 0 ? "Sverige" : "Norge";
   const pct = Math.abs(cmp.savingPct);
-  return `Ca. ${formatKr(Math.abs(cmp.savingKr))} lavere per ${cmp.unit} i ${country}${pct > 0 ? ` · ${pct} %` : ""}`;
+  if (cmp.savingKr > 0)
+    return `Ca. ${formatKr(Math.abs(cmp.savingKr))} lavere per ${cmp.unit} i Sverige${pct > 0 ? ` · ${pct} %` : ""}`;
+  return `Ca. ${formatKr(Math.abs(cmp.savingKr))} lavere per ${cmp.unit} i Norge${pct > 0 ? ` · Sverige ${pct} % dyrere` : ""}`;
+}
+
+// Merkingen som hører til grunnlaget. Veiledende priser og eksempeldata er
+// aldri en bekreftet besparelse, heller ikke når Norge er billigst eller
+// enhetsprisene er like.
+export const DIFF_MARKS = {
+  guided: "Veiledende – ikke bekreftet",
+  demo: "Eksempeldata – ikke ekte priser",
+};
+
+// Én linje for flatene som viser forskjellen samlet (søk, handleliste,
+// produktside): tallet følger alltid sammenligningens status.
+export function unitDiffLine(cmp) {
+  const text = unitDiffText(cmp);
+  if (!text) return null;
+  const mark = DIFF_MARKS[cmp?.status];
+  return mark ? `${mark} · ${text}` : text;
 }
 
 // Sammenligningen skjer alltid per enhet (kg/l/stk), også når pakningene er

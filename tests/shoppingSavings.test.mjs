@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildShoppingRows } from "../src/lib/shopping.js";
+import {
+  buildShoppingRows,
+  savingTotals,
+  swedishEstimate,
+} from "../src/lib/shopping.js";
 
 const now = new Date().toISOString();
 
@@ -120,6 +124,25 @@ test("ekstra innhold fra avrunding til hele pakker forklares tydelig", () => {
   assert.match(two.extraNote, /200 g ekstra/);
 });
 
+test("regresjon: én svensk pakke gir null besparelse både i sammendraget og i listen, men 50 NOK i prisoverslag", () => {
+  const { rows } = setup();
+  const list = rows([{ id: "i1", product_id: "se_kjott", quantity: 1 }]);
+  const [row] = list;
+  // Svensk faktisk pris for én pakke er fortsatt 50 SEK = 50 NOK.
+  assert.equal(row.seCost, 50);
+  assert.equal(swedishEstimate(list).estimate, 50);
+  // Sammendraget (forsiden og handlelisten) bruker samme mengde: 400 g koster
+  // 40 kr i Norge og 40 kr i Sverige, så det er ingenting å spare.
+  assert.equal(row.noCost, 80);
+  assert.equal(row.seEquivalentCost, 80);
+  const totals = savingTotals(list);
+  assert.equal(totals.count, 1);
+  assert.equal(totals.noTotal, 80);
+  assert.equal(totals.seTotal, 80);
+  assert.equal(totals.saving, 0);
+  assert.equal(totals.savingPct, 0);
+});
+
 test("ekte svensk besparelse regnes for samme mengde", () => {
   const { rows } = setup({ sePrice: 25 });
   const [row] = rows([{ id: "i1", product_id: "no_kjott", quantity: 1 }]);
@@ -128,6 +151,10 @@ test("ekte svensk besparelse regnes for samme mengde", () => {
   assert.equal(row.savingSame, 20);
   assert.equal(row.savingPct, 50);
   assert.equal(row.seCost, 25);
+  // Sammendraget bruker samme mengdegrunnlag og gir samme besparelse.
+  const totals = savingTotals(rows([{ id: "i1", product_id: "no_kjott", quantity: 1 }]));
+  assert.equal(totals.saving, 20);
+  assert.equal(totals.savingPct, 50);
 });
 
 test("lik mengde gir ingen ekstra-merknad og ingen falsk besparelse", () => {

@@ -5,6 +5,7 @@ import {
   formatUnitPrice,
   pairUnitPrices,
   sideUnitPrice,
+  unitDiffLine,
   unitDiffText,
 } from "../src/lib/pricing.js";
 
@@ -152,7 +153,86 @@ test("Norge kan være billigst, og prosenten bruker norsk enhetspris", () => {
   const cmp = comparePair(no, se, sizes(size, size));
   assert.equal(cmp.cheaper, "Norge");
   assert.ok(cmp.savingKr < 0);
-  assert.equal(unitDiffText(cmp), "Ca. 32,31 kr lavere per kg i Norge · 40 %");
+  assert.equal(
+    unitDiffText(cmp),
+    "Ca. 32,31 kr lavere per kg i Norge · Sverige 40 % dyrere",
+  );
+});
+
+test("Norge billigst: prosenten sier at Sverige er dyrere, ikke at Norge er billigere", () => {
+  const size = { qty: 1, unit: "kg" };
+  const cmp = comparePair(
+    side({ price: 100 }),
+    // Svensk pris som tilsvarer 150 NOK, altså 50 % over norsk enhetspris.
+    side({ price: 150 / (RATE / 100), currency: "SEK" }),
+    sizes(size, size),
+  );
+  assert.equal(cmp.noUnitNok, 100);
+  assert.equal(Math.round(cmp.seUnitNok), 150);
+  assert.equal(cmp.cheaper, "Norge");
+  assert.equal(cmp.savingPct, -50);
+  assert.equal(
+    unitDiffText(cmp),
+    "Ca. 50,00 kr lavere per kg i Norge · Sverige 50 % dyrere",
+  );
+  assert.doesNotMatch(unitDiffText(cmp), /Norge.*billigere/);
+});
+
+test("enhver enhetsforskjell følger sammenligningens status", () => {
+  const pair = sizes({ qty: 400, unit: "g" }, { qty: 500, unit: "g" });
+  const ok = comparePair(
+    side({ price: 64.9 }),
+    side({ price: 65, currency: "SEK" }),
+    pair,
+  );
+  // Bekreftet grunnlag har ingen merking.
+  assert.equal(unitDiffLine(ok), "Ca. 40,58 kr lavere per kg i Sverige · 25 %");
+
+  const guided = comparePair(
+    side({ price: 64.9, daysOld: 10 }),
+    side({ price: 65, currency: "SEK" }),
+    pair,
+  );
+  assert.equal(
+    unitDiffLine(guided),
+    "Veiledende – ikke bekreftet · Ca. 40,58 kr lavere per kg i Sverige · 25 %",
+  );
+
+  const demo = comparePair(
+    side({ price: 64.9, demo: true }),
+    side({ price: 65, currency: "SEK" }),
+    pair,
+  );
+  assert.equal(
+    unitDiffLine(demo),
+    "Eksempeldata – ikke ekte priser · Ca. 40,58 kr lavere per kg i Sverige · 25 %",
+  );
+});
+
+test("veiledende merkes også når Norge er billigst eller enhetsprisene er like", () => {
+  const size = { qty: 1, unit: "kg" };
+  const norwayCheapest = comparePair(
+    side({ price: 100, daysOld: 12 }),
+    side({ price: 150 / (RATE / 100), currency: "SEK" }),
+    sizes(size, size),
+  );
+  assert.equal(norwayCheapest.status, "guided");
+  assert.equal(
+    unitDiffLine(norwayCheapest),
+    "Veiledende – ikke bekreftet · Ca. 50,00 kr lavere per kg i Norge · Sverige 50 % dyrere",
+  );
+
+  const samePrice = comparePair(
+    side({ price: 100, daysOld: 12 }),
+    side({ price: 100 / (RATE / 100), currency: "SEK" }),
+    sizes(size, size),
+  );
+  assert.equal(samePrice.status, "guided");
+  assert.equal(samePrice.sameUnitPrice, true);
+  assert.equal(
+    unitDiffLine(samePrice),
+    "Veiledende – ikke bekreftet · Samme enhetspris",
+  );
 });
 
 test("veiledende og eksempeldata blir aldri bekreftet", () => {

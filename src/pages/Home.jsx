@@ -10,7 +10,11 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { formatKr, isUsablePrice } from "@/lib/pricing";
-import { buildShoppingRows, swedishEstimate } from "@/lib/shopping";
+import {
+  buildShoppingRows,
+  savingTotals,
+  swedishEstimate,
+} from "@/lib/shopping";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import { Image } from "@/components/ui/image";
@@ -184,18 +188,10 @@ export default function Home() {
           matchByProduct,
           rateRow,
         );
-        // Besparelse: kun par der begge priser er nylig kontrollert.
-        const okRows = rows.filter(
-          (r) =>
-            r.cmp.status === "ok" &&
-            r.cmp.freshness?.key === "fresh" &&
-            r.noCost != null &&
-            r.seCost != null &&
-            !r.seInfo?.demo,
-        );
-        const saving =
-          okRows.reduce((s, r) => s + r.noCost, 0) -
-          okRows.reduce((s, r) => s + r.seCost, 0);
+        // Besparelse: samme summering som i handlelisten, det vil si bare par
+        // der begge priser er nylig kontrollert og for SAMME mengde på begge
+        // sider. Ulike hele pakninger gir aldri en beregnet besparelse.
+        const totals = savingTotals(rows);
         // Prisoverslag og prisdekning regnes over de samme varene: bare dem
         // som faktisk inngår i det svenske beløpet.
         const swedish = swedishEstimate(rows);
@@ -203,7 +199,7 @@ export default function Home() {
           count: swedish.total,
           priced: swedish.coverage,
           estimate: swedish.estimate,
-          saving: saving > 0 ? saving : null,
+          saving: totals.saving != null && totals.saving > 0 ? totals.saving : null,
         });
       } catch {
         if (!cancelled) setListSummary({ count: null });

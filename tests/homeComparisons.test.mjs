@@ -259,6 +259,23 @@ test("Utløpt tilbud uten annen brukbar pris fjerner prisforskjellen automatisk"
   assert.ok(list.every((c) => c.view.saving && c.view.saving.kr > 0));
 });
 
+test("Veiledende priser viser forskjellen, men alltid med veiledende-merking", () => {
+  const list = buildFrontPageCards(
+    MATCHES,
+    PRODUCTS,
+    observations({ kjottAge: 10 }),
+    RATE,
+  );
+  const kjott = byId(list, KJOTT);
+  assert.equal(kjott.price.status, "guided");
+  assert.match(kjott.view.diffText, /lavere per kg i Sverige/);
+  assert.equal(
+    kjott.view.status.label,
+    "Veiledende prisforskjell – ikke bekreftet",
+  );
+  assert.equal(kjott.ready, false);
+});
+
 test("Kildemerking skiller MENY-nettpris, svensk referanse og dokumentert butikkpris", () => {
   const list = cards();
   const kjott = byId(list, KJOTT);

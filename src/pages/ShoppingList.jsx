@@ -13,7 +13,7 @@ import {
   offerConditions,
 } from "@/lib/pricing";
 
-import { buildShoppingRows } from "@/lib/shopping";
+import { buildShoppingRows, savingTotals } from "@/lib/shopping";
 
 const UNIT_OPTIONS = ["kg", "g", "l", "ml", "stk"];
 
@@ -365,11 +365,13 @@ export default function ShoppingList() {
     (r) => r.cmp.status === "demo" && comparable(r),
   );
   const approxRows = okRows.filter((r) => r.cmp.approx);
-  const noTotal = okRows.reduce((s, r) => s + r.noCost, 0);
-  const seTotal = okRows.reduce((s, r) => s + r.seEquivalentCost, 0);
-  const savingTotal = noTotal - seTotal;
+  // Samme summering som forsiden bruker, slik at de to aldri kan vise ulike tall.
+  const okTotals = savingTotals(rows);
+  const noTotal = okTotals.noTotal;
+  const seTotal = okTotals.seTotal;
+  const savingTotal = okTotals.saving ?? 0;
   const savingPct =
-    noTotal > 0 ? Math.round((1 - seTotal / noTotal) * 100) : null;
+    okTotals.savingPct != null ? Math.abs(okTotals.savingPct) : null;
   const demoNoTotal = demoRows.reduce((s, r) => s + r.noCost, 0);
   const demoSeTotal = demoRows.reduce((s, r) => s + r.seEquivalentCost, 0);
   const demoPct =
@@ -706,7 +708,11 @@ export default function ShoppingList() {
                 </p>
               )}
               {r.unitDiff && (
-                <p className="mt-0.5 text-[10px] font-semibold text-[#165D39]">
+                <p
+                  className={`mt-0.5 text-[10px] font-semibold ${
+                    r.cmp.status === "ok" ? "text-[#165D39]" : "text-amber-800"
+                  }`}
+                >
                   {r.unitDiff}
                 </p>
               )}

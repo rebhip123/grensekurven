@@ -7,7 +7,7 @@ import {
   unitPriceText,
   sideUnitPrice,
   formatUnitPrice,
-  unitDiffText,
+  unitDiffLine,
   formatKr,
   packageText,
   fmtDate,
@@ -200,8 +200,9 @@ export function buildCatalogRows(data) {
           ? { kr: comparison.savingKr, pct: comparison.savingPct }
           : null,
       savingBasis: comparison.basisLabel,
-      // Samme visningsregel som forsiden og handlelisten: forskjell per enhet.
-      savingText: unitDiffText(comparison),
+      // Samme visningsregel som forsiden og handlelisten: forskjell per enhet,
+      // alltid merket med sammenligningens status (veiledende/eksempeldata).
+      savingText: unitDiffLine(comparison),
       unitPairText:
         noUnit && seUnit && noUnit.unit === seUnit.unit
           ? `${formatUnitPrice(noUnit.value, noUnit.unit)} · ${formatUnitPrice(seUnit.value, seUnit.unit, { approximate: true })}`

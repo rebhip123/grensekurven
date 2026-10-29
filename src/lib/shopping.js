@@ -5,10 +5,38 @@ import {
   packagesNeeded,
   formatAmount,
   pairUnitPrices,
-  unitDiffText,
+  unitDiffLine,
 } from "./pricing.js";
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
+
+// Én summeringsregel for forsiden og handlelisten. Begge sider av hver vare
+// regnes for SAMME mengde (seEquivalentCost), slik at avrunding til hele pakker
+// aldri blir en falsk besparelse.
+export function savingTotals(rows) {
+  const comparable = (rows || []).filter(
+    (row) =>
+      row.cmp?.status === "ok" &&
+      row.noCost != null &&
+      row.seEquivalentCost != null,
+  );
+  const noTotal = comparable.reduce((sum, row) => sum + row.noCost, 0);
+  const seTotal = comparable.reduce(
+    (sum, row) => sum + row.seEquivalentCost,
+    0,
+  );
+  const saving = comparable.length ? roundMoney(noTotal - seTotal) : null;
+  return {
+    count: comparable.length,
+    noTotal,
+    seTotal,
+    saving,
+    savingPct:
+      saving != null && noTotal > 0
+        ? Math.round((saving / noTotal) * 100)
+        : null,
+  };
+}
 
 // Svensk prisoverslag og dekning regnes over nøyaktig de varene som faktisk
 // inngår i det svenske beløpet (pris finnes og er ikke eksempeldata).
@@ -186,7 +214,7 @@ export function buildShoppingRows(
       savingPct,
       extraNote,
       unitPrices,
-      unitDiff: unitDiffText(cmp),
+      unitDiff: unitDiffLine(cmp),
       mode,
       personal,
     };

@@ -52,9 +52,12 @@ export default function ProductRow({ vm, onClick }) {
           </p>
         )}
         {vm.savingText && (
-          <p className="mt-0.5 text-[11px] font-bold text-[#165D39]">
+          <p
+            className={`mt-0.5 text-[11px] font-bold ${
+              vm.status === "ok" ? "text-[#165D39]" : "text-amber-800"
+            }`}
+          >
             {vm.savingText}
-            {vm.guided ? " · veiledende" : ""}
           </p>
         )}
         {vm.conditions?.length > 0 && (
