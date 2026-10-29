@@ -11,6 +11,7 @@ import {
   offerConditions,
 } from "@/lib/pricing";
 import ControlledPairs from "@/components/ControlledPairs";
+import ComparisonPreview from "@/components/comparison/ComparisonPreview";
 
 const fmtDateTime = (iso) => {
   if (!iso) return "–";
@@ -273,6 +274,8 @@ export default function PriceTest() {
           .
         </p>
       )}
+
+      <ComparisonPreview />
 
       <ControlledPairs />
 
