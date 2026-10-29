@@ -19,6 +19,7 @@ import {
   FUEL_USER_REPORT_SOURCE,
 } from "@/lib/pricing";
 import FuelReportForm from "@/components/FuelReportForm";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const TYPES = [
   { key: "bensin95", label: "Bensin 95" },
@@ -140,6 +141,10 @@ export default function Fuel() {
   const [liters, setLiters] = useState("40");
   const [fuelSel, setFuelSel] = useState("bensin95");
   const [showReportForm, setShowReportForm] = useState(false);
+  // Priser og kurs vurderes på nytt når fanen blir aktiv: en godkjent
+  // brukerrapport er bare bekreftet i 48 timer, også når fanen har ligget i
+  // bakgrunnen. Ingen nye hentinger, og antall liter og valgt drivstoff står.
+  useTabActiveTick();
 
   useEffect(() => {
     base44.entities.FuelPrices.list({ limit: 100 })

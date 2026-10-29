@@ -15,6 +15,7 @@ import {
 } from "@/lib/pricing";
 
 import { buildShoppingRows, savingTotals } from "@/lib/shopping";
+import GuidedNote from "@/components/shopping/GuidedNote";
 
 const UNIT_OPTIONS = ["kg", "g", "l", "ml", "stk"];
 
@@ -522,15 +523,7 @@ export default function ShoppingList() {
         </div>
       )}
 
-      {guidedRows.length > 0 && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3">
-          <Scale size={14} className="mt-0.5 shrink-0 text-amber-700" />
-          <p className="text-[11px] text-amber-800">
-            {guidedRows.length} av {rows.length} varer har veiledende priser
-            (kontrollert 8–30 dager siden) og inngår ikke i totalsummen.
-          </p>
-        </div>
-      )}
+      <GuidedNote guidedRows={guidedRows} totalRows={rows.length} />
 
       {approxRows.length > 0 && (
         <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F1EEE6] px-4 py-3">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -18,9 +18,34 @@ import {
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import { Image } from "@/components/ui/image";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const HERO_URL =
   "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/0fc293c7c_generated_image.png";
+
+// Oppsummeringen regnes alltid fra råvarene som er hentet, aldri fra et lagret
+// beløp. Da kan aldersgrensene vurderes på nytt uten nye nettverkskall.
+function summarizeList(raw) {
+  const rows = buildShoppingRows(
+    raw.items,
+    raw.productsById,
+    raw.obsByProduct,
+    raw.matchByProduct,
+    raw.rateRow,
+  );
+  // Besparelse: samme summering som i handlelisten, det vil si bare par der
+  // begge priser er nylig kontrollert, og alltid for brukerens valgte mengde.
+  const totals = savingTotals(rows);
+  // Prisoverslag og prisdekning regnes over de samme varene: bare dem som
+  // faktisk inngår i det svenske beløpet.
+  const swedish = swedishEstimate(rows);
+  return {
+    count: swedish.total,
+    priced: swedish.coverage,
+    estimate: swedish.estimate,
+    saving: totals.saving != null && totals.saving > 0 ? totals.saving : null,
+  };
+}
 
 export default function Home() {
   const navigate = useNavigate();
@@ -28,6 +53,10 @@ export default function Home() {
   const [rate, setRate] = useState(null);
   const [offers, setOffers] = useState(null);
   const [listSummary, setListSummary] = useState(null);
+  // Råvarene bak oppsummeringen, slik at beløpet kan regnes på nytt når fanen
+  // blir aktiv – uten ny henting og uten å miste noe.
+  const listRaw = useRef(null);
+  const tabTick = useTabActiveTick();
 
   // Ukens tilbud: gjeldende tilbud fra verifiserte lokale butikker
   useEffect(() => {
@@ -176,26 +205,15 @@ export default function Home() {
           matchByProduct[m.no_product_id] = m;
           matchByProduct[m.se_product_id] = m;
         }
-        const rows = buildShoppingRows(
+        const raw = {
           items,
           productsById,
           obsByProduct,
           matchByProduct,
           rateRow,
-        );
-        // Besparelse: samme summering som i handlelisten, det vil si bare par
-        // der begge priser er nylig kontrollert, og alltid for brukerens valgte
-        // mengde. Norsk avrunding til hele pakker gir aldri en besparelse.
-        const totals = savingTotals(rows);
-        // Prisoverslag og prisdekning regnes over de samme varene: bare dem
-        // som faktisk inngår i det svenske beløpet.
-        const swedish = swedishEstimate(rows);
-        setListSummary({
-          count: swedish.total,
-          priced: swedish.coverage,
-          estimate: swedish.estimate,
-          saving: totals.saving != null && totals.saving > 0 ? totals.saving : null,
-        });
+        };
+        listRaw.current = raw;
+        setListSummary(summarizeList(raw));
       } catch {
         if (!cancelled) setListSummary({ count: null });
       }
@@ -204,6 +222,14 @@ export default function Home() {
       cancelled = true;
     };
   }, []);
+
+  // Blir fanen aktiv igjen, vurderes de samme råvarene på nytt. Har en pris
+  // eller kurs passert aldersgrensen mens fanen lå i bakgrunnen, forsvinner
+  // besparelsen i stedet for å stå igjen som bekreftet.
+  useEffect(() => {
+    if (!tabTick || !listRaw.current) return;
+    setListSummary(summarizeList(listRaw.current));
+  }, [tabTick]);
 
   const shortcuts = [
     { label: "Matvarer", icon: Search, action: () => navigate("/sok") },

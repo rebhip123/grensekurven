@@ -43,6 +43,33 @@ export function savingTotals(rows) {
   };
 }
 
+// Årsakene kommer fra sammenligningen selv: en gammel valutakurs skal aldri
+// omtales som en gammel pris. Én setning for handlelisten, også når årsakene
+// er blandet mellom varene.
+const GUIDED_CAUSE_TEXT = {
+  price: (n) => `${n} med veiledende priser (kontrollert 8–30 dager siden)`,
+  rate: (n) => `${n} med veiledende valutakurs (8–30 dager gammel)`,
+  both: (n) => `${n} med både veiledende priser og valutakurs`,
+};
+
+export function guidedSummary(guidedRows, totalRows) {
+  const rows = guidedRows || [];
+  const counts = { price: 0, rate: 0, both: 0 };
+  for (const row of rows) {
+    const causes = row?.cmp?.cause || [];
+    const price = causes.includes("price");
+    const rate = causes.includes("rate");
+    if (price && rate) counts.both += 1;
+    else if (rate) counts.rate += 1;
+    else counts.price += 1;
+  }
+  const parts = ["price", "rate", "both"]
+    .filter((key) => counts[key])
+    .map((key) => GUIDED_CAUSE_TEXT[key](counts[key]));
+  if (!parts.length) return null;
+  return `${rows.length} av ${totalRows} varer inngår ikke i totalsummen: ${parts.join(", ")}.`;
+}
+
 // Svensk prisoverslag og dekning regnes over nøyaktig de varene som faktisk
 // inngår i det svenske beløpet (pris finnes og er ikke eksempeldata).
 export function swedishEstimate(rows) {

@@ -13,6 +13,7 @@ import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
 import { rateStatusLine } from "@/lib/pricing";
+import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const PAGE_SIZE = 24;
 
@@ -33,10 +34,15 @@ export default function Search() {
 
   // Alle innlastede sider («Vis flere») holdes sammen, slik at retur fra en
   // vare viser hele listen – ikke bare første side.
+  const tick = useTabActiveTick();
   const catalog = useMemo(() => mergeCatalogPages(pages), [pages]);
+  // Radene regnes på nytt når fanen blir aktiv igjen, fra de samme sidene som
+  // allerede er hentet: en pris eller kurs som har passert aldersgrensen mens
+  // fanen lå i bakgrunnen, blir ikke stående som bekreftet. Søkeord, filtre,
+  // rulleposisjon og innlastede sider er urørt.
   const rows = useMemo(
     () => (catalog ? buildCatalogRows(catalog) : []),
-    [catalog],
+    [catalog, tick],
   );
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
