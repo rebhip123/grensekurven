@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { syncMenyPrices } from "../../shared/norwegian.ts";
+import { validateMenyUrls } from "../../shared/targetedMeny.ts";
 
 // Norsk prisinnhenting fra MENY. Utvalget styres av målutvalget i
 // shared/norwegian.ts (ost/meieri, kjøtt/bacon, basisvarer, baby/MME og
@@ -12,6 +13,9 @@ export default async function(req) {
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
     if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
     const body = await req.json().catch(() => ({}));
+    let productUrls;
+    try { productUrls = validateMenyUrls(body.product_urls); }
+    catch (error) { return Response.json({ error: error.message }, { status: 400 }); }
     const keywords = Array.isArray(body.keywords)
       ? body.keywords
           .filter((k) => typeof k === "string" && k.trim())
@@ -24,6 +28,7 @@ export default async function(req) {
     const result = await syncMenyPrices(base44, {
       keywords,
       maxProducts,
+      productUrls,
       balanced: keywords.length === 0,
     });
     return Response.json(result);

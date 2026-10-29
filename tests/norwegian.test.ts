@@ -278,7 +278,7 @@ describe("butikkfilter – identiske etiketter grupperes", () => {
 
 describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", () => {
   const starbucksDesc =
-    "STARBUCKS by NESPRESSO kaffekapsler balansert med toner av nøtter.";
+    "STARBUCKS by NESPRESSO kaffekapsler balansert med toner av nøtter. Nettovekt 57 g.";
   const starbucksTitle = "Kjøp Starbucks. Colombia 10x57g hos MENY - 62,90 kr | MENY";
 
   it("10x57g kapsler gir 10 stk · 57 g, ikke 570 g", () => {
@@ -331,21 +331,10 @@ describe("parsePackage – kapsler oppgir nettomengde (dokumentert feilkilde)", 
     expect(second.quantity).toBe(57);
   });
 
-  it("kapsel-kategori i URL-en er nok dokumentasjon, uten beskrivelse", () => {
-    expect(
-      parsePackage(
-        "Starbucks",
-        "Kjøp Starbucks. Colombia 10x57g hos MENY - 62,90 kr | MENY",
-        {
-          url: "https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-7613036961721",
-        },
-      ),
-    ).toEqual({
-      quantity: 57,
-      unit: "g",
-      pack_count: 10,
-      package_label: "10 stk · 57 g",
-    });
+  it("kapsel-kategori i URL-en dokumenterer ikke nettomengde", () => {
+    const parsed = parsePackage("Starbucks", starbucksTitle, { url: "https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-7613036961721" });
+    expect(parsed.package_uncertain).toBe(true);
+    expect(parsed.quantity).toBe(null);
   });
 
   it("manglende antall i kapselpakning gir usikkert, ikke gjetning", () => {
@@ -570,6 +559,7 @@ describe("parsePackage – mengde per kapsel kontra dokumentert nettovekt", () =
     expect(
       parsePackage("Starbucks", "Starbucks Colombia 10 × 5,7 g kaffekapsler", {
         url: capsuleUrl,
+        description: "Nettovekt 57 g",
       }),
     ).toEqual({
       quantity: 57,
@@ -681,6 +671,7 @@ describe("parsePackage – ordlyden avgjør, ikke vekten", () => {
     expect(
       parsePackage("Starbucks", "Starbucks Colombia 10 × 5,7 g", {
         url: capsuleUrl,
+        description: "Nettovekt 57 g",
       }),
     ).toEqual({
       quantity: 57,
@@ -692,7 +683,7 @@ describe("parsePackage – ordlyden avgjør, ikke vekten", () => {
 
   it("«10 × 50 g» gir 500 g – vekten per enhet avgjør ikke", () => {
     expect(
-      parsePackage("Kaffe", "Kaffe 10 × 50 g", { url: capsuleUrl }),
+      parsePackage("Kaffe", "Kaffe 10 × 50 g", { url: capsuleUrl, description: "Nettovekt 500 g" }),
     ).toEqual({
       quantity: 500,
       unit: "g",

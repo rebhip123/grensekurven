@@ -1,5 +1,7 @@
 import { computeUnitPrice, unitFamily, nameSimilarity } from "./matching.ts";
 import { fetchAndStoreRate } from "./exchange.ts";
+import { resolveCapsuleAmount } from "./capsulePackage.ts";
+import { validateMenyUrls } from "./targetedMeny.ts";
 
 // Norsk prisinnhenting fra MENYs offentlige nettsider (sitemap + produktsider
 // med JSON-LD), uten innlogging eller omgåelse av sperrer. Tilgang til en
@@ -435,62 +437,8 @@ async function fetchMenyUrls(keywords) {
 export function parsePackage(name, title, extra = {}) {
   const hay = `${name || ""} ${title || ""}`;
   const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
-  const uncertain = () => ({
-    quantity: null,
-    unit: null,
-    pack_count: null,
-    package_label: null,
-    package_uncertain: true,
-  });
-  // Kapsel- og tablettvarer oppgir mengden på flere måter, og skillet skal
-  // ligge i ordlyden – ikke i hvor stor vekten er:
-  //   "10 × 5,7 g" / "10 × 50 g" = uttrykkelig mengde PER enhet → multipliseres
-  //   "10x57g"                   = MENYs pakkebetegnelse: antall og pakkens vekt
-  //   "10 stk – nettovekt 20 g"  = dokumentert totalvekt → brukes som den er
-  // En vekt som bare står sammen med et antall ("10 stk 57 g") kan bety både
-  // per enhet og for hele pakken. Slike varer merkes usikre med mindre kilden
-  // dokumenterer nettomengden. Vekten alene avgjør aldri hva tallet betyr.
-  // "kaps" fanger kapsel/kapsler/kapslene, også "kaffekapsler".
-  const context = `${hay} ${extra.description || ""} ${extra.category || ""} ${extra.url || ""}`;
-  const pieceGoods = /kaps|tablett/i.test(context);
-  const isWeightUnit = (unit) => unit === "g" || unit === "kg";
-  const toGrams = (size, unit) => (unit === "kg" ? size * 1000 : size);
-  // Dokumentert nettomengde: "Nettovekt 57 g", "Netto: 0,5 kg".
-  const documentedNetWeight = () => {
-    const m = `${hay} ${extra.description || ""}`.match(
-      /(?:nettovekt|netto)\s*[:\s–-]*(\d+[.,]?\d*)\s*(kg|g)\b/i,
-    );
-    return m ? toGrams(parseNumber(m[1]), m[2].toLowerCase()) : null;
-  };
-  const agrees = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.05);
-  // perUnit       = uttrykkelig mengde per enhet → totalen multipliseres
-  // packNotation  = MENYs klebete form "10x57g" → vekten er pakkens vekt
-  // stkWeight     = "10 stk 57 g" → tvetydig, krever dokumentert nettomengde
-  // Regelen gir null når den ikke gjelder, og usikker pakning når kilden
-  // motsier seg selv (f.eks. 10 × 5,7 g mot dokumentert nettovekt 50 g).
-  const pieceAmount = (size, unit, count, mode = "perUnit") => {
-    if (!pieceGoods || !isWeightUnit(unit) || !(count > 1)) return null;
-    const stated = toGrams(size, unit);
-    const documented = documentedNetWeight();
-    if (mode === "perUnit") {
-      if (documented != null && !agrees(stated * count, documented))
-        return uncertain();
-      return {
-        quantity: Number((size * count).toPrecision(12)),
-        unit,
-        pack_count: count,
-        package_label: `${count} × ${label(size, unit)}`,
-      };
-    }
-    if (mode === "stkWeight" && documented == null) return uncertain();
-    if (documented != null && !agrees(stated, documented)) return uncertain();
-    return {
-      quantity: size,
-      unit,
-      pack_count: count,
-      package_label: `${count} stk · ${label(size, unit)}`,
-    };
-  };
+  const pieceAmount = (size, unit, count, mode = "perUnit") =>
+    resolveCapsuleAmount(size, unit, count, hay, extra, mode);
   // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
   const multiPack = (size, unit, count, sizeFirst, pieceMode = "perUnit") => {
     const piece = pieceAmount(size, unit, count, pieceMode);
@@ -512,25 +460,13 @@ export function parsePackage(name, title, extra = {}) {
     const count = parseNumber(m[3]);
     if (size > 0 && count > 0) return multiPack(size, unit, count, true);
   }
-  // Flerpakning, antall først: "6x1,5l", "4 × 330 ml". Mellomrom rundt x-en
-  // skiller uttrykkelig mengde per enhet ("10 × 50 g") fra MENYs klebete
-  // pakkebetegnelse ("10x57g" = 10 stk, 57 g i pakken).
-  m = hay.match(
-    /\b(\d{1,3})(\s*)[x×](\s*)(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i,
-  );
+  // x og ×, med eller uten mellomrom, har alltid samme betydning.
+  m = hay.match(/\b(\d{1,3})\s*[x×]\s*(\d+[.,]?\d*)\s*(kg|g|ml|l)\b(?![a-z])/i);
   if (m) {
     const count = parseNumber(m[1]);
-    const size = parseNumber(m[4]);
-    const unit = m[5].toLowerCase();
-    const spaced = Boolean(m[2]) && Boolean(m[3]);
-    if (size > 0 && count > 0)
-      return multiPack(
-        size,
-        unit,
-        count,
-        false,
-        spaced ? "perUnit" : "packNotation",
-      );
+    const size = parseNumber(m[2]);
+    const unit = m[3].toLowerCase();
+    if (size > 0 && count > 0) return multiPack(size, unit, count, false);
   }
   // Flerpakning med ord: "4pk 0,5l", "6-pk 0,33 l", "4-pakk 0,5l",
   // "6 boks 0,33 l", "6 stk 0,33 l", "6 flaske 1,5l"
@@ -631,8 +567,9 @@ async function fetchMenyProduct(url) {
   });
   if (!r.ok) throw new Error("MENY svarte " + r.status);
   const html = await r.text();
-  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].trim() : "";
+  // SVG-er kan ha en <title> før sidens egentlige produkttittel.
+  const titles = [...html.matchAll(/<title>([\s\S]*?)<\/title>/gi)].map((m) => m[1].trim());
+  const title = titles.find((text) => /\bhos MENY\b/i.test(text)) || titles[0] || "";
   const ldRe =
     /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let m;
@@ -673,6 +610,7 @@ async function fetchMenyProduct(url) {
       currency,
       image,
       title,
+      description: prod.description || "",
       ...pkg,
     };
   }
@@ -781,8 +719,9 @@ async function saveRunCursor(base44, checkpoint, next, log) {
 
 export async function syncMenyPrices(
   base44,
-  { keywords = [], maxProducts = 30, balanced = true } = {},
+  { keywords = [], maxProducts = 30, balanced = true, productUrls = [] } = {},
 ) {
+  const targetedUrls = validateMenyUrls(productUrls).slice(0, maxProducts);
   const log = {
     source: "meny",
     query: keywords.join(", ").slice(0, 500) || "sitemap",
@@ -810,14 +749,14 @@ export async function syncMenyPrices(
   // og eksisterende varer inne i ferskhetsvinduet blir kontrollert på nytt.
   // Målrettede kjøringer kan fortsatt begrenses med balanced: false.
   let allUrls = [];
-  try {
+  if (!targetedUrls.length) try {
     allUrls = await fetchMenyUrls(balanced ? [] : keywords);
   } catch (e) {
     log.errors.push("Sitemap: " + (e.message || String(e)));
   }
-  const checkpoint = await loadRunCursor(base44, log);
+  const checkpoint = targetedUrls.length ? { cursor: 0 } : await loadRunCursor(base44, log);
   const runIndex = checkpoint.cursor;
-  await saveRunCursor(base44, checkpoint, runIndex + 1, log);
+  if (!targetedUrls.length) await saveRunCursor(base44, checkpoint, runIndex + 1, log);
   const wanted = keywords.map(normSlug).filter(Boolean);
   // Vinduet per gruppe begrenser bare nye varer; varer vi allerede har priser
   // på tas alltid med i vurderingen, så en gammel pris aldri skjules.
@@ -852,6 +791,10 @@ export async function syncMenyPrices(
       window_days: FRESHNESS_DAYS,
     };
     candidateUrls = chosen.map((c) => c.url);
+  }
+  if (targetedUrls.length) {
+    candidateUrls = targetedUrls;
+    log.query = `Målrettet utvalg: ${targetedUrls.length} produktsider`;
   }
   log.candidate_urls = candidateUrls.length;
   if (!candidateUrls.length) {
@@ -928,6 +871,7 @@ export async function syncMenyPrices(
     const item = entry.item;
     toCreate.push({
       name: item.name,
+      variant_description: item.title || null,
       brand: item.brand || null,
       category: item.category || null,
       barcode: item.gtin,
@@ -960,6 +904,7 @@ export async function syncMenyPrices(
     const item = entry.item;
     const patch = {};
     if (item.name && item.name !== p.name) patch.name = item.name;
+    if (item.title && item.title !== p.variant_description) patch.variant_description = item.title;
     if (item.brand && item.brand !== p.brand) patch.brand = item.brand;
     if (item.category && item.category !== p.category)
       patch.category = item.category;
@@ -1042,7 +987,7 @@ export async function syncMenyPrices(
         confirmed_at: fetchedAt,
         is_current: true,
         is_demo: false,
-        raw: JSON.stringify({ url: item.url, title: item.title }).slice(
+        raw: JSON.stringify({ url: item.url, title: item.title, description: item.description }).slice(
           0,
           4000,
         ),
@@ -1069,7 +1014,7 @@ export async function syncMenyPrices(
         confirmed_at: fetchedAt,
         is_current: true,
         is_demo: false,
-        raw: JSON.stringify({ url: item.url, title: item.title }).slice(
+        raw: JSON.stringify({ url: item.url, title: item.title, description: item.description }).slice(
           0,
           4000,
         ),
@@ -1088,6 +1033,7 @@ export async function syncMenyPrices(
         price_date: fetchedAt,
         unit_price: unitPrice,
         unit_price_unit: unitPriceUnit,
+        raw: JSON.stringify({ url: item.url, title: item.title, description: item.description }).slice(0, 4000),
       });
     }
   }
@@ -1151,7 +1097,8 @@ export async function syncMenyPrices(
         matchedAny = true;
       }
     }
-    if (matchedAny) continue;
+    if (matchedAny || targetedUrls.length) continue;
+    // Målrettede varepar vurderes på variant, ikke bare generisk navnelikhet.
     let best = null;
     for (const seP of seProducts) {
       const sim = nameSimilarity(noP.name, seP.name);
