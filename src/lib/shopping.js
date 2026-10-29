@@ -3,7 +3,10 @@ import {
   comparePair,
   toBaseUnit,
   packagesNeeded,
+  formatAmount,
 } from "./pricing.js";
+
+const roundMoney = (value) => Math.round(value * 100) / 100;
 
 // Svensk prisoverslag og dekning regnes over nøyaktig de varene som faktisk
 // inngår i det svenske beløpet (pris finnes og er ikke eksempeldata).
@@ -110,6 +113,46 @@ export function buildShoppingRows(
       seInfo?.nok != null && sePackages != null
         ? seInfo.nok * sePackages
         : null;
+    // Prisoverslaget over er det du faktisk betaler for hele pakker. Besparelsen
+    // må derimot gjelde SAMME mengde på begge sider, ellers blir avrunding til
+    // hele pakker en falsk gevinst (800 g mot 500 g er ikke en besparelse).
+    const noBase = noProduct
+      ? toBaseUnit(noProduct.quantity, noProduct.unit)
+      : null;
+    const seBase = seProduct
+      ? toBaseUnit(seProduct.quantity, seProduct.unit)
+      : null;
+    const sameUnit = !!noBase && !!seBase && noBase.unit === seBase.unit;
+    const noAmount =
+      noBase && noPackages != null
+        ? { qty: noBase.qty * noPackages, unit: noBase.unit }
+        : null;
+    const seAmount =
+      seBase && sePackages != null
+        ? { qty: seBase.qty * sePackages, unit: seBase.unit }
+        : null;
+    // Svensk pris for nøyaktig den mengden som kjøpes i Norge.
+    const seEquivalentCost =
+      sameUnit && seInfo?.nok != null && noAmount
+        ? roundMoney((seInfo.nok / seBase.qty) * noAmount.qty)
+        : null;
+    const savingSame =
+      noCost != null && seEquivalentCost != null
+        ? roundMoney(noCost - seEquivalentCost)
+        : null;
+    const savingPct =
+      savingSame != null && noCost > 0
+        ? Math.round((savingSame / noCost) * 100)
+        : null;
+    const seExtra =
+      sameUnit && seAmount && noAmount
+        ? roundMoney((seAmount.qty - noAmount.qty) * 1000) / 1000
+        : null;
+    // Mer innhold i svenske hele pakker skal forklares, ikke skjules i tallet.
+    const extraNote =
+      seExtra > 1e-6
+        ? `Svenske hele pakker: ${formatAmount(seAmount)} dekker ${formatAmount(noAmount)} · ${formatAmount({ qty: seExtra, unit: seAmount.unit })} ekstra.`
+        : null;
     return {
       item,
       product,
@@ -122,6 +165,13 @@ export function buildShoppingRows(
       cmp,
       noCost,
       seCost,
+      sameAmount: noAmount && seEquivalentCost != null,
+      noAmount,
+      seAmount,
+      seEquivalentCost,
+      savingSame,
+      savingPct,
+      extraNote,
       mode,
       personal,
     };

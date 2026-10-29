@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { safeReturnTo } from "../src/lib/authReturnTo.js";
+import { safeReturnTo, withReturnTo } from "../src/lib/authReturnTo.js";
 import { claimOnce, releaseOnce, pageStillApplies } from "../src/lib/uiGuards.js";
 
 const ORIGIN = "https://pastel-smart-grense-handel.base44.app";
@@ -53,6 +53,36 @@ test("fremmede returadresser avvises til forsiden", () => {
   assert.equal(withSearch(""), "/");
   const garbage = withSearch("?returnTo=%%%");
   assert.ok(garbage.startsWith("/") && !garbage.startsWith("//"));
+});
+
+test("returadressen bygges inn i hele innloggingsrunden", () => {
+  // Forsiden legges aldri i nettadressen.
+  assert.equal(withReturnTo("/login", "/"), "/login");
+  assert.equal(withReturnTo("/login", null), "/login");
+  assert.equal(withReturnTo("/login", undefined), "/login");
+  // Glemt passord → tilbake til innlogging beholder målet.
+  assert.equal(
+    withReturnTo("/forgot-password", "/handleliste"),
+    "/forgot-password?returnTo=%2Fhandleliste",
+  );
+  assert.equal(
+    withReturnTo("/login", "/produkt/abc?q=kaffe"),
+    "/login?returnTo=%2Fprodukt%2Fabc%3Fq%3Dkaffe",
+  );
+  assert.equal(
+    withReturnTo("/forgot-password", "/handleliste"),
+    withReturnTo("/forgot-password", "/handleliste"),
+  );
+  // Eksisterende parametre (f.eks. reset-token) bevares.
+  const reset = withReturnTo("/reset-password?token=abc", "/handleliste");
+  assert.match(reset, /^\/reset-password\?token=abc&returnTo=%2Fhandleliste$/);
+});
+
+test("returadressen inneholder bare sti og søk – aldri antall eller privat pris", () => {
+  const target = "/produkt/6ae3416c92f7b4d0f7cffa52";
+  const link = withReturnTo("/login", target);
+  assert.equal(link, `/login?returnTo=${encodeURIComponent(target)}`);
+  assert.ok(!/qty|quantity|antall|personal|pris/i.test(link));
 });
 
 test("dobbel innsending slipper bare første forsøk gjennom", () => {

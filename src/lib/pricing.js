@@ -120,6 +120,19 @@ export function packageText(product) {
       : null)
   );
 }
+// Menneskevennlig mengde i basisenhet (kg/l/stk), f.eks. 0,5 kg -> «500 g».
+export function formatAmount(amount) {
+  const qty = Number(amount?.qty);
+  if (!Number.isFinite(qty)) return "–";
+  const unit = amount?.unit;
+  const number = (value) =>
+    value.toLocaleString("nb-NO", { maximumFractionDigits: 3 });
+  if (unit === "kg")
+    return qty < 1 ? `${Math.round(qty * 1000)} g` : `${number(qty)} kg`;
+  if (unit === "l")
+    return qty < 1 ? `${Math.round(qty * 1000)} ml` : `${number(qty)} l`;
+  return `${number(qty)} stk`;
+}
 export function offerConditions(obs) {
   if (!obs) return [];
   return [

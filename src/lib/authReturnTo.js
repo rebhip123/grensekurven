@@ -57,3 +57,15 @@ export function safeReturnTo() {
   const params = new URLSearchParams(window.location.search);
   return safePath(params.get("returnTo")) || safePath(params.get("from_url")) || "/";
 }
+
+// Bygger en intern lenke som tar vare på returadressen gjennom hele
+// innloggingsrunden (glemt passord, registrering og tilbake). Forsiden legges
+// aldri i nettadressen, og mengde/privat pris holdes utenfor – returadressen er
+// bare en sti, aldri et utkast.
+export function withReturnTo(path, returnTo) {
+  if (!returnTo || returnTo === "/") return path;
+  const [base, query] = path.split("?");
+  const params = new URLSearchParams(query || "");
+  params.set("returnTo", returnTo);
+  return `${base}?${params.toString()}`;
+}

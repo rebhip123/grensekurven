@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Minus, Trash2, ShoppingBasket, Scale } from "lucide-react";
+import { createWriteQueue } from "@/lib/saveQueue";
+import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
   formatKr,
   packageText,
@@ -24,6 +26,67 @@ export default function ShoppingList() {
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState({});
   const [message, setMessage] = useState(null);
+  const [savingIds, setSavingIds] = useState({});
+  const [creating, setCreating] = useState(false);
+  // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
+  // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
+  // tilbake i en annen rekkefølge enn de ble sendt.
+  const itemsRef = useRef([]);
+  const listRef = useRef(null);
+  const submitting = useRef(false);
+
+  const setLoadedItems = (next) => {
+    itemsRef.current = next;
+    setItems(next);
+  };
+
+  const applyLocal = (id, patch) => {
+    itemsRef.current = itemsRef.current.map((row) =>
+      row.id === id ? { ...row, ...patch } : row,
+    );
+    setItems(itemsRef.current);
+  };
+
+  const clearSaving = (id) =>
+    setSavingIds((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+
+  const reloadItems = async () => {
+    const current = listRef.current;
+    if (!current) return;
+    const rows =
+      (
+        await base44.entities.ShoppingListItems.filter(
+          { list_id: current.id },
+          { limit: 200 },
+        )
+      ).items || [];
+    setLoadedItems(rows);
+  };
+
+  const writes = useRef(null);
+  if (!writes.current) {
+    writes.current = createWriteQueue({
+      save: (id, patch) => base44.entities.ShoppingListItems.update(id, patch),
+      onStatus: (id, status, detail) => {
+        if (status === "saving")
+          setSavingIds((prev) => ({ ...prev, [id]: true }));
+        if (status === "saved" && !detail?.more) clearSaving(id);
+        if (status === "idle") clearSaving(id);
+        if (status === "error") {
+          clearSaving(id);
+          setMessage(
+            "Endringen ble ikke lagret. Antallet er hentet på nytt fra listen.",
+          );
+          reloadItems().catch(() => {});
+        }
+      },
+    });
+  }
 
   useEffect(() => {
     (async () => {
@@ -38,6 +101,7 @@ export default function ShoppingList() {
           ).items || [];
         setLists(listItems);
         const current = listItems[0] || null;
+        listRef.current = current;
         setList(current);
       } catch {
         setMessage(
@@ -51,7 +115,7 @@ export default function ShoppingList() {
 
   useEffect(() => {
     if (!list) {
-      setItems([]);
+      setLoadedItems([]);
       return;
     }
     let cancelled = false;
@@ -123,7 +187,7 @@ export default function ShoppingList() {
         matchByProduct[m.no_product_id] = m;
         matchByProduct[m.se_product_id] = m;
       }
-      setItems(its);
+      setLoadedItems(its);
       setProductsById(
         Object.fromEntries([...prods, ...related].map((p) => [p.id, p])),
       );
@@ -147,32 +211,37 @@ export default function ShoppingList() {
   }, []);
 
   const createList = async () => {
+    // Et dobbeltklikk skal aldri gi to lister.
+    if (!claimOnce(submitting)) return;
+    setCreating(true);
     try {
       const created = await base44.entities.ShoppingLists.create({
         name: "Min handleliste",
         destination_country: "SE",
       });
       setLists((prev) => [created, ...prev]);
+      listRef.current = created;
       setList(created);
     } catch {
       setMessage("Kunne ikke opprette listen. Prøv igjen.");
+    } finally {
+      releaseOnce(submitting);
+      setCreating(false);
     }
   };
 
-  const updateItem = async (id, patch) => {
-    try {
-      await base44.entities.ShoppingListItems.update(id, patch);
-      setItems((prev) =>
-        prev.map((i) => (i.id === id ? { ...i, ...patch } : i)),
-      );
-      setMessage(null);
-    } catch {
-      setMessage("Endringen ble ikke lagret. Prøv igjen.");
-    }
+  // Skjermen oppdateres med en gang, skrivingen går gjennom køen. Da teller
+  // hvert aksepterte trykk, og den nyeste verdien er den som lagres.
+  const updateItem = (id, patch) => {
+    applyLocal(id, patch);
+    setMessage(null);
+    writes.current.queue(id, patch);
   };
 
   const updateQty = (item, delta) => {
-    const next = Math.max(1, Math.min(99, item.quantity + delta));
+    const current = itemsRef.current.find((row) => row.id === item.id) || item;
+    const next = Math.max(1, Math.min(99, (current.quantity || 1) + delta));
+    if (next === (current.quantity || 1)) return;
     updateItem(item.id, { quantity: next });
   };
 
@@ -202,7 +271,7 @@ export default function ShoppingList() {
   const removeItem = async (item) => {
     try {
       await base44.entities.ShoppingListItems.delete(item.id);
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
     } catch {
       setMessage("Varen ble ikke fjernet. Prøv igjen.");
     }
@@ -239,9 +308,10 @@ export default function ShoppingList() {
           </p>
           <button
             onClick={createList}
-            className="mt-5 rounded-full bg-[#165D39] px-5 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90"
+            disabled={creating}
+            className="mt-5 rounded-full bg-[#165D39] px-5 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            Opprett handleliste
+            {creating ? "Oppretter …" : "Opprett handleliste"}
           </button>
         </div>
       </div>
@@ -263,37 +333,34 @@ export default function ShoppingList() {
     0,
   );
 
-  // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert.
-  const okRows = rows.filter(
-    (r) =>
-      r.cmp.status === "ok" && r.noCost != null && r.seCost != null,
-  );
+  // Vanlig besparelsessum: kun par der begge priser er nylig kontrollert, og
+  // alltid for SAMME mengde på begge sider (se seEquivalentCost).
+  const comparable = (r) =>
+    r.noCost != null && r.seEquivalentCost != null;
+  const okRows = rows.filter((r) => r.cmp.status === "ok" && comparable(r));
   const guidedRows = rows.filter(
-    (r) =>
-      r.cmp.status === "guided" && r.noCost != null && r.seCost != null,
+    (r) => r.cmp.status === "guided" && comparable(r),
   );
   const demoRows = rows.filter(
-    (r) => r.cmp.status === "demo" && r.noCost != null && r.seCost != null,
+    (r) => r.cmp.status === "demo" && comparable(r),
   );
   const approxRows = okRows.filter((r) => r.cmp.approx);
   const noTotal = okRows.reduce((s, r) => s + r.noCost, 0);
-  const seTotal = okRows.reduce((s, r) => s + r.seCost, 0);
+  const seTotal = okRows.reduce((s, r) => s + r.seEquivalentCost, 0);
   const savingTotal = noTotal - seTotal;
   const savingPct =
     noTotal > 0 ? Math.round((1 - seTotal / noTotal) * 100) : null;
   const demoNoTotal = demoRows.reduce((s, r) => s + r.noCost, 0);
-  const demoSeTotal = demoRows.reduce((s, r) => s + r.seCost, 0);
+  const demoSeTotal = demoRows.reduce((s, r) => s + r.seEquivalentCost, 0);
   const demoPct =
     demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
   const sparText = (r) => {
     if (
       (r.cmp.status === "ok" || r.cmp.status === "guided") &&
-      r.noCost != null &&
-      r.seCost != null &&
-      r.noCost - r.seCost > 0
+      r.savingSame != null &&
+      r.savingSame > 0
     ) {
-      const amount =
-        (r.cmp.approx ? "Ca. " : "") + formatKr(r.noCost - r.seCost);
+      const amount = (r.cmp.approx ? "Ca. " : "") + formatKr(r.savingSame);
       return r.cmp.status === "guided" ? `${amount} · veiledende` : amount;
     }
     if (r.cmp.status === "demo") return "Eksempel";
@@ -351,7 +418,7 @@ export default function ShoppingList() {
               <span className="font-bold text-white">{formatKr(noTotal)}</span>
             </div>
             <div className="flex justify-between text-white/80">
-              <span>I Sverige (omregnet til NOK)</span>
+              <span>I Sverige for samme mengde (omregnet til NOK)</span>
               <span className="font-bold text-white">{formatKr(seTotal)}</span>
             </div>
             <div className="mt-2 flex justify-between border-t border-white/20 pt-2 text-sm">
@@ -369,7 +436,9 @@ export default function ShoppingList() {
           <p className="mt-3 text-[10px] text-white/60">
             Beregnet på {okRows.length} av {rows.length} varer der begge priser
             er kontrollert siste 7 dager. Veiledende, utdaterte og ikke
-            bekreftede priser inngår ikke i summen.
+            bekreftede priser inngår ikke i summen. Besparelsen gjelder samme
+            mengde på begge sider; svenske hele pakker kan gi mer innhold, og
+            det står ved hver vare.
             {approxRows.length > 0
               ? ` Summen er veiledende og gjelder de oppgitte butikkene og vilkårene.`
               : ""}
@@ -389,7 +458,7 @@ export default function ShoppingList() {
               </span>
             </div>
             <div className="flex justify-between text-amber-800/80">
-              <span>I Sverige (omregnet til NOK, eksempel)</span>
+              <span>I Sverige for samme mengde (eksempel)</span>
               <span className="font-bold text-amber-900">
                 {formatKr(demoSeTotal)}
               </span>
@@ -569,6 +638,14 @@ export default function ShoppingList() {
                         {r.sePackages}
                       </p>
                     )}
+                  {r.extraNote && (
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {r.extraNote}
+                    </p>
+                  )}
+                  {savingIds[item.id] && (
+                    <p className="mt-1 text-[10px] text-slate-400">Lagrer …</p>
+                  )}
                 </div>
                 <div className="flex gap-5 text-right">
                   <div>

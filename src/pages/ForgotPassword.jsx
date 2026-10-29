@@ -6,11 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import { safeReturnTo, withReturnTo } from "@/lib/authReturnTo";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  // Returadressen skal overleve turen innom «glemt passord».
+  const returnTo = safeReturnTo();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,7 +34,10 @@ export default function ForgotPassword() {
       title="Tilbakestill passord"
       subtitle="Vi sender deg en lenke for å lage et nytt passord"
       footer={
-        <Link to="/login" className="text-primary font-medium hover:underline">
+        <Link
+          to={withReturnTo("/login", returnTo)}
+          className="text-primary font-medium hover:underline"
+        >
           <ArrowLeft className="w-3 h-3 inline mr-1" />
           Tilbake til innlogging
         </Link>

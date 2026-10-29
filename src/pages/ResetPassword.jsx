@@ -6,10 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import { safeReturnTo, withReturnTo } from "@/lib/authReturnTo";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const resetToken = searchParams.get("token");
+  // Når plattformens lenke tar med en returadresse, følger den med videre til
+  // innloggingen etter at passordet er byttet. Uten den går vi til forsiden.
+  const returnTo = safeReturnTo();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -26,7 +30,7 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       await base44.auth.resetPassword({ resetToken, newPassword });
-      window.location.href = "/login";
+      window.location.href = withReturnTo("/login", returnTo);
     } catch (err) {
       setError(
         err?.message ||
@@ -45,7 +49,7 @@ export default function ResetPassword() {
         subtitle="Lenken for tilbakestilling mangler eller er utløpt"
         footer={
           <Link
-            to="/forgot-password"
+            to={withReturnTo("/forgot-password", returnTo)}
             className="text-primary font-medium hover:underline"
           >
             Be om ny lenke
