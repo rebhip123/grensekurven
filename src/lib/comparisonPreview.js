@@ -145,6 +145,8 @@ function buildPrice(obs, product, rate) {
     validUntil: obs.valid_until || null,
     store: obs.store_name,
     sourceLabel: obs.source,
+    channel: obs.channel || null,
+    locationVerified: obs.location_verified === true,
   };
 }
 

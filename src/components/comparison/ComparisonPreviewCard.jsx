@@ -75,9 +75,11 @@ export default function ComparisonPreviewCard({ card, index, rate }) {
             card.ready ? TONE.green : TONE.amber
           }`}
         >
-          {card.ready
-            ? "Klar for manuell godkjenning"
-            : `Ikke klar: ${price.blocking.join(" · ")}`}
+          {card.match.status === "approved"
+            ? "Godkjent – vises på forsiden"
+            : card.ready
+              ? "Klar for godkjenning – vises bare her"
+              : `Ikke klar: ${price.blocking.join(" · ")}`}
         </span>
         {price.info.map((note) => (
           <span
@@ -145,8 +147,9 @@ export default function ComparisonPreviewCard({ card, index, rate }) {
             veiledende, manglende kontrolltid gir ingen beregning).
           </p>
           <p>
-            Koblingen er {card.match.status} og inngår ikke i offentlige
-            sammenligninger eller bekreftede summer.
+            {card.match.status === "approved"
+              ? "Koblingen er godkjent og vises i de utvalgte sammenligningene på forsiden."
+              : "Koblingen er pending og vises bare her, ikke i offentlige sammenligninger eller bekreftede summer."}
           </p>
         </div>
       </details>

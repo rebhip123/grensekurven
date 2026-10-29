@@ -1,0 +1,275 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  FRONT_PAGE_PAIRS,
+  buildFrontPageCards,
+  homeCardView,
+} from "../src/lib/frontPageComparisons.js";
+
+const DAY = 86400000;
+const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
+const dateIn = (days) =>
+  new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+
+// Kurs 93,58 per 100 SEK gjør 1 SEK ≈ 0,9358 kr, som i produksjon.
+const RATE = { rate: 93.58, rate_date: "2026-10-29" };
+
+const [KJOTT, BACON, BARILLA, MUTTI] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
+const BRIE = "6ae3420838179ffc3980ba7b";
+
+const sekNok = (sek) => (sek * RATE.rate) / 100;
+const close = (actual, expected, eps = 0.011) =>
+  assert.ok(
+    Math.abs(actual - expected) < eps,
+    `forventet ${expected}, fikk ${actual}`,
+  );
+
+const product = (over) => ({
+  quantity: 400,
+  unit: "g",
+  package_label: "400 g",
+  package_uncertain: false,
+  ...over,
+});
+
+const obs = (over) => ({
+  price_type: "regular",
+  is_current: true,
+  confirmed_at: daysAgo(1),
+  ...over,
+});
+
+const PRODUCTS = {
+  no_kjott: product({
+    id: "no_kjott",
+    name: "Kjøttdeig 14% Fett",
+    brand: "First price",
+    barcode: "7035620041709",
+    country: "NO",
+    source: "meny",
+    category: "Kjøtt",
+  }),
+  se_kjott: product({
+    id: "se_kjott",
+    name: "Nötfärs 12%",
+    brand: "Scan",
+    barcode: "7300206530008",
+    quantity: 500,
+    package_label: "500 g",
+    country: "SE",
+    source: "primat",
+    category: "Kött",
+  }),
+  no_bacon: product({
+    id: "no_bacon",
+    name: "Stjernebacon",
+    brand: "Gilde",
+    barcode: "7037204303258",
+    quantity: 140,
+    package_label: "140 g",
+    country: "NO",
+    source: "meny",
+    category: "Pålegg & frokost",
+  }),
+  se_bacon: product({
+    id: "se_bacon",
+    name: "Bacon",
+    brand: "Tulip",
+    barcode: null,
+    quantity: 625,
+    package_label: "5x125 g",
+    country: "SE",
+    source: "store_offers",
+    category: "meat",
+  }),
+  no_barilla: product({
+    id: "no_barilla",
+    name: "Classico",
+    brand: "Barilla",
+    barcode: "8076809523561",
+    country: "NO",
+    source: "meny",
+    category: "Middagstilbehør",
+  }),
+  se_barilla: product({
+    id: "se_barilla",
+    name: "Pastasås Classico",
+    brand: "Barilla",
+    barcode: "8076809523561",
+    country: "SE",
+    source: "primat",
+    category: "Skafferi",
+  }),
+  no_mutti: product({
+    id: "no_mutti",
+    name: "Pastasaus",
+    brand: "Mutti",
+    barcode: "8005110004704",
+    country: "NO",
+    source: "meny",
+    category: "Middagstilbehør",
+  }),
+  se_mutti: product({
+    id: "se_mutti",
+    name: "Pastasås Bolognese",
+    brand: "Mutti",
+    barcode: "8005110004704",
+    country: "SE",
+    source: "primat",
+    category: "Skafferi",
+  }),
+};
+
+const MATCHES = [
+  { id: KJOTT, no_product_id: "no_kjott", se_product_id: "se_kjott", status: "approved" },
+  { id: BACON, no_product_id: "no_bacon", se_product_id: "se_bacon", status: "approved" },
+  { id: BARILLA, no_product_id: "no_barilla", se_product_id: "se_barilla", status: "approved" },
+  { id: MUTTI, no_product_id: "no_mutti", se_product_id: "se_mutti", status: "approved" },
+  { id: BRIE, no_product_id: "no_brie", se_product_id: "se_brie", status: "pending" },
+];
+
+function observations({ baconUntil = dateIn(3) } = {}) {
+  return [
+    obs({ id: "o1", product_id: "no_kjott", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 64.9, currency: "NOK" }),
+    obs({ id: "o2", product_id: "se_kjott", store_name: "Coop", store_chain: "coop", store_country: "SE", channel: "store", source: "primat", price: 65, currency: "SEK", location_verified: false }),
+    obs({ id: "o3", product_id: "no_bacon", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 43.9, currency: "NOK" }),
+    obs({ id: "o4", product_id: "se_bacon", store_name: "MaxiMat Svinesund", store_chain: "maximat", store_country: "SE", channel: "store", source: "store_offers", price_type: "offer", price: 59.95, currency: "SEK", valid_until: baconUntil, location_verified: true }),
+    obs({ id: "o5", product_id: "no_barilla", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 34.5, currency: "NOK" }),
+    obs({ id: "o6", product_id: "se_barilla", store_name: "ICA", store_chain: "ica", store_country: "SE", channel: "store", source: "primat", price: 20.95, currency: "SEK", location_verified: false }),
+    obs({ id: "o7", product_id: "se_barilla", store_name: "ICA", store_chain: "ica", store_country: "SE", channel: "store", source: "primat", price_type: "multiprice", price: 15, min_packages: 2, currency: "SEK", location_verified: false }),
+    obs({ id: "o8", product_id: "no_mutti", store_name: "MENY (nettbutikk)", store_country: "NO", channel: "online", source: "meny", price: 30, currency: "NOK" }),
+    obs({ id: "o9", product_id: "se_mutti", store_name: "Coop", store_chain: "coop", store_country: "SE", channel: "store", source: "primat", price: 29.29, currency: "SEK", location_verified: false }),
+  ];
+}
+
+const cards = (options) =>
+  buildFrontPageCards(MATCHES, PRODUCTS, observations(options), RATE);
+
+const byId = (list, id) => list.find((c) => c.match_id === id);
+
+test("Forsiden viser nøyaktig de fire godkjente parene, aldri Brie", () => {
+  assert.equal(FRONT_PAGE_PAIRS.length, 4);
+  assert.deepEqual(
+    FRONT_PAGE_PAIRS.map((p) => p.match_id),
+    [KJOTT, BACON, BARILLA, MUTTI],
+  );
+  assert.ok(!FRONT_PAGE_PAIRS.some((p) => p.match_id === BRIE));
+  const list = cards();
+  assert.equal(list.length, 4);
+  assert.ok(!byId(list, BRIE));
+});
+
+test("Pending par gir aldri kort på forsiden", () => {
+  const pending = MATCHES.map((m) =>
+    m.status === "approved" ? { ...m, status: "pending" } : m,
+  );
+  const list = buildFrontPageCards(
+    pending,
+    PRODUCTS,
+    observations(),
+    RATE,
+  );
+  assert.equal(list.length, 0);
+});
+
+test("Kjøttdeig: tilsvarende vare med synlig fettforskjell og kr/kg som hovedmål", () => {
+  const card = byId(cards(), KJOTT);
+  assert.equal(card.pair.kind, "similar");
+  assert.equal(card.pair.label, "Tilsvarende vare");
+  assert.equal(card.pair.mismatch, false);
+  assert.match(card.view.pairText, /Fettinnhold 14 % mot 12 %/);
+  assert.match(card.view.pairText, /Ulikt merke: First price mot Scan/);
+
+  // Ulike pakninger: enhetspris er hovedsammenligningen.
+  assert.equal(card.view.unitMain, true);
+  assert.equal(card.view.no.unit, "kg");
+  close(card.view.no.unitValue, 64.9 / 0.4);
+  close(card.view.se.unitValue, sekNok(65) / 0.5);
+  assert.match(card.view.basis, /per 400 g/);
+  assert.match(card.view.basis, /samme mengde som norsk pakke/);
+  close(card.view.unitGap, 64.9 / 0.4 - sekNok(65) / 0.5);
+
+  // Begge sider i NOK; bare den svenske er omregnet og merket ca.
+  assert.equal(card.view.no.nok.toFixed(2), "64.90");
+  close(card.view.se.nok, sekNok(65));
+  assert.equal(card.view.se.original, "65,00 SEK");
+  assert.equal(card.view.no.approximated, false);
+  assert.equal(card.view.se.approximated, true);
+  assert.equal(card.view.saving.cheaper, "Sverige");
+  close(card.view.saving.kr, 64.9 - (sekNok(65) * 0.4) / 0.5);
+});
+
+test("Kjøttdeig viser faktisk pakningsstørrelse og pakkepris på begge sider", () => {
+  const card = byId(cards(), KJOTT);
+  assert.equal(card.view.no.packageLabel, "400 g");
+  assert.equal(card.view.se.packageLabel, "500 g");
+  assert.equal(card.view.no.nok.toFixed(2), "64.90");
+  close(card.view.se.nok, sekNok(65));
+});
+
+test("Identiske varer beholder identisk-merking, og ordinær pris velges foran flerkjøp", () => {
+  const list = cards();
+  const barilla = byId(list, BARILLA);
+  const mutti = byId(list, MUTTI);
+  assert.equal(barilla.pair.kind, "identical");
+  assert.equal(barilla.pair.label, "Identisk vare");
+  assert.equal(mutti.pair.kind, "identical");
+  assert.equal(mutti.pair.mismatch, false);
+  assert.match(mutti.view.pairText, /Samme GTIN/);
+
+  // ICA 20,95 (ordinær) brukes – ikke 15 SEK flerkjøp.
+  assert.equal(barilla.seSide.primary.obs.price, 20.95);
+  close(barilla.view.se.nok, sekNok(20.95));
+  assert.match(barilla.view.basis, /per pakke/);
+  assert.equal(barilla.view.unitMain, false);
+});
+
+test("Bacon bruker det dokumenterte tilbudet mens det er gyldig", () => {
+  const card = byId(cards(), BACON);
+  assert.equal(card.view.se.priceLabel, "Tilbudspris");
+  assert.equal(card.view.se.validUntil, dateIn(3));
+  assert.equal(card.view.se.hasRegular, false);
+  assert.equal(card.view.no.hasRegular, true);
+  assert.equal(card.pair.kind, "similar");
+  assert.equal(card.view.unitMain, true);
+  assert.equal(card.view.saving.cheaper, "Sverige");
+});
+
+test("Utløpt tilbud uten annen brukbar pris fjerner prisforskjellen automatisk", () => {
+  const list = cards({ baconUntil: dateIn(-2) });
+  const bacon = byId(list, BACON);
+  assert.equal(bacon, undefined);
+  assert.equal(list.length, 3);
+  assert.ok(list.every((c) => c.view.saving && c.view.saving.kr > 0));
+});
+
+test("Kildemerking skiller MENY-nettpris, svensk referanse og dokumentert butikkpris", () => {
+  const list = cards();
+  const kjott = byId(list, KJOTT);
+  assert.equal(kjott.view.no.sourceLabel, "MENY-nettpris");
+  assert.equal(kjott.view.se.sourceLabel, "Svensk kjede-/referansepris");
+  const bacon = byId(list, BACON);
+  assert.equal(bacon.view.se.sourceLabel, "Dokumentert butikkpris");
+  assert.equal(bacon.view.se.original, "59,95 SEK");
+});
+
+test("Alle fire kort har vurdering på linje med GTIN-grunnlaget", () => {
+  const list = cards();
+  for (const card of list) {
+    assert.equal(card.pair.mismatch, false, card.title);
+    assert.equal(card.pair.source, "assessment");
+  }
+  const identical = list.filter((c) => c.pair.kind === "identical");
+  assert.equal(identical.length, 2);
+  for (const card of identical) {
+    assert.equal(
+      card.noSide.product.barcode,
+      card.seSide.product.barcode,
+      card.title,
+    );
+  }
+  // Enhetspris er bare hovedmål når pakningene faktisk er ulike.
+  const view = homeCardView(byId(list, BARILLA));
+  assert.equal(view.unitMain, false);
+  assert.match(view.basis, /400 g/);
+});

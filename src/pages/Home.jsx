@@ -12,6 +12,7 @@ import { base44 } from "@/api/base44Client";
 import { formatKr, isUsablePrice } from "@/lib/pricing";
 import { buildShoppingRows, swedishEstimate } from "@/lib/shopping";
 import OfferRow from "@/components/OfferRow";
+import HomeComparisons from "@/components/home/HomeComparisons";
 import { Image } from "@/components/ui/image";
 
 const HERO_URL =
@@ -284,7 +285,10 @@ export default function Home() {
         </form>
       </section>
 
-      {/* 3. Fire snarveier i to kolonner */}
+      {/* 3. Fire utvalgte sammenligninger (godkjente varepar) */}
+      <HomeComparisons />
+
+      {/* 4. Fire snarveier i to kolonner */}
       <section className="mt-4 grid grid-cols-2 gap-3">
         {shortcuts.map(({ label, icon: Icon, action }) => (
           <button
@@ -300,7 +304,7 @@ export default function Home() {
         ))}
       </section>
 
-      {/* 4. Din handleliste */}
+      {/* 5. Din handleliste */}
       <section className="mt-6">
         <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
         {listSummary == null ? (
@@ -348,7 +352,7 @@ export default function Home() {
         )}
       </section>
 
-      {/* 5. Ukens tilbud */}
+      {/* 6. Ukens tilbud */}
       <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">

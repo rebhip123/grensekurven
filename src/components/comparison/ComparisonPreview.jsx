@@ -48,7 +48,10 @@ export default function ComparisonPreview() {
     );
   }
 
-  const ready = data.cards.filter((c) => c.ready).length;
+  const approved = data.cards.filter(
+    (c) => c.match.status === "approved",
+  ).length;
+  const pending = data.cards.length - approved;
 
   return (
     <section id="sammenligningskort" className="mt-6">
@@ -56,12 +59,14 @@ export default function ComparisonPreview() {
         Forhåndsvisning: sammenligningskort ({data.cards.length})
       </h2>
       <p className="mt-1 text-xs text-slate-500">
-        {ready} av {data.cards.length} kort er klare for manuell godkjenning.
+        {approved} av {data.cards.length} kort er godkjent og vises på forsiden.{" "}
+        {pending > 0
+          ? `${pending} er fortsatt pending og vises bare her.`
+          : "Ingen er pending."}{" "}
         Vurderingen av vareparet er skilt fra pristypen: et tilbud, en medlemspris
         eller et flerkjøp gjør ikke paret uegnet, men bare ferske priser med
         dokumentert mengde og uten vilkår gir bekreftet besparelse. Veiledende
-        priser vises merket og holdes utenfor bekreftede summer. Alle parene er
-        fortsatt pending og vises bare her, ikke på forsiden.
+        priser vises merket og holdes utenfor bekreftede summer.
       </p>
       {data.cards.length === 0 ? (
         <p className="mt-3 text-sm text-slate-500">Ingen kort å vise.</p>

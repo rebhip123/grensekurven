@@ -2,25 +2,13 @@ import { Image } from "@/components/ui/image";
 import CategoryIcon from "@/components/CategoryIcon";
 import { formatAmount, controlLabel, untilLabel } from "@/lib/comparisonPreview";
 import { KILDE_LABELS, formatKr } from "@/lib/pricing";
-
-const ICON_GROUPS = [
-  [/kjøtt|kjott|kjött|kött|meat|biff|svin|kylling|bacon|farse|deig|chark/, "meat"],
-  [/ost|meieri|dairy|melk|brie|fløte/, "dairy"],
-  [/pasta|saus|skafferi|pantry|gryn|hermetikk|middagstilbehør/, "pantry"],
-  [/frukt|grønt|gront|grønnsak|produce/, "produce"],
-];
+import { productIconGroup } from "@/lib/productIcon";
 
 const TONE = {
   green: "bg-[#165D39]/10 text-[#165D39]",
   amber: "bg-amber-100 text-amber-800",
   slate: "bg-slate-100 text-slate-600",
 };
-
-function iconGroup(product) {
-  const text = `${product.category || ""} ${product.name || ""}`.toLowerCase();
-  const hit = ICON_GROUPS.find(([pattern]) => pattern.test(text));
-  return hit ? hit[1] : "other";
-}
 
 function Price({ price, hasRegular }) {
   if (!price)
@@ -91,7 +79,7 @@ export default function ComparisonSide({ country, side, variant }) {
             />
           ) : (
             <CategoryIcon
-              category={iconGroup(product)}
+              category={productIconGroup(product)}
               size={18}
               className="text-[#165D39]"
             />

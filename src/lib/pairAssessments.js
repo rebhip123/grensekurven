@@ -30,10 +30,10 @@ export const PAIR_ASSESSMENTS = {
     note: "Vurdert som tilsvarende vare, ikke identisk.",
   },
   "6ae3416e0b261eff03ba6f7a": {
-    kind: "similar",
+    kind: "identical",
     suitable: true,
     assessed_at: "2026-10-29",
-    note: "Vurdert som tilsvarende vare, ikke identisk.",
+    note: "Samme GTIN, merke og pakningsstørrelse på begge sider.",
   },
   "6ae3416e0b261eff03ba6f79": {
     kind: "identical",
