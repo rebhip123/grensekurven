@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogRows, storeOptionLabel } from "../src/lib/catalog.js";
+import { osloDate } from "../base44/shared/pricePolicy.js";
 
 const now = new Date("2026-10-27T10:00:00Z").toISOString();
 
@@ -47,7 +48,8 @@ function rowsFor(product, extra = {}) {
     related_products: extra.related_products || [],
     related_observations: extra.related_observations || [],
     matches: extra.matches || [],
-    rate: { rate: 94 },
+    // En kurs uten kursdato gir ingen omregning – testdata har alltid dato.
+    rate: { rate: 94, rate_date: osloDate() },
   });
 }
 

@@ -14,6 +14,9 @@ import {
   rateStatusLine,
   seToNok,
   fuelDifferenceText,
+  fuelPriceFreshness,
+  isUserReportedFuel,
+  FUEL_USER_REPORT_SOURCE,
 } from "@/lib/pricing";
 import FuelReportForm from "@/components/FuelReportForm";
 
@@ -21,24 +24,6 @@ const TYPES = [
   { key: "bensin95", label: "Bensin 95" },
   { key: "diesel", label: "Diesel" },
 ];
-
-const USER_REPORT_SOURCE = "Brukerrapportert – godkjent for visning";
-
-function isUserReport(row) {
-  return (row?.source || "") === USER_REPORT_SOURCE;
-}
-
-// Godkjente brukerrapporter er utdaterte etter 48 timer, andre priser etter 7 dager
-function freshness(row) {
-  const d = row?.price_date;
-  if (!d) return { label: "Utdatert", fresh: false };
-  const t = new Date(d).getTime();
-  if (Number.isNaN(t)) return { label: "Utdatert", fresh: false };
-  const hours = isUserReport(row) ? 48 : 7 * 24;
-  return Date.now() - t <= hours * 3600 * 1000
-    ? { label: "Oppdatert", fresh: true }
-    : { label: "Utdatert", fresh: false };
-}
 
 // Nyeste pris per land og drivstofftype; valuta må stemme med landet
 function pick(rows, country, fuel) {
@@ -84,7 +69,8 @@ function PriceLine({ row, country, rate }) {
       </div>
     );
   }
-  const fresh = freshness(row);
+  // Samme regel som kalkulatoren: 48 timer for godkjente brukerrapporter.
+  const fresh = fuelPriceFreshness(row);
   // Kursen vurderes med samme vakt som varene: uten brukbar kurs vises bare
   // den opprinnelige literprisen.
   const guard = rateStatusLine(rate);
@@ -101,7 +87,7 @@ function PriceLine({ row, country, rate }) {
               Landsgjennomsnitt
             </span>
           )}
-          {isUserReport(row) && (
+          {isUserReportedFuel(row) && (
             <span className="rounded-full bg-[#E7F2EC] px-2.5 py-1 text-[10px] font-semibold text-[#165D39]">
               Brukerrapportert
             </span>
@@ -109,7 +95,7 @@ function PriceLine({ row, country, rate }) {
           <span
             className={
               "rounded-full px-2.5 py-1 text-[10px] font-semibold " +
-              (fresh.fresh
+              (fresh.key === "fresh"
                 ? "bg-[#E7F2EC] text-[#165D39]"
                 : "bg-slate-100 text-slate-500")
             }
@@ -138,8 +124,8 @@ function PriceLine({ row, country, rate }) {
         </p>
       )}
       <p className="mt-2 text-[11px] text-slate-400">
-        {isUserReport(row)
-          ? `${row.station_or_area || "–"} · ${USER_REPORT_SOURCE} · observert ${fmtDateTime(row.price_date)}`
+        {isUserReportedFuel(row)
+          ? `${row.station_or_area || "–"} · ${FUEL_USER_REPORT_SOURCE} · observert ${fmtDateTime(row.price_date)}`
           : `${[row.station_or_area, row.source].filter(Boolean).join(" · ")} · prisdato ${fmtDate(row.price_date)}`}
       </p>
     </div>

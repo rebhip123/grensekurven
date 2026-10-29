@@ -14,6 +14,7 @@ import {
 } from "../base44/shared/matching.ts";
 import { storeOptions } from "../base44/shared/catalog.js";
 import { buildCatalogRows } from "../src/lib/catalog.js";
+import { osloDate } from "../base44/shared/pricePolicy.js";
 
 const multipack = (quantity, unit, packCount, label) => ({
   quantity,
@@ -203,7 +204,8 @@ describe("søkeresultater – usikre pakninger gir aldri besparelse", () => {
         se_product_id: "se-boks",
       },
     ],
-    rate: { rate: 94.03 },
+    // Valutavakten krever dokumentert kursdato for å kunne regne om.
+    rate: { rate: 94.03, rate_date: osloDate() },
   });
 
   it("usikker norsk pakning gir ingen besparelse i søkeresultatet", () => {

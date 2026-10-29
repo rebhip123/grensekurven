@@ -3,6 +3,7 @@ import {
   DIFF_MARKS,
   formatUnitPrice,
   fmtDate,
+  rateNote,
   unitDiffText,
 } from "@/lib/pricing";
 
@@ -27,13 +28,31 @@ export default function ComparisonSaving({
     </p>
   );
   const controlLine = `Kontrollert: Norge ${fmtDate(noInfo.obs?.confirmed_at)} · Sverige ${fmtDate(seInfo.obs?.confirmed_at)}`;
-  const rateText = rate ? ` Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : "";
+  const note = rateNote(rate);
+  const rateText = note ? ` ${note}.` : "";
+  // Merkingen og forklaringen sier om det er prisen, kursen eller begge som
+  // gjør besparelsen veiledende.
+  const causes = comparison.cause || [];
+  const priceCause = causes.includes("price");
+  const rateCause = causes.includes("rate");
+  const guidedMark =
+    priceCause && rateCause
+      ? DIFF_MARKS.guided_both
+      : rateCause
+        ? DIFF_MARKS.guided_rate
+        : DIFF_MARKS.guided;
+  const guidedReason =
+    priceCause && rateCause
+      ? "Minst én av prisene er eldre enn 7 dager, og valutakursen er 8–30 dager gammel"
+      : rateCause
+        ? "Valutakursen er 8–30 dager gammel"
+        : "Minst én av prisene er eldre enn 7 dager";
 
   if (status === "guided")
     return (
       <div className="mt-4 rounded-2xl border border-[#E5E0D5] bg-[#F1EEE6] p-4">
         <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
-          {DIFF_MARKS.guided}
+          {guidedMark}
         </span>
         <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[#17482E]">
           {unitDiffText(comparison)}
@@ -41,10 +60,9 @@ export default function ComparisonSaving({
         {unitLine("veiledende", "mt-0.5 text-xs font-semibold text-[#45614C]")}
         <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
           {controlLine} ({comparison.freshness.description.toLowerCase()}).
-          Beregnet {comparison.basisLabel}. Minst én av prisene er eldre enn 7
-          dager, så besparelsen er veiledende og inngår ikke i bekreftede
-          summer.{rateText} Pant, reise og eventuell valutapåslag kommer i
-          tillegg.
+          Beregnet {comparison.basisLabel}. {guidedReason}, så besparelsen er
+          veiledende og inngår ikke i bekreftede summer.{rateText} Pant, reise og
+          eventuell valutapåslag kommer i tillegg.
         </p>
       </div>
     );

@@ -4,6 +4,8 @@ import {
   isActivePrice,
   freshnessStatus,
   controlTime,
+  convertSekToNok,
+  rateGuard,
 } from "../../shared/pricePolicy.js";
 
 const UNIT_FAMILY = {
@@ -49,9 +51,12 @@ export default async function (req) {
       { sort: "-rate_date", limit: 1 },
     );
     const rate = ratePage.items?.[0] || null;
-    const rateValue = Number(rate?.rate) > 0 ? Number(rate.rate) : null;
-    if (!matches.length || !rateValue)
-      return Response.json({ items: [], rate });
+    // Samme valutavakt som frontend: kursen må ha dokumentert kursdato og være
+    // 0–7 kalenderdager gammel for å kunne inngå i en bekreftet besparelse.
+    // En veiledende eller ubrukelig kurs gir ingen omregning.
+    const guard = rateGuard(rate, new Date(now));
+    if (!matches.length || guard.key !== "valid")
+      return Response.json({ items: [], rate, rate_key: guard.key });
 
     const ids = [
       ...new Set(
@@ -113,7 +118,8 @@ export default async function (req) {
       const noPrice = perPackagePrice(noObs);
       const sePrice = perPackagePrice(seObs);
       if (!(noPrice > 0) || !(sePrice > 0)) continue;
-      const seNok = (sePrice * rateValue) / 100;
+      const seNok = convertSekToNok(sePrice, guard, new Date(now));
+      if (seNok == null) continue;
       const seEquivalentNok = (seNok * noBase.qty) / seBase.qty;
       const savingKr = noPrice - seEquivalentNok;
       if (!(savingKr > 0)) continue;
@@ -154,7 +160,11 @@ export default async function (req) {
     rows.sort(
       (a, b) => b.saving_pct - a.saving_pct || b.saving_kr - a.saving_kr,
     );
-    return Response.json({ items: rows.slice(0, limit), rate });
+    return Response.json({
+      items: rows.slice(0, limit),
+      rate,
+      rate_key: guard.key,
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

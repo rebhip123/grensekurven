@@ -11,6 +11,7 @@ import {
   packageText,
   PRICE_TYPE_LABELS,
   offerConditions,
+  rateStatusLine,
 } from "@/lib/pricing";
 
 import { buildShoppingRows, savingTotals } from "@/lib/shopping";
@@ -458,14 +459,14 @@ export default function ShoppingList() {
           </div>
           <p className="mt-3 text-[10px] text-white/60">
             Beregnet på {okRows.length} av {rows.length} varer der begge priser
-            er kontrollert siste 7 dager. Veiledende, utdaterte og ikke
-            bekreftede priser inngår ikke i summen. Besparelsen gjelder mengden
-            du har valgt; hele pakker i begge land kan gi mer innhold, og det
-            står ved hver vare.
+            er kontrollert siste 7 dager og valutakursen er gyldig. Veiledende
+            priser, veiledende valutakurs, utdaterte og ikke bekreftede priser
+            inngår ikke i summen. Besparelsen gjelder mengden du har valgt; hele
+            pakker i begge land kan gi mer innhold, og det står ved hver vare.
             {approxRows.length > 0
               ? ` Summen er veiledende og gjelder de oppgitte butikkene og vilkårene.`
               : ""}
-            {rate ? ` Kurs ${rate.rate} (${rate.rate_date}), Norges Bank.` : ""}
+            {` ${rateStatusLine(rate)}`}
           </p>
         </div>
       ) : demoRows.length > 0 ? (

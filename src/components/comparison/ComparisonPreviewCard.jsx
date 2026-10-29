@@ -1,5 +1,5 @@
 import { PREVIEW_PAIRS, controlLabel, formatAmount } from "@/lib/comparisonPreview";
-import { formatKr, KILDE_LABELS } from "@/lib/pricing";
+import { formatKr, KILDE_LABELS, rateNote } from "@/lib/pricing";
 import ComparisonSide from "@/components/comparison/ComparisonSide";
 
 const BADGE = {
@@ -134,9 +134,7 @@ export default function ComparisonPreviewCard({ card, index, rate }) {
           </p>
           <p>
             <strong className="text-slate-600">Kurs:</strong>{" "}
-            {rate
-              ? `${formatAmount(rate.rate)} per 100 SEK (${rate.rate_date}, Norges Bank)`
-              : "mangler"}
+            {rateNote(rate) || "mangler"}
           </p>
           <p>
             <strong className="text-slate-600">Prisvakt:</strong>{" "}

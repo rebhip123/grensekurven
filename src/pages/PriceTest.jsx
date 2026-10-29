@@ -9,6 +9,7 @@ import {
   campaignStatus,
   perPackagePrice,
   offerConditions,
+  rateStatusLine,
 } from "@/lib/pricing";
 import ControlledPairs from "@/components/ControlledPairs";
 import ComparisonPreview from "@/components/comparison/ComparisonPreview";
@@ -47,8 +48,9 @@ function pickCurrentObs(obsList, productId, preferType) {
 function PriceCell({ obs, rate, valutaNote }) {
   if (!obs) return <span className="text-slate-400">Ingen pris</span>;
   const packagePrice = perPackagePrice(obs);
+  // Valutavakten: bare en datert kurs gir omregning.
   const nok =
-    obs.currency === "SEK" ? seToNok(packagePrice, rate?.rate) : packagePrice;
+    obs.currency === "SEK" ? seToNok(packagePrice, rate) : packagePrice;
   return (
     <div>
       <div className="font-bold text-slate-900">
@@ -216,11 +218,7 @@ export default function PriceTest() {
         </h1>
       </div>
       <p className="mt-1 text-sm text-slate-500">
-        Databasebasert testvisning med ekte lagrede priser. Kurs:{" "}
-        {rate
-          ? `${formatKr(rate.rate)} per 100 SEK (${fmtDay(rate.rate_date)}, Norges Bank)`
-          : "mangler"}
-        .
+        Databasebasert testvisning med ekte lagrede priser. {rateStatusLine(rate)}
       </p>
 
       {/* Statuskort */}
@@ -448,9 +446,9 @@ export default function PriceTest() {
                     Til og med {fmtDay(o.valid_until)}
                   </p>
                 )}
-                {seToNok(perPackagePrice(o), rate?.rate) != null && (
+                {seToNok(perPackagePrice(o), rate) != null && (
                   <p className="text-xs text-slate-500">
-                    ≈ {formatKr(seToNok(perPackagePrice(o), rate?.rate), 2)} NOK
+                    ≈ {formatKr(seToNok(perPackagePrice(o), rate), 2)} NOK
                   </p>
                 )}
               </div>

@@ -393,25 +393,35 @@ export function rateStatus(row, now = new Date()) {
   };
 }
 
-// Godtar både en kursrad ({ rate, rate_date }) og en ferdig vakt.
+// Godtar både en kursrad ({ rate, rate_date }) og en tidligere vakt.
+// En tidligere vakt brukes ALDRI ukontrollert: den må ha dokumentert kursdato,
+// og den vurderes på nytt mot dagens dato. En vakt som var gyldig i går kan
+// derfor bli veiledende i dag og ubrukelig neste uke. En vakt uten kursdato
+// gir ingen omregning – et tall alene er ikke en valutakurs.
 export function rateGuard(source, now = new Date()) {
   if (
     source &&
     typeof source === "object" &&
-    "age_days" in source &&
-    "key" in source
-  )
-    return source;
+    "key" in source &&
+    "age_days" in source
+  ) {
+    const value = source.value;
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
+      return missingRate("invalid_value", "Kursverdien er ikke et positivt tall");
+    if (source.date == null || source.date === "")
+      return missingRate("no_date", "Kursen mangler kursdato");
+    return rateStatus({ rate: value, rate_date: source.date }, now);
+  }
   return rateStatus(source, now);
 }
 
 // SEK → NOK med samme vakt. Uten gyldig eller veiledende kurs blir det ingen
 // omregning, uansett hvor mange tall som finnes.
-export function convertSekToNok(sek, guard) {
+export function convertSekToNok(sek, guard, now = new Date()) {
   if (sek == null) return null;
   const amount = Number(sek);
   if (!Number.isFinite(amount)) return null;
-  const rate = rateGuard(guard);
+  const rate = rateGuard(guard, now);
   if (rate.key !== "valid" && rate.key !== "guided") return null;
   const value = Number(rate.value);
   if (!Number.isFinite(value) || value <= 0) return null;
@@ -457,4 +467,58 @@ export function rateNote(guard) {
     maximumFractionDigits: 2,
   });
   return `Kurs ${amount} (${rate.date}), ${RATE_SOURCE_LABEL}`;
+}
+
+// ---------------------------------------------------------------------------
+// Drivstoffpriser. Samme ferskhetsmodell som varene, med én dokumentert
+// innstramming: en godkjent brukerrapport er et øyeblikksbilde fra én stasjon,
+// ikke en butikkpris, og er bare bekreftet i 48 timer. Valutakursen påvirker
+// aldri prisens gyldighet – kursen vurderes separat av valutavakten.
+// ---------------------------------------------------------------------------
+export const FUEL_USER_REPORT_SOURCE =
+  "Brukerrapportert – godkjent for visning";
+export const FUEL_USER_REPORT_MAX_HOURS = 48;
+
+const HOUR_MS = 3600000;
+
+export function isUserReportedFuel(row) {
+  const source = String(row?.source || "");
+  return source === FUEL_USER_REPORT_SOURCE || source === "user_report";
+}
+
+// Ferskheten en drivstoffpris vises med – og som kalkulatoren bruker, slik at
+// merking og beregning alltid er enige.
+export function fuelPriceFreshness(row, now = Date.now()) {
+  const status = freshnessStatus(
+    row
+      ? {
+          price: row.price,
+          currency: row.currency,
+          confirmed_at: row.price_date,
+          is_current: true,
+        }
+      : null,
+    now,
+  );
+  if (!row || status.key === "missing") return status;
+  if (!isUserReportedFuel(row)) return status;
+  const at = controlTime(row.price_date, now);
+  if (at == null) return status;
+  const hours = (now - at) / HOUR_MS;
+  if (hours > FUEL_USER_REPORT_MAX_HOURS)
+    return {
+      key: "missing",
+      label: "Utdatert",
+      tone: "slate",
+      description: `Brukerrapport eldre enn ${FUEL_USER_REPORT_MAX_HOURS} timer`,
+    };
+  return {
+    key: "fresh",
+    label: "Oppdatert",
+    tone: "green",
+    description:
+      hours < 1
+        ? "Brukerrapport siste timen"
+        : `Brukerrapport for ${Math.floor(hours)} timer siden`,
+  };
 }

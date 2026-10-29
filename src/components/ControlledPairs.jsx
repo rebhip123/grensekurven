@@ -42,7 +42,8 @@ export default function ControlledPairs() {
           const noObs = pick(m.no_product_id, "meny");
           const seObs = pick(m.se_product_id, "primat");
           if (!noObs || !seObs) return null;
-          const nok = seToNok(seObs.price, rate?.rate);
+          // Valutavakten: uten dokumentert kursdato blir det ingen omregning.
+          const nok = seToNok(seObs.price, rate);
           const kr = nok != null ? noObs.price - nok : null;
           const pct = kr != null && noObs.price > 0 ? Math.round((1 - nok / noObs.price) * 100) : null;
           return { m, noP: prodById[m.no_product_id], seP: prodById[m.se_product_id], noObs, seObs, nok, kr, pct, store: storeById[seObs.store_id] };

@@ -25,6 +25,10 @@ import {
   weakBasis,
   rateNote,
   causeKey,
+  fuelPriceFreshness,
+  isUserReportedFuel,
+  FUEL_USER_REPORT_SOURCE,
+  FUEL_USER_REPORT_MAX_HOURS,
 } from "../../base44/shared/pricePolicy.js";
 export {
   perPackagePrice,
@@ -53,6 +57,10 @@ export {
   weakBasis,
   rateNote,
   causeKey,
+  fuelPriceFreshness,
+  isUserReportedFuel,
+  FUEL_USER_REPORT_SOURCE,
+  FUEL_USER_REPORT_MAX_HOURS,
 };
 
 export const UNIT_FACTOR = {
@@ -641,19 +649,12 @@ export function rateStatusLine(guard) {
 // Drivstoff følger samme valutavakt som varene: samme 7/30-dagers grense for
 // både prisene og kursen. Uten brukbar kurs finnes ingen omregnet svensk
 // kostnad og ingen beregnet forskjell – bare de opprinnelige literprisene.
-export function fuelComparison(noRow, seRow, rate, liters) {
-  const guard = rateGuard(rate);
-  const toObs = (row) =>
-    row
-      ? {
-          price: Number(row.price),
-          currency: row.currency,
-          confirmed_at: row.price_date,
-          is_current: true,
-        }
-      : null;
-  const noFresh = freshnessStatus(toObs(noRow));
-  const seFresh = freshnessStatus(toObs(seRow));
+export function fuelComparison(noRow, seRow, rate, liters, now = Date.now()) {
+  const guard = rateGuard(rate, new Date(now));
+  // Samme ferskhetsregel som merkingen av prisen bruker. En godkjent
+  // brukerrapport er bare bekreftet i 48 timer, uansett hvor fersk kursen er.
+  const noFresh = fuelPriceFreshness(noRow, now);
+  const seFresh = fuelPriceFreshness(seRow, now);
   const priceKey = !noRow || !seRow
     ? "missing"
     : noFresh.key === "missing" || seFresh.key === "missing"
@@ -666,7 +667,9 @@ export function fuelComparison(noRow, seRow, rate, liters) {
   const litersOk = Number.isFinite(amount) && amount > 0;
   const usable = basis.key !== "blocked" && litersOk;
   const noPrice = noRow ? Number(noRow.price) : null;
-  const seNok = seRow ? convertSekToNok(Number(seRow.price), guard) : null;
+  const seNok = seRow
+    ? convertSekToNok(Number(seRow.price), guard, new Date(now))
+    : null;
   const noCost = usable && Number.isFinite(noPrice) ? noPrice * amount : null;
   const seCost = usable && seNok != null ? seNok * amount : null;
   return {
