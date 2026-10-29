@@ -3,7 +3,7 @@ import {
   formatAmount,
   withoutBrandDifference,
 } from "./comparisonPreview.js";
-import { KILDE_LABELS, toBaseUnit } from "./pricing.js";
+import { KILDE_LABELS, toBaseUnit, unitDiffText } from "./pricing.js";
 
 // De fire vareparene som er godkjent og vises på forsiden, i visningsrekkefølge.
 // Kortet tegnes bare når koblingen faktisk er godkjent i databasen, slik at
@@ -119,17 +119,21 @@ export function homeCardView(card) {
       noBase.unit === seBase.unit &&
       Math.abs(noBase.qty - seBase.qty) < 1e-9,
   );
-  // Ulike pakninger: kr/kg er hovedsammenligningen, og prisforskjellen oppgis
-  // per samme mengde som den norske pakken.
-  const unitMain = !sameAmount && no.unitValue != null && se.unitValue != null;
+  // Enhetsprisen er alltid hovedsammenligningen – også når pakningene er like
+  // store. Én felles regel gir samme tekst her som i søket og handlelisten.
+  const unitMain = no.unitValue != null && se.unitValue != null;
   const saving = card.price.saving;
-  const basis = saving
-    ? unitMain
-      ? `per ${card.noSide.product.package_label || `${noBase.qty} ${noBase.unit}`} – samme mengde som norsk pakke`
-      : `per pakke (${card.noSide.product.package_label || "samme mengde"} på begge sider)`
+  const diffText = saving
+    ? unitDiffText({
+        unit: saving.unit,
+        savingKr: saving.kr,
+        savingPct: saving.pct,
+        sameUnitPrice: saving.sameUnitPrice,
+      })
     : null;
-  const unitGap =
-    saving && unitMain ? Math.abs(no.unitValue - se.unitValue) : null;
+  const basis = diffText
+    ? `per ${saving.unit}: enhetsprisene i NOK, norsk enhetspris som grunnlag for prosenten`
+    : null;
 
   return {
     no,
@@ -137,7 +141,7 @@ export function homeCardView(card) {
     unitMain,
     sameAmount,
     basis,
-    unitGap,
+    diffText,
     saving,
     status: statusView(card.price),
     pairText: shortAssessment(card.pair),

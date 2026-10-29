@@ -5,7 +5,7 @@ import {
   isUsablePrice,
   perPackagePrice,
   seToNok,
-  toBaseUnit,
+  sideUnitPrice,
 } from "./pricing.js";
 import { RELATION_LABELS, pairAssessment } from "./pairAssessments.js";
 
@@ -126,18 +126,21 @@ function buildPrice(obs, product, rate) {
   const packagePrice = perPackagePrice(obs);
   const nok =
     obs.currency === "SEK" ? seToNok(packagePrice, rate?.rate) : packagePrice;
-  // Usikker eller manglende pakningsstørrelse gir ingen enhetspris.
-  const base = product.package_uncertain
-    ? null
-    : toBaseUnit(product.quantity, product.unit);
+  // Enhetspris per kg/l/stk i NOK – samme regel som resten av appen.
+  const unitPrice = sideUnitPrice(
+    nok,
+    obs,
+    { qty: product.quantity, unit: product.unit },
+    Boolean(product.package_uncertain),
+  );
   return {
     obs,
     label: priceLabel(obs),
     packagePrice,
     currency: obs.currency,
     nok,
-    unitValue: base && nok != null ? nok / base.qty : null,
-    unit: base?.unit || null,
+    unitValue: unitPrice?.value ?? null,
+    unit: unitPrice?.unit ?? null,
     conditions: conditionNotes(obs),
     conditional: isConditionalPrice(obs),
     freshness: freshnessStatus(obs),
@@ -301,6 +304,10 @@ export function priceGuard(noSide, seSide) {
   const saving = {
     kr: result.savingKr,
     pct: result.savingPct,
+    unit: result.unit,
+    noUnitNok: result.noUnitNok,
+    seUnitNok: result.seUnitNok,
+    sameUnitPrice: result.sameUnitPrice,
     basisLabel: result.basisLabel,
     cheaper:
       result.savingKr > 0 ? "Sverige" : result.savingKr < 0 ? "Norge" : null,

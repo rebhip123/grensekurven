@@ -5,6 +5,9 @@ import {
   bundlePrice,
   seToNok,
   unitPriceText,
+  sideUnitPrice,
+  formatUnitPrice,
+  unitDiffText,
   formatKr,
   packageText,
   fmtDate,
@@ -122,6 +125,23 @@ export function buildCatalogRows(data) {
           },
         )
       : { status: "missing" };
+    // Enhetsprisene i NOK for begge sider av vareparet.
+    const infoFor = (country) =>
+      (product.country === country ? own : otherInfo) || null;
+    const noUnitInfo = infoFor("NO");
+    const seUnitInfo = infoFor("SE");
+    const noUnit = sideUnitPrice(
+      noUnitInfo?.nok,
+      noUnitInfo?.obs,
+      { qty: noProduct?.quantity, unit: noProduct?.unit },
+      !!noProduct?.package_uncertain,
+    );
+    const seUnit = sideUnitPrice(
+      seUnitInfo?.nok,
+      seUnitInfo?.obs,
+      { qty: seProduct?.quantity, unit: seProduct?.unit },
+      !!seProduct?.package_uncertain,
+    );
     const multiple = Number(display?.min_packages) > 1;
     const displayPrice = multiple
       ? bundlePrice(display)
@@ -180,6 +200,12 @@ export function buildCatalogRows(data) {
           ? { kr: comparison.savingKr, pct: comparison.savingPct }
           : null,
       savingBasis: comparison.basisLabel,
+      // Samme visningsregel som forsiden og handlelisten: forskjell per enhet.
+      savingText: unitDiffText(comparison),
+      unitPairText:
+        noUnit && seUnit && noUnit.unit === seUnit.unit
+          ? `${formatUnitPrice(noUnit.value, noUnit.unit)} · ${formatUnitPrice(seUnit.value, seUnit.unit, { approximate: true })}`
+          : null,
       approx: !!comparison.approx,
       guided: comparison.status === "guided",
       status: comparison.status,

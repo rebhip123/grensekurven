@@ -193,9 +193,12 @@ test("Kjøttdeig: tilsvarende vare med synlig fettforskjell og kr/kg som hovedm�
   assert.equal(card.view.no.unit, "kg");
   close(card.view.no.unitValue, 64.9 / 0.4);
   close(card.view.se.unitValue, sekNok(65) / 0.5);
-  assert.match(card.view.basis, /per 400 g/);
-  assert.match(card.view.basis, /samme mengde som norsk pakke/);
-  close(card.view.unitGap, 64.9 / 0.4 - sekNok(65) / 0.5);
+  assert.match(card.view.basis, /per kg/);
+  assert.match(card.view.basis, /norsk enhetspris som grunnlag/);
+  assert.match(
+    card.view.diffText,
+    /lavere per kg i Sverige · 25 %$/,
+  );
 
   // Begge sider i NOK; bare den svenske er omregnet og merket ca.
   assert.equal(card.view.no.nok.toFixed(2), "64.90");
@@ -204,7 +207,8 @@ test("Kjøttdeig: tilsvarende vare med synlig fettforskjell og kr/kg som hovedm�
   assert.equal(card.view.no.approximated, false);
   assert.equal(card.view.se.approximated, true);
   assert.equal(card.view.saving.cheaper, "Sverige");
-  close(card.view.saving.kr, 64.9 - (sekNok(65) * 0.4) / 0.5);
+  // Hovedtallet er per kg, regnet før avrunding – ikke 400 g-pakken.
+  close(card.view.saving.kr, 64.9 / 0.4 - sekNok(65) / 0.5);
 });
 
 test("Kjøttdeig viser faktisk pakningsstørrelse og pakkepris på begge sider", () => {
@@ -231,8 +235,9 @@ test("Identiske varer beholder identisk-merking, og ordinær pris velges foran f
   // ICA 20,95 (ordinær) brukes – ikke 15 SEK flerkjøp.
   assert.equal(barilla.seSide.primary.obs.price, 20.95);
   close(barilla.view.se.nok, sekNok(20.95));
-  assert.match(barilla.view.basis, /per pakke/);
-  assert.equal(barilla.view.unitMain, false);
+  // Også like pakninger sammenlignes per enhet.
+  assert.match(barilla.view.basis, /per kg/);
+  assert.equal(barilla.view.unitMain, true);
 });
 
 test("Bacon bruker det dokumenterte tilbudet mens det er gyldig", () => {
@@ -279,8 +284,8 @@ test("Alle fire kort har vurdering på linje med GTIN-grunnlaget", () => {
       card.title,
     );
   }
-  // Enhetspris er bare hovedmål når pakningene faktisk er ulike.
+  // Enhetspris er hovedmålet også når pakningene er like store.
   const view = homeCardView(byId(list, BARILLA));
-  assert.equal(view.unitMain, false);
-  assert.match(view.basis, /400 g/);
+  assert.equal(view.unitMain, true);
+  assert.match(view.basis, /per kg/);
 });

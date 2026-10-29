@@ -46,6 +46,17 @@ export default function ProductRow({ vm, onClick }) {
             {vm.pairLabel || "Referanse"}: {vm.pairText}
           </p>
         )}
+        {vm.unitPairText && (
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Enhetspris: {vm.unitPairText}
+          </p>
+        )}
+        {vm.savingText && (
+          <p className="mt-0.5 text-[11px] font-bold text-[#165D39]">
+            {vm.savingText}
+            {vm.guided ? " · veiledende" : ""}
+          </p>
+        )}
         {vm.conditions?.length > 0 && (
           <p className="mt-0.5 text-[11px] font-medium text-amber-800">
             {vm.conditions.join(" · ")}
@@ -59,12 +70,7 @@ export default function ProductRow({ vm, onClick }) {
         {vm.priceSub && (
           <p className="text-[11px] text-slate-500">{vm.priceSub}</p>
         )}
-        {vm.saving && (
-          <p className="mt-0.5 text-[10px] font-bold text-[#165D39]">
-            Spar ca. {vm.saving.kr.toFixed(2).replace(".", ",")} kr (
-            {vm.saving.pct} %){vm.guided ? " · veiledende" : ""}
-          </p>
-        )}
+
         {vm.demo && (
           <p className="text-[10px] font-semibold text-amber-700">
             Eksempeldata

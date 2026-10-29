@@ -19,6 +19,8 @@ import {
   bundlePrice,
   seToNok,
   unitPriceText,
+  formatUnitPrice,
+  unitDiffText,
   formatKr,
   priceStatus,
   fmtDate,
@@ -465,11 +467,15 @@ export default function ProductDetail() {
                   ? "Ca. prisforskjell"
                   : "Du sparer"}
               </p>
-              <p className="mt-1 text-2xl font-bold tracking-tight">
-                Ca. {formatKr(comparison.savingKr)}
+              <p className="mt-1 text-xl font-bold leading-snug tracking-tight">
+                {unitDiffText(comparison)}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-[#C9DFC0]">
-                {comparison.savingPct} % billigere i Sverige
+                Norge {formatUnitPrice(comparison.noUnitNok, comparison.unit)} ·
+                Sverige{" "}
+                {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
+                  approximate: true,
+                })}
               </p>
               <p className="mt-2 text-[10px] leading-relaxed text-white/60">
                 Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} ·
@@ -485,11 +491,16 @@ export default function ProductDetail() {
               <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
                 Veiledende besparelse
               </span>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-[#17482E]">
-                Ca. {formatKr(comparison.savingKr)}
+              <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[#17482E]">
+                {unitDiffText(comparison)}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-[#45614C]">
-                {comparison.savingPct} % billigere i Sverige (veiledende)
+                Norge {formatUnitPrice(comparison.noUnitNok, comparison.unit)} ·
+                Sverige{" "}
+                {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
+                  approximate: true,
+                })}{" "}
+                (veiledende)
               </p>
               <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
                 Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} ·
@@ -506,10 +517,15 @@ export default function ProductDetail() {
         ) : (
           <div className="mt-4 rounded-2xl bg-[#EAF0DC] p-4">
             <p className="text-sm font-bold text-[#17482E]">
-              Norsk referansepris er like lav eller lavere
+              {unitDiffText(comparison)}
             </p>
             <p className="mt-1 text-[11px] text-[#45614C]">
-              Beregnet {comparison.basisLabel}.{" "}
+              Norge {formatUnitPrice(comparison.noUnitNok, comparison.unit)} ·
+              Sverige{" "}
+              {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
+                approximate: true,
+              })}
+              . Beregnet {comparison.basisLabel}.{" "}
               {rate ? `Kurs fra Norges Bank ${fmtDate(rate.rate_date)}.` : ""}
             </p>
           </div>
@@ -519,11 +535,16 @@ export default function ProductDetail() {
           <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
             Eksempelberegning – ikke ekte butikkpriser
           </span>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-[#17482E]">
-            Ca. {formatKr(comparison.savingKr)}
+          <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[#17482E]">
+            {unitDiffText(comparison)}
           </p>
           <p className="mt-0.5 text-xs font-semibold text-[#45614C]">
-            {comparison.savingPct} % billigere i Sverige (eksempel)
+            Norge {formatUnitPrice(comparison.noUnitNok, comparison.unit)} ·
+            Sverige{" "}
+            {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
+              approximate: true,
+            })}{" "}
+            (eksempel)
           </p>
           <p className="mt-2 text-[10px] leading-relaxed text-[#45614C]/80">
             Kontrollert: Norge {fmtDate(noInfo.obs?.confirmed_at)} · Sverige{" "}
@@ -665,11 +686,15 @@ export default function ProductDetail() {
             <p>
               Slik er prisforskjellen beregnet: norsk pris{" "}
               {formatKr(noInfo.nok)} per pakke (
-              {packageText(noProduct) || "ukjent pakning"}), svensk pris{" "}
-              {formatKr(seInfo.nok)} per pakke omregnet til NOK (
-              {packageText(seProduct) || "ukjent pakning"}). Beløpet gjelder{" "}
-              {comparison.basisLabel}, og reise, pant og eventuelt
-              valutapåslag kommer i tillegg.
+              {packageText(noProduct) || "ukjent pakning"}) ={" "}
+              {formatUnitPrice(comparison.noUnitNok, comparison.unit)}; svensk
+              pris {formatKr(seInfo.nok)} per pakke omregnet til NOK (
+              {packageText(seProduct) || "ukjent pakning"}) ={" "}
+              {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
+                approximate: true,
+              })}
+              . Forskjellen gjelder {comparison.basisLabel}, og reise, pant og
+              eventuelt valutapåslag kommer i tillegg.
             </p>
           )}
           {rate && (

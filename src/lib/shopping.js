@@ -4,6 +4,8 @@ import {
   toBaseUnit,
   packagesNeeded,
   formatAmount,
+  pairUnitPrices,
+  unitDiffText,
 } from "./pricing.js";
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
@@ -153,6 +155,17 @@ export function buildShoppingRows(
       seExtra > 1e-6
         ? `Svenske hele pakker: ${formatAmount(seAmount)} dekker ${formatAmount(noAmount)} · ${formatAmount({ qty: seExtra, unit: seAmount.unit })} ekstra.`
         : null;
+    // Enhetsprisene i NOK: samme regel som forsiden, søket og produktsiden.
+    const unitPrices = pairUnitPrices(noInfo, seInfo, {
+      noSize: noProduct
+        ? { qty: noProduct.quantity, unit: noProduct.unit }
+        : null,
+      seSize: seProduct
+        ? { qty: seProduct.quantity, unit: seProduct.unit }
+        : null,
+      noUncertain: !!noProduct?.package_uncertain,
+      seUncertain: !!seProduct?.package_uncertain,
+    });
     return {
       item,
       product,
@@ -172,6 +185,8 @@ export function buildShoppingRows(
       savingSame,
       savingPct,
       extraNote,
+      unitPrices,
+      unitDiff: unitDiffText(cmp),
       mode,
       personal,
     };

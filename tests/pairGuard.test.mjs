@@ -89,10 +89,12 @@ test("ferske priser med dokumentert mengde gir bekreftet besparelse", () => {
   const card = build();
   assert.equal(card.price.status, "confirmed");
   assert.equal(card.ready, true);
-  assert.equal(card.price.saving.kr, -10);
+  // 40 kr/400 g mot 50 kr/400 g: per kg er det 100 mot 125.
+  assert.equal(card.price.saving.kr, -25);
   assert.equal(card.price.saving.pct, -25);
   assert.equal(card.price.saving.cheaper, "Norge");
-  assert.equal(card.price.saving.basisLabel, "per pakke");
+  assert.equal(card.price.saving.unit, "kg");
+  assert.equal(card.price.saving.basisLabel, "per kg");
 });
 
 test("15 dager gamle priser er veiledende, ikke bekreftet", () => {
@@ -146,10 +148,11 @@ test("ulike pakkepriser sammenlignes aldri direkte", () => {
   const card = build({
     seProduct: { quantity: 1000, unit: "g", package_label: "1 kg" },
   });
-  assert.equal(card.price.saving.kr, 20);
+  // 1 kg svensk mot 400 g norsk: per kg er det 50 mot 100 kr.
+  assert.equal(card.price.saving.kr, 50);
   assert.equal(card.price.saving.pct, 50);
   assert.notEqual(card.price.saving.kr, 40 - 50);
-  assert.match(card.price.saving.basisLabel, /samme mengde/);
+  assert.equal(card.price.saving.basisLabel, "per kg");
 });
 
 test("gyldig tilbud alene gjør ikke paret uegnet", () => {

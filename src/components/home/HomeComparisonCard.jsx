@@ -138,11 +138,7 @@ function Side({ country, view, emphasizeUnit }) {
   );
 }
 
-function savingText(saving) {
-  if (!saving || Math.abs(saving.kr) < 0.005)
-    return "Ca. prisforskjell: samme pris";
-  return `Ca. prisforskjell: ${formatKr(Math.abs(saving.kr))} lavere i ${saving.cheaper}`;
-}
+
 
 export default function HomeComparisonCard({ card }) {
   const { view, pair } = card;
@@ -179,7 +175,7 @@ export default function HomeComparisonCard({ card }) {
           TONE_BOX[view.status.tone] || TONE_BOX.none
         }`}
       >
-        {view.saving && (
+        {view.diffText && (
           <p
             className={`text-[12px] font-semibold uppercase tracking-wide ${
               TONE_LABEL[view.status.tone] || TONE_LABEL.none
@@ -190,14 +186,12 @@ export default function HomeComparisonCard({ card }) {
         )}
         <p
           className={`text-[14px] font-bold leading-snug ${
-            view.saving ? TONE_AMOUNT[view.status.tone] || TONE_AMOUNT.none : "text-amber-800"
+            view.diffText ? TONE_AMOUNT[view.status.tone] || TONE_AMOUNT.none : "text-amber-800"
           }`}
         >
-          {view.saving
-            ? savingText(view.saving)
-            : view.status.label}
+          {view.diffText || view.status.label}
         </p>
-        {view.saving ? (
+        {view.diffText ? (
           <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
             Sammenlignet {view.basis}.
           </p>

@@ -101,14 +101,17 @@ test("normalizes units and refuses missing rates or incompatible dimensions", ()
     noSize: { qty: 1000, unit: "g" },
     seSize: { qty: 1, unit: "kg" },
   });
+  // Begge sider er 1 kg: forskjellen er per kg.
   assert.equal(equal.savingKr, 20);
-  assert.equal(equal.perUnit, null);
+  assert.equal(equal.unit, "kg");
   const half = comparePair(no, se, {
     noSize: { qty: 500, unit: "g" },
     seSize: { qty: 1, unit: "kg" },
   });
-  assert.equal(half.savingKr, 35);
-  assert.equal(half.basisLabel, "for samme mengde som den norske pakken");
+  // 500 g til 50 kr er 100 kr/kg mot 30 kr/kg – forskjellen er per kg, ikke
+  // per halv pakke.
+  assert.equal(half.savingKr, 70);
+  assert.equal(half.basisLabel, "per kg");
   assert.equal(
     comparePair(no, se, {
       noSize: { qty: 1, unit: "l" },

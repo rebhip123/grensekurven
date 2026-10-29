@@ -7,6 +7,7 @@ import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
   formatKr,
+  formatUnitPrice,
   packageText,
   PRICE_TYPE_LABELS,
   offerConditions,
@@ -693,6 +694,22 @@ export default function ShoppingList() {
                   </div>
                 </div>
               </div>
+
+              {r.unitPrices?.unit && (
+                <p className="mt-2 text-[10px] text-slate-500">
+                  Enhetspris: Norge{" "}
+                  {formatUnitPrice(r.unitPrices.no, r.unitPrices.unit) || "–"} ·
+                  Sverige{" "}
+                  {formatUnitPrice(r.unitPrices.se, r.unitPrices.unit, {
+                    approximate: true,
+                  }) || "–"}
+                </p>
+              )}
+              {r.unitDiff && (
+                <p className="mt-0.5 text-[10px] font-semibold text-[#165D39]">
+                  {r.unitDiff}
+                </p>
+              )}
 
               {r.product?.country === "SE" &&
                 !r.product.is_variant_group &&

@@ -299,6 +299,63 @@ export function priceInfo(
     otherStore: false,
   };
 }
+// Enhetspris (per kg, l eller stk) i NOK. `nok` er pakkeprisen i NOK – den
+// svenske er allerede omregnet. En pris som allerede gjelder per kg/l deles
+// ikke på pakningsstørrelsen en gang til, og et dokumentert totalinnhold
+// (f.eks. 4 × 0,33 l) brukes som mengde.
+export function sideUnitPrice(nok, obs, size, uncertain = false) {
+  if (uncertain || !obs || perPackagePrice(obs) == null) return null;
+  const value = Number(nok);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  if (obs.price_basis === "unit") {
+    const unit = unitFamily(obs.unit_price_unit) || unitFamily(size?.unit);
+    return unit ? { value, unit } : null;
+  }
+  const base = toBaseUnit(size?.qty, size?.unit);
+  if (!base) return null;
+  return { value: value / base.qty, unit: base.unit };
+}
+
+// Norsk og svensk enhetspris side ved side – begge i NOK.
+export function pairUnitPrices(
+  noInfo,
+  seInfo,
+  {
+    noSize = null,
+    seSize = null,
+    noUncertain = false,
+    seUncertain = false,
+  } = {},
+) {
+  const no = sideUnitPrice(noInfo?.nok, noInfo?.obs, noSize, noUncertain);
+  const se = sideUnitPrice(seInfo?.nok, seInfo?.obs, seSize, seUncertain);
+  return {
+    unit: no && se && no.unit === se.unit ? no.unit : null,
+    no: no?.value ?? null,
+    se: se?.value ?? null,
+  };
+}
+
+// «162,25 kr/kg». Svenske beløp er omregnet og merkes med «ca.».
+export function formatUnitPrice(value, unit, { approximate = false } = {}) {
+  if (value == null || !unit || !Number.isFinite(Number(value))) return null;
+  return `${approximate ? "ca. " : ""}${formatKr(value, 2)}/${unit}`;
+}
+
+// Én visningsregel for hele appen: forskjellen i enhetspris, ikke per pakke.
+// Prosenten bruker norsk enhetspris som grunnlag, og beløpet er regnet ut før
+// avrunding.
+export function unitDiffText(cmp) {
+  if (!cmp || !cmp.unit || cmp.savingKr == null) return null;
+  if (cmp.sameUnitPrice) return "Samme enhetspris";
+  const country = cmp.savingKr > 0 ? "Sverige" : "Norge";
+  const pct = Math.abs(cmp.savingPct);
+  return `Ca. ${formatKr(Math.abs(cmp.savingKr))} lavere per ${cmp.unit} i ${country}${pct > 0 ? ` · ${pct} %` : ""}`;
+}
+
+// Sammenligningen skjer alltid per enhet (kg/l/stk), også når pakningene er
+// like store. Beløpet regnes ut før avrunding, og prosenten har norsk
+// enhetspris som grunnlag.
 export function comparePair(
   noInfo,
   seInfo,
@@ -310,17 +367,14 @@ export function comparePair(
     seUncertain = false,
   } = {},
 ) {
-  // Usikker pakningsstørrelse kan aldri gi en bekreftet besparelse.
+  // Usikker eller manglende mengde gir aldri en bekreftet forskjell.
   if (noUncertain || seUncertain) return { status: "missing" };
-  if (
-    !noInfo?.obs ||
-    !seInfo?.obs ||
-    !Number.isFinite(noInfo.nok) ||
-    !Number.isFinite(seInfo.nok) ||
-    noInfo.nok <= 0 ||
-    seInfo.nok <= 0
-  )
-    return { status: "missing" };
+  const noUnit = sideUnitPrice(noInfo?.nok, noInfo?.obs, noSize, noUncertain);
+  const seUnit = sideUnitPrice(seInfo?.nok, seInfo?.obs, seSize, seUncertain);
+  if (!noUnit || !seUnit) return { status: "missing" };
+  // Kg og liter sammenlignes aldri.
+  if (noUnit.unit !== seUnit.unit)
+    return { status: "incompatible", unit: noUnit.unit, otherUnit: seUnit.unit };
   // Alle ledd som inngår i hver side vurderes; eldste gyldige kontrolltid
   // styrer hele sammenligningen.
   const cmpFresh = comparisonFreshness(
@@ -328,20 +382,21 @@ export function comparePair(
     seInfo.parts?.length ? seInfo.parts.map((p) => p.obs) : seInfo.obs,
   );
   if (cmpFresh.key === "missing") return { status: "missing" };
-  const noBase = noSize && toBaseUnit(noSize.qty, noSize.unit);
-  const seBase = seSize && toBaseUnit(seSize.qty, seSize.unit);
-  if (!noBase || !seBase || noBase.unit !== seBase.unit)
-    return { status: "incompatible" };
-  const unequal = Math.abs(noBase.qty - seBase.qty) > 1e-9;
-  const swedishEquivalent = (seInfo.nok * noBase.qty) / seBase.qty;
+  // Positiv forskjell = Sverige billigst.
+  const diff = noUnit.value - seUnit.value;
+  const unchanged = Math.abs(diff) < 0.005;
   const result = {
+    unit: noUnit.unit,
+    noUnitNok: noUnit.value,
+    seUnitNok: seUnit.value,
+    savingKr: unchanged ? 0 : diff,
+    savingPct: unchanged
+      ? 0
+      : Math.round((diff / noUnit.value) * 100),
+    sameUnitPrice: unchanged,
+    cheaper: unchanged ? null : diff > 0 ? "Sverige" : "Norge",
     approx: true,
-    savingKr: noInfo.nok - swedishEquivalent,
-    savingPct: Math.round((1 - swedishEquivalent / noInfo.nok) * 100),
-    perUnit: unequal ? noBase.unit : null,
-    basisLabel: unequal
-      ? "for samme mengde som den norske pakken"
-      : "per pakke",
+    basisLabel: `per ${noUnit.unit}`,
   };
   // Demo pairs get real numbers too, but are always labeled as an example
   // and are never treated as confirmed prices, regardless of dates.
@@ -362,6 +417,7 @@ export function comparePair(
     return { status: "guided", ...result, freshness: cmpFresh };
   return { status: "ok", ...result, freshness: cmpFresh };
 }
+
 export function packagesNeeded(desiredBase, product) {
   const size = toBaseUnit(product?.quantity, product?.unit);
   if (
