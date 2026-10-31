@@ -25,6 +25,11 @@ export default function ProductRowPrice({ vm }) {
           {vm.priceTypeLine}
         </span>
       )}
+      {vm.priceNotice && (
+        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+          {vm.priceNotice}
+        </span>
+      )}
       {vm.conditions?.length > 0 && (
         <span className="block break-words text-sm font-medium leading-snug text-amber-800">
           {vm.conditions.join(" · ")}

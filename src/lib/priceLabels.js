@@ -1,4 +1,4 @@
-import { KILDE_LABELS } from "./pricing.js";
+import { KILDE_LABELS, freshnessStatus, rateGuard } from "./pricing.js";
 
 // Nettbutikkpris er en nettpris – aldri en dokumentert lokal butikkpris.
 export function isOnlinePrice(obs) {
@@ -24,6 +24,7 @@ export function sourceLabelFor(obs, country) {
 export function storeLineFor(obs, country) {
   if (!obs || country !== "SE") return null;
   const name = obs.store_name || obs.store_chain || null;
+  if (isOnlinePrice(obs)) return name ? `${name} · nettpris` : "Svensk nettpris";
   if (obs.location_verified === true)
     return name ? `${name} · dokumentert butikkpris` : "Dokumentert butikkpris";
   return name ? `${name} – kjedereferanse` : "Kjedereferanse uten dokumentert sted";
@@ -36,6 +37,27 @@ export function priceSourceLine(obs, country) {
   const online = isOnlinePrice(obs);
   if (country === "NO")
     return online ? "Norsk referansepris · nettpris" : "Norsk referansepris";
-  const line = storeLineFor(obs, "SE") || sourceLabelFor(obs, "SE");
-  return online ? `${line} · nettpris` : line;
+  return storeLineFor(obs, "SE") || sourceLabelFor(obs, "SE");
+}
+
+// Et enkeltkort trenger også merking når ingen motpart kan gi en samlet
+// sammenligningsstatus. Dette beskriver grunnlaget; det endrer ingen priser.
+export function priceNoticeFor(obs, country, rate) {
+  if (!obs) return null;
+  const guidedPrice = freshnessStatus(obs).key === "guided";
+  const fx = country === "SE" ? rateGuard(rate) : null;
+  const guidedRate = fx?.key === "guided";
+  const notice = guidedPrice && guidedRate
+    ? "Veiledende pris og valutakurs – ikke bekreftet"
+    : guidedPrice
+      ? "Veiledende pris – ikke bekreftet"
+      : guidedRate
+        ? "Veiledende valutakurs – ikke bekreftet"
+        : null;
+  return [
+    notice,
+    fx?.key === "missing"
+      ? "NOK-omregning mangler – valutakursen kan ikke brukes."
+      : null,
+  ].filter(Boolean).join(" · ") || null;
 }

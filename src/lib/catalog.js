@@ -17,11 +17,12 @@ import {
 import {
   amountUnitSuffix,
   differences,
+  formatAmount,
   resolveRelation,
   withoutBrandDifference,
 } from "./comparisonPreview.js";
 import { pairAssessment } from "./pairAssessments.js";
-import { isOnlinePrice, priceSourceLine } from "./priceLabels.js";
+import { isOnlinePrice, priceNoticeFor, priceSourceLine } from "./priceLabels.js";
 
 // Slår sammen sidene som er lastet inn (første side + «Vis flere»), slik at
 // posisjon, filtre og alle innlastede varer kan gjenopprettes ved retur.
@@ -59,7 +60,7 @@ function priceTypeLine(obs) {
 
 // Én side av et godkjent varepar, slik kortet viser den: enhetspris i NOK,
 // pakkepris, svensk originalpris og kildelinje.
-function pairSide(product, info, unit) {
+function pairSide(product, info, unit, rate) {
   if (!product) return null;
   const obs = info?.obs || info?.preview || null;
   if (!obs)
@@ -75,6 +76,7 @@ function pairSide(product, info, unit) {
   const currency = obs.currency || (product.country === "SE" ? "SEK" : "NOK");
   const converted = currency === "SEK" && info?.nok != null;
   const perUnit = /^\s*\//.test(amountUnitSuffix(obs, product));
+  const hasNok = info?.nok != null;
   return {
     product,
     available: true,
@@ -84,16 +86,18 @@ function pairSide(product, info, unit) {
     unitValue: unit?.value ?? null,
     unit: unit?.unit ?? null,
     approximated: converted,
-    // Beløpet er pakkeprisen i NOK. Svensk omregning merkes «ca.». Er prisen
-    // dokumentert per kg/l, er beløpet allerede vist som enhetspris og gjentas
-    // ikke som pakkepris.
+    // Et beregningsgrunnlag vises i NOK. En medlemspris eller annen reserve
+    // beholdes i sin egen valuta uten å gjøres til sammenligningsgrunnlag.
+    // Enhetsbeløpet gjentas bare når det ikke allerede er vist over.
     amountText:
-      info?.nok != null && !perUnit
-        ? `${converted ? "ca. " : ""}${formatKr(info.nok)}`
-        : null,
+      perUnit && unit?.value != null
+        ? null
+        : hasNok
+          ? `${converted ? "ca. " : ""}${formatKr(info.nok)}`
+          : formatAmount(perPackagePrice(obs), currency),
     amountSuffix: amountUnitSuffix(obs, product),
     original:
-      currency === "SEK"
+      currency === "SEK" && (hasNok || multiple)
         ? `${multiple ? `${obs.min_packages} for ` : ""}${formatKr(
             multiple ? bundlePrice(obs) : perPackagePrice(obs),
           ).replace(/ kr$/, "")} SEK`
@@ -105,6 +109,7 @@ function pairSide(product, info, unit) {
         ? `Kontrollert ${fmtDate(obs.confirmed_at)}`
         : "Kontrolldato ukjent",
     priceTypeLine: priceTypeLine(obs),
+    priceNotice: priceNoticeFor(obs, product.country, rate),
     conditions: offerConditions(obs),
   };
 }
@@ -218,7 +223,12 @@ export function buildCatalogRows(data) {
         : "Pris mangler",
       // Rettet etikett: beløpets enhet følger prisobservasjonens prisgrunnlag,
       // ikke bare vareflagget (kg/l/pakke).
-      amountSuffix: display ? amountUnitSuffix(display, product) : "",
+      // priceText er hele flerkjøpets pris, ikke den normaliserte pakkeprisen.
+      amountSuffix: display
+        ? multiple
+          ? " totalt"
+          : amountUnitSuffix(display, product)
+        : "",
       priceSub:
         nok != null
           ? `ca. ${formatKr(nok).replace(/ kr$/, "")} NOK${multiple ? " totalt" : ""}`
@@ -236,6 +246,7 @@ export function buildCatalogRows(data) {
           ? `Kontrollert ${fmtDate(display.confirmed_at)}`
           : "Kontrolldato ukjent",
       priceTypeLine: priceTypeLine(display),
+      priceNotice: priceNoticeFor(display, country, data.rate),
       conditions: offerConditions(display),
       // Et billigere tilbud vises som alternativ – aldri som grunnlaget.
       offerText: offerAlternative(own),
@@ -283,8 +294,8 @@ export function buildCatalogRows(data) {
               comparison.status === "incompatible"
                 ? "Enhetene er ikke sammenlignbare."
                 : null,
-            no: pairSide(noProduct, infoFor("NO"), noUnit),
-            se: pairSide(seProduct, infoFor("SE"), seUnit),
+            no: pairSide(noProduct, infoFor("NO"), noUnit, data.rate),
+            se: pairSide(seProduct, infoFor("SE"), seUnit, data.rate),
           }
         : null,
     };
