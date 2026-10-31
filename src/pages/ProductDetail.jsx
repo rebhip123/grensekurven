@@ -3,29 +3,25 @@ import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Minus, Plus, Check, ExternalLink } from "lucide-react";
 import PriceStatusBadge from "@/components/PriceStatusBadge";
-import CategoryIcon from "@/components/CategoryIcon";
-import { Image } from "@/components/ui/image";
 import {
   priceInfo,
   comparePair,
   perPackagePrice,
-  bundlePrice,
-  seToNok,
-  unitPriceText,
   formatUnitPrice,
   formatKr,
   priceStatus,
   fmtDate,
   packageText,
   reservePrice,
-  offerAlternative,
-  offerConditions,
   KILDE_LABELS,
   PRICE_TYPE_LABELS,
-  RATE_GUIDED_LABEL,
-  rateGuard,
   rateStatusLine,
 } from "@/lib/pricing";
+import {
+  amountBasisLabel,
+  priceListAmount,
+  sidePriceView,
+} from "@/lib/productSideView";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
@@ -37,124 +33,8 @@ import { pairAssessment } from "@/lib/pairAssessments";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
-
-function PriceField({ country, info, rate, product, reserve = null }) {
-  // Reservation: en pris prisvelgeren avviste, vist med sin egen valuta og
-  // merking – den inngår aldri i en beregning.
-  const obs = info.preview || reserve;
-  const swedish = country === "SE";
-  if (!obs)
-    return (
-      <div className="rounded-2xl border border-dashed border-[#D8D2C4] bg-white p-4">
-        <p className="text-[11px] font-bold text-slate-500">
-          {swedish ? "🇸🇪 Sverige" : "🇳🇴 Norge"}
-        </p>
-        <p className="mt-1 text-sm font-semibold text-slate-600">
-          Ingen dokumentert pris
-        </p>
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          {swedish
-            ? "Ingen gjeldende svensk pris akkurat nå."
-            : "Norsk sammenligning er ikke tilgjengelig for denne varen ennå."}
-        </p>
-      </div>
-    );
-  const multiple = Number(obs.min_packages) > 1;
-  const price = multiple ? bundlePrice(obs) : perPackagePrice(obs);
-  // Valutaen valideres før omregning: bare en svensk pris som faktisk står i
-  // SEK kan regnes om. En reservepris i feil valuta vises i sin egen valuta,
-  // med forklaring og uten sammenligning.
-  const expectedCurrency = swedish ? "SEK" : "NOK";
-  const foreignCurrency =
-    Boolean(obs.currency) && obs.currency !== expectedCurrency;
-  const nok =
-    swedish && !foreignCurrency && obs.currency === "SEK"
-      ? seToNok(price, rate)
-      : null;
-  const rateKey = rateGuard(rate).key;
-  const conditions = offerConditions(obs);
-  const alternative = offerAlternative(info);
-  return (
-    <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold text-slate-500">
-          {swedish ? "🇸🇪 Sverige" : "🇳🇴 Norge"}
-        </p>
-        <PriceStatusBadge status={priceStatus(obs)} />
-      </div>
-      <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
-        {multiple ? `${obs.min_packages} for ` : ""}
-        {formatKr(price).replace(/ kr$/, "")}{" "}
-        <span className="text-sm font-bold">
-          {obs.currency}
-          {product?.sold_by_weight ? "/kg" : ""}
-        </span>
-      </p>
-      {nok != null && (
-        <p className="text-[11px] text-slate-500">
-          ≈ {formatKr(nok).replace(/ kr$/, "")} NOK{multiple ? " totalt" : ""}
-        </p>
-      )}
-      {nok != null && rateKey === "guided" && (
-        <p className="text-[10px] font-semibold text-amber-800">
-          {RATE_GUIDED_LABEL}
-        </p>
-      )}
-      {foreignCurrency && (
-        <p className="text-[10px] font-medium text-amber-800">
-          Prisen står i {obs.currency} (forventet {expectedCurrency}) – vises uten
-          omregning og uten sammenligning.
-        </p>
-      )}
-      {swedish && nok == null && !foreignCurrency && (
-        <p className="text-[10px] text-slate-500">
-          Ingen NOK-verdi – valutakursen kan ikke brukes.
-        </p>
-      )}
-      {unitPriceText(obs) && (
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          {unitPriceText(obs)}
-        </p>
-      )}
-      <p className="mt-1.5 truncate text-[11px] font-semibold text-slate-700">
-        {obs.store_name} · {PRICE_TYPE_LABELS[obs.price_type] || "Pris"}
-      </p>
-      {(obs.channel === "online" || ["meny", "oda"].includes(obs.source)) && (
-        <p className="text-[11px] text-slate-500">
-          Nettpris – lokal butikkpris kan avvike.
-        </p>
-      )}
-      {obs.source === "primat" && !obs.location_verified && (
-        <p className="text-[11px] font-medium text-slate-600">
-          Svensk kjedepris · sted ikke verifisert
-        </p>
-      )}
-      {conditions.length > 0 && (
-        <p className="mt-1 text-[11px] font-medium text-amber-800">
-          {conditions.join(" · ")}
-        </p>
-      )}
-      {alternative && (
-        <p className="mt-1 text-[11px] leading-snug text-amber-800">
-          {alternative}
-        </p>
-      )}
-      {!info.obs && (
-        <p className="mt-1 text-[11px] font-semibold text-amber-800">
-          {conditions.length > 0
-            ? "Prisen er betinget – vilkårene over må være oppfylt, og den inngår ikke i beregningen."
-            : "Prisen kan ikke brukes i beregningen – den vises bare som opplysning."}
-        </p>
-      )}
-      <p className="mt-1 text-[10px] text-slate-400">
-        {obs.valid_until ? `Til og med ${fmtDate(obs.valid_until)} · ` : ""}
-        {obs.confirmed_at
-          ? `Kontrollert ${fmtDate(obs.confirmed_at)}`
-          : "Kontrolldato ukjent"}
-      </p>
-    </div>
-  );
-}
+import ProductHero from "@/components/product/ProductHero";
+import PriceSide from "@/components/product/PriceSide";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -367,49 +247,36 @@ export default function ProductDetail() {
       setSaving(false);
     }
   };
-  const pairInfo = product.country === "NO" ? seInfo : noInfo;
+  // Prisfeltene bruker samme visning som Matvarer: dokumentert enhetspris i NOK,
+  // «ca.» på svensk omregning, og beløpet i prisens egen valuta når prisen ikke
+  // kan brukes som grunnlag.
+  const noView = sidePriceView({
+    label: "🇳🇴 Norge",
+    country: "NO",
+    info: noInfo,
+    reserve: noReserve,
+    product: noProduct,
+    rate,
+  });
+  const seView = sidePriceView({
+    label: "🇸🇪 Sverige",
+    country: "SE",
+    info: seInfo,
+    reserve: seReserve,
+    product: seProduct,
+    rate,
+  });
   return (
     <div className="px-4 pt-4">
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1 text-xs font-semibold text-slate-500"
+        className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
       >
         <ArrowLeft size={16} /> Tilbake
       </button>
 
-      {/* Topp: bilde/kategoriikon, navn og pakning */}
-      <div className="mt-3 flex items-start gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F1F4EB]">
-          {product.image_url ? (
-            <Image
-              src={product.image_url}
-              alt={product.name}
-              className="h-16 w-16"
-              fittingType="fit"
-            />
-          ) : (
-            <CategoryIcon
-              category={product.category || "other"}
-              size={26}
-              className="text-[#165D39]"
-            />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-bold leading-tight tracking-tight text-slate-900">
-            {product.name}
-          </h1>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {[product.brand, packageText(product)].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-      </div>
-      {product.is_variant_group && (
-        <p className="mt-3 rounded-xl bg-[#F1EEE6] px-3 py-2 text-[11px] text-slate-600">
-          Tilbudet omfatter flere varianter eller størrelser. Kontroller pakken
-          i butikken.
-        </p>
-      )}
+      {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
+      <ProductHero product={product} />
 
       {/* Vareparet: begge varer med merke, navn og pakning */}
       <PairSummary
@@ -419,79 +286,75 @@ export default function ProductDetail() {
         differences={pairDifferences}
       />
 
-      {/* To kompakte prisfelt */}
-      <div className="mt-4 space-y-3">
-        {product.country === "SE" ? (
-          <>
-            <PriceField
-              country="SE"
-              info={seInfo}
-              rate={rate}
-              product={seProduct}
-              reserve={seReserve}
-            />
-            <PriceField
-              country="NO"
-              info={noInfo}
-              rate={rate}
-              product={noProduct}
-              reserve={noReserve}
-            />
-          </>
-        ) : (
-          <>
-            <PriceField
-              country="NO"
-              info={noInfo}
-              rate={rate}
-              product={noProduct}
-              reserve={noReserve}
-            />
-            <PriceField
-              country="SE"
-              info={seInfo}
-              rate={rate}
-              product={seProduct}
-              reserve={seReserve}
-            />
-          </>
+      {/* Norge og Sverige side ved side, med én fremhevet prisforskjell */}
+      <section className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900">Priser</h2>
+          {comparison.unit && (
+            <p className="text-sm font-medium text-slate-600">
+              Sammenlignes per {comparison.unit}
+            </p>
+          )}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <PriceSide view={noView} />
+          <PriceSide view={seView} />
+        </div>
+        {!other && (
+          <p className="mt-3 break-words text-[15px] font-semibold leading-snug text-amber-800">
+            {product.country === "SE"
+              ? "Norsk sammenligningspris mangler"
+              : "Svensk sammenligningspris mangler"}
+          </p>
         )}
-      </div>
+        <ComparisonSaving
+          comparison={comparison}
+          noInfo={noInfo}
+          seInfo={seInfo}
+          relation={relation}
+          rate={rate}
+        />
+      </section>
 
       {/* Antall og legg i handleliste, tidlig */}
-      <div className="mt-4 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 rounded-full border border-[#E5E0D5] px-3 py-2">
+      <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 rounded-full border border-[#E5E0D5] px-2 py-1">
             <button
+              type="button"
               aria-label="Færre pakker"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700"
               onClick={() => {
                 setQty((v) => Math.max(1, v - 1));
                 setAdded(false);
               }}
             >
-              <Minus size={16} />
+              <Minus size={18} />
             </button>
-            <span className="min-w-5 text-center text-sm font-bold">{qty}</span>
+            <span className="min-w-6 text-center text-base font-bold">{qty}</span>
             <button
+              type="button"
               aria-label="Flere pakker"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700"
               onClick={() => {
                 setQty((v) => Math.min(99, v + 1));
                 setAdded(false);
               }}
             >
-              <Plus size={16} />
+              <Plus size={18} />
             </button>
           </div>
           <button
+            type="button"
             disabled={saving || added}
             onClick={addToList}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#165D39] px-5 py-3 text-xs font-bold text-white disabled:opacity-60"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#165D39] px-5 py-3 text-sm font-bold text-white disabled:opacity-60"
           >
-            {added && <Check size={15} />}
+            {added && <Check size={16} />}
             {saving ? "Lagrer …" : added ? "Lagt til" : "Legg i handleliste"}
           </button>
         </div>
-        <p className="mt-2 text-[10px] text-slate-500">
+        <p className="mt-2 text-sm leading-snug text-slate-600">
           {product.sold_by_weight
             ? "Antall kg. Endre ønsket mengde i listen."
             : "Antall hele pakker. Kontroller eventuelle flerkjøpskrav."}
@@ -503,28 +366,19 @@ export default function ProductDetail() {
         )}
       </div>
 
-      {/* Besparelse – merkingen følger sammenligningens status */}
-      <ComparisonSaving
-        comparison={comparison}
-        noInfo={noInfo}
-        seInfo={seInfo}
-        relation={relation}
-        rate={rate}
-      />
-
       {/* Egen norsk pris, valgfritt felt */}
       {personalAllowed && (
-        <details className="mt-4 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-          <summary className="cursor-pointer text-xs font-bold text-slate-700">
+        <details className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700">
             Legg inn egen norsk pris
           </summary>
           <label
             htmlFor="personal-no-price"
-            className="mt-3 block text-[11px] font-semibold text-slate-600"
+            className="mt-3 block text-sm font-semibold leading-snug text-slate-700"
           >
             Hva koster samme pakke i din norske butikk?
           </label>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">
             Valgfritt. Bruk samme merke, variant og mengde. Prisen lagres bare i
             din handleliste.
           </p>
@@ -540,12 +394,12 @@ export default function ProductDetail() {
               placeholder="F.eks. 49,90"
               className="min-w-0 w-36 rounded-xl border border-[#E5E0D5] px-3 py-3 text-sm outline-none focus:border-[#165D39]"
             />
-            <span className="text-[11px] text-slate-500">
+            <span className="text-sm leading-snug text-slate-600">
               NOK per {product.sold_by_weight ? "kg" : "pakke"}
             </span>
           </div>
           {personalSaving != null && (
-            <p className="mt-3 text-[11px] font-semibold text-[#165D39]">
+            <p className="mt-3 text-sm font-semibold leading-snug text-[#165D39]">
               Din prisforskjell: {formatKr(Math.abs(personalSaving))}{" "}
               {personalSaving >= 0 ? "lavere" : "høyere"} i Sverige per{" "}
               {product.sold_by_weight ? "kg" : "pakke"}.
@@ -555,11 +409,11 @@ export default function ProductDetail() {
       )}
 
       {/* Utdypende forklaringer */}
-      <details className="mt-4 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-        <summary className="cursor-pointer text-xs font-bold text-slate-700">
+      <details className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700">
           Kilde og vilkår
         </summary>
-        <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-slate-500">
+        <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
           {product.variant_description && <p>{product.variant_description}</p>}
           {[noInfo, seInfo].map(
             (info, i) =>
@@ -568,7 +422,12 @@ export default function ProductDetail() {
                 <p key={i}>
                   Eldre, billigere veiledende tilbud finnes:{" "}
                   {formatKr(perPackagePrice(info.guidedAlt))}{" "}
-                  {info.guidedAlt.currency || ""} per pakke (ikke bekreftet).
+                  {info.guidedAlt.currency || ""}{" "}
+                  {amountBasisLabel(
+                    info.guidedAlt,
+                    i === 0 ? noProduct : seProduct,
+                  )}{" "}
+                  (ikke bekreftet).
                 </p>
               ),
           )}
@@ -633,10 +492,12 @@ export default function ProductDetail() {
           {Number.isFinite(comparison.savingKr) && noInfo.nok != null && seInfo.nok != null && (
             <p>
               Slik er prisforskjellen beregnet: norsk pris{" "}
-              {formatKr(noInfo.nok)} per pakke (
+              {formatKr(noInfo.nok)}{" "}
+              {amountBasisLabel(noInfo.obs, noProduct)} (
               {packageText(noProduct) || "ukjent pakning"}) ={" "}
               {formatUnitPrice(comparison.noUnitNok, comparison.unit)}; svensk
-              pris {formatKr(seInfo.nok)} per pakke omregnet til NOK (
+              pris {formatKr(seInfo.nok)}{" "}
+              {amountBasisLabel(seInfo.obs, seProduct)} omregnet til NOK (
               {packageText(seProduct) || "ukjent pakning"}) ={" "}
               {formatUnitPrice(comparison.seUnitNok, comparison.unit, {
                 approximate: true,
@@ -648,20 +509,20 @@ export default function ProductDetail() {
           <p>{rateStatusLine(rate)}</p>
         </div>
         <div className="mt-3">
-          <p className="text-xs font-semibold text-slate-700">
+          <p className="text-sm font-semibold text-slate-700">
             Dokumenterte priser og tidligere tilbud
           </p>
           <div className="mt-2 space-y-3">
             {[...obs, ...counterpartPrices].slice(0, 40).map((o) => (
               <div key={o.id} className="border-t border-[#F1EEE6] pt-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[11px] font-semibold">
-                    {o.store_name} · {formatKr(perPackagePrice(o))}{" "}
-                    {o.currency} per pakke
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 break-words text-sm font-semibold leading-snug">
+                    {o.store_name} ·{" "}
+                    {priceListAmount(o, o.product_id === id ? product : other)}
                   </p>
                   <PriceStatusBadge status={priceStatus(o)} />
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500">
+                <p className="mt-1 text-[13px] leading-snug text-slate-500">
                   {PRICE_TYPE_LABELS[o.price_type]} · Kontrollert{" "}
                   {fmtDate(o.confirmed_at)}
                   {o.valid_until ? ` · Frist ${fmtDate(o.valid_until)}` : ""}

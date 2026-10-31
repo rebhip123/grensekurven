@@ -7,14 +7,14 @@ const BADGE = {
 
 function Row({ flag, label, product }) {
   return (
-    <li className="min-w-0">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <li className="min-w-0 rounded-2xl bg-[#F9F7F2] p-3">
+      <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
         {flag} {label}
       </p>
-      <p className="mt-0.5 break-words text-[13px] font-semibold leading-snug text-slate-900">
+      <p className="mt-1 break-words text-[15px] font-semibold leading-snug text-slate-900">
         {[product.brand, product.name].filter(Boolean).join(" ")}
       </p>
-      <p className="text-[12px] leading-snug text-slate-600">
+      <p className="break-words text-sm leading-snug text-slate-600">
         {packageText(product) || "Pakning ikke dokumentert"}
       </p>
     </li>
@@ -31,26 +31,26 @@ export default function PairSummary({
 }) {
   if (!relation || !noProduct || !seProduct) return null;
   return (
-    <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-3">
+    <section className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded-full border px-2 py-0.5 text-[12px] font-semibold ${BADGE[relation.kind] || BADGE.similar}`}
+          className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[relation.kind] || BADGE.similar}`}
         >
           {relation.label}
         </span>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-sm text-slate-600">
           Vareparet som sammenlignes
         </span>
       </div>
-      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         <Row flag="🇳🇴" label="Norge" product={noProduct} />
         <Row flag="🇸🇪" label="Sverige" product={seProduct} />
       </ul>
       {differences.length > 0 && (
-        <p className="mt-2 text-[12px] leading-snug text-slate-600">
+        <p className="mt-3 break-words text-sm leading-snug text-slate-600">
           {differences.join(" · ")}
         </p>
       )}
-    </div>
+    </section>
   );
 }
