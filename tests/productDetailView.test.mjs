@@ -135,12 +135,13 @@ test("prisfeltene viser enhetspris i NOK side ved side og merker svensk omregnin
     // Svensk side: «ca.» på både enhetspris og omregnet beløp, original SEK.
     assert.equal(se.unitText, "ca. 60,00 kr/kg");
     assert.equal(se.amountText, "ca. 60,00 kr");
-    assert.equal(se.original, "60,00 SEK");
+    // Originalprisen bærer samme mengdegrunnlag som ellers i appen.
+    assert.equal(se.original, "60,00 SEK per pakke");
     assert.equal(se.sourceLine, "Coop – kjedereferanse");
     const seHtml = renderView(se);
     assert.match(seHtml, /Sverige/);
     assert.match(seHtml, /ca\. 60,00 kr\/kg/);
-    assert.match(seHtml, /60,00 SEK/);
+    assert.match(seHtml, /60,00 SEK per pakke/);
   });
 });
 
