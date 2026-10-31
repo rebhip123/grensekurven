@@ -67,23 +67,24 @@ function setup({
   seExtra = {},
   paired = true,
   personal = null,
+  products = PRODUCTS,
+  noId = "no_kjott",
+  seId = "se_kjott",
 } = {}) {
   const match = {
     id: "match",
-    no_product_id: "no_kjott",
-    se_product_id: "se_kjott",
+    no_product_id: noId,
+    se_product_id: seId,
     status: "approved",
   };
-  const matchByProduct = paired
-    ? { no_kjott: match, se_kjott: match }
-    : {};
+  const matchByProduct = paired ? { [noId]: match, [seId]: match } : {};
   const obsByProduct = {
-    no_kjott: [
-      observation({ product: "no_kjott", country: "NO", price: noPrice, currency: "NOK", store: "meny", age: noAge }),
+    [noId]: [
+      observation({ product: noId, country: "NO", price: noPrice, currency: "NOK", store: "meny", age: noAge }),
     ],
-    se_kjott: [
+    [seId]: [
       observation({
-        product: "se_kjott",
+        product: seId,
         country: "SE",
         price: sePrice,
         currency: "SEK",
@@ -94,8 +95,30 @@ function setup({
     ],
   };
   const rate = rateRow(100);
-  return { obsByProduct, matchByProduct, products: PRODUCTS, rate };
+  return { obsByProduct, matchByProduct, products, rate };
 }
+
+// Samme vare i 1 kg-pakning i begge land – brukes til prosentkontrollen.
+const KG_PRODUCTS = {
+  no_kg: {
+    id: "no_kg",
+    name: "Kjøttdeig",
+    brand: "First price",
+    country: "NO",
+    quantity: 1000,
+    unit: "g",
+    package_label: "1 kg",
+  },
+  se_kg: {
+    id: "se_kg",
+    name: "Nötfärs",
+    brand: "Scan",
+    country: "SE",
+    quantity: 1000,
+    unit: "g",
+    package_label: "1 kg",
+  },
+};
 
 async function withComponents(check) {
   const server = await createServer({
@@ -111,7 +134,10 @@ async function withComponents(check) {
     const { default: ShoppingTotals } = await server.ssrLoadModule(
       "/src/components/shopping/ShoppingTotals.jsx",
     );
-    const { shoppingRowView } = await server.ssrLoadModule(
+    const { default: SwedishEstimate } = await server.ssrLoadModule(
+      "/src/components/shopping/SwedishEstimate.jsx",
+    );
+    const { shoppingRowView, shoppingCoverage } = await server.ssrLoadModule(
       "/src/lib/shoppingRowView.js",
     );
     const build = (data, item) =>
@@ -158,7 +184,16 @@ async function withComponents(check) {
     };
     const renderTotals = (props) =>
       text(renderToStaticMarkup(React.createElement(ShoppingTotals, props)));
-    await check({ build, viewFor, renderRow, renderTotals });
+    const renderEstimate = (props) =>
+      text(renderToStaticMarkup(React.createElement(SwedishEstimate, props)));
+    await check({
+      build,
+      viewFor,
+      renderRow,
+      renderTotals,
+      renderEstimate,
+      coverage: shoppingCoverage,
+    });
   } finally {
     await server.close();
   }
@@ -184,7 +219,7 @@ test("regresjon: 400 g/40 NOK mot 500 g/40 SEK gir 10 kr og 20 % for valgt 500 g
     assert.equal(view.no.outlayNote, "for 2 pakker (800 g)");
     assert.equal(view.se.outlayText, "ca. 40,00 kr");
     assert.equal(view.se.outlayNote, "for 1 pakke (500 g)");
-    assert.equal(view.se.original, "40,00 SEK");
+    assert.equal(view.se.original, "40,00 SEK per pakke");
     assert.equal(view.no.referenceText, "50,00 kr");
     assert.equal(view.no.referenceNote, "for 500 g");
     assert.equal(view.se.referenceText, "ca. 40,00 kr");
@@ -193,7 +228,7 @@ test("regresjon: 400 g/40 NOK mot 500 g/40 SEK gir 10 kr og 20 % for valgt 500 g
     assert.equal(view.se.unitText, "ca. 80,00 kr/kg");
     // Én tydelig prisforskjell, i riktig retning og for den valgte mengden.
     assert.match(view.diff.text, /lavere per kg i Sverige/);
-    assert.equal(view.diff.note, "10,00 kr lavere for 500 g i Sverige (20 %).");
+    assert.equal(view.diff.note, "10,00 kr lavere for 500 g i Sverige.");
     // Ekstra innhold forklares på den siden som avrundes.
     assert.match(view.no.extraNote, /800 g dekker 500 g/);
     assert.match(view.no.extraNote, /300 g ekstra/);
@@ -375,5 +410,129 @@ test("sammendraget viser hvor mange varer som inngår, og lik pris sies rett ut"
     assert.match(demoHtml, /Eksempelberegning/);
     assert.match(demoHtml, /ikke ekte besparelse/);
     assert.match(demoHtml, /ikke ekte butikkpriser/);
+  });
+});
+
+test("prosenten står i hovedlinjen, ikke i underlinjen når Norge er billigst", async () => {
+  await withComponents(async ({ build, viewFor, renderRow }) => {
+    // 100 NOK/kg mot 150 SEK/kg, kurs 1:1, valgt 1 kg.
+    const data = setup({
+      products: KG_PRODUCTS,
+      noId: "no_kg",
+      seId: "se_kg",
+      noPrice: 100,
+      sePrice: 150,
+    });
+    const item = { id: "i4", product_id: "se_kg", quantity: 1 };
+    const row = build(data, item);
+    // Beregningsreglene er urørt: prosenten er fortsatt 50, med negativt
+    // fortegn når Norge er billigst.
+    assert.equal(row.savingPct, -50);
+    assert.equal(row.savingSame, -50);
+
+    const view = viewFor(data, item);
+    assert.equal(
+      view.diff.text,
+      "Ca. 50,00 kr lavere per kg i Norge · Sverige 50 % dyrere",
+    );
+    // Underlinjen sier beløp og retning – ikke en andel som kan leses feil.
+    assert.equal(view.diff.note, "50,00 kr lavere for 1 kg i Norge.");
+    assert.doesNotMatch(view.diff.note, /%/);
+
+    const html = renderRow(data, item);
+    assert.match(html, /50,00 kr lavere for 1 kg i Norge\./);
+    assert.doesNotMatch(html, /lavere for 1 kg i Norge \(/);
+    // Prosenten står fortsatt i hovedlinjen.
+    assert.match(html, /Sverige 50 % dyrere/);
+  });
+});
+
+test("tre svenske pakker viser utlegg og pakkepris med mengdegrunnlag", async () => {
+  await withComponents(async ({ build, viewFor, renderRow }) => {
+    const data = setup({ noPrice: 40, sePrice: 40 });
+    const item = { id: "i5", product_id: "se_kjott", quantity: 3 };
+    const row = build(data, item);
+    assert.equal(row.seCost, 120);
+
+    const view = viewFor(data, item);
+    assert.equal(view.se.outlayText, "ca. 120,00 kr");
+    assert.match(view.se.outlayNote, /for 3 pakker/);
+    // Prisen under utlegget er pakkeprisen, ikke et løst beløp.
+    assert.equal(view.se.original, "40,00 SEK per pakke");
+    // Norsk pakkepris er fortsatt tilgjengelig når utlegget gjelder flere pakker.
+    assert.equal(view.no.packageLine, "40,00 NOK per pakke");
+
+    const html = renderRow(data, item);
+    assert.match(html, /ca\. 120,00 kr/);
+    assert.match(html, /40,00 SEK per pakke/);
+    assert.match(html, /Pakkepris: 40,00 NOK per pakke/);
+  });
+});
+
+test("seks pakker fra «3 for 90 SEK» gir 180 NOK, og tilbudet gjelder tre pakker", async () => {
+  await withComponents(async ({ build, viewFor, renderRow }) => {
+    const data = setup({
+      noPrice: 40,
+      sePrice: 90,
+      seExtra: {
+        price_type: "multiprice",
+        price_basis: "bundle",
+        min_packages: 3,
+      },
+    });
+    const item = { id: "i6", product_id: "se_kjott", quantity: 6 };
+    const row = build(data, item);
+    // Uendret beregning: 90 SEK for tre pakker er 30 SEK per pakke.
+    assert.equal(row.seCost, 180);
+
+    const view = viewFor(data, item);
+    assert.equal(view.se.outlayText, "ca. 180,00 kr");
+    assert.match(view.se.outlayNote, /for 6 pakker/);
+    assert.equal(view.se.original, "90,00 SEK totalt for 3 pakker");
+
+    const html = renderRow(data, item);
+    assert.match(html, /ca\. 180,00 kr/);
+    assert.match(html, /90,00 SEK totalt for 3 pakker/);
+  });
+});
+
+test("svensk prisoverslag skiller manglende pris fra eksempeldata", async () => {
+  await withComponents(async ({ build, coverage, renderEstimate }) => {
+    const normal = build(setup({ noPrice: 40, sePrice: 40 }), SE_ITEM);
+    const demo = build(
+      setup({ noPrice: 40, sePrice: 40, seExtra: { is_demo: true } }),
+      SE_ITEM,
+    );
+    // Eksempelvaren har en svensk pris, men den inngår ikke i overslaget.
+    assert.notEqual(demo.seCost, null);
+    assert.equal(demo.seInfo.demo, true);
+
+    const rows = [normal, demo];
+    const estimate = { estimate: normal.seCost, coverage: 1, total: 2 };
+    const stats = coverage(rows);
+    assert.equal(stats.withoutSwedishPrice, 0);
+    assert.equal(stats.demoSwedish, 1);
+
+    const html = renderEstimate({
+      estimate: estimate.estimate,
+      count: estimate.coverage,
+      total: estimate.total,
+      missing: stats.withoutSwedishPrice,
+      demoCount: stats.demoSwedish,
+    });
+    assert.match(html, /Pris finnes for 1 av 2 varer/);
+    assert.match(html, /1 vare er eksempeldata og holdes utenfor summen/);
+    assert.doesNotMatch(html, /Alle varer i listen/);
+
+    // Uten eksempelvarer beskriver forklaringen hele utvalget.
+    const fullStats = coverage([normal]);
+    const fullHtml = renderEstimate({
+      estimate: normal.seCost,
+      count: 1,
+      total: 1,
+      missing: fullStats.withoutSwedishPrice,
+      demoCount: fullStats.demoSwedish,
+    });
+    assert.match(fullHtml, /Alle varer i listen har brukbar svensk pris/);
   });
 });

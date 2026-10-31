@@ -1,5 +1,5 @@
 import { formatAmount, formatKr, packageText, reservePrice } from "./pricing.js";
-import { sidePriceView } from "./productSideView.js";
+import { priceListAmount, sidePriceView } from "./productSideView.js";
 
 // Antall pakker som faktisk må kjøpes, i klartekst: «for 2 pakker (800 g)».
 function outlayNote(packages, amount) {
@@ -25,6 +25,7 @@ function sideView(view, options) {
     extraNote,
     productNote,
     personal,
+    packageLine,
   } = options;
   const prefix = approximate ? "ca. " : "";
   const outlayText = cost != null ? `${prefix}${formatKr(cost)}` : null;
@@ -40,6 +41,9 @@ function sideView(view, options) {
     referenceNote: referenceText ? `for ${selectedText}` : null,
     priceText: view.available ? view.amountText : null,
     priceSuffix: view.amountSuffix || "",
+    // Pakkeprisen i prisens egen valuta, med samme etikett som prislisten.
+    // Vises når utlegget gjelder flere pakker, slik at grunnlaget ikke forsvinner.
+    packageLine: packageLine || null,
     // En egenregistrert pris er bare brukerens egen referanse.
     sourceLine: personal
       ? "Din norske referansepris – bare din liste"
@@ -82,16 +86,16 @@ function missingReason(row) {
 }
 
 // Forskjellen for den valgte mengden, i samme retning som enhetsprisen.
+// Prosenten hører til hovedlinjen: den har norsk enhetspris som grunnlag, og
+// når Norge er billigst betyr den at Sverige er dyrere – ikke at beløpet under
+// er en andel. Underlinjen sier derfor bare beløp og retning.
 function amountNote(row) {
   if (row.savingSame == null || !row.selectedAmount) return null;
   const amount = formatAmount(row.selectedAmount);
   if (Math.abs(row.savingSame) < 0.005) return `Samme pris for ${amount}.`;
-  const pct = Math.abs(row.savingPct || 0);
   const cheaper = row.savingSame > 0 ? "Sverige" : "Norge";
   const prefix = row.cmp?.status === "guided" ? "Veiledende: " : "";
-  return `${prefix}${formatKr(Math.abs(row.savingSame))} lavere for ${amount} i ${cheaper}${
-    pct ? ` (${pct} %)` : ""
-  }.`;
+  return `${prefix}${formatKr(Math.abs(row.savingSame))} lavere for ${amount} i ${cheaper}.`;
 }
 
 // Én tydelig prisforskjell per vare. Retningen kommer fra sammenligningen, og
@@ -145,6 +149,7 @@ export function shoppingRowView(row, { obsByProduct = {}, rate = null } = {}) {
     rate,
   });
   const selectedText = row.selectedAmount ? formatAmount(row.selectedAmount) : null;
+  const noObs = row.noInfo?.obs || noReserve;
   return {
     id: item.id,
     product,
@@ -164,6 +169,10 @@ export function shoppingRowView(row, { obsByProduct = {}, rate = null } = {}) {
       extraNote: row.noExtraNote,
       productNote: sideProductNote(row.noProduct, product, row.personal),
       personal: row.personal,
+      packageLine:
+        Number(row.noPackages) > 1 && noObs
+          ? priceListAmount(noObs, row.noProduct)
+          : null,
     }),
     se: sideView(se, {
       approximate: row.seInfo?.nok != null,
@@ -194,6 +203,9 @@ export function shoppingCoverage(rows) {
   return {
     total: list.length,
     withoutSwedishPrice: list.filter((row) => row.seCost == null).length,
+    // Eksempelpriser har en svensk pris, men inngår aldri i prisoverslaget.
+    // De telles for seg, slik at forklaringen beskriver samme utvalg som beløpet.
+    demoSwedish: list.filter((row) => row.seCost != null && row.seInfo?.demo).length,
     withoutComparison: list.filter(
       (row) => row.noReferenceCost == null || row.seReferenceCost == null,
     ).length,

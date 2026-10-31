@@ -48,6 +48,11 @@ export default function ShoppingRowSide({ country, side }) {
               {side.original}
             </p>
           )}
+          {side.packageLine && (
+            <p className="mt-1 break-words text-sm leading-snug text-slate-600">
+              Pakkepris: {side.packageLine}
+            </p>
+          )}
         </div>
       ) : side.priceText ? (
         <div className="mt-2">

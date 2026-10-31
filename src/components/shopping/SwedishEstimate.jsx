@@ -1,8 +1,30 @@
 import { formatKr } from "@/lib/pricing";
 
+// Forklaringen skal beskrive samme utvalg som beløpet: en vare uten brukbar
+// svensk pris og en eksempelvare er to ulike grunner til å stå utenfor summen.
+function coverageText({ count, total, missing, demoCount }) {
+  if (count >= total) return "Alle varer i listen har brukbar svensk pris.";
+  const parts = [];
+  if (missing > 0)
+    parts.push(
+      `${missing} ${missing === 1 ? "vare mangler" : "varer mangler"} brukbar svensk pris.`,
+    );
+  if (demoCount > 0)
+    parts.push(
+      `${demoCount} ${demoCount === 1 ? "vare er" : "varer er"} eksempeldata og holdes utenfor summen.`,
+    );
+  return parts.join(" ") || "Ikke alle varer har en svensk pris som kan brukes.";
+}
+
 // Svensk prisoverslag gjelder de hele pakkene du faktisk må kjøpe – ikke samme
 // mengde i begge land. Det er derfor skilt fra sammenligningen lenger ned.
-export default function SwedishEstimate({ estimate, count, total, missing }) {
+export default function SwedishEstimate({
+  estimate,
+  count,
+  total,
+  missing,
+  demoCount = 0,
+}) {
   return (
     <section className="mt-4 rounded-3xl border border-[#D5DFC4] bg-[#EAF0DC] p-5">
       <h2 className="text-[15px] font-bold text-[#17482E]">
@@ -14,10 +36,8 @@ export default function SwedishEstimate({ estimate, count, total, missing }) {
       </p>
       <p className="mt-2 break-words text-sm leading-relaxed text-[#45614C]">
         Gjelder de pakkene du faktisk må kjøpe i Sverige, ikke samme mengde i
-        begge land. Pris finnes for {count} av {total} varer.
-        {missing > 0
-          ? ` ${missing} ${missing === 1 ? "vare mangler" : "varer mangler"} svensk pris og er ikke med i summen.`
-          : " Alle varer i listen har svensk pris."}{" "}
+        begge land. Pris finnes for {count} av {total} varer.{" "}
+        {coverageText({ count, total, missing, demoCount })}{" "}
         Prisene kan gjelde flere butikker. Pant, medlemspriser og reisekostnader er
         ikke inkludert.
       </p>

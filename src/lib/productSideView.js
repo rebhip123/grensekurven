@@ -105,14 +105,10 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
       : amountInCurrency(bundle, currency),
     amountSuffix: multiple ? " totalt" : amountUnitSuffix(obs, product),
     // Svensk originalpris beholdes ved siden av den omregnede summen – i
-    // prisens faktiske valuta, aldri en fastsatt en.
-    original:
-      swedish && hasNok
-        ? `${multiple ? `${Number(obs.min_packages)} for ` : ""}${amountInCurrency(
-            bundle,
-            currency,
-          )}`
-        : null,
+    // prisens faktiske valuta, aldri en fastsatt en. Samme etiketter som i
+    // prislisten: «per pakke», «/kg», «/l» eller flerkjøpets totalpris med
+    // antall, slik at beløpet aldri står uten mengdegrunnlag.
+    original: swedish && hasNok ? priceListAmount(obs, product) : null,
     sourceLine: priceSourceLine(obs, country),
     priceTypeLine:
       obs.price_type && obs.price_type !== "regular"

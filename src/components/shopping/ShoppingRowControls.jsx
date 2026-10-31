@@ -22,10 +22,10 @@ export default function ShoppingRowControls({
   onCommitAmount,
   onUnitChange,
 }) {
-  const tab = (value, label) =>
+  const tab = (value) =>
     mode === value
-      ? "min-h-[40px] min-w-[44px] rounded-full bg-white px-3 text-sm font-bold text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
-      : "min-h-[40px] min-w-[44px] rounded-full px-3 text-sm font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]";
+      ? "min-h-[44px] min-w-[44px] rounded-full bg-white px-3 text-sm font-bold text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
+      : "min-h-[44px] min-w-[44px] rounded-full px-3 text-sm font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]";
   return (
     <div className="mt-3 border-t border-[#F1EEE6] pt-3">
       <div className="inline-flex rounded-full bg-[#F1EEE6] p-0.5" role="group" aria-label="Mengdevalg">

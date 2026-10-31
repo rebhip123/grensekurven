@@ -406,6 +406,7 @@ export default function ShoppingList() {
           count={estimate.coverage}
           total={estimate.total}
           missing={coverage.withoutSwedishPrice}
+          demoCount={coverage.demoSwedish}
         />
       )}
 
