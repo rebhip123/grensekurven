@@ -75,6 +75,26 @@ export function priceLabel(obs) {
     : base;
 }
 
+const AMOUNT_UNITS = { kg: "kg", g: "kg", l: "l", ml: "l", stk: "stk" };
+
+// Beløpets enhet følger prisobservasjonens dokumenterte prisgrunnlag:
+// price_basis «unit» betyr at beløpet er per kg/l, og en slik pris merkes aldri
+// «per pakke» – heller ikke når vareflagget sold_by_weight mangler. Flerkjøp
+// (price_basis «bundle») vises per pakke fordi perPackagePrice deler på
+// min_packages, og vilkåret «Minst N pakker» står fortsatt på siden.
+// Eldre rader uten dokumentert grunnlag bruker vareflagget, som før.
+export function amountUnitSuffix(obs, product) {
+  const basis = obs?.price_basis;
+  if (basis === "unit") {
+    const unit =
+      AMOUNT_UNITS[String(obs?.unit_price_unit || "").toLowerCase()] ||
+      AMOUNT_UNITS[String(product?.unit || "").toLowerCase()];
+    return unit ? ` /${unit}` : " per enhet";
+  }
+  if (basis === "package" || basis === "bundle") return " per pakke";
+  return product?.sold_by_weight ? " /kg" : " per pakke";
+}
+
 // Vilkårene som hører til prisen. Medlemskap og minstekjøp vurderes i tillegg
 // til price_type, slik at en «vanlig» pris med minstekjøp også fanges opp.
 export function conditionNotes(obs) {

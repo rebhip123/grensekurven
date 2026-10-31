@@ -113,7 +113,7 @@ function Side({ country, view, emphasizeUnit }) {
       >
         {view.amountText}
         <span className="text-sm font-medium text-slate-500">
-          {view.soldByWeight ? " /kg" : " per pakke"}
+          {view.amountSuffix}
         </span>
       </p>
       {view.original && (

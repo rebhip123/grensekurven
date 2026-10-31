@@ -1,4 +1,5 @@
 import {
+  amountUnitSuffix,
   buildCard,
   formatAmount,
   withoutBrandDifference,
@@ -78,7 +79,8 @@ function sideView(side) {
     brand: product.brand || "Ukjent merke",
     name: product.name,
     packageLabel: product.package_label || "Pakning ikke dokumentert",
-    soldByWeight: Boolean(product.sold_by_weight),
+    // Beløpets enhet kommer fra prisobservasjonen, ikke fra vareflagget alene.
+    amountSuffix: amountUnitSuffix(price.obs, product),
     sourceLabel: sideSourceLabel(side),
     storeLine: storeLine(side),
     nok: price.nok,

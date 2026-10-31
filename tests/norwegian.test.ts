@@ -529,15 +529,20 @@ describe("MENY-utvalg – grupper og balanse", () => {
     const urls = [];
     for (let i = 0; i < 60; i++)
       urls.push(url(`meieri/ost/ost-${i}`, gtin(700 + i)));
+    // Fast klokke i begge kall. Kontrollen skjedde i forrige kjøring, like før
+    // denne, og da skal varene ikke slå inn igjen med en gang.
+    const now = Date.parse("2026-10-31T06:00:00Z");
     const first = selectBalancedCandidates(buildGroupCandidates(urls), {
       maxProducts: 5,
+      now,
     });
     const checkedAt = new Map(
-      first.map((c) => [c.key, "2026-10-27T05:00:00Z"]),
+      first.map((c) => [c.key, "2026-10-31T05:00:00Z"]),
     );
     const second = selectBalancedCandidates(buildGroupCandidates(urls), {
       maxProducts: 5,
       checkedAt,
+      now,
     });
     expect(second).toHaveLength(5);
     expect(second.filter((c) => first.some((f) => f.key === c.key))).toHaveLength(
