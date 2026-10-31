@@ -104,6 +104,23 @@ function pairRow({ noPrice, sePrice, rate = 93.58, noOver = {}, seOver = {} }) {
   });
 }
 
+async function withRenderer(check) {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: ProductRow } = await server.ssrLoadModule("/src/components/ProductRow.jsx");
+    await check((vm) => text(renderToStaticMarkup(
+      React.createElement(ProductRow, { vm, onClick: () => {} }),
+    )));
+  } finally {
+    await server.close();
+  }
+}
+
 test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell", async () => {
   const server = await createServer({
     configFile: false,
@@ -199,4 +216,68 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
   } finally {
     await server.close();
   }
+});
+
+test("norske reservepriser beholder beløp og vilkår uten beregnet forskjell", async () => {
+  await withRenderer((render) => {
+    const member = pairRow({
+      noPrice: 69, sePrice: 50,
+      noOver: { price_type: "member", membership_required: true, price_basis: "package" },
+    });
+    const memberHtml = render(member);
+    assert.match(memberHtml, /69,00 kr per pakke/);
+    assert.match(memberHtml, /Krever butikkens app\/medlemskap/);
+    assert.match(memberHtml, /Ingen beregnet prisforskjell/);
+    assert.equal(member.pair.no.unitValue, null);
+    assert.doesNotMatch(memberHtml, /Bekreftet prisforskjell/);
+
+    const unit = pairRow({ noPrice: 69, sePrice: 50, noOver: { price_type: "member", membership_required: true } });
+    assert.match(render(unit), /69,00 kr \/kg/);
+    assert.equal(unit.pair.no.unitValue, null);
+
+    const multiple = pairRow({
+      noPrice: 90, sePrice: 50,
+      noOver: { price_type: "multiprice", price_basis: "bundle", min_packages: 3 },
+    });
+    const multipleHtml = render(multiple);
+    assert.match(multipleHtml, /30,00 kr per pakke/);
+    assert.match(multipleHtml, /Kjøp 3 pakker for 90,00 kr NOK/);
+    assert.match(multipleHtml, /Ingen beregnet prisforskjell/);
+    assert.equal(multiple.pair.no.unitValue, null);
+    assert.equal(multiple.saving, null);
+  });
+});
+
+test("enkeltkort merker flerkjøpets totalpris som totalt, ikke per pakke", async () => {
+  await withRenderer((render) => {
+    const vm = row({ product: SE, rate: 100, observations: [seObs(45, {
+      price_type: "multiprice", price_basis: "bundle", min_packages: 3,
+    })] });
+    const html = render(vm);
+    assert.match(html, /3 for 45,00 SEK totalt/);
+    assert.match(html, /ca\. 45,00 NOK totalt/);
+    assert.doesNotMatch(html, /45,00 SEK per pakke/);
+    assert.equal(vm.pair, null);
+    assert.equal(vm.saving, null);
+  });
+});
+
+test("enkeltkort merker veiledende grunnlag og svenske nettpriser korrekt", async () => {
+  await withRenderer((render) => {
+    const guided = row({ product: SE, observations: [seObs(45, { confirmed_at: daysAgo(12) })] });
+    assert.match(render(guided), /Veiledende pris – ikke bekreftet/);
+
+    const rate = rateRow(100);
+    const [year, month, day] = rate.rate_date.split("-").map(Number);
+    rate.rate_date = new Date(Date.UTC(year, month - 1, day - 12)).toISOString().slice(0, 10);
+    const [guidedRate] = buildCatalogRows({ items: [SE], observations: [seObs(45)], rate });
+    assert.match(render(guidedRate), /Veiledende valutakurs – ikke bekreftet/);
+    const [both] = buildCatalogRows({ items: [SE], observations: [seObs(45, { confirmed_at: daysAgo(12) })], rate });
+    assert.match(render(both), /Veiledende pris og valutakurs – ikke bekreftet/);
+
+    const online = row({ product: SE, observations: [seObs(45, { channel: "online", location_verified: true })] });
+    assert.equal(online.sourceLine, "Coop · nettpris");
+    assert.doesNotMatch(render(online), /dokumentert butikkpris/);
+    assert.match(render(online), /Norsk sammenligningspris mangler/);
+  });
 });

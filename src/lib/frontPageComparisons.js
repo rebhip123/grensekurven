@@ -37,7 +37,11 @@ export function sideSourceLabel(side) {
   const price = side.primary;
   if (!price) return "Ingen pris registrert";
   return sourceLabelFor(
-    { source: price.sourceLabel, location_verified: price.locationVerified },
+    {
+      source: price.sourceLabel,
+      channel: price.channel,
+      location_verified: price.locationVerified,
+    },
     side.product.country,
   );
 }
@@ -48,7 +52,12 @@ export function storeLine(side) {
   const price = side.primary;
   if (!price) return null;
   return storeLineFor(
-    { store_name: price.store, location_verified: price.locationVerified },
+    {
+      store_name: price.store,
+      source: price.sourceLabel,
+      channel: price.channel,
+      location_verified: price.locationVerified,
+    },
     side.product.country,
   );
 }

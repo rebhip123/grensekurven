@@ -82,6 +82,11 @@ export default function ProductRowSide({ country, view }) {
           {view.priceTypeLine}
         </span>
       )}
+      {view.priceNotice && (
+        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+          {view.priceNotice}
+        </span>
+      )}
       {view.conditions?.length > 0 && (
         <span className="block break-words text-sm font-medium leading-snug text-amber-800">
           {view.conditions.join(" · ")}
