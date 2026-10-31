@@ -177,7 +177,8 @@ test("flerkjøp viser totalprisen, og en reservepris beholder egen valuta", asyn
       [seObs(45, { currency: "NOK", price_type: "member", membership_required: true })],
     );
     // Beløpet står i prisens egen valuta, uten omregning og uten enhetspris.
-    assert.equal(foreign.amountText, "45,00 kr");
+    // Valutakoden skrives ut, så «kr» aldri kan leses som svensk krone.
+    assert.equal(foreign.amountText, "45,00 NOK");
     assert.equal(foreign.unitText, null);
     assert.match(foreign.foreignNote, /Prisen står i NOK \(forventet SEK\)/);
   });
@@ -201,6 +202,63 @@ test("prisfeltet tåler manglende motpart og merker veiledende og nettpris", asy
     ]);
     assert.equal(online.sourceLine, "Coop · nettpris");
     assert.doesNotMatch(renderView(online), /dokumentert butikkpris/);
+  });
+});
+
+test("reservepris beholder sin faktiske valuta på begge sider", async () => {
+  await withRenderer(async ({ renderView }) => {
+    // Norsk side, reservepris i SEK: beløpet merkes SEK – aldri «kr».
+    const noReserve = view(NO, [noObs(40, { currency: "SEK" })]);
+    assert.equal(noReserve.available, true);
+    assert.equal(noReserve.amountText, "40,00 SEK");
+    assert.equal(noReserve.unitText, null);
+    assert.match(noReserve.foreignNote, /Prisen står i SEK \(forventet NOK\)/);
+    const noHtml = renderView(noReserve);
+    assert.match(noHtml, /40,00 SEK/);
+    assert.doesNotMatch(noHtml, /40,00 kr/);
+
+    // Svensk side, flerkjøp i NOK: både beløp og «3 for» følger NOK.
+    const seReserve = view(
+      SE,
+      [seObs(40, { currency: "NOK", price_basis: "bundle", min_packages: 3 })],
+      { packages: 3 },
+    );
+    assert.equal(seReserve.available, true);
+    assert.equal(seReserve.amountText, "40,00 NOK");
+    assert.equal(seReserve.amountSuffix, " totalt");
+    assert.equal(seReserve.original, null);
+    const seHtml = renderView(seReserve);
+    assert.match(seHtml, /40,00 NOK totalt/);
+    assert.doesNotMatch(seHtml, /40,00 SEK/);
+
+    // Reserveprisen gir aldri enhetspris eller beregning, uansett valuta.
+    assert.equal(noReserve.unitText, null);
+    assert.equal(seReserve.unitText, null);
+    assert.match(seReserve.basisNote, /ikke i beregningen|ikke brukes i beregningen/);
+  });
+});
+
+test("prisfeltet merker eksempelpris og utdatert pris uten motpart", async () => {
+  await withRenderer(async ({ renderView }) => {
+    // Eksempelpris uten motpart og uten beregnet sammenligningsboks.
+    const demo = view(NO, [noObs(49, { is_demo: true })]);
+    assert.equal(demo.statusText, "Eksempeldata – ikke ekte priser");
+    const demoHtml = renderView(demo);
+    assert.match(demoHtml, /Eksempeldata – ikke ekte priser/);
+
+    // En 41 dager gammel pris står fortsatt igjen som reserve – og merkes.
+    const stale = view(SE, [seObs(55, { confirmed_at: daysAgo(41) })]);
+    assert.equal(stale.available, true);
+    assert.equal(stale.statusText, "Utdatert – sist kontrollert for 41 dager siden");
+    assert.equal(stale.notice, null);
+    const staleHtml = renderView(stale);
+    assert.match(staleHtml, /Utdatert/);
+    assert.match(staleHtml, /Kontrollert \d{1,2}\. [a-z]+\. \d{4}/);
+
+    // Veiledende pris beholder sin egen merking, uten dobbel statuslinje.
+    const guided = view(SE, [seObs(45, { confirmed_at: daysAgo(12) })]);
+    assert.equal(guided.statusText, null);
+    assert.equal(guided.notice, "Veiledende pris – ikke bekreftet");
   });
 });
 

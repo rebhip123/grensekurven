@@ -1,9 +1,11 @@
 import {
+  DIFF_MARKS,
   PRICE_TYPE_LABELS,
   bundlePrice,
   fmtDate,
   formatKr,
   formatUnitPrice,
+  freshnessStatus,
   offerAlternative,
   offerConditions,
   perPackagePrice,
@@ -19,6 +21,14 @@ import { priceNoticeFor, priceSourceLine } from "./priceLabels.js";
 // at en kg-pris aldri blir omtalt som en pakkepris.
 export function amountBasisLabel(obs, product) {
   return amountUnitSuffix(obs, product).trim().replace(/^\//, "per ");
+}
+
+// Et beløp som ikke er omregnet skrives alltid med valutakode, også NOK, slik
+// at «kr» aldri kan leses som en annen valuta enn prisens egen.
+function amountInCurrency(value, currency) {
+  return currency === "NOK"
+    ? `${formatKr(value).replace(/ kr$/, "")} NOK`
+    : formatAmount(value, currency);
 }
 
 // Én rad i prislisten: flerkjøpets totalpris merkes «totalt», ellers prisens
@@ -70,24 +80,38 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
       )
     : null;
   const conditions = offerConditions(obs);
+  // Statusen hører til prisen selv, ikke til en eventuell beregning: en
+  // eksempelpris eller en pris uten dokumentert kontroll skal merkes også når
+  // varen ikke har motpart. Reglene er de samme som ellers i appen.
+  const status = freshnessStatus(obs);
+  const statusText =
+    status.key === "demo"
+      ? DIFF_MARKS.demo
+      : status.key === "missing"
+        ? `${status.label} – ${status.description.toLowerCase()}`
+        : null;
   return {
     label,
     available: true,
     unitText: unit
       ? formatUnitPrice(unit.value, unit.unit, { approximate: swedish })
       : null,
-    amountText: swedish
-      ? hasNok
+    // Beløpet står alltid i prisens egen valuta. En omregnet svensk pris er
+    // den eneste som vises i NOK, og da merket «ca.».
+    amountText: hasNok
+      ? swedish
         ? `ca. ${formatKr(nok)}`
-        : formatAmount(bundle, currency)
-      : formatKr(bundle),
+        : formatKr(bundle)
+      : amountInCurrency(bundle, currency),
     amountSuffix: multiple ? " totalt" : amountUnitSuffix(obs, product),
-    // Svensk originalpris beholdes ved siden av den omregnede summen.
+    // Svensk originalpris beholdes ved siden av den omregnede summen – i
+    // prisens faktiske valuta, aldri en fastsatt en.
     original:
-      swedish && (hasNok || multiple)
-        ? `${multiple ? `${Number(obs.min_packages)} for ` : ""}${formatKr(
+      swedish && hasNok
+        ? `${multiple ? `${Number(obs.min_packages)} for ` : ""}${amountInCurrency(
             bundle,
-          ).replace(/ kr$/, "")} SEK`
+            currency,
+          )}`
         : null,
     sourceLine: priceSourceLine(obs, country),
     priceTypeLine:
@@ -95,6 +119,7 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
         ? PRICE_TYPE_LABELS[obs.price_type] || null
         : null,
     conditions,
+    statusText,
     notice: priceNoticeFor(obs, country, rate),
     dateLine: obs.valid_until
       ? `Til og med ${fmtDate(obs.valid_until)}`

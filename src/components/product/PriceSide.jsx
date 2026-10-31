@@ -40,6 +40,11 @@ export default function PriceSide({ view }) {
               {view.original}
             </p>
           )}
+          {view.statusText && (
+            <p className="mt-1 break-words text-sm font-semibold leading-snug text-amber-800">
+              {view.statusText}
+            </p>
+          )}
           <p className="mt-1 break-words text-sm font-medium leading-snug text-slate-600">
             {view.sourceLine}
           </p>
