@@ -1,0 +1,98 @@
+import { Minus, Plus } from "lucide-react";
+
+const UNIT_OPTIONS = ["kg", "g", "l", "ml", "stk"];
+
+const TAP =
+  "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2";
+const FIELD =
+  "min-h-[44px] rounded-xl border border-[#E5E0D5] px-3 text-sm font-bold text-slate-900 outline-none focus-visible:border-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-1";
+
+// Mengdevalg: pakker med store trykkflater, eller en ønsket mengde i kg/g/l/ml/
+// stk. «Lagrer …» vises til skrivingen er bekreftet, og et mislykket forsøk
+// meldes i listen over.
+export default function ShoppingRowControls({
+  mode,
+  quantity,
+  amountValue,
+  unit,
+  saving,
+  onMode,
+  onQty,
+  onAmountChange,
+  onCommitAmount,
+  onUnitChange,
+}) {
+  const tab = (value, label) =>
+    mode === value
+      ? "min-h-[40px] min-w-[44px] rounded-full bg-white px-3 text-sm font-bold text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
+      : "min-h-[40px] min-w-[44px] rounded-full px-3 text-sm font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]";
+  return (
+    <div className="mt-3 border-t border-[#F1EEE6] pt-3">
+      <div className="inline-flex rounded-full bg-[#F1EEE6] p-0.5" role="group" aria-label="Mengdevalg">
+        <button
+          type="button"
+          onClick={() => onMode("packages")}
+          aria-pressed={mode === "packages"}
+          className={tab("packages")}
+        >
+          Pakker
+        </button>
+        <button
+          type="button"
+          onClick={() => onMode("amount")}
+          aria-pressed={mode === "amount"}
+          className={tab("amount")}
+        >
+          Mengde
+        </button>
+      </div>
+
+      {mode === "packages" ? (
+        <div className="mt-2 flex items-center gap-1 rounded-full border border-[#E5E0D5] px-2 py-1">
+          <button type="button" onClick={() => onQty(-1)} className={TAP} aria-label="Færre pakker">
+            <Minus size={16} />
+          </button>
+          <span className="min-w-8 text-center text-base font-bold text-slate-900">
+            {quantity}
+          </span>
+          <button type="button" onClick={() => onQty(1)} className={TAP} aria-label="Flere pakker">
+            <Plus size={16} />
+          </button>
+          <span className="pr-2 text-sm font-medium text-slate-600">pakker</span>
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min="0"
+            value={amountValue}
+            onChange={(event) => onAmountChange(event.target.value)}
+            onBlur={onCommitAmount}
+            aria-label="Ønsket mengde"
+            className={`w-24 ${FIELD}`}
+          />
+          <select
+            value={unit}
+            onChange={(event) => onUnitChange(event.target.value)}
+            aria-label="Enhet"
+            className={FIELD}
+          >
+            {UNIT_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {saving && (
+        <p className="mt-1 text-[13px] font-medium text-slate-500" role="status">
+          Lagrer …
+        </p>
+      )}
+    </div>
+  );
+}
