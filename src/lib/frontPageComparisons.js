@@ -4,12 +4,8 @@ import {
   formatAmount,
   withoutBrandDifference,
 } from "./comparisonPreview.js";
-import {
-  KILDE_LABELS,
-  offerAlternative,
-  toBaseUnit,
-  unitDiffText,
-} from "./pricing.js";
+import { offerAlternative, toBaseUnit, unitDiffText } from "./pricing.js";
+import { sourceLabelFor, storeLineFor } from "./priceLabels.js";
 
 // De fire vareparene som er godkjent og vises på forsiden, i visningsrekkefølge.
 // Kortet tegnes bare når koblingen faktisk er godkjent i databasen, slik at
@@ -40,27 +36,21 @@ export const FRONT_PAGE_PAIRS = [
 export function sideSourceLabel(side) {
   const price = side.primary;
   if (!price) return "Ingen pris registrert";
-  if (price.sourceLabel === "store_offers")
-    return price.locationVerified
-      ? "Dokumentert butikkpris"
-      : "Butikkens tilbudsside (referanse)";
-  if (side.product.country === "NO") return "Norsk referansepris";
-  if (price.sourceLabel === "primat") return "Svensk kjede-/referansepris";
-  return KILDE_LABELS[price.sourceLabel] || "Referansepris";
+  return sourceLabelFor(
+    { source: price.sourceLabel, location_verified: price.locationVerified },
+    side.product.country,
+  );
 }
 
-// Butikk-/kjedelinjen på svensk side. En navngitt butikk er bare en dokumentert
-// lokal pris når stedet er verifisert; ellers er prisen en kjedereferanse.
+// Samme butikk-/kjedelinje som søket bruker, så forsiden og Matvarer ikke kan
+// komme til å merke samme pris ulikt.
 export function storeLine(side) {
   const price = side.primary;
-  if (!price || side.product.country !== "SE") return null;
-  if (price.locationVerified)
-    return price.store
-      ? `${price.store} · dokumentert butikkpris`
-      : "Dokumentert butikkpris";
-  return price.store
-    ? `${price.store} – kjedereferanse`
-    : "Kjedereferanse uten dokumentert sted";
+  if (!price) return null;
+  return storeLineFor(
+    { store_name: price.store, location_verified: price.locationVerified },
+    side.product.country,
+  );
 }
 
 function sideView(side) {

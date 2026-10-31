@@ -6,14 +6,22 @@ import {
   seToNok,
   unitPriceText,
   sideUnitPrice,
-  formatUnitPrice,
   unitDiffLine,
   formatKr,
   packageText,
   fmtDate,
   offerAlternative,
   offerConditions,
+  PRICE_TYPE_LABELS,
 } from "./pricing.js";
+import {
+  amountUnitSuffix,
+  differences,
+  resolveRelation,
+  withoutBrandDifference,
+} from "./comparisonPreview.js";
+import { pairAssessment } from "./pairAssessments.js";
+import { isOnlinePrice, priceSourceLine } from "./priceLabels.js";
 
 // Slår sammen sidene som er lastet inn (første side + «Vis flere»), slik at
 // posisjon, filtre og alle innlastede varer kan gjenopprettes ved retur.
@@ -42,24 +50,63 @@ export function mergeCatalogPages(pages) {
   };
 }
 
-// En norsk nettbutikk (MENY, Oda) er en nettpris, aldri en svensk kjedepris –
-// uansett verifiseringsflagg.
-function isOnline(store) {
-  return (
-    store.channel === "online" || ["meny", "oda"].includes(store.source)
-  );
+// Pristypen, når den sier noe ut over vanlig pris. Sluttdatoen står i
+// datolinjen, så den gjentas ikke her.
+function priceTypeLine(obs) {
+  if (!obs || !obs.price_type || obs.price_type === "regular") return null;
+  return PRICE_TYPE_LABELS[obs.price_type] || null;
 }
 
-// Land- og kildeetikett for én pris (rad i listen).
-function storeLabel(obs) {
-  if (isOnline(obs)) return " · nettpris";
-  if (
-    obs.source === "primat" &&
-    obs.store_country === "SE" &&
-    !obs.location_verified
-  )
-    return " · svensk kjedepris, sted ikke verifisert";
-  return "";
+// Én side av et godkjent varepar, slik kortet viser den: enhetspris i NOK,
+// pakkepris, svensk originalpris og kildelinje.
+function pairSide(product, info, unit) {
+  if (!product) return null;
+  const obs = info?.obs || info?.preview || null;
+  if (!obs)
+    return {
+      product,
+      available: false,
+      name: product.name,
+      brand: product.brand || null,
+      packageLabel: packageText(product) || "Pakning ikke dokumentert",
+      sourceLine: "Ingen pris registrert",
+    };
+  const multiple = Number(obs.min_packages) > 1;
+  const currency = obs.currency || (product.country === "SE" ? "SEK" : "NOK");
+  const converted = currency === "SEK" && info?.nok != null;
+  const perUnit = /^\s*\//.test(amountUnitSuffix(obs, product));
+  return {
+    product,
+    available: true,
+    name: product.name,
+    brand: product.brand || "Ukjent merke",
+    packageLabel: packageText(product) || "Pakning ikke dokumentert",
+    unitValue: unit?.value ?? null,
+    unit: unit?.unit ?? null,
+    approximated: converted,
+    // Beløpet er pakkeprisen i NOK. Svensk omregning merkes «ca.». Er prisen
+    // dokumentert per kg/l, er beløpet allerede vist som enhetspris og gjentas
+    // ikke som pakkepris.
+    amountText:
+      info?.nok != null && !perUnit
+        ? `${converted ? "ca. " : ""}${formatKr(info.nok)}`
+        : null,
+    amountSuffix: amountUnitSuffix(obs, product),
+    original:
+      currency === "SEK"
+        ? `${multiple ? `${obs.min_packages} for ` : ""}${formatKr(
+            multiple ? bundlePrice(obs) : perPackagePrice(obs),
+          ).replace(/ kr$/, "")} SEK`
+        : null,
+    sourceLine: priceSourceLine(obs, product.country),
+    dateLine: obs.valid_until
+      ? `Til og med ${fmtDate(obs.valid_until)}`
+      : obs.confirmed_at
+        ? `Kontrollert ${fmtDate(obs.confirmed_at)}`
+        : "Kontrolldato ukjent",
+    priceTypeLine: priceTypeLine(obs),
+    conditions: offerConditions(obs),
+  };
 }
 
 // Etikett for valgene i butikkfilteret. Samme regel som radene, men med landet
@@ -68,7 +115,7 @@ export function storeOptionLabel(store) {
   if (!store) return "";
   const name = store.name || "Ukjent butikk";
   const country = store.store_country || store.country;
-  if (isOnline(store))
+  if (isOnlinePrice(store))
     return `${name} · ${country === "NO" ? "norsk nettpris" : "nettpris"}`;
   if (
     store.source === "primat" &&
@@ -150,50 +197,45 @@ export function buildCatalogRows(data) {
     const nok =
       product.country === "SE" ? seToNok(displayPrice, data.rate) : null;
     const amount = formatKr(displayPrice).replace(/ kr$/, "");
+    const country = product.country === "NO" ? "NO" : "SE";
+    const relation = other
+      ? resolveRelation(pairAssessment(match.id), noProduct, seProduct)
+      : null;
+    // Samme variantforskjeller som forsiden viser, uten merkelinjen som
+    // allerede står som eget felt på hver side.
+    const variantText = other
+      ? withoutBrandDifference(differences(noProduct, seProduct)).join(" · ")
+      : "";
     return {
       product,
-      flag: product.country === "SE" ? "🇸🇪" : "🇳🇴",
       display,
+      country,
       subtitle: [product.brand, packageText(product)]
         .filter(Boolean)
         .join(" · "),
       priceText: display
-        ? `${multiple ? `${display.min_packages} for ` : ""}${amount} ${display.currency || (product.country === "SE" ? "SEK" : "NOK")}${product.sold_by_weight ? "/kg" : ""}`
+        ? `${multiple ? `${display.min_packages} for ` : ""}${amount} ${display.currency || (country === "SE" ? "SEK" : "NOK")}`
         : "Pris mangler",
+      // Rettet etikett: beløpets enhet følger prisobservasjonens prisgrunnlag,
+      // ikke bare vareflagget (kg/l/pakke).
+      amountSuffix: display ? amountUnitSuffix(display, product) : "",
       priceSub:
         nok != null
-          ? `≈ ${formatKr(nok).replace(/ kr$/, "")} NOK${multiple ? " totalt" : ""}`
+          ? `ca. ${formatKr(nok).replace(/ kr$/, "")} NOK${multiple ? " totalt" : ""}`
           : null,
       // Dokumentert enhetspris vises bare når pakningen er entydig.
       unitText:
         display && !product.package_uncertain ? unitPriceText(display) : null,
-      storeText: display
-        ? `${display.store_name || "Ukjent butikk"}${storeLabel(display)}`
-        : null,
+      // Norsk referansepris uten butikknavn; svensk butikk/kjede navngis.
+      sourceLine: display
+        ? priceSourceLine(display, country)
+        : "Ingen pris registrert",
       dateText: display?.valid_until
         ? `Til og med ${fmtDate(display.valid_until)}`
         : display?.confirmed_at
           ? `Kontrollert ${fmtDate(display.confirmed_at)}`
           : "Kontrolldato ukjent",
-      // Norsk referansepris og svensk pris vist samlet ved godkjent varepar
-      pairText:
-        other && otherInfo?.preview
-          ? (() => {
-              const p = otherInfo.preview;
-              const mult = Number(p.min_packages) > 1;
-              const amt = formatKr(
-                mult ? bundlePrice(p) : perPackagePrice(p),
-              ).replace(/ kr$/, "");
-              return `${other.country === "NO" ? "🇳🇴" : "🇸🇪"} ${mult ? `${p.min_packages} for ` : ""}${amt} ${p.currency || (other.country === "NO" ? "NOK" : "SEK")}${other.sold_by_weight ? "/kg" : ""}`;
-            })()
-          : null,
-      // Referanseetiketten følger referansens eget land, ikke varens.
-      pairLabel:
-        other && otherInfo?.preview
-          ? other.country === "NO"
-            ? "Norsk referanse"
-            : "Svensk referanse"
-          : null,
+      priceTypeLine: priceTypeLine(display),
       conditions: offerConditions(display),
       // Et billigere tilbud vises som alternativ – aldri som grunnlaget.
       offerText: offerAlternative(own),
@@ -206,14 +248,45 @@ export function buildCatalogRows(data) {
       // Samme visningsregel som forsiden og handlelisten: forskjell per enhet,
       // alltid merket med sammenligningens status (veiledende/eksempeldata).
       savingText: unitDiffLine(comparison),
-      unitPairText:
-        noUnit && seUnit && noUnit.unit === seUnit.unit
-          ? `${formatUnitPrice(noUnit.value, noUnit.unit)} · ${formatUnitPrice(seUnit.value, seUnit.unit, { approximate: true })}`
-          : null,
       approx: !!comparison.approx,
       guided: comparison.status === "guided",
       status: comparison.status,
       demo: !!display?.is_demo,
+      // Svenske varer uten norsk motpart vises fortsatt – med tydelig manglende
+      // sammenligningspris, aldri en gjettet besparelse.
+      missingNote: other
+        ? null
+        : country === "SE"
+          ? "Norsk sammenligningspris mangler"
+          : "Svensk sammenligningspris mangler",
+      // Godkjent varepar: Norge og Sverige side ved side, med én fremhevet
+      // prisforskjell. Teksten kommer fra den felles enhetsforskjellen.
+      pair: other
+        ? {
+            kind: relation.kind,
+            relationLabel: relation.label,
+            unit:
+              noUnit && seUnit && noUnit.unit === seUnit.unit
+                ? noUnit.unit
+                : null,
+            variantText,
+            diffText: unitDiffLine(comparison),
+            basis: comparison.basisLabel,
+            tone:
+              comparison.status === "ok"
+                ? "confirmed"
+                : comparison.status === "guided" ||
+                    comparison.status === "demo"
+                  ? "guided"
+                  : "none",
+            note:
+              comparison.status === "incompatible"
+                ? "Enhetene er ikke sammenlignbare."
+                : null,
+            no: pairSide(noProduct, infoFor("NO"), noUnit),
+            se: pairSide(seProduct, infoFor("SE"), seUnit),
+          }
+        : null,
     };
   });
 }

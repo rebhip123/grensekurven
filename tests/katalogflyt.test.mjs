@@ -95,22 +95,19 @@ test("norsk nettbutikk merkes som nettpris, ikke som svensk kjedepris", () => {
     }),
     { country: "NO" },
   );
-  assert.equal(row.storeText, "Testbutikk · nettpris");
+  assert.equal(row.sourceLine, "Norsk referansepris · nettpris");
 });
 
 test("uverifisert svensk kjedepris merkes tydelig", () => {
   const [row] = rowsFor(
     observation({ source: "primat", location_verified: false }),
   );
-  assert.equal(
-    row.storeText,
-    "Testbutikk · svensk kjedepris, sted ikke verifisert",
-  );
+  assert.equal(row.sourceLine, "Testbutikk – kjedereferanse");
 });
 
-test("verifisert butikkpris får ingen forbehold", () => {
+test("verifisert butikkpris merkes som dokumentert lokal pris", () => {
   const [row] = rowsFor(observation({ source: "primat" }));
-  assert.equal(row.storeText, "Testbutikk");
+  assert.equal(row.sourceLine, "Testbutikk · dokumentert butikkpris");
 });
 
 test("usikker pakning skjuler dokumentert enhetspris", () => {

@@ -106,8 +106,10 @@ test("referanseetiketten følger referansens land, ikke varens", () => {
       { status: "approved", no_product_id: "no1", se_product_id: "se1" },
     ],
   });
-  assert.equal(noRow.pairLabel, "Svensk referanse");
-  assert.match(noRow.pairText, /SEK/);
+  assert.equal(noRow.pair.no.sourceLine, "Norsk referansepris · nettpris");
+  assert.doesNotMatch(noRow.pair.no.sourceLine, /meny/i);
+  assert.equal(noRow.pair.se.sourceLine, "Willys · dokumentert butikkpris");
+  assert.match(noRow.pair.se.original, /SEK/);
 
   const [seRow] = rowsFor(
     seProduct,
@@ -133,8 +135,9 @@ test("referanseetiketten følger referansens land, ikke varens", () => {
       ],
     },
   );
-  assert.equal(seRow.pairLabel, "Norsk referanse");
-  assert.match(seRow.pairText, /NOK/);
+  assert.equal(seRow.pair.se.sourceLine, "Willys · dokumentert butikkpris");
+  assert.equal(seRow.pair.no.sourceLine, "Norsk referansepris · nettpris");
+  assert.match(seRow.pair.no.amountText, /kr/);
 });
 
 test("uten godkjent varepar finnes ingen referanseetiket", () => {
@@ -144,6 +147,6 @@ test("uten godkjent varepar finnes ingen referanseetiket", () => {
       { status: "pending", no_product_id: "no1", se_product_id: "se1" },
     ],
   });
-  assert.equal(row.pairLabel, null);
-  assert.equal(row.pairText, null);
+  assert.equal(row.pair, null);
+  assert.equal(row.missingNote, "Svensk sammenligningspris mangler");
 });
