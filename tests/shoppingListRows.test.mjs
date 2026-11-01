@@ -373,10 +373,16 @@ test("sammendraget viser hvor mange varer som inngår, og lik pris sies rett ut"
       missing: 0,
       rate: rateRow(100),
     });
-    assert.match(html, /1 av 1 varer/);
-    assert.match(html, /Ca\. lavere i Sverige/);
-    assert.match(html, /10,00 kr \(20 %\)/);
+    // Hovedtallet sier forskjellen for valgt mengde; antallet som inngår står
+    // rett ved, og referansene for samme mengde står under.
+    assert.match(html, /Ca\. 10,00 NOK lavere i Sverige/);
+    assert.match(html, /1 av 1 vare inngår i sammenligningen/);
+    assert.match(html, /Tilsvarer 20 % av den norske referansen/);
     assert.match(html, /Norsk referanse for valgt mengde/);
+    assert.match(html, /I Sverige for samme mengde \(omregnet til NOK\)/);
+    // Pakkeutlegget er ikke besparelsen: 40 NOK i Sverige mot 80 NOK for norske
+    // pakker er 10 NOK for valgt mengde, aldri 40 NOK.
+    assert.doesNotMatch(html, /Ca\. 40,00 NOK/);
 
     // Lik pris: ingen prosent, og teksten sier det rett ut.
     const equalRow = buildShoppingRows(
@@ -395,8 +401,9 @@ test("sammendraget viser hvor mange varer som inngår, og lik pris sies rett ut"
       missing: 0,
       rate: rateRow(100),
     });
-    assert.match(equalHtml, /Samme pris i begge land/);
+    assert.match(equalHtml, /Samme pris for valgt mengde/);
     assert.doesNotMatch(equalHtml, /lavere i Sverige/);
+    assert.doesNotMatch(equalHtml, /0,00 NOK/);
 
     // Eksempelberegning vises aldri som en bekreftet besparelse.
     const demoHtml = renderTotals({

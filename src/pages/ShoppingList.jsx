@@ -400,16 +400,8 @@ export default function ShoppingList() {
         </p>
       )}
 
-      {estimate.estimate != null && (
-        <SwedishEstimate
-          estimate={estimate.estimate}
-          count={estimate.coverage}
-          total={estimate.total}
-          missing={coverage.withoutSwedishPrice}
-          demoCount={coverage.demoSwedish}
-        />
-      )}
-
+      {/* Sammenligningen for valgt mengde står først; pakkeoverslaget er et
+          utlegg for hele pakker og kommer etter. */}
       {rows.length > 0 && (
         <ShoppingTotals
           okTotals={okTotals}
@@ -423,6 +415,16 @@ export default function ShoppingList() {
           approxCount={approxRows.length}
           missing={coverage.withoutComparison}
           rate={rate}
+        />
+      )}
+
+      {estimate.estimate != null && (
+        <SwedishEstimate
+          estimate={estimate.estimate}
+          count={estimate.coverage}
+          total={estimate.total}
+          missing={coverage.withoutSwedishPrice}
+          demoCount={coverage.demoSwedish}
         />
       )}
 

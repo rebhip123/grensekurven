@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Search,
-  ShoppingBasket,
-  ArrowRight,
-  Fuel,
-  Tag,
-  ListPlus,
-} from "lucide-react";
+import { Search, ArrowRight, Fuel, Tag, ListPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { formatKr, isUsablePrice, rateStatusLine } from "@/lib/pricing";
+import { isUsablePrice, rateStatusLine } from "@/lib/pricing";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
+import HomeListCard from "@/components/home/HomeListCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -142,12 +136,6 @@ export default function Home() {
     { label: "Drivstoff", icon: Fuel, action: () => navigate("/drivstoff") },
   ];
 
-  const hasList = (listSummary?.count || 0) > 0;
-  const estimateText =
-    hasList && listSummary.estimate != null
-      ? `Svensk prisoverslag: ca. ${formatKr(listSummary.estimate).replace(/ kr$/, "")} NOK`
-      : "Svensk prisoverslag mangler";
-
   const submitSearch = (e) => {
     e.preventDefault();
     navigate(
@@ -242,44 +230,8 @@ export default function Home() {
           <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
             Henter handlelisten …
           </p>
-        ) : !hasList ? (
-          <Link
-            to="/handleliste"
-            className="mt-3 flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-          >
-            <ListPlus size={18} />
-            Lag din første handleliste
-          </Link>
         ) : (
-          <Link
-            to="/handleliste"
-            className="mt-3 flex items-center gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-          >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">
-              <ShoppingBasket size={20} strokeWidth={1.7} className="text-white" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-slate-900">
-                {listSummary.count} {listSummary.count === 1 ? "vare" : "varer"}
-                {" · "}
-                {estimateText}
-              </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                {listSummary.priced != null
-                  ? `Prisdekning: ${listSummary.priced} av ${listSummary.count} varer har gjeldende pris`
-                  : "Prisdekning mangler"}
-                {listSummary.saving != null && (
-                  <>
-                    {" · "}
-                    <span className="font-semibold text-[#165D39]">
-                      Ca. {formatKr(listSummary.saving).replace(/ kr$/, "")} kr lavere i Sverige
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-            <ArrowRight size={18} className="shrink-0 text-slate-400" />
-          </Link>
+          <HomeListCard summary={listSummary} />
         )}
       </section>
 

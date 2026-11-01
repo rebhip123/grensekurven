@@ -21,10 +21,16 @@ export function summarizeList(raw) {
   // faktisk inngår i det svenske beløpet.
   const swedish = swedishEstimate(rows);
   return {
+    // Count er antallet varer i listen; compared er antallet som faktisk ligger
+    // bak prisforskjellen. Svensk dekning følger prisoverslaget, ikke sammenligningen.
     count: swedish.total,
     priced: swedish.coverage,
     estimate: swedish.estimate,
-    saving: totals.saving != null && totals.saving > 0 ? totals.saving : null,
+    compared: totals.count,
+    // Null og negative forskjeller sendes videre uendret: bare da kan visningen
+    // si «samme pris» eller «lavere i Norge» i stedet for å skjule grunnlaget.
+    saving: totals.saving,
+    savingPct: totals.savingPct,
   };
 }
 

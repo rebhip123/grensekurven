@@ -14,6 +14,7 @@ import ShoppingList from "@/pages/ShoppingList";
 import AdminPanel from "@/pages/AdminPanel";
 import PriceTest from "@/pages/PriceTest";
 import Fuel from "@/pages/Fuel";
+import SummaryFixture from "@/pages/SummaryFixture";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import LoginRedirect from "@/components/LoginRedirect";
@@ -59,6 +60,7 @@ const AuthenticatedApp = () => {
         <Route path="/sok" element={<Search />} />
         <Route path="/produkt/:id" element={<ProductDetail />} />
         <Route path="/drivstoff" element={<Fuel />} />
+        <Route path="/sammendrag-fixture" element={<SummaryFixture />} />
       </Route>
       {/* Innlogging kreves kun for private data: handleliste, prisrapporter og admin */}
       <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>

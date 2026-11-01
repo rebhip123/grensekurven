@@ -28,7 +28,7 @@ export default function SwedishEstimate({
   return (
     <section className="mt-4 rounded-3xl border border-[#D5DFC4] bg-[#EAF0DC] p-5">
       <h2 className="text-[15px] font-bold text-[#17482E]">
-        Svensk prisoverslag · hele pakker
+        Svensk prisoverslag – hele pakker
       </h2>
       <p className="mt-2 text-3xl font-bold tracking-tight text-[#17482E]">
         {formatKr(estimate)}{" "}
