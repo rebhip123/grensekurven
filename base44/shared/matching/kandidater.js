@@ -96,7 +96,17 @@ function sammenlign(no, se) {
       if (felles.length) {
         begrunnelser.push(`samme ${etikett}: ${felles.join(", ")}`);
         poeng += nokkel === "prosess" || nokkel === "tilstand" ? 4 : 6;
-      } else {
+      }
+      // Bearbeiding kan være delvis lik: begge er kokt, men bare den ene er
+      // strimlet. Det er en forskjell, ikke en bekreftet likhet.
+      const ekstra =
+        nokkel === "prosess"
+          ? [...a.filter((v) => !b.includes(v)), ...b.filter((v) => !a.includes(v))]
+          : [];
+      if (ekstra.length) {
+        forskjeller.push(`ulik ${etikett}: ${a.join(", ")} mot ${b.join(", ")}`);
+        myke.push(etikett);
+      } else if (!felles.length) {
         forskjeller.push(`ulik ${etikett}: ${a.join(", ")} mot ${b.join(", ")}`);
         myke.push(etikett);
       }

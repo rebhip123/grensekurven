@@ -27,7 +27,7 @@ export const TYPER = [
   { key: "kyllingbacon", etikett: "kyllingbacon", familie: "kjott", no: ["kyllingbacon"], se: ["kycklingbacon"], kjott: "kylling" },
   { key: "bacontarning", etikett: "baconterninger", familie: "kjott", no: ["baconterninger"], se: ["bacontarning", "bacontarningar"], kjott: "svin" },
   { key: "bacon", etikett: "bacon", familie: "kjott", no: ["bacon", "stjernebacon"], se: ["bacon", "baconskivor", "restaurangbacon", "grillbacon"], kjott: "svin" },
-  { key: "salami", etikett: "salami/spekepølse", familie: "kjott", no: ["salami", "spekepolse", "pepperoni", "chorizo", "salchichon", "fennikelsalami", "caramba", "lomo", "fiocco"], se: ["salami", "pepparoni", "chorizo", "salchichon"] },
+  { key: "salami", etikett: "salami/spekepølse", familie: "kjott", no: ["salami", "spekepolse", "pepperoni", "chorizo", "salchichon", "fennikelsalami", "caramba", "lomo", "fiocco", "*salami"], se: ["salami", "pepparoni", "chorizo", "salchichon", "*salami"] },
   { key: "spekeskinke", etikett: "spekeskinke", familie: "kjott", no: ["spekeskinke", "parmaskinke", "serranoskinke", "strandaskinke"], se: ["parmaskinka", "serranoskinka", "jamonskinka"], kjott: "svin" },
   { key: "skinke", etikett: "skinke", familie: "kjott", no: ["skinke", "koktskinke", "tacoskinke", "provenceskinke"], se: ["skinka", "skinkstek"], kjott: "svin" },
   { key: "stekeflesk", etikett: "stekeflesk", familie: "kjott", no: ["stekeflesk", "flesk"], se: ["stekflask", "flask"], kjott: "svin" },
@@ -63,8 +63,9 @@ export const TYPER = [
   { key: "brus", etikett: "brus", familie: "basis", no: ["brus", "cola", "colazero", "mineralvann"], se: ["lask", "cola", "colazero", "mineralvatten"] },
   { key: "juice", etikett: "juice", familie: "basis", no: ["juice", "appelsinjuice", "eplejuice", "most"], se: ["jos", "apelsinjos", "applejos"] },
   { key: "sjosokolade", etikett: "sjokolade", familie: "basis", no: ["sjokolade", "melkesjokolade"], se: ["choklad", "mjolkchoklad"] },
+  { key: "kjeks", etikett: "kjeks", familie: "basis", no: ["kjeks", "havrekjeks", "smakjeks"], se: ["kex", "kaka", "smakakor"] },
   { key: "knekkebrod", etikett: "knekkebrød", familie: "basis", no: ["knekkebrod"], se: ["knackebrod"] },
-  { key: "brod", etikett: "brød", familie: "basis", no: ["brod", "brodskive"], se: ["brod"] },
+  { key: "brod", etikett: "brød", familie: "basis", no: ["brod", "brodskive", "baguette", "grovbrod", "kornbrod", "levain", "bagels"], se: ["brod", "baguette", "formbrod"] },
   { key: "pizza", etikett: "pizza", familie: "basis", no: ["pizza", "pizzarulle"], se: ["pizza", "pizzarulle"] },
   { key: "fisk", etikett: "fisk", familie: "kjott", no: ["laks", "torsk", "sei", "makrell", "sild", "fiskepinne", "fisk"], se: ["lax", "torsk", "sej", "makrill", "sill", "fiskpinne"] },
 ];
@@ -88,11 +89,13 @@ export const KJOTTSLAG = {
   fisk: ["fisk", "laks", "lax", "torsk", "sej", "makrell", "sill", "sild"],
 };
 
+// Bare sammensatte ord: «hel» og «lett» alene er for generelle og ville truffet
+// «Spekepølse hel» eller et lettprodukt uten melk.
 export const MELKEKLASSE = {
-  lett: ["lettmelk", "lattmjolk", "minimjolk", "lett"],
-  hel: ["helmelk", "standardmjolk", "sodmjolk", "hel"],
+  lett: ["lettmelk", "lattmjolk", "minimjolk"],
+  hel: ["helmelk", "standardmjolk", "sodmjolk"],
   mellom: ["mellommelk", "mellanmjolk"],
-  skummet: ["skummetmelk", "skummjolk", "skummet"],
+  skummet: ["skummetmelk", "skummjolk"],
 };
 
 // «Matyoghurt» er usøtet matlagingsyoghurt og regnes som naturell.

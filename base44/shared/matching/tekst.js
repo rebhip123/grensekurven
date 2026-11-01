@@ -44,7 +44,16 @@ export function ordsett(...verdier) {
   return { tokens, bigrams };
 }
 
+// Et alias som starter med * treffer ord som slutter på det, f.eks. «*salami»
+// for rødvinsalami. Bare brukt der endelsen entydig gir produkttypen.
 export function har(sett, alias) {
+  if (alias.startsWith("*")) {
+    const hale = alias.slice(1);
+    for (const token of sett.tokens) {
+      if (token.length > hale.length && token.endsWith(hale)) return true;
+    }
+    return false;
+  }
   return alias.includes(" ")
     ? sett.bigrams.has(alias)
     : sett.tokens.has(alias);

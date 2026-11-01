@@ -149,6 +149,9 @@ const topp = [...alleForslag]
       a.seNavn.localeCompare(b.seNavn, "nb"),
   )
   .slice(0, 20);
+console.log(
+  `\nDe ${topp.length} forslagene kommer fra ${new Set(topp.map((f) => f.noId)).size} norske varer.`,
+);
 for (const [i, forslag] of topp.entries()) {
   console.log(
     `\n${String(i + 1).padStart(2)}. ${forslag.noNavn} (${forslag.type})  →  ${forslag.seNavn}`,
