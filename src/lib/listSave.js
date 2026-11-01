@@ -47,6 +47,12 @@ export async function ensureShoppingList(entities, userId) {
   }
 }
 
+// Én kø per bruker og vare i samme appøkt. To overlappende tillegg av samme vare
+// må lese raden etter forrige skriving; ellers regnes begge antallene fra samme
+// gamle rad og det ene tillegget forsvinner. Ulike varer, og ulike brukere, har
+// hver sin kø og kan derfor fortsatt lagres samtidig.
+const addQueues = new Map();
+
 // Legger til hele pakker. En eksisterende rad uten ønsket mengde økes; rader med
 // ønsket mengde (kg/l) røres ikke. Egen norsk pris og tidsstempel beholdes når
 // kallet ikke oppgir en ny pris, fordi oppdateringen bare sender med feltene
@@ -56,6 +62,26 @@ export async function addProductToList(
   { userId, productId, packages = 1, personalPrice = null },
 ) {
   if (!userId || !productId) throw new Error("Mangler bruker eller vare");
+  const key = `${userId}::${productId}`;
+  // Køen registreres før første await, så to kall i samme tikk havner i riktig
+  // rekkefølge. Den venter bare på at forrige kjøring er ferdig: en feil skal
+  // verken låse varen eller skjules for den som kalte lagringen.
+  const previous = addQueues.get(key) || Promise.resolve();
+  const run = previous.then(() =>
+    savePackages(entities, { userId, productId, packages, personalPrice }),
+  );
+  const settled = run.catch(() => {});
+  addQueues.set(key, settled);
+  settled.then(() => {
+    if (addQueues.get(key) === settled) addQueues.delete(key);
+  });
+  return run;
+}
+
+async function savePackages(
+  entities,
+  { userId, productId, packages, personalPrice },
+) {
   const list = await ensureShoppingList(entities, userId);
   const rows =
     (
