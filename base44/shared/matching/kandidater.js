@@ -105,6 +105,11 @@ function sammenlign(no, se) {
       // Tilstand og variant avgjør om det er samme vare. Er de bare oppgitt på
       // én side, kan likheten ikke bekreftes.
       if (nokkel === "etterslep" || nokkel === "tilstand") myke.push(etikett);
+      // Bearbeiding som endrer formen på varen (strimlet, terninger) kan heller
+      // ikke bekreftes når bare én side nevner den.
+      if (nokkel === "prosess" && [...a, ...b].some((verdi) => verdi === "strimlet" || verdi === "terninger")) {
+        myke.push(etikett);
+      }
     }
   }
 
@@ -202,7 +207,12 @@ function noekkel(se) {
 function tommeGrunner(utfall) {
   const grunner = [];
   if (!utfall.vurdert) {
-    grunner.push("ingen svensk vare av samme produkttype ble vurdert");
+    const koblet = utfall.forkastet["allerede koblet"] || 0;
+    grunner.push(
+      koblet
+        ? `alle ${koblet} aktuelle motparter er allerede koblet`
+        : "ingen svensk vare av samme produkttype ble vurdert",
+    );
   }
   const topp = Object.entries(utfall.forkastet)
     .sort((a, b) => b[1] - a[1])

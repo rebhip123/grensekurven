@@ -336,6 +336,18 @@
     "omrade": "ost-meieri"
   },
   {
+    "id": "6adedeb8fdd13aa8acf4243d",
+    "name": "Brie",
+    "brand": "Mon Ami",
+    "country": "SE",
+    "quantity": 200,
+    "unit": "g",
+    "package_uncertain": false,
+    "barcode": null,
+    "variant_description": "Mon Ami, 200 g (maks 2 stk)",
+    "omrade": "allerede-koblet"
+  },
+  {
     "id": "6adcd49ad03ba28fbf3783e4",
     "name": "Buongiorno Lungo Kaffekapslar",
     "brand": "Zoégas",
@@ -2256,6 +2268,18 @@
     "omrade": "kjott"
   },
   {
+    "id": "6adcd437a929146f5c8c4913",
+    "name": "Matbanan",
+    "brand": null,
+    "country": "SE",
+    "quantity": 300,
+    "unit": "g",
+    "package_uncertain": false,
+    "barcode": "2317423500009",
+    "variant_description": null,
+    "omrade": "allerede-koblet"
+  },
+  {
     "id": "6add04183bc06e0c9aca4f3d",
     "name": "Matyoghurten 10%",
     "brand": "Norrmejerier",
@@ -2530,6 +2554,18 @@
     "barcode": "7313619002727",
     "variant_description": null,
     "omrade": "basis"
+  },
+  {
+    "id": "6adedeba2012d3943144a03c",
+    "name": "Mozzarella",
+    "brand": "Längta",
+    "country": "SE",
+    "quantity": 500,
+    "unit": "g",
+    "package_uncertain": false,
+    "barcode": null,
+    "variant_description": "Längta, revet ost, 500 g",
+    "omrade": "allerede-koblet"
   },
   {
     "id": "6add04183bc06e0c9aca4f35",

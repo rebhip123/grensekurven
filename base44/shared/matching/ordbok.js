@@ -9,6 +9,7 @@
 export const TYPER = [
   { key: "mme", etikett: "morsmelkerstatning", familie: "barn", no: ["mme", "morsmelkerstatning", "nan", "sensilac"], se: ["mjolkersattning", "modersmjolksersattning", "babysemp"] },
   { key: "barngrot", etikett: "barngrøt", familie: "barn", no: ["graut", "velling", "fruktgraut", "pulvergraut"], se: ["valling", "grot"] },
+  { key: "snacks", etikett: "snacks", familie: "basis", no: ["snacks", "snack", "chips", "popcorn", "baconsnacks"], se: ["snacks", "snack", "chips", "popcorn"] },
   { key: "baconost", etikett: "baconost", familie: "ost", no: ["baconost"], se: ["baconost"] },
   { key: "mjukost", etikett: "mjukost", familie: "ost", no: ["mjukost", "kremost", "smoreost", "kremgo"], se: ["mjukost", "creamcheese", "farkost"] },
   { key: "mozzarella", etikett: "mozzarella", familie: "ost", no: ["mozzarella"], se: ["mozzarella"] },
@@ -117,12 +118,13 @@ export const SMAK = {
   hvitlok: ["hvitlok", "vitlok"],
   chili: ["chili"],
   sopp: ["sopp", "svamp"],
+  hickory: ["hickory", "barbecue", "bbq", "grillkrydda"],
 };
 
 export const PROSESS = {
   revet: ["revet", "riven", "rivet"],
-  skivet: ["skivet", "skivad", "skivade", "skivor"],
-  strimlet: ["strimlet", "strimlad", "strimlade"],
+  skivet: ["skivet", "skivad", "skivade", "skivor", "tunnskivad", "tunnskivade", "tunnskuret"],
+  strimlet: ["strimlet", "strimlad", "strimlade", "minutstrimlor", "minutstrimlad"],
   terninger: ["terninger", "tarningar", "tarning"],
   hel: ["hel", "helt", "fast"],
   hakket: ["hakket", "hackad", "hackat"],
@@ -139,7 +141,7 @@ export const TILSTAND = {
 
 export const KOSTHOLD = {
   okologisk: ["oko", "okol", "okologisk", "okologiska", "okologiskt", "ekologisk", "ekologiska", "ekologiskt", "eko"],
-  laktosefri: ["laktosefri", "laktosfri", "mjolkfri", "melkefri"],
+  laktosefri: ["laktosefri", "laktosfri", "mjolkfri", "mjolkfritt", "mjolkfria", "melkefri"],
   glutenfri: ["glutenfri", "glutenfritt", "glutenfria"],
 };
 

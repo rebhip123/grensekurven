@@ -1,6 +1,6 @@
 {
   "tittel": "Dokumentert kataloguttrekk for kandidatmotoren",
-  "generert": "2026-11-01T18:17:40.371Z",
+  "generert": "2026-11-01T18:19:00.797Z",
   "kilde": "Base44-entitetene Products og ProductMatches, kun lesing",
   "katalog": {
     "produkter": 681,
@@ -30,8 +30,14 @@
     }
   },
   "utvalgSvenske": {
-    "regel": "Svenske varer der navn eller kategori treffer ordlistene for de samme tre områdene. Ikke filtrert på motorens produkttyper.",
-    "antall": 345
+    "regel": "Svenske varer der navn eller kategori treffer ordlistene for de samme tre områdene, pluss alle svenske varer som allerede er koblet til en norsk vare. Ikke filtrert på motorens produkttyper.",
+    "antall": 348,
+    "perOmrade": {
+      "basis": 147,
+      "ost-meieri": 101,
+      "kjott": 97,
+      "allerede-koblet": 3
+    }
   },
   "forbehold": [
     "Uttrekket inneholder ingen priser, mengder eller kurser – motoren skal ikke kunne rangere etter besparelse.",

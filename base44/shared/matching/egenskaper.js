@@ -82,7 +82,10 @@ function finnUkjente(egenskaper) {
 
 export function lesProdukt(produkt = {}) {
   const sett = ordsett(produkt.name, produkt.brand, produkt.variant_description);
-  const type = finnType(sett);
+  // Produkttypen leses bare fra navn og merke. Variantbeskrivelsen er butikkens
+  // fritekst og kan nevne flere varer i samme pakning («Utvalgte pålegg»), så den
+  // brukes til egenskaper – ikke til å avgjøre hva varen er.
+  const type = finnType(ordsett(produkt.name, produkt.brand));
   const merke = normaliserMerke(produkt.brand);
   const kjottslag = kanoniske(sett, KJOTTSLAG);
   // Produkttypen kan selv fastslå kjøttslaget (bacon er svin, kalkonbacon er
