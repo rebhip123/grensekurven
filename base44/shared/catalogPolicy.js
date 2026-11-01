@@ -135,6 +135,24 @@ function containsWords(haystack, term) {
   );
 }
 
+function mmeStageMatches(product, queryWords) {
+  if (!queryWords.some((word) =>
+    word === "mme" || word === "combiotik" || MME_TERMS.includes(word))) return true;
+  const stageNumbers = (tokens) => tokens.filter((word, index) =>
+    /^[1-4]$/.test(word) && tokens[index - 1] !== "x" &&
+    ![
+      "x", "g", "kg", "l", "ml", "st", "stk", "pack", "pakk", "pakke", "pakker",
+      "boks", "bokser", "mnd", "maned", "maneder", "man", "manad", "manader", "ar",
+    ].includes(tokens[index + 1]));
+  const requested = stageNumbers(queryWords);
+  if (!requested.length) return true;
+  // I et MME-søk skal trinnet være oppgitt i navn eller variant, aldri bare
+  // i pakningsetiketten. Navnet går foran generell beskrivelsestekst.
+  const named = stageNumbers(words(product.name || ""));
+  const recorded = named.length ? named : stageNumbers(words(product.variant_description || ""));
+  return requested.every((stage) => recorded.includes(stage));
+}
+
 export function searchTerms(query) {
   const term = normalizeSearch(query).trim().slice(0, 80);
   return term ? [term, ...(SYNONYMS[term] || [])] : [];
@@ -146,6 +164,7 @@ export function productMatchesQuery(product, query) {
   if (/^\d{8,14}$/.test(term)) return String(product.barcode || "") === term;
   const queryWords = words(term);
   if (!queryWords.length) return false;
+  if (!mmeStageMatches(product, queryWords)) return false;
   const text = words(
     [
       product.name,

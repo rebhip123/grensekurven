@@ -36,6 +36,30 @@ test("MME-søk beholder merke, trinn og oppgitt variant som separate krav", () =
   assert.equal(productMatchesQuery(product, "MME Semper 2 Sensisoft"), false);
 });
 
+test("MME-trinn kommer fra varenavnet, ikke antallet i en flerpakning", () => {
+  const product = {
+    name: "NAN Pro 1 pulver",
+    package_label: "2 x 400 g",
+    variant_description: "Leveres i 2 bokser",
+  };
+  assert.equal(productMatchesQuery(product, "MME NAN 2 pulver"), false);
+  assert.equal(productMatchesQuery(product, "NAN2"), false);
+  assert.equal(productMatchesQuery(product, "MME NAN 1 pulver 2 x 400 g"), true);
+  assert.equal(productMatchesQuery({ name: "NAN Pro pulver", package_label: "2 x 400 g" }, "MME NAN 2"), false);
+  assert.equal(productMatchesQuery({ name: "NAN Pro pulver", variant_description: "Trinn 2", package_label: "800 g" }, "MME NAN 2"), true);
+});
+
+test("HiPP/NAN-pulversøk krever oppgitt pulver og beholder riktig trinn", () => {
+  for (const series of ["HiPP Combiotik", "NAN Pro"]) {
+    const product = { name: `${series} 2 pulver`, package_label: "800 g" };
+    assert.equal(productMatchesQuery(product, `MME ${series} 2 pulver`), true);
+    assert.equal(productMatchesQuery({ ...product, name: `${series} 1 pulver`, package_label: "2 x 400 g" }, `MME ${series} 2 pulver`), false);
+    assert.equal(productMatchesQuery({ name: `${series} 2 drickfärdig`, package_label: "200 ml" }, `MME ${series} 2 pulver`), false);
+    assert.equal(productMatchesQuery({ name: `${series} 2`, package_label: "800 g" }, `MME ${series} 2 pulver`), false);
+  }
+  assert.equal(productMatchesQuery({ name: "NAN Pro 2 pulver", package_label: "1 kg" }, "NAN 2 pulver 1 kg"), true);
+});
+
 test("bleier og buksebleier finner svenske navn uten å miste størrelsen", () => {
   const product = { name: "Libero Touch 5 byxblöja", brand: "Libero", package_label: "30 st" };
   assert.equal(productMatchesQuery(product, "Libero bleier 5"), true);
