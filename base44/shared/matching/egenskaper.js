@@ -6,11 +6,13 @@ import {
   TYPER,
   ETTERSLEP,
   KJOTTSLAG,
+  FISKART,
   MELKEKLASSE,
   SMAK,
   PROSESS,
   TILSTAND,
   KOSTHOLD,
+  PLANTEBASERT,
   KREVDE,
   STOPPORD,
   MERKE_ALIAS,
@@ -87,10 +89,14 @@ export function lesProdukt(produkt = {}) {
   // brukes til egenskaper – ikke til å avgjøre hva varen er.
   const type = finnType(ordsett(produkt.name, produkt.brand));
   const merke = normaliserMerke(produkt.brand);
+  const plantebasert = PLANTEBASERT.some((alias) => har(sett, alias));
   const kjottslag = kanoniske(sett, KJOTTSLAG);
   // Produkttypen kan selv fastslå kjøttslaget (bacon er svin, kalkonbacon er
-  // kalkun). Det er en dokumentert egenskap ved typen, ikke en gjetning.
-  if (type?.kjott && !kjottslag.includes(type.kjott)) kjottslag.push(type.kjott);
+  // kalkun). Det er en dokumentert egenskap ved typen, ikke en gjetning. En
+  // plantebasert vare arver aldri kjøttslaget fra produkttypen.
+  if (type?.kjott && !plantebasert && !kjottslag.includes(type.kjott)) {
+    kjottslag.push(type.kjott);
+  }
 
   const egenskaper = {
     id: produkt.id || null,
@@ -99,15 +105,17 @@ export function lesProdukt(produkt = {}) {
     strekkode: produkt.barcode || null,
     type: type ? { key: type.key, etikett: type.etikett, familie: type.familie } : null,
     kjottslag: kjottslag.sort(),
+    plantebasert,
+    // Et tilbud som dekker flere varianter er ikke én vare, uansett hvor mange
+    // likheter teksten ellers viser.
+    variantgruppe: produkt.is_variant_group === true,
+    fiskart: kanoniske(sett, FISKART),
     melkeklasse: kanoniske(sett, MELKEKLASSE),
     smak: kanoniske(sett, SMAK),
     prosess: kanoniske(sett, PROSESS),
     tilstand: kanoniske(sett, TILSTAND),
     kosthold: kanoniske(sett, KOSTHOLD),
-    etterslep:
-      type && ETTERSLEP[type.key]
-        ? ETTERSLEP[type.key].filter((alias) => har(sett, alias)).sort()
-        : [],
+    etterslep: type && ETTERSLEP[type.key] ? kanoniske(sett, ETTERSLEP[type.key]) : [],
     fett: lesFett(produkt),
     storrelse: lesStorrelse(produkt),
     mme: lesMme(type, sett, merke),

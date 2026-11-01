@@ -11,6 +11,9 @@ export const TYPER = [
   { key: "barngrot", etikett: "barngrøt", familie: "barn", no: ["graut", "velling", "fruktgraut", "pulvergraut"], se: ["valling", "grot"] },
   { key: "snacks", etikett: "snacks", familie: "basis", no: ["snacks", "snack", "chips", "popcorn", "baconsnacks"], se: ["snacks", "snack", "chips", "popcorn"] },
   { key: "baconost", etikett: "baconost", familie: "ost", no: ["baconost"], se: ["baconost"] },
+  // Sammensatte retter må leses før ingrediensen: en pizzarulle med mozzarella
+  // er en pizzarulle, ikke en mozzarella.
+  { key: "pizza", etikett: "pizza", familie: "basis", no: ["pizza", "pizzarulle"], se: ["pizza", "pizzarulle"] },
   { key: "mjukost", etikett: "mjukost", familie: "ost", no: ["mjukost", "kremost", "smoreost", "kremgo"], se: ["mjukost", "creamcheese", "farkost"] },
   { key: "mozzarella", etikett: "mozzarella", familie: "ost", no: ["mozzarella"], se: ["mozzarella"] },
   { key: "feta", etikett: "fetaost", familie: "ost", no: ["fetaost", "feta"], se: ["fetaost", "feta"] },
@@ -37,7 +40,7 @@ export const TYPER = [
   { key: "kyllingfilet", etikett: "kyllingfilet", familie: "kjott", no: ["kyllingfilet", "kyllingfile", "kyllingbryst"], se: ["kycklingfile", "kycklingfileer", "kycklingbryst", "kycklingbrost"] },
   { key: "kylling", etikett: "kylling", familie: "kjott", no: ["kylling", "kjottdeigkylling"], se: ["kyckling"] },
   { key: "kalkun", etikett: "kalkun", familie: "kjott", no: ["kalkun"], se: ["kalkon"] },
-  { key: "rentkjott", etikett: "rent kjøtt", familie: "kjott", no: ["storfe", "biff", "murbrad", "ytrefilet", "indrefilet", "okse"], se: ["notkott", "biff", "entrecote", "ytterfile", "innanfile"] },
+  { key: "rentkjott", etikett: "rent kjøtt", familie: "kjott", no: ["storfe", "biff", "murbrad", "ytrefilet", "indrefilet", "okse"], se: ["notkott", "biff", "entrecote", "ytterfile", "innanfile", "flaskytterfile", "flaskinnanfile"] },
   { key: "kesam", etikett: "kesam/kvarg", familie: "meieri", no: ["kesam"], se: ["kvarg", "yoghurtkvarg", "youghurtkvarg"] },
   { key: "yoghurt", etikett: "yoghurt", familie: "meieri", no: ["yoghurt", "yogurt"], se: ["yoghurt", "yogurt", "matyoghurt"] },
   { key: "melk", etikett: "melk", familie: "meieri", no: ["melk", "mjolk", "lettmelk", "helmelk", "skummetmelk"], se: ["mjolk", "lattmjolk", "mellanmjolk", "standardmjolk", "minimjolk"] },
@@ -66,20 +69,59 @@ export const TYPER = [
   { key: "kjeks", etikett: "kjeks", familie: "basis", no: ["kjeks", "havrekjeks", "smakjeks"], se: ["kex", "kaka", "smakakor"] },
   { key: "knekkebrod", etikett: "knekkebrød", familie: "basis", no: ["knekkebrod"], se: ["knackebrod"] },
   { key: "brod", etikett: "brød", familie: "basis", no: ["brod", "brodskive", "baguette", "grovbrod", "kornbrod", "levain", "bagels"], se: ["brod", "baguette", "formbrod"] },
-  { key: "pizza", etikett: "pizza", familie: "basis", no: ["pizza", "pizzarulle"], se: ["pizza", "pizzarulle"] },
   { key: "fisk", etikett: "fisk", familie: "kjott", no: ["laks", "torsk", "sei", "makrell", "sild", "fiskepinne", "fisk"], se: ["lax", "torsk", "sej", "makrill", "sill", "fiskpinne"] },
 ];
 
-// Etterslep er varianten innenfor samme type, f.eks. pastaform eller sausnavn.
+// Etterslep er varianten innenfor samme type. Hver variant har én kanonisk
+// nøkkel med norsk og svensk skrivemåte, slik at «makaroni» og «makaroner»
+// treffer hverandre – mens ulike pastaformer, sauser og salamityper fortsatt
+// skilles. Sammensatte navn («Fiocco&salami», «Rødvinsalami», «Pizzasalami»)
+// gir hver sin variant, ikke samme vare.
 export const ETTERSLEP = {
-  pasta: ["spaghetti", "makaroni", "makaroner", "penne", "fusilli", "farfalle", "tagliatelle"],
-  pastasaus: ["classico", "bolognese", "arrabbiata", "napoletana", "basilika", "siciliana", "verdure", "basilicata", "formaggio", "kryddig", "original"],
-  havregryn: ["fiber", "fylliga", "extrafylliga", "sol"],
+  pasta: {
+    spaghetti: ["spaghetti", "spagetti"],
+    makaroni: ["makaroni", "makaroner", "makaron"],
+    penne: ["penne", "pennette"],
+    fusilli: ["fusilli"],
+    farfalle: ["farfalle"],
+    tagliatelle: ["tagliatelle", "tagliateller"],
+    linguine: ["linguine"],
+    rigatoni: ["rigatoni"],
+  },
+  pastasaus: {
+    classico: ["classico"],
+    bolognese: ["bolognese"],
+    arrabbiata: ["arrabbiata"],
+    napoletana: ["napoletana", "napoletan"],
+    basilika: ["basilika", "basilica"],
+    siciliana: ["siciliana"],
+    verdure: ["verdure"],
+    basilicata: ["basilicata"],
+    formaggio: ["formaggio"],
+    kryddig: ["kryddig"],
+    original: ["original"],
+  },
+  havregryn: {
+    fiber: ["fiber"],
+    fylliga: ["fylliga"],
+    extrafylliga: ["extrafylliga"],
+    sol: ["sol"],
+  },
+  salami: {
+    rodvin: ["rodvinsalami", "rodvinsalati", "rodvin"],
+    fiocco: ["fiocco"],
+    pizza: ["pizzasalami"],
+    troffel: ["troffel"],
+    spianata: ["spianata"],
+  },
 };
 
 // Sammensatte ord må stå helt: «Nötfärs» er én token, ikke «nöt» + «färs».
 export const KJOTTSLAG = {
-  storfe: ["storfe", "not", "notkott", "notfars", "notfilé", "notfile", "notfarsbiff", "biff", "okse", "entrecote", "morbrad", "ytrefilet", "indrefilet"],
+  // Bare ord som sier hvilket dyr kjøttet kommer fra. Stykningsdeler som
+  // indrefilet, ytrefilet, mørbrad og entrecôte finnes også av svin og lam, og
+  // kan derfor ikke brukes som kjøttslag.
+  storfe: ["storfe", "not", "notkott", "notfars", "notfilé", "notfile", "notfarsbiff", "biff", "okse"],
   svin: ["svin", "svine", "flask", "flaskfars", "flaskfile", "flaskkott", "gris", "ribbe"],
   kylling: ["kylling", "kyckling", "kyllingfilet", "kyllingfile", "kyllingbryst", "kycklingfile", "kycklingfileer", "kycklingbryst", "hona"],
   kalkun: ["kalkun", "kalkon", "kalkunbacon", "kalkonbacon", "kalkunfile", "kalkonfile"],
@@ -87,6 +129,16 @@ export const KJOTTSLAG = {
   blandet: ["blandfars", "blandet"],
   vilt: ["vilt", "elg", "alg", "hjort", "radyr"],
   fisk: ["fisk", "laks", "lax", "torsk", "sej", "makrell", "sill", "sild"],
+};
+
+// Fiskeslagene skilles selv om produkttypen er den samme. Laks og torsk er ikke
+// samme vare, og en generisk «fisk» bekrefter ingen av dem.
+export const FISKART = {
+  laks: ["laks", "lax"],
+  torsk: ["torsk", "skarpsill"],
+  sei: ["sei", "sej"],
+  makrell: ["makrell", "makrill"],
+  sild: ["sild", "sill"],
 };
 
 // Bare sammensatte ord: «hel» og «lett» alene er for generelle og ville truffet
@@ -142,11 +194,22 @@ export const TILSTAND = {
   fersk: ["fersk", "farsk", "farska"],
 };
 
+// «Laktosefri» og «melkefri» er to forskjellige krav og holdes adskilt: en
+// laktosefri vare kan fortsatt inneholde melk. Bare når begge sidene sier det
+// samme kan de være samme vare.
 export const KOSTHOLD = {
   okologisk: ["oko", "okol", "okologisk", "okologiska", "okologiskt", "ekologisk", "ekologiska", "ekologiskt", "eko"],
-  laktosefri: ["laktosefri", "laktosfri", "mjolkfri", "mjolkfritt", "mjolkfria", "melkefri"],
+  laktosefri: ["laktosefri", "laktosfri", "laktosfritt", "laktosfria"],
+  melkefri: ["melkefri", "melkefritt", "mjolkfri", "mjolkfritt", "mjolkfria"],
   glutenfri: ["glutenfri", "glutenfritt", "glutenfria"],
 };
+
+// Plantebaserte varer kan ikke fylles ut med produkttypens kjøttslag: vegetar-
+// eller vegans bacon er ikke svinebacon, og de skal aldri kobles til det.
+export const PLANTEBASERT = [
+  "vegetarisk", "vegetariskt", "vegetarian", "vegansk", "veganskt",
+  "vegan", "vego", "plantebasert", "plantebaserad", "vaxtbaserad", "quorn",
+];
 
 // Egenskaper som må være oppgitt på begge sider for at paret kan kalles
 // «tilsvarende». Er én side ukjent, blir forslaget «usikker» med en
@@ -164,6 +227,9 @@ export const KREVDE = {
   camembert: ["prosess"],
   kesam: ["smak"],
   yoghurt: ["smak"],
+  // Salami finnes i mange varianter (rødvin, fiocco, pizzasalami, trøffel).
+  // Uten en oppgitt variant kan to «Salami» ikke kalles samme vare.
+  salami: ["etterslep"],
 };
 
 export const STOPPORD = [

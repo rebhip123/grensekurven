@@ -14,8 +14,13 @@ import { beskrivStorrelse } from "./tekst.js";
 
 const RANG = { identisk: 0, tilsvarende: 1, usikker: 2 };
 
+// Egenskaper som må være oppgitt på begge sider for at paret kan kalles
+// «tilsvarende». Er én side ukjent, blir forslaget usikkert og må vurderes.
+const KRITISK = new Set(["etterslep", "tilstand", "smak", "fiskart"]);
+
 const EGENSKAP = {
   kjottslag: "kjøttslag",
+  fiskart: "fiskart",
   melkeklasse: "melkeklasse",
   smak: "smak",
   prosess: "bearbeiding",
@@ -70,7 +75,26 @@ function sammenlign(no, se) {
 
   // Harde konflikter: samme type er ikke nok når en vesentlig egenskap kolliderer.
   if (motstrid(no.kjottslag, se.kjottslag)) return { konflikt: "ulikt kjøttslag" };
+  if (motstrid(no.fiskart, se.fiskart)) return { konflikt: "ulik fiskart" };
   if (motstrid(no.melkeklasse, se.melkeklasse)) return { konflikt: "ulik melkeklasse" };
+  // Laktosefri og melkefri er ikke det samme: en laktosefri vare kan inneholde
+  // melk. Bare når begge sidene sier det samme kan de være samme vare.
+  if (
+    (no.kosthold.includes("melkefri") &&
+      se.kosthold.includes("laktosefri") &&
+      !se.kosthold.includes("melkefri")) ||
+    (se.kosthold.includes("melkefri") &&
+      no.kosthold.includes("laktosefri") &&
+      !no.kosthold.includes("melkefri"))
+  ) {
+    return { konflikt: "melkefri mot laktosefri" };
+  }
+  // Vegetar- eller vegans bacon er ikke svinebacon.
+  if (no.plantebasert !== se.plantebasert) {
+    return {
+      konflikt: no.plantebasert ? "vegetarisk mot animalsk" : "animalsk mot vegetarisk",
+    };
+  }
   if (motstrid(no.smak, se.smak)) return { konflikt: "ulik smak" };
   if (motstrid(no.etterslep, se.etterslep)) return { konflikt: "ulik variant" };
 
@@ -112,15 +136,22 @@ function sammenlign(no, se) {
       }
     } else if (a.length || b.length) {
       mangler.push(`${etikett} er bare oppgitt for ${a.length ? "norsk" : "svensk"} vare`);
-      // Tilstand og variant avgjør om det er samme vare. Er de bare oppgitt på
-      // én side, kan likheten ikke bekreftes.
-      if (nokkel === "etterslep" || nokkel === "tilstand") myke.push(etikett);
+      // Variant, tilstand, smak og fiskart avgjør om det er samme vare. Er de
+      // bare oppgitt på én side, kan likheten ikke bekreftes: da blir forslaget
+      // usikkert og må vurderes, aldri dokumentert tilsvarende. Det gjelder
+      // blant annet bacon uten oppgitt smak mot krydret bacon.
+      if (KRITISK.has(nokkel)) myke.push(etikett);
       // Bearbeiding som endrer formen på varen (strimlet, terninger) kan heller
       // ikke bekreftes når bare én side nevner den.
       if (nokkel === "prosess" && [...a, ...b].some((verdi) => verdi === "strimlet" || verdi === "terninger")) {
         myke.push(etikett);
       }
     }
+  }
+
+  if (no.plantebasert && se.plantebasert) {
+    begrunnelser.push("begge er plantebaserte");
+    poeng += 3;
   }
 
   if (no.kosthold.join() === se.kosthold.join()) {
@@ -189,14 +220,28 @@ function sammenlign(no, se) {
   }
 
   let relasjon = "tilsvarende";
+  // Et tilbud som dekker flere varianter er ikke én dokumentert vare.
+  if (no.variantgruppe || se.variantgruppe) {
+    mangler.push("tilbudet dekker flere varianter og er ikke én vare");
+    myke.push("variantgruppe");
+  }
   if (no.type.key === "mme" && !no.mme?.variant) {
     mangler.push("variant er ikke oppgitt for noen av varene");
     myke.push("MME-variant");
   }
   if (no.ukjente.length || se.ukjente.length || myke.length) relasjon = "usikker";
+  // Lik strekkode er et sterkt signal, men overstyrer ikke motstridende
+  // opplysninger: er noe ugjenkalt eller ulikt dokumentert, må paret
+  // kontrolleres av et menneske i stedet for å kalles identisk.
   if (no.strekkode && se.strekkode && no.strekkode === se.strekkode) {
-    relasjon = "identisk";
-    begrunnelser.unshift(`samme strekkode: ${no.strekkode}`);
+    if (relasjon === "tilsvarende") {
+      relasjon = "identisk";
+      begrunnelser.unshift(`samme strekkode: ${no.strekkode}`);
+    } else {
+      mangler.push(
+        `samme strekkode (${no.strekkode}), men opplysningene spriker – må kontrolleres`,
+      );
+    }
   }
 
   return {

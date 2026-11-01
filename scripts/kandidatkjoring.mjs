@@ -140,17 +140,30 @@ for (const [grunn, antall] of Object.entries(grunner).sort((a, b) => b[1] - a[1]
 }
 
 overskrift("DE 20 BESTE FORSLAGENE");
-const topp = [...alleForslag]
-  .sort(
-    (a, b) =>
-      RANG[a.relasjon] - RANG[b.relasjon] ||
-      b.poeng - a.poeng ||
-      a.noNavn.localeCompare(b.noNavn, "nb") ||
-      a.seNavn.localeCompare(b.seNavn, "nb"),
-  )
-  .slice(0, 20);
+const sortert = [...alleForslag].sort(
+  (a, b) =>
+    RANG[a.relasjon] - RANG[b.relasjon] ||
+    b.poeng - a.poeng ||
+    a.noNavn.localeCompare(b.noNavn, "nb") ||
+    a.seNavn.localeCompare(b.seNavn, "nb"),
+);
+// Forslagene fordeles rundevis: først det best dokumenterte forslaget for hver
+// norske vare, så det nest beste. Da viser listen bredde i stedet for én vare
+// med tre nesten like treff.
+const perVare = new Map();
+for (const forslag of sortert) {
+  if (!perVare.has(forslag.noId)) perVare.set(forslag.noId, []);
+  perVare.get(forslag.noId).push(forslag);
+}
+const dybde = Math.max(0, ...[...perVare.values()].map((liste) => liste.length));
+const topp = [];
+for (let runde = 0; runde < dybde && topp.length < 20; runde += 1) {
+  for (const liste of perVare.values()) {
+    if (liste[runde] && topp.length < 20) topp.push({ ...liste[runde], runde });
+  }
+}
 console.log(
-  `\nDe ${topp.length} forslagene kommer fra ${new Set(topp.map((f) => f.noId)).size} norske varer.`,
+  `\nDe ${topp.length} forslagene kommer fra ${new Set(topp.map((f) => f.noId)).size} norske varer (rundevis: ett forslag per vare før det andre).`,
 );
 for (const [i, forslag] of topp.entries()) {
   console.log(
