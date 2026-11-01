@@ -1,0 +1,485 @@
+[
+  {
+    "id": "6adcd4d5fa47f3aefbfb24e6",
+    "no_product_id": "6adcd4d5d110bf71f72e0970",
+    "se_product_id": "6adcd4563092d106ddfea543",
+    "status": "approved",
+    "metode": "demo"
+  },
+  {
+    "id": "6adcd4d5fa47f3aefbfb24e7",
+    "no_product_id": "6adcd4d5d110bf71f72e0971",
+    "se_product_id": "6adcd450600b58acff05e74c",
+    "status": "approved",
+    "metode": "demo"
+  },
+  {
+    "id": "6adcd4d5fa47f3aefbfb24e8",
+    "no_product_id": "6adcd4d5d110bf71f72e0972",
+    "se_product_id": "6adcd437a929146f5c8c4913",
+    "status": "approved",
+    "metode": "demo"
+  },
+  {
+    "id": "6add0432d30dd4b7d368412f",
+    "no_product_id": "6add03cda702c50eac13d643",
+    "se_product_id": "6add04310d48451d913300a1",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6add0432d30dd4b7d3684130",
+    "no_product_id": "6add03cda702c50eac13d643",
+    "se_product_id": "6add04310d48451d913300a6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6add0580b9cc12db4db33ace",
+    "no_product_id": "6add03cda702c50eac13d647",
+    "se_product_id": "6add044aa1bbb99de4fbcebd",
+    "status": "approved",
+    "metode": "manual"
+  },
+  {
+    "id": "6add0580dedcb5859e30e8bf",
+    "no_product_id": "6add03cda702c50eac13d645",
+    "se_product_id": "6add044aa1bbb99de4fbceff",
+    "status": "approved",
+    "metode": "manual"
+  },
+  {
+    "id": "6addd424219e9ec800f8add2",
+    "no_product_id": "6addd4150af6d1b60f869006",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add3",
+    "no_product_id": "6addd4150af6d1b60f868fff",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add4",
+    "no_product_id": "6addd4150af6d1b60f868ffe",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add5",
+    "no_product_id": "6addd4150af6d1b60f868ff5",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add6",
+    "no_product_id": "6addd4150af6d1b60f868ff4",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add7",
+    "no_product_id": "6addd4150af6d1b60f868ff1",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd424219e9ec800f8add8",
+    "no_product_id": "6addd4150af6d1b60f868ff0",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f342",
+    "no_product_id": "6addd63f08825ef58d5e5edb",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f343",
+    "no_product_id": "6addd63f08825ef58d5e5edd",
+    "se_product_id": "6add04310d48451d913300a1",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f344",
+    "no_product_id": "6addd63f08825ef58d5e5ed9",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f345",
+    "no_product_id": "6addd63f08825ef58d5e5ed8",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f346",
+    "no_product_id": "6addd63f08825ef58d5e5ed7",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f347",
+    "no_product_id": "6addd63f08825ef58d5e5ed6",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f348",
+    "no_product_id": "6addd63f08825ef58d5e5ed5",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd640b3c9fe510483f349",
+    "no_product_id": "6addd63f08825ef58d5e5ed3",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd93b1d2190362592c6bc",
+    "no_product_id": "6addd63f08825ef58d5e5ed7",
+    "se_product_id": "6add04310d48451d913300a7",
+    "status": "pending",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd93b88a4de3e419d6574",
+    "no_product_id": "6addd4150af6d1b60f868ff0",
+    "se_product_id": "6add04310d48451d913300a8",
+    "status": "pending",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd93bc887834cf444857e",
+    "no_product_id": "6addd63f08825ef58d5e5ed6",
+    "se_product_id": "6add04310d48451d913300a9",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd93c8fb318cd7dfebc05",
+    "no_product_id": "6addd4150af6d1b60f868ff4",
+    "se_product_id": "6add04310d48451d913300a2",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addd93cd947e42989b18f25",
+    "no_product_id": "6addd4150af6d1b60f868ff5",
+    "se_product_id": "6add04310d48451d913300af",
+    "status": "pending",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2994e7bf70cec3fed2f",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605a",
+    "no_product_id": "6addd63f08825ef58d5e5edd",
+    "se_product_id": "6add04310d48451d913300a6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605b",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300a7",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605c",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300a8",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605d",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300aa",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605e",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300ab",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc605f",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300ad",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc6060",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300ae",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc6061",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300af",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6addf2a222a3800e49cc6062",
+    "no_product_id": "6addf29866984aaed7dbaa0d",
+    "se_product_id": "6add04310d48451d913300b0",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f4430afa22868290290",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f4430afa22868290291",
+    "no_product_id": "6ade5f4368f17840d106c250",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f4430afa22868290292",
+    "no_product_id": "6ade5f4368f17840d106c252",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f4430afa22868290293",
+    "no_product_id": "6ade5f4368f17840d106c251",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f4430afa22868290294",
+    "no_product_id": "6ade5f4368f17840d106c24f",
+    "se_product_id": "6add04310d48451d913300b2",
+    "status": "rejected",
+    "metode": "gtin"
+  },
+  {
+    "id": "6ade5f4430afa22868290295",
+    "no_product_id": "6ade5f4368f17840d106c24e",
+    "se_product_id": "6add8d7bacf929552cd7f155",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f5e80c9c2db40292ce0",
+    "no_product_id": "6ade5f5d0dd372777cb21ef4",
+    "se_product_id": "6adcd49ad03ba28fbf3783df",
+    "status": "pending",
+    "metode": "gtin"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f19d",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300a7",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f19e",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300a8",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f19f",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300aa",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f1a0",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300ab",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f1a1",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300ad",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f1a2",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300ae",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f1a3",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300af",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade5f655d0c4e661340f1a4",
+    "no_product_id": "6ade5f4368f17840d106c254",
+    "se_product_id": "6add04310d48451d913300b0",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ade636f14815c05fee198fc",
+    "no_product_id": "6ade5f4368f17840d106c24f",
+    "se_product_id": "6add04310d48451d913300b6",
+    "status": "rejected",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ae12275d5e57c72ade79c39",
+    "no_product_id": "6ae12273c1c38e864723b257",
+    "se_product_id": "6adedeba2012d3943144a03c",
+    "status": "pending",
+    "metode": "fuzzy"
+  },
+  {
+    "id": "6ae12281c66fc1a138f5f2e5",
+    "no_product_id": "6ae12280932c499d94845877",
+    "se_product_id": "6adcd49ad03ba28fbf3783db",
+    "status": "pending",
+    "metode": "gtin"
+  },
+  {
+    "id": "6ae3416e0b261eff03ba6f79",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa5e",
+    "se_product_id": "6add044aa1bbb99de4fbced8",
+    "status": "approved",
+    "metode": "gtin"
+  },
+  {
+    "id": "6ae3416e0b261eff03ba6f7a",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa5d",
+    "se_product_id": "6add044aa1bbb99de4fbceca",
+    "status": "approved",
+    "metode": "gtin"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba73",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa52",
+    "se_product_id": "6add04183bc06e0c9aca4f03",
+    "status": "approved",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba74",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa53",
+    "se_product_id": "6add04183bc06e0c9aca4f02",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba75",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa54",
+    "se_product_id": "6add04183bc06e0c9aca4f1e",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba76",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa55",
+    "se_product_id": "6add04183bc06e0c9aca4f1a",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba77",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa56",
+    "se_product_id": "6adedebcee969ed94ad33063",
+    "status": "approved",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba78",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa57",
+    "se_product_id": "6adedebcee969ed94ad33063",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba79",
+    "no_product_id": "6ae2d397cf27009fc7bf960c",
+    "se_product_id": "6add04183bc06e0c9aca4f0c",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba7a",
+    "no_product_id": "6ae2d397cf27009fc7bf960c",
+    "se_product_id": "6add04183bc06e0c9aca4f08",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba7b",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa59",
+    "se_product_id": "6adedeb8fdd13aa8acf4243d",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba7c",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa5a",
+    "se_product_id": "6add04183bc06e0c9aca4f31",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba7d",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa5b",
+    "se_product_id": "6add044aa1bbb99de4fbcebe",
+    "status": "pending",
+    "metode": "manual"
+  },
+  {
+    "id": "6ae3420838179ffc3980ba7e",
+    "no_product_id": "6ae3416c92f7b4d0f7cffa5c",
+    "se_product_id": "6add044aa1bbb99de4fbcebb",
+    "status": "pending",
+    "metode": "manual"
+  }
+]
