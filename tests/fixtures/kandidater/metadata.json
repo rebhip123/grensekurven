@@ -1,6 +1,6 @@
 {
   "tittel": "Dokumentert kataloguttrekk for kandidatmotoren",
-  "generert": "2026-11-01T18:17:09.218Z",
+  "generert": "2026-11-01T18:17:24.386Z",
   "kilde": "Base44-entitetene Products og ProductMatches, kun lesing",
   "katalog": {
     "produkter": 681,
@@ -20,16 +20,16 @@
     "variant"
   ],
   "utvalgNorske": {
-    "regel": "Norske varer med tolkbar pakning (mengde > 0, enhet satt, ikke merket usikker) i områdene kjøtt, ost/meieri eller basis, sortert på navn (nb).",
-    "antall": 179,
+    "regel": "Norske varer med tolkbar pakning (mengde > 0, enhet satt, ikke merket usikker) der butikkategorien hører til kjøtt/pålegg, ost/meieri/egg eller basis/bakeri. Sortert på navn (nb). Området brukes bare til utvalg og rapportering – motoren leser det ikke.",
+    "antall": 89,
     "perOmrade": {
-      "ost-meieri": 39,
-      "kjott": 54,
-      "basis": 86
+      "ost-meieri": 24,
+      "kjott": 48,
+      "basis": 17
     }
   },
   "utvalgSvenske": {
-    "regel": "Svenske varer der navn eller kategori treffer samme tre områdeordlister som de norske (kjøtt, ost/meieri, basis). Listen er ikke filtrert på motorens egne produkttyper.",
+    "regel": "Svenske varer der navn eller kategori treffer ordlistene for de samme tre områdene. Listen er ikke filtrert på motorens egne produkttyper, og inneholder derfor også varer motoren skal avvise.",
     "antall": 343
   },
   "forbehold": [

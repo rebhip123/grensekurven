@@ -22,116 +22,6 @@
     "variant": "Kjøp Andefett. Fersk 180g Holte hos MENY - 68,50 kr | MENY"
   },
   {
-    "id": "6addd63f08825ef58d5e5ee6",
-    "navn": "Appelsinjuice",
-    "merke": "Cevita",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7040518510434",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ee7",
-    "navn": "Appelsinjuice",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1.75,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010043642",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ee9",
-    "navn": "Appelsinjuice",
-    "merke": "Cevita",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7040518510441",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5eeb",
-    "navn": "Appelsinjuice",
-    "merke": "Cevita",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7040518510533",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ef3",
-    "navn": "Appelsinjuice",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010058721",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff3",
-    "navn": "Appelsinjuice",
-    "merke": "Cevita",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7040518510427",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff6",
-    "navn": "Appelsinjuice",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010043635",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff7",
-    "navn": "Appelsinjuice",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010007231",
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d645",
-    "navn": "Appelsinjuice 1 l",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ee5",
-    "navn": "Appelsinjuice Rød",
-    "merke": "Cevita",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7040518510311",
-    "variant": null
-  },
-  {
     "id": "6ae3416c92f7b4d0f7cffa57",
     "navn": "Bacon",
     "merke": "Jacobs utvalgte",
@@ -141,17 +31,6 @@
     "usikker": false,
     "strekkode": "7035620017605",
     "variant": "Kjøp Bacon. 100g Jacobs Utvalgte hos MENY - 49,90 kr | MENY"
-  },
-  {
-    "id": "6add03cda702c50eac13d63b",
-    "navn": "Bacon 200 g",
-    "merke": null,
-    "omrade": "kjott",
-    "mengde": 200,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
   },
   {
     "id": "6ae2d397cf27009fc7bf9613",
@@ -187,17 +66,6 @@
     "variant": "Kjøp Brie. 150g Dovre Ysteri hos MENY - 30,00 kr | MENY"
   },
   {
-    "id": "6ade5f4368f17840d106c25c",
-    "navn": "Candy Sour Cola",
-    "merke": "Pändy",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7350000153477",
-    "variant": null
-  },
-  {
     "id": "6ae2d397cf27009fc7bf9612",
     "navn": "Caramba",
     "merke": "Ridderheims",
@@ -217,17 +85,6 @@
     "enhet": "g",
     "usikker": false,
     "strekkode": "7090058830073",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c255",
-    "navn": "Chocolate Drink",
-    "merke": "Sukrin",
-    "omrade": "basis",
-    "mengde": 250,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7090017542634",
     "variant": null
   },
   {
@@ -264,281 +121,6 @@
     "variant": "Kjøp Classico. Pastasaus 400g Barilla hos MENY - 34,50 kr | MENY"
   },
   {
-    "id": "6addd63f08825ef58d5e5ed8",
-    "navn": "Coca Cola",
-    "merke": "Coca cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112691719",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed9",
-    "navn": "Coca Cola",
-    "merke": "Coca cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112691696",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5edb",
-    "navn": "Coca Cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "54490703",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed6",
-    "navn": "Coca-cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112637380",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff1",
-    "navn": "Coca-cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112636833",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff4",
-    "navn": "Coca-cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 1.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112636864",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ffe",
-    "navn": "Coca-cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 1.32,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112664331",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869006",
-    "navn": "Coca-cola",
-    "merke": "Coca cola",
-    "omrade": "basis",
-    "mengde": 500,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "5000112702194",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c251",
-    "navn": "Coca-Cola",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 6,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7090000248093",
-    "variant": null
-  },
-  {
-    "id": "6addf29866984aaed7dbaa0d",
-    "navn": "Coca-cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 1.32,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112664379",
-    "variant": "0,33 l × 4 boks (MENY)"
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed5",
-    "navn": "Coca-cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 1.32,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112669282",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed7",
-    "navn": "Coca-cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112637397",
-    "variant": "0,33 l boks (MENY viser \"+ pant\")"
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff0",
-    "navn": "Coca-cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112636840",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868fff",
-    "navn": "Coca-cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112702170",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c254",
-    "navn": "Coca-Cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "90375408",
-    "variant": "0,33 l flaske (MENY)"
-  },
-  {
-    "id": "6ade5f4368f17840d106c250",
-    "navn": "Coca-Cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 6,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7090000248123",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c252",
-    "navn": "Coca-Cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112651881",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed3",
-    "navn": "Coca-Cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112669183",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ff5",
-    "navn": "Coca-Cola Zero",
-    "merke": "Coca-cola",
-    "omrade": "basis",
-    "mengde": 1.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "5000112636871",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5edd",
-    "navn": "Cola",
-    "merke": "First price",
-    "omrade": "basis",
-    "mengde": 1.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7035620037184",
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d643",
-    "navn": "Cola 1,5 l",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 1.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d644",
-    "navn": "Cola 33 cl",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ed4",
-    "navn": "Cola Free",
-    "merke": "First price",
-    "omrade": "basis",
-    "mengde": 1.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7035620037290",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21edd",
-    "navn": "Costa Rica Tres",
-    "merke": "Jacobs utvalgte",
-    "omrade": "ost-meieri",
-    "mengde": 200,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7040913336936",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ee4",
-    "navn": "Costa Rica Tres",
-    "merke": "Jacobs utvalgte",
-    "omrade": "ost-meieri",
-    "mengde": 500,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7040913336974",
-    "variant": null
-  },
-  {
     "id": "6ae12273c1c38e864723b262",
     "navn": "Creme Fraiche",
     "merke": "Tine",
@@ -548,28 +130,6 @@
     "usikker": false,
     "strekkode": "7038010004926",
     "variant": "Kjøp Creme Fraiche. 35% 300g Tine hos MENY - 32,90 kr | MENY"
-  },
-  {
-    "id": "6ae1829f5510754a93d43047",
-    "navn": "Divine Chocolate",
-    "merke": "Divine",
-    "omrade": "basis",
-    "mengde": 90,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "5017397001959",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ed5",
-    "navn": "Eplemost Blaane",
-    "merke": "Åkre",
-    "omrade": "ost-meieri",
-    "mengde": 750,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7090040240262",
-    "variant": null
   },
   {
     "id": "6ae1829f5510754a93d43044",
@@ -638,17 +198,6 @@
     "variant": "Kjøp Fiocco&amp;salami. Milano 85g Negroni hos MENY - 95,00 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d653",
-    "navn": "Fiskepinner 480 g",
-    "merke": null,
-    "omrade": "kjott",
-    "mengde": 480,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae4255d7126825c6dfc1619",
     "navn": "Flott Matfett",
     "merke": "Flott",
@@ -658,28 +207,6 @@
     "usikker": false,
     "strekkode": "7036110009681",
     "variant": "Kjøp Flott Matfett. 500g hos MENY - 89,00 kr | MENY"
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ed4",
-    "navn": "Frokostjuice",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010071461",
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d652",
-    "navn": "Frossenpizza 520 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 520,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
   },
   {
     "id": "6ae4255d7126825c6dfc1620",
@@ -726,28 +253,6 @@
     "variant": "Kjøp Gräddost. skivet 100g Tine hos MENY - 20,00 kr | MENY"
   },
   {
-    "id": "6ae12273c1c38e864723b254",
-    "navn": "Grøt u/melk",
-    "merke": "Enago",
-    "omrade": "ost-meieri",
-    "mengde": 460,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7350013871009",
-    "variant": "Kjøp Grøt u/melk. Eple 460g Enago hos MENY - 139,00 kr | MENY"
-  },
-  {
-    "id": "6add03cda702c50eac13d63d",
-    "navn": "Gulost 1 kg",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 1,
-    "enhet": "kg",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae12273c1c38e864723b264",
     "navn": "Ha-på",
     "merke": "Kavli",
@@ -792,17 +297,6 @@
     "variant": "Kjøp Havregryn. Lettkokte 1,2kg Urkraft hos MENY - 28,90 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d647",
-    "navn": "Havregryn 500 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 500,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae4255d7126825c6dfc161e",
     "navn": "Hvitløkssmør",
     "merke": "Jacobs utvalgte",
@@ -814,160 +308,6 @@
     "variant": "Kjøp Hvitløkssmør. 65g Jacobs Utvalgte hos MENY - 24,90 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d63e",
-    "navn": "Hvitost 500 g",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 500,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21eec",
-    "navn": "Irish Coffee",
-    "merke": "Kaffemestern",
-    "omrade": "basis",
-    "mengde": 200,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7040913335076",
-    "variant": "Kjøp Irish Coffee. Finmalt 200g Kaffemester&#x27;n hos MENY - 106,00 kr | MENY"
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ef2",
-    "navn": "Iskaffe",
-    "merke": "Rørosmeieriet",
-    "omrade": "basis",
-    "mengde": 0.5,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7090006473802",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869003",
-    "navn": "Iskaffe Brasil",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010001321",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21edc",
-    "navn": "Iskaffe Cappuccino",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010042454",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f868ffd",
-    "navn": "Iskaffe Cappuccino",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010003813",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869000",
-    "navn": "Iskaffe Cappuccino",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010058561",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869001",
-    "navn": "Iskaffe Caramel",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010066801",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ee5",
-    "navn": "Iskaffe Latte",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010073182",
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5eda",
-    "navn": "Iskaffe Latte",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010072291",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869004",
-    "navn": "Iskaffe Latte",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010055621",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869002",
-    "navn": "Iskaffe Mocca",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010003820",
-    "variant": null
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ede",
-    "navn": "Iskaffe Mocha",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7038010066115",
-    "variant": null
-  },
-  {
-    "id": "6addd4150af6d1b60f869005",
-    "navn": "Iskaffe Mocha",
-    "merke": "Tine",
-    "omrade": "basis",
-    "mengde": 330,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "7038010062988",
-    "variant": null
-  },
-  {
     "id": "6ae1829f5510754a93d43033",
     "navn": "Junior Yoghurt Jordb",
     "merke": "Sprett",
@@ -977,17 +317,6 @@
     "usikker": false,
     "strekkode": "7038010063459",
     "variant": "Kjøp Junior Yoghurt Jordb. 90g Tine hos MENY - 13,90 kr | MENY"
-  },
-  {
-    "id": "6add03cda702c50eac13d646",
-    "navn": "Kaffe 500 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 500,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
   },
   {
     "id": "6ae2d397cf27009fc7bf960c",
@@ -1034,28 +363,6 @@
     "variant": "Kjøp Kjøttdeig Storfe. Økol. 14% u/salt&amp;vann 400g Gilde hos MENY - 99,00 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d639",
-    "navn": "Kjøttdeig storfekjøtt 400 g",
-    "merke": null,
-    "omrade": "kjott",
-    "mengde": 400,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c25b",
-    "navn": "Knatter Cola",
-    "merke": "Brynild",
-    "omrade": "basis",
-    "mengde": 100,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7041111157361",
-    "variant": null
-  },
-  {
     "id": "6ae2d397cf27009fc7bf960a",
     "navn": "Knekks Kjeks",
     "merke": "Rørosbakern",
@@ -1081,7 +388,7 @@
     "id": "6ae576f3008310ea9e36dc14",
     "navn": "Kondensmelk",
     "merke": "Steinhauer",
-    "omrade": "ost-meieri",
+    "omrade": "basis",
     "mengde": 397,
     "enhet": "g",
     "usikker": false,
@@ -1144,39 +451,6 @@
     "variant": "Kjøp Kyllingfilet. 460g Prior hos MENY - 99,00 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d63c",
-    "navn": "Kyllingfilet 400 g",
-    "merke": null,
-    "omrade": "kjott",
-    "mengde": 400,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d641",
-    "navn": "Lettmelk 1,75 l",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 1.75,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d650",
-    "navn": "Leverpostei 250 g",
-    "merke": null,
-    "omrade": "kjott",
-    "mengde": 250,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae12273c1c38e864723b25c",
     "navn": "Lomo",
     "merke": "Ask",
@@ -1232,61 +506,6 @@
     "variant": "Kjøp Matlag Soyabasert. Piskbar 250ml Alpro hos MENY - 39,90 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d642",
-    "navn": "Melk 1 l",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 1,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6ae1829f5510754a93d43035",
-    "navn": "Melkesjokolade",
-    "merke": "Green star",
-    "omrade": "ost-meieri",
-    "mengde": 100,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "4000194332303",
-    "variant": "Kjøp Melkesjokolade. Salty Caramel 100g Green Star hos MENY - 66,50 kr | MENY"
-  },
-  {
-    "id": "6add03cda702c50eac13d64d",
-    "navn": "Melkesjokolade 200 g",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 200,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6addd63f08825ef58d5e5ee8",
-    "navn": "Mexican Cola",
-    "merke": "Jarritos",
-    "omrade": "basis",
-    "mengde": 370,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "90478001180",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c262",
-    "navn": "Milk Chocolate",
-    "merke": "Tony's chocolonely",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "8717677337514",
-    "variant": "Kjøp Milk Chocolate. 50g Tony&#x27;s hos MENY - 22,50 kr | MENY"
-  },
-  {
     "id": "6ae3416c92f7b4d0f7cffa58",
     "navn": "Mozzarella",
     "merke": "Eldorado",
@@ -1309,50 +528,6 @@
     "variant": "Kjøp Mozzarella. Norsk 250g Tine hos MENY - 59,90 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d654",
-    "navn": "Müsli 750 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 750,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c263",
-    "navn": "Nick's Chocolate",
-    "merke": "Nicks",
-    "omrade": "basis",
-    "mengde": 28,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7350104401108",
-    "variant": "Kjøp Nick&#x27;s Chocolate. Crunchy Caramel 28g hos MENY - 27,90 kr | MENY"
-  },
-  {
-    "id": "6ade5f4368f17840d106c25d",
-    "navn": "Nick's Chocolate",
-    "merke": "Nicks",
-    "omrade": "basis",
-    "mengde": 40,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7350104401078",
-    "variant": "Kjøp Nick&#x27;s Chocolate. Coconut 40g hos MENY - 29,90 kr | MENY"
-  },
-  {
-    "id": "6ade5f4368f17840d106c256",
-    "navn": "Olacola!",
-    "merke": "O. mathisen",
-    "omrade": "basis",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7090059090100",
-    "variant": null
-  },
-  {
     "id": "6ae4255d7126825c6dfc1626",
     "navn": "Parmaskinke",
     "merke": "Tanzi",
@@ -1372,17 +547,6 @@
     "enhet": "g",
     "usikker": false,
     "strekkode": "8016451011009",
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d648",
-    "navn": "Pasta 500 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 500,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
     "variant": null
   },
   {
@@ -1419,17 +583,6 @@
     "variant": null
   },
   {
-    "id": "6add03cda702c50eac13d64b",
-    "navn": "Potetgull salt 150 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 150,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae12273c1c38e864723b25d",
     "navn": "Provenceskinke",
     "merke": "Gilde",
@@ -1441,61 +594,6 @@
     "variant": "Kjøp Provenceskinke. 70g Gilde hos MENY - 15,00 kr | MENY"
   },
   {
-    "id": "6ade5f4368f17840d106c261",
-    "navn": "Ricola",
-    "merke": "Ricola",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7610700028841",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c260",
-    "navn": "Ricola",
-    "merke": "Ricola",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7610700028872",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c25e",
-    "navn": "Ricola",
-    "merke": "Ricola",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7610700028902",
-    "variant": null
-  },
-  {
-    "id": "6ade5f4368f17840d106c25f",
-    "navn": "Ricola Original",
-    "merke": "Ricola",
-    "omrade": "basis",
-    "mengde": 50,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7610700028940",
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d649",
-    "navn": "Ris 1 kg",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 1,
-    "enhet": "kg",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae576f3008310ea9e36dc13",
     "navn": "Ritz Kjeks",
     "merke": "Ritz",
@@ -1505,17 +603,6 @@
     "usikker": false,
     "strekkode": "7622202353932",
     "variant": "Kjøp Ritz Kjeks. 150g hos MENY - 20,00 kr | MENY"
-  },
-  {
-    "id": "6ae4255d7126825c6dfc1618",
-    "navn": "Rotfrukter m/laks",
-    "merke": "Nestle",
-    "omrade": "kjott",
-    "mengde": 190,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7613036876537",
-    "variant": "Kjøp Rotfrukter m/laks. 8mnd 190g Nestle hos MENY - 31,90 kr | MENY"
   },
   {
     "id": "6ae4255d7126825c6dfc1622",
@@ -1628,17 +715,6 @@
     "variant": null
   },
   {
-    "id": "6add03cda702c50eac13d640",
-    "navn": "Smør 600 g",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 600,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae576f3008310ea9e36dc15",
     "navn": "Smør Setertype",
     "merke": "Tine",
@@ -1670,17 +746,6 @@
     "usikker": false,
     "strekkode": "7037204191220",
     "variant": "Kjøp Sognemorr. skivet 130g Gilde hos MENY - 47,90 kr | MENY"
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21ee7",
-    "navn": "Soya Iskaffe",
-    "merke": "Alpro",
-    "omrade": "basis",
-    "mengde": 250,
-    "enhet": "ml",
-    "usikker": false,
-    "strekkode": "5411188138839",
-    "variant": null
   },
   {
     "id": "6ae2d397cf27009fc7bf9604",
@@ -1815,17 +880,6 @@
     "variant": "Kjøp Svinelever. Ca500g Folkets hos MENY - 52,50 kr | MENY"
   },
   {
-    "id": "6ade5f4368f17840d106c253",
-    "navn": "Swiss Chocolate",
-    "merke": "Kaffemestern",
-    "omrade": "basis",
-    "mengde": 200,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": "7040913335069",
-    "variant": null
-  },
-  {
     "id": "6ae1829f5510754a93d4303f",
     "navn": "Tacoskinke",
     "merke": "Gilde",
@@ -1854,28 +908,6 @@
     "omrade": "ost-meieri",
     "mengde": 1000,
     "enhet": "ml",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d64a",
-    "navn": "Tomatsaus 400 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 400,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
-    "id": "6add03cda702c50eac13d64c",
-    "navn": "Tortillachips 450 g",
-    "merke": null,
-    "omrade": "basis",
-    "mengde": 450,
-    "enhet": "g",
     "usikker": false,
     "strekkode": null,
     "variant": null
@@ -1925,17 +957,6 @@
     "variant": "Kjøp Yoghurt Gresk. Gourmet Kremet Bringebær 350g hos MENY - 49,90 kr | MENY"
   },
   {
-    "id": "6add03cda702c50eac13d63f",
-    "navn": "Yoghurt naturell 150 g",
-    "merke": null,
-    "omrade": "ost-meieri",
-    "mengde": 150,
-    "enhet": "g",
-    "usikker": false,
-    "strekkode": null,
-    "variant": null
-  },
-  {
     "id": "6ae576f3008310ea9e36dc12",
     "navn": "Yoplait 0%",
     "merke": "Yoplait",
@@ -1956,16 +977,5 @@
     "usikker": false,
     "strekkode": "7033330089493",
     "variant": "Kjøp Yoplait Kvarg. Bjørnebær&amp;vanilje 420g hos MENY - 25,00 kr | MENY"
-  },
-  {
-    "id": "6ade5f5d0dd372777cb21eeb",
-    "navn": "Aass Eplemost",
-    "merke": "Aass",
-    "omrade": "ost-meieri",
-    "mengde": 0.33,
-    "enhet": "l",
-    "usikker": false,
-    "strekkode": "7033050724117",
-    "variant": null
   }
 ]
