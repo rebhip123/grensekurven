@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, ArrowRight, Fuel, Tag, ListPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { isUsablePrice, rateStatusLine } from "@/lib/pricing";
+import { rateStatusLine } from "@/lib/pricing";
+import { readStoreParam, selectOffers } from "@/lib/offersView";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
@@ -20,14 +21,18 @@ export default function Home() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
-  const [offers, setOffers] = useState(null);
+  const [offerData, setOfferData] = useState(null);
+  const [params, setParams] = useSearchParams();
   const [listSummary, setListSummary] = useState(null);
   // Råvarene bak oppsummeringen, slik at beløpet kan regnes på nytt når fanen
   // blir aktiv – uten ny henting og uten å miste noe.
   const listRaw = useRef(null);
   const tabTick = useTabActiveTick();
 
-  // Ukens tilbud: gjeldende tilbud fra verifiserte lokale butikker
+  // Ukens tilbud: gjeldende tilbud fra verifiserte lokale butikker. Råvarene
+  // lagres slik de ble hentet. Hvilke tilbud som vises avgjøres ved hver
+  // rendring, så et tilbud som utløper mens fanen ligger i bakgrunnen
+  // forsvinner uten ny henting.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -43,50 +48,57 @@ export default function Home() {
           ),
         ]);
         if (cancelled) return;
-        const rateRow = ratePage.items?.[0] || null;
-        setRate(rateRow);
-        // Samme regler som varesøket: startdato, sluttdato, dokumentert
-        // kontrolltidspunkt og eksempeldata. Fremtidige og ugyldige tilbud
-        // regnes aldri som gjeldende.
-        const valid = (offerPage.items || []).filter(
-          (o) =>
-            o.store_country === "SE" &&
-            o.location_verified === true &&
-            o.channel !== "online" &&
-            isUsablePrice(o),
-        );
-        const ids = [...new Set(valid.map((o) => o.product_id))];
+        setRate(ratePage.items?.[0] || null);
+        const observations = offerPage.items || [];
+        const ids = [
+          ...new Set(observations.map((o) => o.product_id).filter(Boolean)),
+        ];
         const prods = ids.length
           ? (
               await base44.entities.Products.filter(
                 { id: { $in: ids } },
                 { limit: 100 },
               )
-            ).items
+            ).items || []
           : [];
         if (cancelled) return;
-        const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
-        // Fordel tilbudene jevnt mellom butikkene, maks to fra hver
-        const byStore = {};
-        for (const o of valid)
-          (byStore[o.store_name || "Ukjent butikk"] ||= []).push(o);
-        const picked = [];
-        for (const list of Object.values(byStore))
-          picked.push(...list.slice(0, 2));
-        setOffers({
-          items: picked
-            .slice(0, 6)
-            .map((obs) => ({ obs, product: byId[obs.product_id] })),
-          total: valid.length,
+        setOfferData({
+          observations,
+          productsById: Object.fromEntries(prods.map((p) => [p.id, p])),
         });
       } catch {
-        if (!cancelled) setOffers({ items: null });
+        if (!cancelled) setOfferData({ observations: [], productsById: {} });
       }
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Butikkvalget ligger i URL-en, så en retur fra en vare beholder filteret.
+  const storeId = readStoreParam(params);
+  // Samme råvarer vurderes på nytt ved faneaktivering (tabTick): prisenes
+  // sluttdato leses ved rendring, uten nye kall og uten å nullstille valget.
+  const offers = useMemo(
+    () =>
+      offerData
+        ? selectOffers({
+            observations: offerData.observations,
+            productsById: offerData.productsById,
+            storeId,
+            rate,
+            now: new Date(),
+          })
+        : null,
+    [offerData, storeId, rate, tabTick],
+  );
+
+  const chooseStore = (id) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("butikk", id);
+    else next.delete("butikk");
+    setParams(next, { replace: true });
+  };
 
   // Handlelisteoppsummering: antall varer, prisdekning, overslag og gyldig
   // besparelse. Kalles også på nytt når forsiden har lagt til en vare, slik at
@@ -235,50 +247,104 @@ export default function Home() {
         )}
       </section>
 
-      {/* 7. Ukens tilbud */}
+      {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
       <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">
           Gjeldende tilbud fra verifiserte lokale butikker.
         </p>
+
+        {offers && offers.stores.length > 0 && (
+          <div
+            role="group"
+            aria-label="Filtrer tilbud på butikk"
+            className="mt-3 flex gap-2 overflow-x-auto pb-1"
+          >
+            <button
+              type="button"
+              onClick={() => chooseStore(null)}
+              aria-pressed={!offers.selectedStoreId}
+              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+                offers.selectedStoreId
+                  ? "border-[#E5E0D5] bg-white text-slate-700"
+                  : "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
+              }`}
+            >
+              Alle butikker
+            </button>
+            {offers.stores.map((store) => (
+              <button
+                key={store.id}
+                type="button"
+                onClick={() => chooseStore(store.id)}
+                aria-pressed={offers.selectedStoreId === store.id}
+                className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+                  offers.selectedStoreId === store.id
+                    ? "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
+                    : "border-[#E5E0D5] bg-white text-slate-700"
+                }`}
+              >
+                {store.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mt-3 space-y-3">
           {offers == null && (
             <p className="py-4 text-center text-xs text-slate-400" role="status">
               Henter tilbud …
             </p>
           )}
-          {offers && offers.items?.length > 0 && (
+
+          {offers && offers.items.length > 0 && (
             <>
-              {offers.items.map(({ obs, product }, i) => (
+              {offers.items.map(({ obs, view, product }) => (
                 <OfferRow
-                  key={`${obs.id}-${i}`}
+                  key={obs.id}
+                  view={view}
                   product={product}
-                  obs={obs}
-                  rate={rate}
                   onClick={() =>
                     product ? navigate(`/produkt/${product.id}`) : navigate("/sok")
                   }
                 />
               ))}
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                {offers.selectedStoreId
+                  ? `Viser ${offers.shown} av ${offers.total} gjeldende tilbud i denne butikken.`
+                  : `Viser inntil ${offers.capPerStore} tilbud per butikk, ${offers.max} til sammen – ikke hele butikkenes utvalg.`}
+              </p>
               <p className="text-[10px] leading-relaxed text-slate-500">
                 Beløp i SEK med omtrentlig NOK-verdi. Svenske kjedepriser uten
                 verifisert sted vises ikke her, kun i Matvarer.
               </p>
             </>
           )}
-          {offers && (!offers.items || !offers.items.length) && (
+
+          {offers && offers.items.length === 0 && (
             <div className="rounded-2xl border border-[#E5E0D5] bg-white p-5">
-              <p className="text-xs leading-relaxed text-slate-500">
-                Ingen gjeldende tilbud fra verifiserte lokale butikker akkurat
-                nå. Vanlige priser, inkludert kjedereferanser, finner du i
-                varesøket.
+              <p className="text-sm leading-relaxed text-slate-600">
+                {offers.selectedStoreId
+                  ? `Ingen gjeldende tilbud registrert hos ${offers.selectedStoreLabel} akkurat nå.`
+                  : "Ingen gjeldende tilbud fra verifiserte lokale butikker akkurat nå. Vanlige priser, inkludert kjedereferanser, finner du i Matvarene."}
               </p>
-              <Link
-                to="/sok"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#165D39]"
-              >
-                Gå til Matvarer <ArrowRight size={14} />
-              </Link>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {offers.selectedStoreId && (
+                  <button
+                    type="button"
+                    onClick={() => chooseStore(null)}
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-[#165D39] px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+                  >
+                    Vis alle butikker
+                  </button>
+                )}
+                <Link
+                  to="/sok"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5E0D5] px-4 text-sm font-bold text-[#165D39]"
+                >
+                  Gå til Matvarer <ArrowRight size={14} />
+                </Link>
+              </div>
             </div>
           )}
         </div>
