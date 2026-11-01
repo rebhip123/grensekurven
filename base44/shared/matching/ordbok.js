@@ -135,7 +135,9 @@ export const KJOTTSLAG = {
 // samme vare, og en generisk «fisk» bekrefter ingen av dem.
 export const FISKART = {
   laks: ["laks", "lax"],
-  torsk: ["torsk", "skarpsill"],
+  // Skarpsill (sprat) er en egen art, ikke torsk. Feilaliaset er fjernet:
+  // «Fisk skarpsill» gir ingen fiskart og kan ikke bekrefte en torsk.
+  torsk: ["torsk"],
   sei: ["sei", "sej"],
   makrell: ["makrell", "makrill"],
   sild: ["sild", "sill"],

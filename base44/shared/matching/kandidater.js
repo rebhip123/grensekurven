@@ -233,13 +233,19 @@ function sammenlign(no, se) {
   // Lik strekkode er et sterkt signal, men overstyrer ikke motstridende
   // opplysninger: er noe ugjenkalt eller ulikt dokumentert, må paret
   // kontrolleres av et menneske i stedet for å kalles identisk.
+  // Lik strekkode er et sterkt signal, men bare når ingenting er dokumentert
+  // forskjellig. Ethvert avvik i fettinnhold, pakningsstørrelse eller merke
+  // betyr at det ikke er samme vare – to prosentpoeng fett er ingen
+  // identitetsgrense. Da blir paret usikkert med avvikene oppgitt.
   if (no.strekkode && se.strekkode && no.strekkode === se.strekkode) {
-    if (relasjon === "tilsvarende") {
+    if (relasjon === "tilsvarende" && !forskjeller.length) {
       relasjon = "identisk";
       begrunnelser.unshift(`samme strekkode: ${no.strekkode}`);
     } else {
+      relasjon = "usikker";
+      const avvik = forskjeller.length ? ` (${forskjeller.join("; ")})` : "";
       mangler.push(
-        `samme strekkode (${no.strekkode}), men opplysningene spriker – må kontrolleres`,
+        `samme strekkode (${no.strekkode}), men opplysningene spriker${avvik} – må kontrolleres`,
       );
     }
   }

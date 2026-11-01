@@ -115,6 +115,21 @@ test("laks og torsk er ikke samme vare, og en generisk fisk bekrefter ingen", ()
   assert.ok(finn(likt, "se-3").begrunnelser.includes("samme fiskart: laks"));
 });
 
+test("skarpsill er ikke torsk, og bekrefter ikke en torsk", () => {
+  assert.deepEqual(
+    lesProdukt({ name: "Fisk skarpsill", country: "SE", quantity: 400, unit: "g" }).fiskart,
+    [],
+  );
+  const utfall = kjor(norsk({ name: "Torsk fisk", quantity: 400 }), [
+    svensk("se-1", "Fisk skarpsill", { quantity: 400 }),
+  ]);
+  const treff = finn(utfall, "se-1");
+  assert.equal(treff.relasjon, "usikker");
+  assert.ok(
+    treff.dokumentasjonsmangler.includes("fiskart er bare oppgitt for norsk vare"),
+  );
+});
+
 test("vegetarisk bacon er ikke svinebacon, i begge retninger", () => {
   const animalsk = kjor(norsk({ name: "Bacon", brand: "Gilde", quantity: 140 }), [
     svensk("se-1", "Vegansk bacon", { brand: "Oumph", quantity: 140 }),
@@ -251,9 +266,89 @@ test("lik strekkode med motstridende fettinnhold flagges for kontroll", () => {
   );
 });
 
-test("lik strekkode med like opplysninger er fortsatt identisk", () => {
+// Identisk krever at ingenting er dokumentert forskjellig. Hjelperen finner
+// kontrollvarselet, slik at hver negativa test også viser forklaringen.
+const spriker = (treff) =>
+  treff.dokumentasjonsmangler.find((tekst) =>
+    tekst.startsWith("samme strekkode (7037204303258), men opplysningene spriker"),
+  );
+
+test("lik strekkode med faktisk samsvarende opplysninger er identisk", () => {
   const utfall = kjor(
-    norsk({ name: "Kjøttdeig Storfe 14 %", brand: "Gilde", barcode: "7037204303258" }),
+    norsk({
+      name: "Kjøttdeig Storfe 14 %",
+      brand: "Gilde",
+      barcode: "7037204303258",
+      quantity: 400,
+    }),
+    [
+      svensk("se-1", "Nötfärs 14 %", {
+        brand: "Gilde",
+        barcode: "7037204303258",
+        quantity: 400,
+      }),
+    ],
+  );
+  const treff = finn(utfall, "se-1");
+  assert.equal(treff.relasjon, "identisk");
+  assert.deepEqual(treff.forskjeller, []);
+  assert.ok(treff.begrunnelser.includes("samme strekkode: 7037204303258"));
+});
+
+test("to prosentpoengs fettforskjell er ikke en identitetsgrense", () => {
+  const utfall = kjor(
+    norsk({
+      name: "Kjøttdeig Storfe 14 %",
+      brand: "Gilde",
+      barcode: "7037204303258",
+      quantity: 400,
+    }),
+    [
+      svensk("se-1", "Nötfärs 12 %", {
+        brand: "Gilde",
+        barcode: "7037204303258",
+        quantity: 400,
+      }),
+    ],
+  );
+  const treff = finn(utfall, "se-1");
+  assert.equal(treff.relasjon, "usikker");
+  assert.ok(treff.forskjeller.includes("fettinnhold: 14 % mot 12 %"));
+  assert.ok(spriker(treff)?.includes("fettinnhold: 14 % mot 12 %"));
+});
+
+test("ulik pakningsstørrelse med lik strekkode gir kontroll, ikke identisk", () => {
+  const utfall = kjor(
+    norsk({
+      name: "Kjøttdeig Storfe 14 %",
+      brand: "Gilde",
+      barcode: "7037204303258",
+      quantity: 400,
+    }),
+    [
+      svensk("se-1", "Nötfärs 14 %", {
+        brand: "Gilde",
+        barcode: "7037204303258",
+        quantity: 800,
+      }),
+    ],
+  );
+  const treff = finn(utfall, "se-1");
+  assert.equal(treff.relasjon, "usikker");
+  assert.ok(
+    treff.forskjeller.some((tekst) => tekst.startsWith("ulik pakningsstørrelse")),
+  );
+  assert.ok(spriker(treff)?.includes("ulik pakningsstørrelse"));
+});
+
+test("dokumentert ulikt merke med lik strekkode gir kontroll, ikke identisk", () => {
+  const utfall = kjor(
+    norsk({
+      name: "Kjøttdeig Storfe 14 %",
+      brand: "Gilde",
+      barcode: "7037204303258",
+      quantity: 400,
+    }),
     [
       svensk("se-1", "Nötfärs 14 %", {
         brand: "Coop",
@@ -263,8 +358,62 @@ test("lik strekkode med like opplysninger er fortsatt identisk", () => {
     ],
   );
   const treff = finn(utfall, "se-1");
-  assert.equal(treff.relasjon, "identisk");
-  assert.ok(treff.begrunnelser.includes("samme strekkode: 7037204303258"));
+  assert.equal(treff.relasjon, "usikker");
+  assert.ok(treff.forskjeller.includes("ulikt merke: gilde mot coop"));
+  assert.ok(spriker(treff)?.includes("ulikt merke: gilde mot coop"));
+});
+
+test("ulik strekkode hindrer ikke gode tilsvarende-par", () => {
+  const utfall = kjor(
+    norsk({
+      name: "Kjøttdeig Storfe 14 %",
+      brand: "Gilde",
+      quantity: 400,
+      barcode: "7037204303258",
+    }),
+    [
+      svensk("se-1", "Nötfärs 12 %", {
+        brand: "Coop",
+        quantity: 500,
+        barcode: "7394376612345",
+      }),
+    ],
+  );
+  const treff = finn(utfall, "se-1");
+  assert.equal(treff.relasjon, "tilsvarende");
+  assert.ok(treff.begrunnelser.includes("samme kjøttslag: storfe"));
+  assert.ok(treff.begrunnelser.every((tekst) => !tekst.startsWith("samme strekkode")));
+});
+
+test("MME-vernet holder også når strekkoden er lik", () => {
+  const uliktTrinn = kjor(
+    norsk({ name: "Nan Pro 1", brand: "NAN", quantity: 800, barcode: "7042140001234" }),
+    [
+      svensk("se-1", "Nan Pro 2", {
+        brand: "NAN",
+        quantity: 800,
+        barcode: "7042140001234",
+      }),
+    ],
+  );
+  assert.equal(uliktTrinn.status, "uten-forslag");
+  assert.equal(uliktTrinn.forkastet["MME: ulikt trinn"], 1);
+
+  const utenVariant = kjor(
+    norsk({ name: "Nan Pro 1", brand: "NAN", quantity: 800, barcode: "7042140001234" }),
+    [
+      svensk("se-2", "Nan Pro 1", {
+        brand: "NAN",
+        quantity: 800,
+        barcode: "7042140001234",
+      }),
+    ],
+  );
+  const treff = finn(utenVariant, "se-2");
+  assert.equal(treff.relasjon, "usikker");
+  assert.ok(
+    treff.dokumentasjonsmangler.includes("variant er ikke oppgitt for noen av varene"),
+  );
 });
 
 test("MME uten dokumentert variant er fortsatt usikker", () => {
