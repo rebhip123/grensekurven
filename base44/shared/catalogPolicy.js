@@ -66,22 +66,120 @@ const SYNONYMS = {
   flote: ["gradde"],
   gulrot: ["morot"],
 };
+
+// Søkeord hjelper bare med å finne varer. De dokumenterer aldri at to varer
+// er like, og brukes ikke av prisvalg, kandidatmotor eller godkjenning.
+const WORD_GROUPS = [
+  ["melk", "mjolk"],
+  ["kjottdeig", "kottfars", "notfars"],
+  ["kylling", "kyckling"],
+  ["kyllingfilet", "kycklingfile"],
+  ["kalkunbacon", "kalkonbacon"],
+  ["strimlet", "strimlad", "strimlor", "minutstrimlor"],
+  ["laktosefri", "laktosfri"],
+  ["melkefri", "mjolkfri"],
+  ["flote", "gradde"],
+  ["gulrot", "morot"],
+  ["godteri", "godis"],
+  ["sjokolade", "choklad"],
+  ["kjeks", "kex"],
+  ["bleie", "bleier", "bloja", "blojor", "byxbloja", "byxblojor"],
+  ["buksebleie", "buksebleier", "byxbloja", "byxblojor"],
+  ["morsmelkerstatning", "modersmjolksersattning", "mjolkersattning"],
+  ["tilskuddsblanding", "tillskottsnaring"],
+];
+const MME_TERMS = [
+  "morsmelkerstatning",
+  "modersmjolksersattning",
+  "mjolkersattning",
+  "tilskuddsblanding",
+  "tillskottsnaring",
+  "babysemp",
+  "nan",
+  "hipp combiotik",
+];
+
+function words(text) {
+  return normalizeSearch(text)
+    // NAN2 og 550g skal også kunne finnes som «NAN 2» og «550 g».
+    .replace(/(\p{L})(\d)/gu, "$1 $2")
+    .replace(/(\d)(\p{L})/gu, "$1 $2")
+    .match(/[\p{L}\p{N}]+(?:[.,]\d+)?/gu) || [];
+}
+
+function alternatives(word) {
+  return [
+    ...new Set([
+      word,
+      ...(SYNONYMS[word] || []),
+      ...WORD_GROUPS.filter((group) => group.includes(word)).flat(),
+      ...(word === "mme" ? MME_TERMS : []),
+    ]),
+  ];
+}
+
+function containsWords(haystack, term) {
+  const needle = words(term);
+  return (
+    needle.length > 0 &&
+    needle.every((word) =>
+      haystack.some((candidate) => {
+        // Tall, enheter og NAN må være hele ord. Andre ord kan være starten
+        // på et navn, også når bare 1–3 bokstaver er skrevet. Merke og serie
+        // kan stå i ulike felt; HiPP alene betyr ikke morsmelkerstatning.
+        const exact = /^\d/.test(word) ||
+          ["nan", "g", "kg", "l", "ml", "st", "stk"].includes(word);
+        return exact ? candidate === word : candidate.startsWith(word);
+      }),
+    )
+  );
+}
+
+function mmeStageMatches(product, queryWords) {
+  if (!queryWords.some((word) =>
+    word === "mme" || word === "combiotik" || MME_TERMS.includes(word))) return true;
+  const stageNumbers = (tokens) => tokens.filter((word, index) =>
+    /^[1-4]$/.test(word) && tokens[index - 1] !== "x" &&
+    ![
+      "x", "g", "kg", "l", "ml", "st", "stk", "pack", "pakk", "pakke", "pakker",
+      "boks", "bokser", "mnd", "maned", "maneder", "man", "manad", "manader", "ar",
+    ].includes(tokens[index + 1]));
+  const requested = stageNumbers(queryWords);
+  if (!requested.length) return true;
+  // I et MME-søk skal trinnet være oppgitt i navn eller variant, aldri bare
+  // i pakningsetiketten. Navnet går foran generell beskrivelsestekst.
+  const named = stageNumbers(words(product.name || ""));
+  const recorded = named.length ? named : stageNumbers(words(product.variant_description || ""));
+  return requested.every((stage) => recorded.includes(stage));
+}
+
 export function searchTerms(query) {
   const term = normalizeSearch(query).trim().slice(0, 80);
   return term ? [term, ...(SYNONYMS[term] || [])] : [];
 }
 export function productMatchesQuery(product, query) {
-  const terms = searchTerms(query);
-  const text = normalizeSearch(
+  const term = normalizeSearch(query).trim().slice(0, 80);
+  if (!term) return true;
+  // En full strekkode skal ikke treffe en annen kode eller et tall i fritekst.
+  if (/^\d{8,14}$/.test(term)) return String(product.barcode || "") === term;
+  const queryWords = words(term);
+  if (!queryWords.length) return false;
+  if (!mmeStageMatches(product, queryWords)) return false;
+  const text = words(
     [
       product.name,
       product.brand,
-      product.barcode,
       product.category,
       product.variant_description,
+      product.package_label,
     ]
       .filter(Boolean)
       .join(" "),
   );
-  return !terms.length || terms.some((term) => text.includes(term));
+  // Alle oppgitte ord kreves, men hvert ord kan stå på norsk eller svensk og
+  // i ulike produktfelt. Merke, trinn, variant og pakning blir ikke valgfritt
+  // fordi et generelt ord som MME eller melk er oversatt.
+  return queryWords.every((word) =>
+    alternatives(word).some((alternative) => containsWords(text, alternative)),
+  );
 }
