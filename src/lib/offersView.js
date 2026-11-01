@@ -2,6 +2,7 @@ import {
   RATE_GUIDED_LABEL,
   bundlePrice,
   campaignStatus,
+  convertSekToNok,
   fmtDate,
   formatKr,
   freshnessStatus,
@@ -10,7 +11,6 @@ import {
   packageText,
   perPackagePrice,
   rateGuard,
-  seToNok,
   stockholmDate,
   unitFamily,
 } from "./pricing.js";
@@ -78,27 +78,45 @@ export function offerExpiry(obs, now = new Date()) {
   };
 }
 
+// Manglende valuta blir aldri SEK av seg selv: bare en dokumentert valuta kan
+// vises, og bare SEK kan regnes om til NOK.
+export function offerCurrency(obs) {
+  const value = typeof obs?.currency === "string" ? obs.currency.trim() : "";
+  return value ? value.toUpperCase() : null;
+}
+
 // Beløpet står alltid i prisens egen valuta. En rå flerkjøpspris er totalen for
 // hele kjøpet og merkes aldri «per pakke»; pakkeprisen vises som egen linje.
+// Kontrolltidspunktet `now` styrer prisen, kampanjen og valutavurderingen.
 export function offerCardView(obs, product, rate, now = new Date()) {
-  const guard = rateGuard(rate);
+  const currency = offerCurrency(obs);
+  const code = currency ? ` ${currency}` : "";
   const min = Math.max(1, Number(obs?.min_packages) || 1);
   const perUnit = obs?.price_basis === "unit";
-  const currency = obs?.currency || "SEK";
+  // En dokumentert prisbasis vinner over varens veieindikasjon: en pakkepris er
+  // aldri en kilopris.
+  const documentedBasis = ["package", "bundle", "unit"].includes(
+    obs?.price_basis,
+  );
   const unit = perUnit
     ? unitFamily(obs?.unit_price_unit) || unitFamily(product?.unit)
-    : product?.sold_by_weight
+    : !documentedBasis && product?.sold_by_weight
       ? unitFamily(product?.unit)
       : null;
   const suffix = unit ? `/${unit}` : "";
-  // Prisen vises med valutakode, ikke «kr», så NOK og SEK aldri blandes.
+  // Prisen vises med valutakode, ikke «kr», så valutaer aldri blandes.
   const amount = (value) => formatKr(value).replace(/ kr$/, "");
   const bundle = !perUnit && min > 1;
   const headline = bundle
-    ? `${min} for ${amount(bundlePrice(obs))} ${currency}`
-    : `${amount(obs?.price)} ${currency}${suffix}`;
-  // NOK bare når valutavakten tillater omregning; beløpet merkes «ca.».
-  const nok = seToNok(obs?.price, guard);
+    ? `${min} for ${amount(bundlePrice(obs))}${code}`
+    : `${amount(obs?.price)}${code}${suffix}`;
+  // Omregningen gjelder samme beløp som overskriften: hele flerkjøpet når
+  // kortet viser en total, ellers prisen for én pakke. Bare dokumentert SEK
+  // går gjennom SEK → NOK, og vakten vurderes på samme kontrolltidspunkt.
+  const guard = currency === "SEK" ? rateGuard(rate, now) : null;
+  const nok = guard
+    ? convertSekToNok(bundle ? bundlePrice(obs) : obs?.price, guard, now)
+    : null;
   const status = freshnessStatus(obs, now);
   return {
     title: product?.name || "Ukjent vare",
@@ -108,17 +126,28 @@ export function offerCardView(obs, product, rate, now = new Date()) {
     // Vilkårene kommer fra den felles hjelperen. Beløpet skrives med én
     // valuta – «60,00 SEK», ikke «60,00 kr SEK».
     conditions: offerConditions(obs).map((text) =>
-      text.replace(/ kr (SEK|NOK)\b/g, " $1"),
+      text
+        .replace(/ kr( [A-Z]{3})?\b/g, currency ? "$1" : "")
+        .replace(/\s+$/, ""),
     ),
     priceHeadline: headline,
     pricePerPackage: bundle
-      ? `${amount(perPackagePrice(obs))} ${currency} per pakke`
+      ? `${amount(perPackagePrice(obs))}${code} per pakke`
       : null,
     nokLine:
-      nok == null
-        ? null
-        : `≈ ${amount(nok)} NOK${bundle ? "" : suffix}`,
-    rateNote: guard.key === "guided" ? RATE_GUIDED_LABEL : null,
+      nok == null ? null : `≈ ${amount(nok)} NOK${bundle ? "" : suffix}`,
+    // En NOK-verdi finnes bare for SEK. Andre valutaer vises i egen valuta
+    // med merknad, og manglende valuta merkes som uoppgitt.
+    rateNote:
+      currency == null
+        ? "Valuta er ikke oppgitt – ikke omregnet"
+        : currency === "SEK"
+          ? guard.key === "guided"
+            ? RATE_GUIDED_LABEL
+            : null
+          : currency === "NOK"
+            ? null
+            : `Vises i ${currency} – ikke omregnet til NOK`,
     statusLabel: status.key === "fresh" ? null : status.label,
   };
 }

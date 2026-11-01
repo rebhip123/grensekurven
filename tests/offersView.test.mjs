@@ -247,3 +247,162 @@ test("veiledende pris og kurs merkes, og gyldig kurs gir omregning", () => {
   );
   assert.equal(blocked.nokLine, null);
 });
+
+// --- Avgrensede regresjonstilfeller: valuta, flerkjøp, enhet og kontrolltid ---
+
+test("bare dokumentert SEK regnes om til NOK", () => {
+  const product = { name: "Testvare", quantity: 500, unit: "g" };
+
+  // Norsk pris skal stå i NOK uten avledet NOK-linje.
+  const nok = offerCardView(obs({ price: 100, currency: "NOK" }), product, RATE, NOW);
+  assert.equal(nok.priceHeadline, "100,00 NOK");
+  assert.equal(nok.nokLine, null);
+  assert.equal(nok.rateNote, null);
+  assert.doesNotMatch(JSON.stringify(nok), /95,00/);
+
+  // Annen valuta vises i egen valuta, med merknad og uten omregning.
+  const eur = offerCardView(obs({ price: 100, currency: "EUR" }), product, RATE, NOW);
+  assert.equal(eur.priceHeadline, "100,00 EUR");
+  assert.equal(eur.nokLine, null);
+  assert.equal(eur.rateNote, "Vises i EUR – ikke omregnet til NOK");
+
+  // Manglende valuta blir ikke SEK.
+  const missing = offerCardView(obs({ price: 100, currency: null }), product, RATE, NOW);
+  assert.equal(missing.priceHeadline, "100,00");
+  assert.equal(missing.nokLine, null);
+  assert.equal(missing.rateNote, "Valuta er ikke oppgitt – ikke omregnet");
+
+  // Dokumentert SEK er den eneste veien til en NOK-linje.
+  const sek = offerCardView(obs({ price: 100 }), product, RATE, NOW);
+  assert.equal(sek.priceHeadline, "100,00 SEK");
+  assert.equal(sek.nokLine, "≈ 95,00 NOK");
+  assert.equal(sek.rateNote, null);
+
+  // Samme regel gjennom selectOffers – tre butikker, så alle tre vises.
+  const view = selectOffers({
+    observations: [
+      obs({ price: 100, currency: "NOK", store_id: "s-1", store_name: "Butikk 1" }),
+      obs({ price: 100, currency: "EUR", store_id: "s-2", store_name: "Butikk 2" }),
+      obs({ price: 100, currency: null, store_id: "s-3", store_name: "Butikk 3" }),
+    ],
+    rate: RATE,
+    now: NOW,
+  });
+  assert.deepEqual(
+    view.items.map((item) => item.view.nokLine),
+    [null, null, null],
+  );
+  assert.deepEqual(
+    view.items.map((item) => item.view.priceHeadline),
+    ["100,00 NOK", "100,00 EUR", "100,00"],
+  );
+});
+
+test("flerkjøpets NOK-linje gjelder hele totalen, ikke én pakke", () => {
+  // Pris per pakke med minstekjøp: 3 × 20,00 = 60,00 SEK.
+  const perPackage = selectOffers({
+    observations: [obs({ price: 20, price_basis: "package", min_packages: 3 })],
+    rate: RATE,
+    now: NOW,
+  }).items[0].view;
+  assert.equal(perPackage.priceHeadline, "3 for 60,00 SEK");
+  assert.equal(perPackage.pricePerPackage, "20,00 SEK per pakke");
+  assert.equal(perPackage.nokLine, "≈ 57,00 NOK");
+
+  // Rå flerkjøpspris: 60,00 SEK for tre pakker gir samme total.
+  const rawBundle = selectOffers({
+    observations: [obs({ price: 60, price_basis: "bundle", min_packages: 3 })],
+    rate: RATE,
+    now: NOW,
+  }).items[0].view;
+  assert.equal(rawBundle.priceHeadline, "3 for 60,00 SEK");
+  assert.equal(rawBundle.pricePerPackage, "20,00 SEK per pakke");
+  assert.equal(rawBundle.nokLine, "≈ 57,00 NOK");
+  assert.equal(
+    rawBundle.nokLine.replace(/^≈ | NOK$/g, ""),
+    perPackage.nokLine.replace(/^≈ | NOK$/g, ""),
+  );
+
+  // Vilkårene beholder totalbeløpet uten «kr» foran valutakoden.
+  assert.match(perPackage.conditions.join(" | "), /Kjøp 3 pakker for 60,00 SEK/);
+  assert.doesNotMatch(perPackage.conditions.join(" | "), /kr SEK/);
+});
+
+test("dokumentert prisbasis vinner over varens veieindikasjon", () => {
+  const weighed = { name: "Testbiff", sold_by_weight: true, quantity: 1, unit: "kg" };
+
+  // Pakkepris er en pakkepris, ikke en kilopris.
+  const packaged = offerCardView(
+    obs({ price: 100, price_basis: "package" }),
+    weighed,
+    RATE,
+    NOW,
+  );
+  assert.equal(packaged.priceHeadline, "100,00 SEK");
+  assert.equal(packaged.nokLine, "≈ 95,00 NOK");
+
+  // Dokumentert enhetspris beholder /kg.
+  const perKg = offerCardView(
+    obs({ price: 100, price_basis: "unit", unit_price_unit: "kg" }),
+    weighed,
+    RATE,
+    NOW,
+  );
+  assert.equal(perKg.priceHeadline, "100,00 SEK/kg");
+  assert.equal(perKg.nokLine, "≈ 95,00 NOK/kg");
+
+  // Uten dokumentert basis gjelder varens veieindikasjon fortsatt.
+  const weightOnly = offerCardView(
+    obs({ price: 100, price_basis: null }),
+    weighed,
+    RATE,
+    NOW,
+  );
+  assert.equal(weightOnly.priceHeadline, "100,00 SEK/kg");
+
+  // Flerkjøp er en total og beholder aldri en enhetsmerking.
+  const bundle = offerCardView(
+    obs({ price: 60, price_basis: "bundle", min_packages: 3 }),
+    weighed,
+    RATE,
+    NOW,
+  );
+  assert.equal(bundle.priceHeadline, "3 for 60,00 SEK");
+  assert.equal(bundle.nokLine, "≈ 57,00 NOK");
+});
+
+test("samme kontrolltidspunkt styrer pris, kampanje og valutavurdering", () => {
+  const late = new Date("2026-12-20T09:00:00Z");
+  const freshThen = { confirmed_at: "2026-12-19T05:00:00Z", valid_until: "2026-12-31" };
+
+  // Kursen er 50 dager gammel på kontrolltidspunktet: ingen NOK-verdi.
+  const agedView = offerCardView(
+    obs({ price: 40, ...freshThen }),
+    { name: "Testvare" },
+    { currency: "SEK", rate: 95, rate_date: "2026-10-31" },
+    late,
+  );
+  assert.equal(agedView.priceHeadline, "40,00 SEK");
+  assert.equal(agedView.nokLine, null);
+  assert.equal(agedView.rateNote, null);
+  // Samme tidspunkt avgjør ferskheten: prisen er kontrollert dagen før.
+  assert.equal(agedView.statusLabel, null);
+
+  // To dager gammel kurs på samme tidspunkt gir omregning – uavhengig av
+  // hvilken dato testen kjøres på.
+  const validView = offerCardView(
+    obs({ price: 40, ...freshThen }),
+    { name: "Testvare" },
+    { currency: "SEK", rate: 95, rate_date: "2026-12-18" },
+    late,
+  );
+  assert.equal(validView.nokLine, "≈ 38,00 NOK");
+
+  const listed = selectOffers({
+    observations: [obs({ price: 40, ...freshThen })],
+    rate: { currency: "SEK", rate: 95, rate_date: "2026-10-31" },
+    now: late,
+  });
+  assert.equal(listed.items.length, 1);
+  assert.equal(listed.items[0].view.nokLine, null);
+});
