@@ -14,6 +14,11 @@ import {
   KOSTHOLD,
   PLANTEBASERT,
   KREVDE,
+  DYREFOR,
+  BASIS,
+  PROTEIN,
+  RETTORD,
+  RETTKATEGORI,
   STOPPORD,
   MERKE_ALIAS,
 } from "./ordbok.js";
@@ -77,6 +82,29 @@ function lesMme(type, sett, merke) {
   return { merke: funnet, serie, trinn, variant };
 }
 
+// Produktområdet leses før ingrediensene: er varen dyrefôr, og er den et
+// sammensatt måltid eller en råvare? Bare navn, variant og kategori teller –
+// merke alene avgjør aldri hvem varen er for. Alt som ikke er dokumentert som
+// dyrefôr regnes som menneskemat.
+function lesOmraade(produkt = {}) {
+  const navn = ordsett(produkt.name, produkt.variant_description);
+  const kategori = ordsett(produkt.category);
+  const dyrefor = DYREFOR.some((alias) => har(navn, alias) || har(kategori, alias));
+  const basis = BASIS.filter((alias) => har(navn, alias));
+  const protein = PROTEIN.filter((alias) => har(navn, alias));
+  // Et måltid har både en base og en proteinkilde i navnet, eller et eksplisitt
+  // rettord. En råvare har bare den ene.
+  const sammensatt =
+    (basis.length > 0 && protein.length > 0) ||
+    RETTORD.some((alias) => har(navn, alias)) ||
+    RETTKATEGORI.some((alias) => har(kategori, alias));
+  return {
+    malgruppe: dyrefor ? "dyr" : "menneske",
+    sammensatt,
+    komponenter: [...new Set([...basis, ...protein])],
+  };
+}
+
 function finnUkjente(egenskaper) {
   const krav = (egenskaper.type && KREVDE[egenskaper.type.key]) || [];
   return krav.filter((navn) => !egenskaper[navn] || egenskaper[navn].length === 0);
@@ -88,6 +116,7 @@ export function lesProdukt(produkt = {}) {
   // fritekst og kan nevne flere varer i samme pakning («Utvalgte pålegg»), så den
   // brukes til egenskaper – ikke til å avgjøre hva varen er.
   const type = finnType(ordsett(produkt.name, produkt.brand));
+  const omraade = lesOmraade(produkt);
   const merke = normaliserMerke(produkt.brand);
   const plantebasert = PLANTEBASERT.some((alias) => har(sett, alias));
   const kjottslag = kanoniske(sett, KJOTTSLAG);
@@ -106,6 +135,9 @@ export function lesProdukt(produkt = {}) {
     type: type ? { key: type.key, etikett: type.etikett, familie: type.familie } : null,
     kjottslag: kjottslag.sort(),
     plantebasert,
+    malgruppe: omraade.malgruppe,
+    sammensatt: omraade.sammensatt,
+    komponenter: omraade.komponenter,
     // Et tilbud som dekker flere varianter er ikke én vare, uansett hvor mange
     // likheter teksten ellers viser.
     variantgruppe: produkt.is_variant_group === true,

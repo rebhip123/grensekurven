@@ -73,6 +73,13 @@ function sammenlign(no, se) {
   const myke = [];
   let poeng = 40;
 
+  // Produktområde før ingrediens: et barnemåltid er ikke en råvare, og dyrefôr
+  // er ikke menneskemat – uansett hvor mange ingrediensord navnene deler.
+  if (no.malgruppe !== se.malgruppe) return { konflikt: "dyrefôr mot menneskemat" };
+  if (no.sammensatt !== se.sammensatt) {
+    return { konflikt: "sammensatt måltid mot enkel vare" };
+  }
+
   // Harde konflikter: samme type er ikke nok når en vesentlig egenskap kolliderer.
   if (motstrid(no.kjottslag, se.kjottslag)) return { konflikt: "ulikt kjøttslag" };
   if (motstrid(no.fiskart, se.fiskart)) return { konflikt: "ulik fiskart" };
@@ -117,7 +124,14 @@ function sammenlign(no, se) {
     const b = se[nokkel];
     if (a.length && b.length) {
       const felles = overlapp(a, b);
-      if (felles.length) {
+      // Smak må stemme helt. Én felles smak er ikke nok: «bjørnebær og vanilje»
+      // deler vanilje med ren vanilje, men er ikke samme vare. Da skal hele
+      // forskjellen stå i `forskjeller` i stedet for en bekreftet likhet.
+      const delvis =
+        nokkel === "smak"
+          ? [...a.filter((v) => !b.includes(v)), ...b.filter((v) => !a.includes(v))]
+          : [];
+      if (felles.length && !delvis.length) {
         begrunnelser.push(`samme ${etikett}: ${felles.join(", ")}`);
         poeng += nokkel === "prosess" || nokkel === "tilstand" ? 4 : 6;
       }
@@ -126,7 +140,7 @@ function sammenlign(no, se) {
       const ekstra =
         nokkel === "prosess"
           ? [...a.filter((v) => !b.includes(v)), ...b.filter((v) => !a.includes(v))]
-          : [];
+          : delvis;
       if (ekstra.length) {
         forskjeller.push(`ulik ${etikett}: ${a.join(", ")} mot ${b.join(", ")}`);
         myke.push(etikett);

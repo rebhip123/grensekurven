@@ -158,6 +158,9 @@ export const MELKEKLASSE = {
 export const SMAK = {
   naturell: ["naturell", "naturella", "naturlig", "naturel", "plain", "matyoghurt"],
   bringebar: ["bringebaer", "bringebar", "hallon"],
+  // Bjørnebær er en egen smak, ikke bringebær. Uten denne listen ble
+  // «Bjørnebær&vanilje» lest som bare vanilje.
+  bjornebaer: ["bjornebaer", "bjornebar", "bjornbaer", "bjornbar"],
   jordbar: ["jordbaer", "jordbar", "jordgubbe", "jordgubbar"],
   blabar: ["blabaer", "blabar"],
   mango: ["mango"],
@@ -233,6 +236,47 @@ export const KREVDE = {
   // Uten en oppgitt variant kan to «Salami» ikke kalles samme vare.
   salami: ["etterslep"],
 };
+
+// Produktområde. Hvem varen er for, og om den er et sammensatt måltid, leses fra
+// navn, variant og kategori – aldri fra merke alene, og før ingrediensene
+// vurderes. Et barnemåltid med laks er ikke en laksefilet, og kattegodbiter er
+// ikke menneskemat, uansett hvor mange ingrediensord de deler.
+
+// Eksplisitte ord for dyrefôr. Kategorien «djur > katt > kattgodis» teller like
+// mye som navnet. En vare uten slike ord regnes som menneskemat.
+export const DYREFOR = [
+  "katt", "kattgodis", "kattegodis", "kattmat", "kattfoder", "kattfor", "kattgott",
+  "hund", "hundgodis", "hundmat", "hundfoder", "hundfor", "hundkex",
+  "djur", "djurmat", "djurfoder", "dyr", "dyremat", "dyrefor",
+];
+
+// Et sammensatt måltid dokumenteres ved en base og en proteinkilde i samme navn
+// («Rotfrukter m/laks»), eller ved et eksplisitt rettord. En råvare har bare den
+// ene («Laks filét»), og en smakstilsetning gjør ingen av delene: to vilkårlige
+// ingrediensord er ikke nok, ellers ville «Pastasås svamp & ost» blitt et måltid.
+export const BASIS = [
+  "rotfrukter", "rotfrukt", "gronsaker", "gronsak", "potet", "potatis",
+  "ris", "pasta", "makaroni", "makaroner", "spaghetti", "nudler", "couscous", "bulgur",
+];
+
+export const PROTEIN = [
+  "fisk", "laks", "lax", "torsk", "sei", "sej", "makrell", "makrill", "sild", "sill",
+  "kjott", "kott", "storfe", "not", "svin", "flask", "kylling", "kyckling", "kalkun", "kalkon",
+  "skinke", "skinka", "bacon", "ost", "egg", "agg",
+];
+
+// Eksplisitte rettord i navn eller variant. Endelsen fanger sammensatte ord som
+// «Köttfärssoppa» og «Köttfärsgryta»; korte endelser som «*rett» er utelatt
+// fordi de traff «brett» i variantteksten. «Gryteretter» og «Portionsrätt»
+// listes derfor som hele ord.
+export const RETTORD = [
+  "*maltid", "*gryta", "*gryte", "*soppa", "*suppe",
+  "gryterett", "gryteretter", "fardigratt", "fardigratter",
+  "portionsratt", "portionsratter", "middagsrett", "middagsratt",
+];
+
+// Kategorier som bare inneholder ferdige retter.
+export const RETTKATEGORI = ["fardigmat", "fardigratt", "fardigrat", "portionsratt", "portionsratter"];
 
 export const STOPPORD = [
   "kjop", "se", "hos", "meny", "pdo", "ca", "og", "med", "i", "av", "for", "den", "the", "ny", "stor", "store", "liten", "lille", "gourmet", "klass", "klassisk", "klassiska", "extra", "ekstra", "orginal", "original", "mat", "och",
