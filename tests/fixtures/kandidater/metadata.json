@@ -1,6 +1,6 @@
 {
   "tittel": "Dokumentert kataloguttrekk for kandidatmotoren",
-  "generert": "2026-11-01T18:17:24.386Z",
+  "generert": "2026-11-01T18:17:40.371Z",
   "kilde": "Base44-entitetene Products og ProductMatches, kun lesing",
   "katalog": {
     "produkter": 681,
@@ -10,17 +10,18 @@
   },
   "felt": [
     "id",
-    "navn",
-    "merke",
-    "omrade",
-    "mengde",
-    "enhet",
-    "usikker",
-    "strekkode",
-    "variant"
+    "name",
+    "brand",
+    "country",
+    "quantity",
+    "unit",
+    "package_uncertain",
+    "barcode",
+    "variant_description",
+    "omrade"
   ],
   "utvalgNorske": {
-    "regel": "Norske varer med tolkbar pakning (mengde > 0, enhet satt, ikke merket usikker) der butikkategorien hører til kjøtt/pålegg, ost/meieri/egg eller basis/bakeri. Sortert på navn (nb). Området brukes bare til utvalg og rapportering – motoren leser det ikke.",
+    "regel": "Norske varer med tolkbar pakning i butikkategoriene kjøtt/pålegg, ost/meieri/egg eller basis/bakeri, sortert på navn.",
     "antall": 89,
     "perOmrade": {
       "ost-meieri": 24,
@@ -29,13 +30,14 @@
     }
   },
   "utvalgSvenske": {
-    "regel": "Svenske varer der navn eller kategori treffer ordlistene for de samme tre områdene. Listen er ikke filtrert på motorens egne produkttyper, og inneholder derfor også varer motoren skal avvise.",
-    "antall": 343
+    "regel": "Svenske varer der navn eller kategori treffer ordlistene for de samme tre områdene. Ikke filtrert på motorens produkttyper.",
+    "antall": 345
   },
   "forbehold": [
     "Uttrekket inneholder ingen priser, mengder eller kurser – motoren skal ikke kunne rangere etter besparelse.",
     "Svenske varer med ukjent pakning er tatt med fordi motoren skal rapportere dem som utilstrekkelige, ikke skjule dem.",
     "Området er utledet av butikkategori og navn, ikke av motoren.",
     "Feltverdier er kopiert ordrett fra katalogen; ingenting er rettet eller normalisert i filene."
-  ]
+  ],
+  "merknadFelt": "Feltene er entitetsfeltene fra Products, slik at motoren kan kjøres rett på katalograder. «omrade» er lagt på av uttrekket og brukes bare til utvalg og rapportering."
 }
