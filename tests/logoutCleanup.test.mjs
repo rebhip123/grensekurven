@@ -96,17 +96,38 @@ test("utkastet lagres før gjesten sendes til innlogging", () => {
   assert.match(detail, /takeProductDraft\(id\)/);
 });
 
-// Selve knappen: bare for innloggede, koblet til utloggingsfunksjonen.
-test("innlogget bruker får en tydelig Logg ut-knapp i eksisterende stil", () => {
-  assert.match(layout, /const \{ user, isAuthenticated, logout \} = useAuth\(\);/);
+// Toppfeltet er nå en kontomeny: bare for innloggede, og utloggingen skjer
+// fortsatt gjennom samme logout fra useAuth – ingen ny utloggingsvei.
+const accountMenu = readFileSync("src/components/AccountMenu.jsx", "utf8");
+
+test("innlogget bruker får Konto-knapp, og Logg ut ligger i menyen", () => {
+  assert.match(layout, /const \{ isAuthenticated \} = useAuth\(\);/);
   assert.match(layout, /\{isAuthenticated && \(/);
-  assert.match(layout, /onClick=\{\(\) => logout\(\)\}/);
-  assert.match(layout, /<LogOut size=\{13\} \/> Logg ut/);
-  // Knappen skal ikke finnes i utlogget tilstand.
   const gate = layout.slice(layout.indexOf("{isAuthenticated && ("));
+  const menuAt = gate.indexOf("<AccountMenu />");
+  const outletAt = gate.indexOf("<Outlet />");
+  assert.ok(menuAt >= 0, "menyen monteres i toppfeltet");
   assert.ok(
-    gate.indexOf("Logg ut") < gate.indexOf("<Outlet />"),
-    "knappen ligger innenfor den innloggede grenen",
+    menuAt < outletAt,
+    "menyen ligger innenfor den innloggede grenen, ikke for gjester",
+  );
+  assert.doesNotMatch(
+    layout,
+    /onClick=\{\(\) => logout\(\)\}|Logg ut/,
+    "utloggingsknappen står ikke lenger løst i toppfeltet",
+  );
+
+  assert.match(accountMenu, /const \{ user, logout \} = useAuth\(\);/);
+  assert.equal(
+    (accountMenu.match(/logout\(/g) || []).length,
+    1,
+    "utlogging kalles nøyaktig én gang",
+  );
+  assert.match(accountMenu, /onSelect=\{\(\) => logout\(\)\}/);
+  assert.doesNotMatch(
+    accountMenu,
+    /base44\.auth\.logout|localStorage|redirectToLogin/,
+    "ingen ny utloggingsvei ved siden av useAuth",
   );
 });
 

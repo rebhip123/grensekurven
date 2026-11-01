@@ -5,10 +5,10 @@ import {
   ShoppingCart,
   ShieldCheck,
   Fuel as FuelIcon,
-  LogOut,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import AccountMenu from "@/components/AccountMenu";
 import { useEffect, useState } from "react";
 
 const tabs = [
@@ -20,7 +20,7 @@ const tabs = [
 
 export default function Layout() {
   const [isAdmin, setIsAdmin] = useState(false);
-  const { user, isAuthenticated, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     base44.auth
@@ -34,18 +34,11 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-[#F9F7F2]">
       <main className="mx-auto max-w-2xl pb-24">
-        {/* Innlogget bruker: hvem som er pålogget, og en tydelig utlogging */}
+        {/* Innlogget bruker: kontomeny øverst til høyre. Lukket viser den bare
+            Konto-knappen; gjester ser den ikke i det hele tatt. */}
         {isAuthenticated && (
-          <div className="flex items-center justify-end gap-2 px-4 pt-3">
-            <span className="max-w-[160px] truncate text-[10px] text-slate-400">
-              {user?.email || "Innlogget"}
-            </span>
-            <button
-              onClick={() => logout()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 transition-colors hover:border-[#ACC9B8] hover:text-[#165D39]"
-            >
-              <LogOut size={13} /> Logg ut
-            </button>
+          <div className="flex items-center justify-end px-4 pt-3">
+            <AccountMenu />
           </div>
         )}
         <Outlet />
