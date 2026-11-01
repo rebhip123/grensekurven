@@ -1,0 +1,174 @@
+// Norsk/svensk ordliste for kandidatmotoren.
+// Alle oppslag står i normalisert form (æ→ae, ø→o, å→a, ä→a, ö→o), samme form
+// som tekst.js lager. Listene er bevisst eksplisitte: bare hele ord gir treff,
+// slik at «bananer» ikke blir «nan» og «mjølkfri» ikke blir «mjølk».
+
+// Rekkefølgen er viktig: spesifikk type før generisk, ellers ville
+// «Pastasås Basilika» blitt pasta og «Baconost» blitt bacon.
+// `kjott` brukes bare der produkttypen selv fastslår kjøttslaget.
+export const TYPER = [
+  { key: "mme", etikett: "morsmelkerstatning", familie: "barn", no: ["mme", "morsmelkerstatning", "nan", "sensilac"], se: ["mjolkersattning", "modersmjolksersattning", "babysemp"] },
+  { key: "barngrot", etikett: "barngrøt", familie: "barn", no: ["graut", "velling", "fruktgraut", "pulvergraut"], se: ["valling", "grot"] },
+  { key: "baconost", etikett: "baconost", familie: "ost", no: ["baconost"], se: ["baconost"] },
+  { key: "mjukost", etikett: "mjukost", familie: "ost", no: ["mjukost", "kremost", "smoreost", "kremgo"], se: ["mjukost", "creamcheese", "farkost"] },
+  { key: "mozzarella", etikett: "mozzarella", familie: "ost", no: ["mozzarella"], se: ["mozzarella"] },
+  { key: "feta", etikett: "fetaost", familie: "ost", no: ["fetaost", "feta"], se: ["fetaost", "feta"] },
+  { key: "brie", etikett: "brie", familie: "ost", no: ["brie"], se: ["brie"] },
+  { key: "camembert", etikett: "camembert", familie: "ost", no: ["camembert"], se: ["camembert"] },
+  { key: "parmesan", etikett: "parmesan", familie: "ost", no: ["parmesan"], se: ["parmesan"] },
+  { key: "cheddar", etikett: "cheddar", familie: "ost", no: ["cheddar"], se: ["cheddar"] },
+  { key: "gouda", etikett: "gouda", familie: "ost", no: ["gouda"], se: ["gouda"] },
+  { key: "salladsost", etikett: "salatost", familie: "ost", no: ["salatost"], se: ["salladsost"] },
+  { key: "greddost", etikett: "fløteost", familie: "ost", no: ["greddost"], se: ["graddost"] },
+  { key: "hvitost", etikett: "hvitost", familie: "ost", no: ["hvitost", "gulost", "norvegia", "jarlsberg"], se: ["hushallsost", "prastost", "herrgardsost"] },
+  { key: "ost", etikett: "ost", familie: "ost", no: ["ost"], se: ["ost"] },
+  { key: "kalkunbacon", etikett: "kalkunbacon", familie: "kjott", no: ["kalkunbacon"], se: ["kalkonbacon"], kjott: "kalkun" },
+  { key: "kyllingbacon", etikett: "kyllingbacon", familie: "kjott", no: ["kyllingbacon"], se: ["kycklingbacon"], kjott: "kylling" },
+  { key: "bacontarning", etikett: "baconterninger", familie: "kjott", no: ["baconterninger"], se: ["bacontarning", "bacontarningar"], kjott: "svin" },
+  { key: "bacon", etikett: "bacon", familie: "kjott", no: ["bacon", "stjernebacon"], se: ["bacon", "baconskivor", "restaurangbacon", "grillbacon"], kjott: "svin" },
+  { key: "salami", etikett: "salami/spekepølse", familie: "kjott", no: ["salami", "spekepolse", "pepperoni", "chorizo", "salchichon", "fennikelsalami", "caramba", "lomo", "fiocco"], se: ["salami", "pepparoni", "chorizo", "salchichon"] },
+  { key: "spekeskinke", etikett: "spekeskinke", familie: "kjott", no: ["spekeskinke", "parmaskinke", "serranoskinke", "strandaskinke"], se: ["parmaskinka", "serranoskinka", "jamonskinka"], kjott: "svin" },
+  { key: "skinke", etikett: "skinke", familie: "kjott", no: ["skinke", "koktskinke", "tacoskinke", "provenceskinke"], se: ["skinka", "skinkstek"], kjott: "svin" },
+  { key: "stekeflesk", etikett: "stekeflesk", familie: "kjott", no: ["stekeflesk", "flesk"], se: ["stekflask", "flask"], kjott: "svin" },
+  { key: "ribbe", etikett: "ribbe", familie: "kjott", no: ["ribbe", "ribbestek"], se: ["ribba", "ribbestek", "spareribs"], kjott: "svin" },
+  { key: "polse", etikett: "pølse", familie: "kjott", no: ["polse", "grillpolse", "wienerpolse"], se: ["korv", "grillkorv", "falukorv", "prinskorv"] },
+  { key: "kjottdeig", etikett: "kjøttdeig", familie: "kjott", no: ["kjottdeig", "karbonadedeig", "kjottfars", "medisterdeig"], se: ["notfars", "flaskfars", "blandfars", "kottfars", "fars"] },
+  { key: "kyllingfilet", etikett: "kyllingfilet", familie: "kjott", no: ["kyllingfilet", "kyllingfile", "kyllingbryst"], se: ["kycklingfile", "kycklingfileer", "kycklingbryst", "kycklingbrost"] },
+  { key: "kylling", etikett: "kylling", familie: "kjott", no: ["kylling", "kjottdeigkylling"], se: ["kyckling"] },
+  { key: "kalkun", etikett: "kalkun", familie: "kjott", no: ["kalkun"], se: ["kalkon"] },
+  { key: "rentkjott", etikett: "rent kjøtt", familie: "kjott", no: ["storfe", "biff", "murbrad", "ytrefilet", "indrefilet", "okse"], se: ["notkott", "biff", "entrecote", "ytterfile", "innanfile"] },
+  { key: "kesam", etikett: "kesam/kvarg", familie: "meieri", no: ["kesam"], se: ["kvarg", "yoghurtkvarg", "youghurtkvarg"] },
+  { key: "yoghurt", etikett: "yoghurt", familie: "meieri", no: ["yoghurt", "yogurt"], se: ["yoghurt", "yogurt", "matyoghurt"] },
+  { key: "melk", etikett: "melk", familie: "meieri", no: ["melk", "mjolk", "lettmelk", "helmelk", "skummetmelk"], se: ["mjolk", "lattmjolk", "mellanmjolk", "standardmjolk", "minimjolk"] },
+  { key: "syrnetmelk", etikett: "syrnet melk", familie: "meieri", no: ["biola", "kulturmelk", "surmelk", "kefir"], se: ["filmjolk", "fil", "kefir"] },
+  { key: "romme", etikett: "rømme", familie: "meieri", no: ["romme"], se: ["graddfil"] },
+  { key: "cremefraiche", etikett: "crème fraîche", familie: "meieri", no: ["creme fraiche"], se: ["creme fraiche"] },
+  { key: "flote", etikett: "fløte", familie: "meieri", no: ["flote", "kremflote", "matflote"], se: ["gradde", "vispgradde", "matgradde"] },
+  { key: "kryddsmor", etikett: "kryddersmør", familie: "meieri", no: ["kryddsmor", "hvitlokssmor", "urtesmor"], se: ["kryddsmor", "vitlokssmor"] },
+  { key: "jordnottsmor", etikett: "peanøttsmør", familie: "meieri", no: ["jordnottsmor", "peanottsmor", "mandelsmor"], se: ["jordnottsmor"] },
+  { key: "smor", etikett: "smør", familie: "meieri", no: ["smor"], se: ["smor"] },
+  { key: "margarin", etikett: "margarin", familie: "meieri", no: ["margarin", "matfett", "soft flora"], se: ["margarin", "bordsmargarin", "smorgasmargarin"] },
+  { key: "egg", etikett: "egg", familie: "meieri", no: ["egg"], se: ["agg"] },
+  { key: "pastasaus", etikett: "pastasaus", familie: "basis", no: ["pastasaus", "tomatsaus"], se: ["pastasas", "tomatsas"] },
+  { key: "pasta", etikett: "pasta", familie: "basis", no: ["spaghetti", "makaroni", "penne", "fusilli", "farfalle", "tagliatelle", "pasta"], se: ["spaghetti", "makaroner", "penne", "fusilli", "farfalle", "pasta"] },
+  { key: "havregryn", etikett: "havregryn", familie: "basis", no: ["havregryn"], se: ["havregryn"] },
+  { key: "musli", etikett: "müsli", familie: "basis", no: ["musli", "grynblanding"], se: ["musli", "flingor", "cornflakes"] },
+  { key: "ris", etikett: "ris", familie: "basis", no: ["ris", "jasminris", "basmatiris", "risgryn"], se: ["ris", "jasminris", "basmatiris"] },
+  { key: "mjol", etikett: "mel", familie: "basis", no: ["mel", "hvetemel", "sammaltmel", "rugmel"], se: ["mjol", "vetemjol", "ragsikt"] },
+  { key: "sukker", etikett: "sukker", familie: "basis", no: ["sukker", "farin"], se: ["socker", "strosocker"] },
+  { key: "salt", etikett: "salt", familie: "basis", no: ["salt"], se: ["salt"] },
+  { key: "olje", etikett: "olje", familie: "basis", no: ["olje", "olivenolje", "rapsolje"], se: ["olja", "olivolja", "rapsolja"] },
+  { key: "kaffe", etikett: "kaffe", familie: "basis", no: ["kaffe", "kaffekapsel", "kaffekapsler"], se: ["kaffe", "kaffekapsel", "kaffekapslar"] },
+  { key: "brus", etikett: "brus", familie: "basis", no: ["brus", "cola", "colazero", "mineralvann"], se: ["lask", "cola", "colazero", "mineralvatten"] },
+  { key: "juice", etikett: "juice", familie: "basis", no: ["juice", "appelsinjuice", "eplejuice", "most"], se: ["jos", "apelsinjos", "applejos"] },
+  { key: "sjosokolade", etikett: "sjokolade", familie: "basis", no: ["sjokolade", "melkesjokolade"], se: ["choklad", "mjolkchoklad"] },
+  { key: "knekkebrod", etikett: "knekkebrød", familie: "basis", no: ["knekkebrod"], se: ["knackebrod"] },
+  { key: "brod", etikett: "brød", familie: "basis", no: ["brod", "brodskive"], se: ["brod"] },
+  { key: "pizza", etikett: "pizza", familie: "basis", no: ["pizza", "pizzarulle"], se: ["pizza", "pizzarulle"] },
+  { key: "fisk", etikett: "fisk", familie: "kjott", no: ["laks", "torsk", "sei", "makrell", "sild", "fiskepinne", "fisk"], se: ["lax", "torsk", "sej", "makrill", "sill", "fiskpinne"] },
+];
+
+// Etterslep er varianten innenfor samme type, f.eks. pastaform eller sausnavn.
+export const ETTERSLEP = {
+  pasta: ["spaghetti", "makaroni", "makaroner", "penne", "fusilli", "farfalle", "tagliatelle"],
+  pastasaus: ["classico", "bolognese", "arrabbiata", "napoletana", "basilika", "siciliana", "verdure", "basilicata", "formaggio", "kryddig", "original"],
+  havregryn: ["fiber", "fylliga", "extrafylliga", "sol"],
+};
+
+// Sammensatte ord må stå helt: «Nötfärs» er én token, ikke «nöt» + «färs».
+export const KJOTTSLAG = {
+  storfe: ["storfe", "not", "notkott", "notfars", "notfilé", "notfile", "notfarsbiff", "biff", "okse", "entrecote", "morbrad", "ytrefilet", "indrefilet"],
+  svin: ["svin", "svine", "flask", "flaskfars", "flaskfile", "flaskkott", "gris", "ribbe"],
+  kylling: ["kylling", "kyckling", "kyllingfilet", "kyllingfile", "kyllingbryst", "kycklingfile", "kycklingfileer", "kycklingbryst", "hona"],
+  kalkun: ["kalkun", "kalkon", "kalkunbacon", "kalkonbacon", "kalkunfile", "kalkonfile"],
+  lam: ["lam", "lamm", "lammkott", "lammfile"],
+  blandet: ["blandfars", "blandet"],
+  vilt: ["vilt", "elg", "alg", "hjort", "radyr"],
+  fisk: ["fisk", "laks", "lax", "torsk", "sej", "makrell", "sill", "sild"],
+};
+
+export const MELKEKLASSE = {
+  lett: ["lettmelk", "lattmjolk", "minimjolk", "lett"],
+  hel: ["helmelk", "standardmjolk", "sodmjolk", "hel"],
+  mellom: ["mellommelk", "mellanmjolk"],
+  skummet: ["skummetmelk", "skummjolk", "skummet"],
+};
+
+// «Matyoghurt» er usøtet matlagingsyoghurt og regnes som naturell.
+// Norske bokstaver normaliseres til to tegn: bringebær → bringebaer,
+// jordbær → jordbaer, pære → paere. Begge skrivemåter listes derfor.
+export const SMAK = {
+  naturell: ["naturell", "naturella", "naturlig", "naturel", "plain", "matyoghurt"],
+  bringebar: ["bringebaer", "bringebar", "hallon"],
+  jordbar: ["jordbaer", "jordbar", "jordgubbe", "jordgubbar"],
+  blabar: ["blabaer", "blabar"],
+  mango: ["mango"],
+  banan: ["banan"],
+  vanilje: ["vanilje", "vanilj"],
+  sjokolade: ["sjokolade", "choklad"],
+  sitron: ["sitron", "citron"],
+  eple: ["eple", "apple"],
+  pare: ["paere", "pare", "paron"],
+  appelsin: ["appelsin", "apelsin"],
+  ananas: ["ananas"],
+  kokos: ["kokos"],
+  honning: ["honning", "honung"],
+  pepper: ["pepper", "peppar"],
+  hvitlok: ["hvitlok", "vitlok"],
+  chili: ["chili"],
+  sopp: ["sopp", "svamp"],
+};
+
+export const PROSESS = {
+  revet: ["revet", "riven", "rivet"],
+  skivet: ["skivet", "skivad", "skivade", "skivor"],
+  strimlet: ["strimlet", "strimlad", "strimlade"],
+  terninger: ["terninger", "tarningar", "tarning"],
+  hel: ["hel", "helt", "fast"],
+  hakket: ["hakket", "hackad", "hackat"],
+  malt: ["malt", "mald", "malet"],
+  rokt: ["rokt"],
+  saltet: ["saltet", "saltad", "saltat"],
+  kokt: ["kokt"],
+};
+
+export const TILSTAND = {
+  fryst: ["fryst", "frysta", "frusen", "djupfryst", "djupfrysta"],
+  fersk: ["fersk", "farsk", "farska"],
+};
+
+export const KOSTHOLD = {
+  okologisk: ["oko", "okol", "okologisk", "okologiska", "okologiskt", "ekologisk", "ekologiska", "ekologiskt", "eko"],
+  laktosefri: ["laktosefri", "laktosfri", "mjolkfri", "melkefri"],
+  glutenfri: ["glutenfri", "glutenfritt", "glutenfria"],
+};
+
+// Egenskaper som må være oppgitt på begge sider for at paret kan kalles
+// «tilsvarende». Er én side ukjent, blir forslaget «usikker» med en
+// dokumentasjonsmangel i stedet for å gjette.
+export const KREVDE = {
+  kjottdeig: ["kjottslag"],
+  kyllingfilet: ["kjottslag"],
+  kylling: ["kjottslag"],
+  kalkun: ["kjottslag"],
+  rentkjott: ["kjottslag"],
+  melk: ["melkeklasse"],
+  mozzarella: ["prosess"],
+  feta: ["prosess"],
+  brie: ["prosess"],
+  camembert: ["prosess"],
+  kesam: ["smak"],
+  yoghurt: ["smak"],
+};
+
+export const STOPPORD = [
+  "kjop", "se", "hos", "meny", "pdo", "ca", "og", "med", "i", "av", "for", "den", "the", "ny", "stor", "store", "liten", "lille", "gourmet", "klass", "klassisk", "klassiska", "extra", "ekstra", "orginal", "original", "mat", "och",
+];
+
+// Nøklene er normaliserte, slik at «Jacobs utvalgte» og «FIRST PRICE» treffer.
+export const MERKE_ALIAS = {
+  "first price": "firstprice",
+  "jacobs utvalgte": "jacobs",
+  "garant eko": "garant",
+  "arla®": "arla",
+};

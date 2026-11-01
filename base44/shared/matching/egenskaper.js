@@ -1,0 +1,117 @@
+// Leser egenskaper fra et produkt og gjør dem sammenlignbare på tvers av
+// norsk og svensk. Bare det som faktisk står i navn, merke eller
+// variantbeskrivelse blir konkludert med; alt annet havner i `ukjente`.
+
+import {
+  TYPER,
+  ETTERSLEP,
+  KJOTTSLAG,
+  MELKEKLASSE,
+  SMAK,
+  PROSESS,
+  TILSTAND,
+  KOSTHOLD,
+  KREVDE,
+  STOPPORD,
+  MERKE_ALIAS,
+} from "./ordbok.js";
+import { normaliser, ordsett, har, lesStorrelse, tall } from "./tekst.js";
+
+function kanoniske(sett, lexikon) {
+  const treff = [];
+  for (const [key, aliaser] of Object.entries(lexikon)) {
+    if (aliaser.some((alias) => har(sett, alias))) treff.push(key);
+  }
+  return treff.sort();
+}
+
+export function finnType(sett) {
+  for (const type of TYPER) {
+    const treff =
+      type.no.some((alias) => har(sett, alias)) ||
+      type.se.some((alias) => har(sett, alias));
+    if (treff) return type;
+  }
+  return null;
+}
+
+export function normaliserMerke(merke) {
+  const navn = normaliser(merke);
+  return MERKE_ALIAS[navn] || navn || null;
+}
+
+function lesFett(produkt) {
+  const tekst = [produkt.name, produkt.variant_description]
+    .filter(Boolean)
+    .join(" ");
+  const treff = tekst.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  return treff ? tall(treff[1]) : null;
+}
+
+// MME krever samme merke, serie, trinn og variant. Trinnet er tallet i navnet,
+// serien er produktlinjen (Pro, BabySemp, Sensilac) og varianten er variantnavnet.
+function lesMme(type, sett, merke) {
+  if (!type || type.key !== "mme") return null;
+  const serie = sett.tokens.has("pro")
+    ? "pro"
+    : sett.tokens.has("sensilac")
+      ? "sensilac"
+      : sett.tokens.has("babysemp")
+        ? "babysemp"
+        : sett.tokens.has("combiotik")
+          ? "combiotik"
+          : null;
+  const trinn = ["1", "2", "3", "4"].find((tallet) => sett.tokens.has(tallet)) || null;
+  const varianter = ["sensipro", "sensisoft", "combiotik"].filter((v) => sett.tokens.has(v));
+  const variant = varianter.length
+    ? `${varianter.sort().join("+")}${sett.tokens.has("plus") ? "+" : ""}`
+    : null;
+  const merker = ["nan", "semper", "hipp"];
+  const funnet =
+    merker.find((m) => sett.tokens.has(m)) ||
+    (merke ? merker.find((m) => merke.startsWith(m)) : null) ||
+    merke ||
+    null;
+  return { merke: funnet, serie, trinn, variant };
+}
+
+function finnUkjente(egenskaper) {
+  const krav = (egenskaper.type && KREVDE[egenskaper.type.key]) || [];
+  return krav.filter((navn) => !egenskaper[navn] || egenskaper[navn].length === 0);
+}
+
+export function lesProdukt(produkt = {}) {
+  const sett = ordsett(produkt.name, produkt.brand, produkt.variant_description);
+  const type = finnType(sett);
+  const merke = normaliserMerke(produkt.brand);
+  const kjottslag = kanoniske(sett, KJOTTSLAG);
+  // Produkttypen kan selv fastslå kjøttslaget (bacon er svin, kalkonbacon er
+  // kalkun). Det er en dokumentert egenskap ved typen, ikke en gjetning.
+  if (type?.kjott && !kjottslag.includes(type.kjott)) kjottslag.push(type.kjott);
+
+  const egenskaper = {
+    id: produkt.id || null,
+    navn: produkt.name || "",
+    merke,
+    strekkode: produkt.barcode || null,
+    type: type ? { key: type.key, etikett: type.etikett, familie: type.familie } : null,
+    kjottslag: kjottslag.sort(),
+    melkeklasse: kanoniske(sett, MELKEKLASSE),
+    smak: kanoniske(sett, SMAK),
+    prosess: kanoniske(sett, PROSESS),
+    tilstand: kanoniske(sett, TILSTAND),
+    kosthold: kanoniske(sett, KOSTHOLD),
+    etterslep:
+      type && ETTERSLEP[type.key]
+        ? ETTERSLEP[type.key].filter((alias) => har(sett, alias)).sort()
+        : [],
+    fett: lesFett(produkt),
+    storrelse: lesStorrelse(produkt),
+    mme: lesMme(type, sett, merke),
+    navneord: [...sett.tokens].filter(
+      (token) => token.length > 2 && !STOPPORD.includes(token) && token !== merke,
+    ),
+  };
+  egenskaper.ukjente = finnUkjente(egenskaper);
+  return egenskaper;
+}
