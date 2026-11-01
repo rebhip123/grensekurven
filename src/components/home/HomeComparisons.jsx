@@ -9,7 +9,7 @@ import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 // De fire godkjente vareparene, rett under søket på forsiden. Krever ingen
 // innlogging: bare godkjente koblinger, produkter, priser og valutakurs leses.
-export default function HomeComparisons() {
+export default function HomeComparisons({ onListChange }) {
   const [source, setSource] = useState(null);
   const tick = useTabActiveTick();
   // Kortene regnes ut på nytt når fanen blir aktiv, slik at et tilbud som er
@@ -92,7 +92,11 @@ export default function HomeComparisons() {
       </h2>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         {cards.map((card) => (
-          <HomeComparisonCard key={card.match_id} card={card} />
+          <HomeComparisonCard
+            key={card.match_id}
+            card={card}
+            onListChange={onListChange}
+          />
         ))}
       </div>
       {/* Den generelle forklaringen samles her, ikke på hvert kort. */}

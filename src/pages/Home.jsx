@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -10,11 +10,7 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { formatKr, isUsablePrice, rateStatusLine } from "@/lib/pricing";
-import {
-  buildShoppingRows,
-  savingTotals,
-  swedishEstimate,
-} from "@/lib/shopping";
+import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import CategoryIcon from "@/components/CategoryIcon";
@@ -25,30 +21,6 @@ import { CATEGORY_LINKS } from "@/lib/categoryLinks";
 // Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
 const PIG_URL =
   "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
-
-// Oppsummeringen regnes alltid fra råvarene som er hentet, aldri fra et lagret
-// beløp. Da kan aldersgrensene vurderes på nytt uten nye nettverkskall.
-function summarizeList(raw) {
-  const rows = buildShoppingRows(
-    raw.items,
-    raw.productsById,
-    raw.obsByProduct,
-    raw.matchByProduct,
-    raw.rateRow,
-  );
-  // Besparelse: samme summering som i handlelisten, det vil si bare par der
-  // begge priser er nylig kontrollert, og alltid for brukerens valgte mengde.
-  const totals = savingTotals(rows);
-  // Prisoverslag og prisdekning regnes over de samme varene: bare dem som
-  // faktisk inngår i det svenske beløpet.
-  const swedish = swedishEstimate(rows);
-  return {
-    count: swedish.total,
-    priced: swedish.coverage,
-    estimate: swedish.estimate,
-    saving: totals.saving != null && totals.saving > 0 ? totals.saving : null,
-  };
-}
 
 export default function Home() {
   const navigate = useNavigate();
@@ -122,109 +94,31 @@ export default function Home() {
     };
   }, []);
 
-  // Handlelisteoppsummering: antall varer, prisdekning, overslag og gyldig besparelse
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        const lists =
-          (
-            await base44.entities.ShoppingLists.filter(
-              { created_by_id: me.id },
-              { limit: 20 },
-            )
-          ).items || [];
-        const list = lists[0];
-        if (!list) {
-          if (!cancelled) setListSummary({ count: 0 });
-          return;
-        }
-        const items =
-          (
-            await base44.entities.ShoppingListItems.filter(
-              { list_id: list.id },
-              { limit: 200 },
-            )
-          ).items || [];
-        if (!items.length) {
-          if (!cancelled) setListSummary({ count: 0 });
-          return;
-        }
-        const ids = items.map((i) => i.product_id);
-        const [prods, matches, ratePage] = await Promise.all([
-          base44.entities.Products.filter({ id: { $in: ids } }, { limit: 200 }),
-          base44.entities.ProductMatches.filter(
-            {
-              $or: [
-                { no_product_id: { $in: ids } },
-                { se_product_id: { $in: ids } },
-              ],
-              status: "approved",
-            },
-            { limit: 100 },
-          ),
-          base44.entities.ExchangeRates.filter(
-            { currency: "SEK" },
-            { sort: "-rate_date", limit: 1 },
-          ),
-        ]);
-        const allIds = (prods.items || []).map((p) => p.id);
-        const relatedIds = [
-          ...new Set(
-            (matches.items || [])
-              .map((m) =>
-                allIds.includes(m.no_product_id)
-                  ? m.se_product_id
-                  : m.no_product_id,
-              )
-              .filter(Boolean),
-          ),
-        ];
-        const [related, obs] = await Promise.all([
-          relatedIds.length
-            ? base44.entities.Products.filter(
-                { id: { $in: relatedIds } },
-                { limit: 100 },
-              )
-            : Promise.resolve({ items: [] }),
-          base44.entities.PriceObservations.filter(
-            { product_id: { $in: [...allIds, ...relatedIds] }, is_current: true },
-            { limit: 400 },
-          ),
-        ]);
-        if (cancelled) return;
-        const rateRow = ratePage.items?.[0] || null;
-        const productsById = Object.fromEntries(
-          [...(prods.items || []), ...(related.items || [])].map((p) => [
-            p.id,
-            p,
-          ]),
-        );
-        const obsByProduct = {};
-        for (const o of obs.items || []) (obsByProduct[o.product_id] ||= []).push(o);
-        const matchByProduct = {};
-        for (const m of matches.items || []) {
-          matchByProduct[m.no_product_id] = m;
-          matchByProduct[m.se_product_id] = m;
-        }
-        const raw = {
-          items,
-          productsById,
-          obsByProduct,
-          matchByProduct,
-          rateRow,
-        };
-        listRaw.current = raw;
-        setListSummary(summarizeList(raw));
-      } catch {
-        if (!cancelled) setListSummary({ count: null });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  // Handlelisteoppsummering: antall varer, prisdekning, overslag og gyldig
+  // besparelse. Kalles også på nytt når forsiden har lagt til en vare, slik at
+  // sammendraget alltid viser de lagrede radene. Et eldre svar fra en tidligere
+  // henting kan aldri overskrive et nyere.
+  const summaryRun = useRef(0);
+  const refreshListSummary = useCallback(async () => {
+    const run = ++summaryRun.current;
+    const current = () => summaryRun.current === run;
+    try {
+      const me = await base44.auth.me();
+      const { summary, raw } = await loadListSummary(
+        base44.entities,
+        me.id,
+      );
+      if (!current()) return;
+      listRaw.current = raw;
+      setListSummary(summary);
+    } catch {
+      if (current()) setListSummary({ count: null });
+    }
   }, []);
+
+  useEffect(() => {
+    refreshListSummary();
+  }, [refreshListSummary]);
 
   // Blir fanen aktiv igjen, vurderes de samme råvarene på nytt. Har en pris
   // eller kurs passert aldersgrensen mens fanen lå i bakgrunnen, forsvinner
@@ -323,7 +217,7 @@ export default function Home() {
       </section>
 
       {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
-      <HomeComparisons />
+      <HomeComparisons onListChange={refreshListSummary} />
 
       {/* 5. Fire snarveier i to kolonner */}
       <section className="mt-6 grid grid-cols-2 gap-3">

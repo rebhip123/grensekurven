@@ -23,6 +23,7 @@ import {
   sidePriceView,
 } from "@/lib/productSideView";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
+import { addProductToList } from "@/lib/listSave";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
   differences,
@@ -206,39 +207,15 @@ export default function ProductDetail() {
         return;
       }
       const me = await base44.auth.me();
-      const lists =
-        (
-          await base44.entities.ShoppingLists.filter(
-            { created_by_id: me.id },
-            { limit: 1 },
-          )
-        ).items || [];
-      const list =
-        lists[0] ||
-        (await base44.entities.ShoppingLists.create({
-          name: "Min handleliste",
-          destination_country: "SE",
-        }));
-      const existing = (
-        await base44.entities.ShoppingListItems.filter(
-          { list_id: list.id, product_id: id },
-          { limit: 20 },
-        )
-      ).items?.find((item) => !item.desired_unit);
-      const fields = {
-        list_id: list.id,
-        product_id: id,
-        quantity: Math.min(99, qty + (existing?.quantity || 0)),
-        ...(personalValid
-          ? {
-              personal_no_price: ownNoPrice,
-              personal_no_price_recorded_at: new Date().toISOString(),
-            }
-          : {}),
-      };
-      if (existing)
-        await base44.entities.ShoppingListItems.update(existing.id, fields);
-      else await base44.entities.ShoppingListItems.create(fields);
+      // Samme felles lagringsflyt som forsiden bruker, med sidens antall og
+      // brukerens egen norske pris. Egen liste, eksisterende rad og taket på
+      // 99 pakker følger de samme reglene på begge flater.
+      await addProductToList(base44.entities, {
+        userId: me.id,
+        productId: id,
+        packages: qty,
+        personalPrice: personalValid ? ownNoPrice : null,
+      });
       setAdded(true);
     } catch {
       setActionError("Kunne ikke lagre varen. Prøv igjen.");

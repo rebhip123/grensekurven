@@ -3,6 +3,7 @@ import { Image } from "@/components/ui/image";
 import CategoryIcon from "@/components/CategoryIcon";
 import { productIconGroup } from "@/lib/productIcon";
 import { untilLabel } from "@/lib/comparisonPreview";
+import AddToListButton from "@/components/home/AddToListButton";
 
 const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
@@ -151,7 +152,7 @@ function Side({ country, view, emphasizeUnit }) {
   );
 }
 
-export default function HomeComparisonCard({ card }) {
+export default function HomeComparisonCard({ card, onListChange }) {
   const { view, pair } = card;
   return (
     <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4 sm:p-5">
@@ -209,6 +210,16 @@ export default function HomeComparisonCard({ card }) {
         <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
       </div>
+
+      {/* Direkte lagring nederst: den svenske varen og den svenske pakningen.
+          Ligger utenfor produktlenkene, så et trykk aldri åpner produktsiden. */}
+      {view.se.available && card.seSide.product?.id && (
+        <AddToListButton
+          productId={card.seSide.product.id}
+          productName={view.se.name}
+          onAdded={onListChange}
+        />
+      )}
     </article>
   );
 }
