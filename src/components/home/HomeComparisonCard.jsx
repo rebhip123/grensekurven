@@ -155,34 +155,24 @@ export default function HomeComparisonCard({ card }) {
   const { view, pair } = card;
   return (
     <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
-        >
-          {pair.label}
-        </span>
-        {view.unitMain && (
-          <span className="text-sm font-medium text-slate-500">
-            Sammenlignes per {view.no.unit}
-          </span>
-        )}
-      </div>
-      <h3 className="mt-2 break-words text-base font-bold leading-snug text-slate-900">
+      {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}
+      <span
+        className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
+      >
+        {pair.label}
+      </span>
+      <h3 className="mt-1.5 break-words text-base font-bold leading-snug text-slate-900">
         {card.title}
       </h3>
       {view.pairText && (
-        <p className="mt-1 break-words text-sm leading-snug text-slate-600">
+        <p className="mt-0.5 break-words text-sm leading-snug text-slate-600">
           {view.pairText}
         </p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-4">
-        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
-        <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
-      </div>
-
+      {/* Prisforskjellen står før de to prisfeltene */}
       <div
-        className={`mt-4 rounded-2xl p-4 ${
+        className={`mt-3 rounded-2xl px-3 py-2.5 ${
           TONE_BOX[view.status.tone] || TONE_BOX.none
         }`}
       >
@@ -203,15 +193,21 @@ export default function HomeComparisonCard({ card }) {
           {view.diffText || view.status.label}
         </p>
         {view.diffText ? (
-          <p className="mt-1 text-sm leading-snug text-slate-600">
+          <p className="mt-0.5 text-sm leading-snug text-slate-600">
             Sammenlignet {view.basis}.
           </p>
         ) : null}
         {view.status.note && (
-          <p className="mt-1 break-words text-sm leading-snug text-amber-800">
+          <p className="mt-0.5 break-words text-sm leading-snug text-amber-800">
             {view.status.note}
           </p>
         )}
+      </div>
+
+      {/* De to prisene, med riktig bilde eller kategoriikon per vare */}
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
+        <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
       </div>
     </article>
   );

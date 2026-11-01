@@ -1,0 +1,220 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+import react from "@vitejs/plugin-react";
+import { MemoryRouter } from "react-router-dom";
+import { rateRow } from "./helpers.mjs";
+import {
+  FRONT_PAGE_PAIRS,
+  buildFrontPageCards,
+} from "../src/lib/frontPageComparisons.js";
+
+// Kortets rekkefølge og merking testes på den faktiske komponenten, med
+// syntetiske priser. Prisene er valgt slik at hver formulering kan oppstå:
+// Sverige billigst, Norge billigst og lik enhetspris.
+const DAY = 86400000;
+const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
+const [KJOTT] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
+const RATE = rateRow(93.58);
+
+const product = (over) => ({
+  quantity: 400,
+  unit: "g",
+  package_label: "400 g",
+  package_uncertain: false,
+  category: "Kjøtt",
+  ...over,
+});
+
+function renderCard({ noPrice, sePrice, noAge = 1 }) {
+  const products = {
+    no_kjott: product({
+      id: "no_kjott",
+      name: "Kjøttdeig 14% Fett",
+      brand: "First price",
+      country: "NO",
+      source: "meny",
+    }),
+    se_kjott: product({
+      id: "se_kjott",
+      name: "Nötfärs 12%",
+      brand: "Scan",
+      quantity: 500,
+      package_label: "500 g",
+      country: "SE",
+      source: "primat",
+      category: "Kött",
+    }),
+  };
+  const observations = [
+    {
+      id: "o1",
+      product_id: "no_kjott",
+      store_name: "MENY (nettbutikk)",
+      store_country: "NO",
+      channel: "online",
+      source: "meny",
+      price_type: "regular",
+      is_current: true,
+      confirmed_at: daysAgo(noAge),
+      price: noPrice,
+      currency: "NOK",
+    },
+    {
+      id: "o2",
+      product_id: "se_kjott",
+      store_name: "Coop",
+      store_chain: "coop",
+      store_country: "SE",
+      channel: "store",
+      source: "primat",
+      price_type: "regular",
+      is_current: true,
+      confirmed_at: daysAgo(1),
+      price: sePrice,
+      currency: "SEK",
+      location_verified: false,
+    },
+  ];
+  const card = buildFrontPageCards(
+    [
+      {
+        id: KJOTT,
+        no_product_id: "no_kjott",
+        se_product_id: "se_kjott",
+        status: "approved",
+      },
+    ],
+    products,
+    observations,
+    RATE,
+  )[0];
+  assert.ok(card, "kortet ble ikke tegnet");
+  return card;
+}
+
+// Bare kortets egen prisforskjellblokk, slik at farger ikke leses fra sidene.
+function diffBlock(html) {
+  const start = html.indexOf('<div class="mt-3 rounded-2xl');
+  assert.ok(start >= 0, "fant ikke prisforskjellblokken");
+  const end = html.indexOf("</div>", start);
+  assert.ok(end > start, "prisforskjellblokken ble ikke lukket");
+  return html.slice(start, end);
+}
+
+test("det faktiske kortet viser prisforskjellen før prisene fra Norge og Sverige", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule(
+      "/src/components/home/HomeComparisonCard.jsx",
+    );
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(HomeComparisonCard, {
+          card: renderCard({ noPrice: 64.9, sePrice: 65 }),
+        }),
+      ),
+    );
+
+    const diff = diffBlock(html);
+    assert.match(diff, /lavere per kg i Sverige/);
+    assert.match(diff, /Bekreftet prisforskjell/);
+    // Både navnet/relasjonen og prisforskjellen står over de to prisfeltene.
+    const diffAt = html.indexOf("Bekreftet prisforskjell");
+    const noAt = html.indexOf(">Norge<");
+    const seAt = html.indexOf(">Sverige<");
+    assert.ok(noAt > 0 && seAt > 0, "begge prisfelt må tegnes");
+    assert.ok(diffAt < noAt, "prisforskjellen skal stå før Norge");
+    assert.ok(diffAt < seAt, "prisforskjellen skal stå før Sverige");
+    assert.ok(
+      html.indexOf("Tilsvarende vare") < diffAt,
+      "relasjonen skal stå øverst som kontekst",
+    );
+  } finally {
+    await server.close();
+  }
+});
+
+test("det faktiske kortet skriver riktig når Norge er billigst og når prisen er lik", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule(
+      "/src/components/home/HomeComparisonCard.jsx",
+    );
+    const render = (card) =>
+      renderToStaticMarkup(
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(HomeComparisonCard, { card }),
+        ),
+      );
+
+    // Norge 20 kr/400 g = 50 kr/kg mot Sverige 80 SEK/500 g ≈ 149,7 kr/kg.
+    const norway = diffBlock(render(renderCard({ noPrice: 20, sePrice: 80 })));
+    assert.match(norway, /lavere per kg i Norge/);
+    assert.doesNotMatch(norway, /lavere per kg i Sverige/);
+
+    // 40 kr/400 g = 100 kr/kg, og samme beløp omregnet på svensk side.
+    const equal = diffBlock(
+      render(renderCard({ noPrice: 40, sePrice: 50 / (RATE.rate / 100) })),
+    );
+    assert.match(equal, /Samme enhetspris/);
+    assert.doesNotMatch(equal, /lavere per kg/);
+  } finally {
+    await server.close();
+  }
+});
+
+test("grønn merking brukes bare når prisgrunnlaget er bekreftet", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule(
+      "/src/components/home/HomeComparisonCard.jsx",
+    );
+    const render = (card) =>
+      renderToStaticMarkup(
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(HomeComparisonCard, { card }),
+        ),
+      );
+
+    // Kontrollert i går: bekreftet grunnlag, grønn merking.
+    const confirmed = diffBlock(render(renderCard({ noPrice: 64.9, sePrice: 65 })));
+    assert.match(confirmed, /text-\[#165D39\]/);
+    assert.doesNotMatch(confirmed, /text-amber-800/);
+
+    // Norsk pris er 10 dager gammel: veiledende, aldri grønn.
+    const guided = diffBlock(
+      render(renderCard({ noPrice: 64.9, sePrice: 65, noAge: 10 })),
+    );
+    assert.match(guided, /Veiledende prisforskjell – ikke bekreftet/);
+    assert.match(guided, /text-amber-800/);
+    assert.doesNotMatch(guided, /text-\[#165D39\]/);
+    // Tallet står fortsatt, men alltid med veiledende-merking.
+    assert.match(guided, /lavere per kg i Sverige/);
+  } finally {
+    await server.close();
+  }
+});

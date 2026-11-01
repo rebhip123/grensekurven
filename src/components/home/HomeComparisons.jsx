@@ -90,17 +90,23 @@ export default function HomeComparisons() {
       <h2 className="text-base font-bold text-slate-900">
         Utvalgte sammenligninger
       </h2>
-      <p className="mt-1 text-sm leading-snug text-slate-600">
-        Norsk side er en dokumentert norsk referansepris, ikke en garanti for
-        laveste pris i Norge. Svensk side er en navngitt butikkpris når stedet er
-        dokumentert, ellers en kjedereferanse. Svenske beløp er omregnet med
-        Norges Bank-kurs og derfor merket ca.
-      </p>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         {cards.map((card) => (
           <HomeComparisonCard key={card.match_id} card={card} />
         ))}
       </div>
+      {/* Den generelle forklaringen samles her, ikke på hvert kort. */}
+      <details className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white px-4">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+          Slik sammenligner vi
+        </summary>
+        <p className="mb-3 text-sm leading-relaxed text-slate-600">
+          Norsk side er en dokumentert norsk referansepris, ikke en garanti for
+          laveste pris i Norge. Svensk side er en navngitt butikkpris når stedet
+          er dokumentert, ellers en kjedereferanse. Svenske beløp er omregnet med
+          Norges Bank-kurs og derfor merket ca.
+        </p>
+      </details>
     </section>
   );
 }
