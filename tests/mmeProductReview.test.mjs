@@ -107,7 +107,8 @@ test("1,2 kg-SKU og ukjente mål løftes ikke til den dokumenterte 800 g-varen",
     amount_reported: 1200, unit_reported: "g", package_label: "1.2kg" }), "nan_2");
   assert.equal(result.dry_weight_g, null);
   assert.equal(result.gtin_matches_evidence, false);
-  assert.equal(reviewMmeProduct(nan(), "unknown").evidence, null);
+  for (const key of ["unknown", "__proto__", "constructor", null])
+    assert.equal(reviewMmeProduct(nan(), key).evidence, null);
 });
 
 test("kjedeland fyller ikke inn valuta; bare uttrykkelig SEK blir reported_sek", () => {

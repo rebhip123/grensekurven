@@ -27,7 +27,8 @@ function weightClaims(value) {
 }
 
 export function reviewMmeProduct(row, targetKey) {
-  const evidence = MME_PRODUCT_EVIDENCE[targetKey] || null;
+  const evidence = Object.hasOwn(MME_PRODUCT_EVIDENCE, targetKey)
+    ? MME_PRODUCT_EVIDENCE[targetKey] : null;
   const issues = [];
   const currency = typeof row?.currency_reported === "string"
     ? row.currency_reported.trim().toUpperCase() : "";
