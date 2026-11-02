@@ -5,7 +5,8 @@ Funksjonen kan kjøres manuelt med POST av en innlogget administrator. Den er ik
 til forsiden, importknapper, prisjobben eller noen tidsplan.
 
 Den utfører nøyaktig to faste GET-kall, `q=hipp` og `q=nan`, uten URL-er eller
-søkeord fra kallet. Redirects avvises, hvert kall har 15 sekunders tidsgrense,
+søkeord fra kallet. `redirect: "manual"` støttes av Base44s edge-miljø og avviser
+3xx-svar uten å følge dem. Hvert kall har 15 sekunders tidsgrense,
 svaret begrenses til 2 MiB og høyst 250 rader undersøkes fra hvert svar.
 
 Resultatet viser navnetreff for HiPP Combiotik 1/2 og NAN PRO 1/2. Det skiller

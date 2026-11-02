@@ -18,6 +18,8 @@ const scalar = (value) => typeof value === "number" && Number.isFinite(value)
   ? value : text(value, 80);
 
 async function readPayload(response) {
+  if (response.status >= 300 && response.status < 400)
+    throw new Error(`Kilden svarte med videresending (HTTP ${response.status}); den følges ikke`);
   if (!response.ok) throw new Error(`Kilden svarte HTTP ${response.status}`);
   if (Number(response.headers.get("content-length")) > MAX_BYTES)
     throw new Error("Kildesvaret er for stort");
@@ -90,7 +92,7 @@ export async function previewMmeSources({ user = null, fetcher = fetch, now = Da
   const queries = await Promise.all(MME_QUERIES.map(async (query) => {
     try {
       const response = await fetcher(`${SOURCE}?q=${query}`, {
-        method: "GET", redirect: "error", signal: AbortSignal.timeout(15000),
+        method: "GET", redirect: "manual", signal: AbortSignal.timeout(15000),
       });
       const payload = await readPayload(response);
       const inspected = payload.data.slice(0, MAX_ROWS);
