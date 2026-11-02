@@ -55,6 +55,32 @@ test("drikkeklar og ukjent form vises som slike; gram alene blir ikke pulver", a
   assert.deepEqual(result.body.targets.find((t) => t.key === "nan_1").rows.map((r) => r.form_reported), ["liquid", "unknown", "conflicting"]);
 });
 
+test("dokumentert MME-tørrvekt står separat fra kildens ferdigblandede volum", async () => {
+  const result = await previewMmeSources({ user: admin, now, fetcher: async () => reply([
+    product({ name: "NAN Pro 1 0m 800g", amount: 6200, unit: "ml", package: "6200 ml" }),
+  ]) });
+  const row = result.body.targets.find((t) => t.key === "nan_1").rows[0];
+  assert.equal(row.amount_reported, 6200);
+  assert.equal(row.unit_reported, "ml");
+  assert.equal(row.form_reported, "unknown");
+  assert.equal(row.product_review?.dry_weight_g, 800);
+  assert.equal(row.product_review?.currency_status, "missing");
+  assert.equal(row.product_review?.can_compare, false);
+});
+
+test("drf og prisvilkår beholdes i MME-kildeprøven", async () => {
+  const prices = { regular: 100, offer: { price: 90, label: "test", valid_from: null, valid_until: "2026-11-03" },
+    member_multiprice: { price: 80, quantity: 2 } };
+  const result = await previewMmeSources({ user: admin, now, fetcher: async () => reply([
+    product({ name: "NAN PRO 1 drf", gtin: "8445290748010", amount: 200, unit: "ml", prices }),
+  ]) });
+  const row = result.body.targets.find((t) => t.key === "nan_1").rows[0];
+  assert.equal(row.form_reported, "liquid");
+  assert.deepEqual(row.prices_reported.offer, prices.offer);
+  assert.deepEqual(row.prices_reported.member_multiprice, prices.member_multiprice);
+  assert.equal(row.product_review?.dry_weight_g, null);
+});
+
 test("lesetid erstatter aldri manglende, framtidig eller ugyldig prisdato", async () => {
   const dates = [null, "not-a-date", "2026-11-04T12:00:00Z", "2026-10-01T12:00:00Z"];
   const result = await previewMmeSources({ user: admin, now,
