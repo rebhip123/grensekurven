@@ -27,7 +27,7 @@ test("prøven bruker bare de to faste GET-adressene og endrer ikke inputdata", a
     fetcher: async (url, options) => { calls.push([url, options.method, options.redirect]); return reply(input); },
   });
   assert.deepEqual(calls.map((c) => c[0]).sort(), ["https://primat.nu/api/v3/demo/products?q=hipp", "https://primat.nu/api/v3/demo/products?q=nan"]);
-  assert.ok(calls.every((c) => c[1] === "GET" && c[2] === "error"));
+  assert.ok(calls.every((c) => c[1] === "GET" && c[2] === "manual"));
   assert.deepEqual(input, before);
   assert.equal(result.body.can_import, false);
   const rows = result.body.targets.find((t) => t.key === "nan_1").rows;
@@ -89,6 +89,22 @@ test("et gyldig, tomt demoutvalg betyr bare ingen treff i dette svaret", async (
   assert.equal(result.body.status, "ok");
   assert.equal(result.body.scope, "returned_demo_rows");
   assert.ok(result.body.targets.every((t) => t.rows.length === 0));
+});
+
+test("edge-støttet redirectmodus følger aldri en videresending", async () => {
+  for (const status of [301, 302, 307, 308]) {
+    const calls = [];
+    const result = await previewMmeSources({ user: admin, now, fetcher: async (url, options) => {
+      if (options.redirect === "error") throw new TypeError("Invalid redirect value at edge");
+      calls.push(url);
+      assert.equal(options.redirect, "manual");
+      return new Response(null, { status, headers: { Location: "https://example.test/not-followed" } });
+    } });
+    assert.equal(calls.length, 2, "begge faste adresser leses uten ekstra kall");
+    assert.equal(result.body.status, "error");
+    assert.ok(result.body.queries.every((q) => q.status === "error" && /videresending/.test(q.error)));
+    assert.ok(result.body.targets.every((t) => t.rows.length === 0));
+  }
 });
 
 test("store og ugyldige svar avgrenses og merkes", async () => {
