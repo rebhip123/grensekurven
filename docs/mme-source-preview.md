@@ -32,6 +32,46 @@ Etter kodegjennomgang kan administrator bruke funksjonstesteren med tom JSON
 `{}`. Vurder kilderesultatet før en eventuell separat importbestilling.
 Prisregler, valutavakt og daglig kildeutvalg skal ikke endres for å kjøre prøven.
 
+## Dokumentert tørrvekt, uten import
+
+Hver rad har nå en separat `product_review`. Den følgende, avgrensede listen
+er dokumentert på forhandlerens egne produktsider 2. november 2026:
+
+| Mål | Svensk GTIN | Pulverets nettovekt | Produktdokumentasjon |
+|---|---|---|---|
+| HiPP Combiotik 1 | 4062300365667 | 600 g | [Apotea](https://www.apotea.se/hipp-combiotik-1-pulver-600-g) |
+| HiPP Combiotik 2 | 4062300365681 | 600 g | [Apotea](https://www.apotea.se/hipp-combiotik-2-pulver-600-g) |
+| NAN PRO 1 | 8445290382825 | 800 g | [Apotea](https://www.apotea.se/nestle-nan-pro-1-800-g) |
+| NAN PRO 2 | 8445290179715 | 800 g | [Apotea](https://www.apotea.se/nestle-nan-pro-2-800-g) |
+
+Dette er produktdokumentasjon, ikke Apotea-priser. Det returnerte Primat-beløpet
+beholder sin opprinnelige kilde og prisdato. Dokumentert nettovekt legges ikke
+inn i råfeltene `amount_reported`/`unit_reported`, som fortsatt kan vise
+4651/4478/6200 ml. Volumet brukes aldri som pulvervekt, og det regnes ingen
+enhetspris eller besparelse her.
+
+Bare den konkrete GTIN-en kan få dokumentert tørrvekt. Motstrid i navn, merke,
+trinn, vekt, form, oppgitt land eller flerpakning gir konflikt og ingen
+`dry_weight_g`. NAN HA, drikkeklare og 1,2 kg-varianter erstatter ikke 800 g.
+`form_reported` og `form_from_evidence` skilles, så gram alene fortsatt ikke
+blir en påstand om pulverform. Dette er en begrenset produktkontroll, ikke
+garanti for alle mulige motstridende fritekster eller medisinsk likeverdighet.
+Alle rader beholder `requires_market_pair_review`, `can_import: false` og
+`can_compare: false`.
+
+`currency_status` er `missing`, `reported_sek` eller `unexpected`. Bare
+uttrykkelig SEK i kilderaden gir `currency_code: "SEK"`; manglende valuta
+fylles ikke inn fra kjede eller land. Primats [offisielle API-dokumentasjon](https://primat.nu/api)
+og [OpenAPI-kontrakt](https://primat.nu/api/v3/openapi.json), lest 2. november,
+beskriver svenske priser, men produkt-/prisfeltene angir ingen valutakontrakt.
+SEK som valutakode for disse radene er derfor fortsatt et åpent punkt før
+registrering. Ingen konto, API-nøkkel, betalt prøveperiode eller leverandørkontakt
+er opprettet for denne kontrollen.
+
+Prøven bevarer også tilbudets `price`, `label`, `valid_from` og `valid_until`,
+samt vanlig og medlemsbetinget flerkjøp separat. De velges ikke som grunnlag og
+omregnes ikke; vilkårene skal ikke forsvinne under en senere vurdering.
+
 Produsentgrunnlag kontrollert 2. november 2026:
 
 - [HiPP Norge 1](https://www.hipp.no/combiotikr/produkter/hipp-combiotikr-1/hipp-combiotikr-1-pulver-46577/)

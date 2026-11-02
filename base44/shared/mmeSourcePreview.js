@@ -1,6 +1,7 @@
 import { productMatchesQuery, normalizeSearch } from "./catalogPolicy.js";
 import { controlTime } from "./pricePolicy.js";
 import { accessDecision } from "./syncAlert.js";
+import { reviewMmeProduct } from "./mmeProductReview.js";
 
 // Kun en lesende prøve av det begrensede demoutvalget, aldri en importjobb.
 export const MME_QUERIES = Object.freeze(["hipp", "nan"]);
@@ -52,13 +53,21 @@ async function readPayload(response) {
 
 function previewRow(item, now) {
   const prices = {};
-  for (const key of ["regular", "offer", "member"])
+  for (const key of ["regular", "member"])
     if (item.prices?.[key] != null) prices[key] = scalar(item.prices[key]);
-  if (item.prices?.multiprice != null) {
-    const multi = item.prices.multiprice;
-    prices.multiprice = multi && typeof multi === "object"
+  for (const key of ["multiprice", "member_multiprice"]) {
+    if (item.prices?.[key] == null) continue;
+    const multi = item.prices[key];
+    prices[key] = multi && typeof multi === "object"
       ? { price: scalar(multi.price), quantity: scalar(multi.quantity) }
       : scalar(multi);
+  }
+  if (item.prices?.offer != null) {
+    const offer = item.prices.offer;
+    prices.offer = offer && typeof offer === "object" ? {
+      price: scalar(offer.price), label: text(offer.label),
+      valid_from: text(offer.valid_from, 80), valid_until: text(offer.valid_until, 80),
+    } : scalar(offer);
   }
   const name = text(item.name) || "";
   const brand = text(item.brand);
@@ -66,7 +75,7 @@ function previewRow(item, now) {
   const packageLabel = text(item.package);
   const description = normalizeSearch([name, category, packageLabel].filter(Boolean).join(" "));
   const powder = /\b(pulver|powder)\b/.test(description);
-  const liquid = /\b(drikkeklar|drickfardig|fardigblandad|rtd)\b/.test(description);
+  const liquid = /\b(drf|drikkeklar|drickfardig|fardigblandad|rtd)\b/.test(description);
   const confirmed = text(item.confirmed_at, 80);
   return {
     name, brand, category, package_label: packageLabel,
@@ -126,7 +135,8 @@ export async function previewMmeSources({ user = null, fetcher = fetch, now = Da
         ...target,
         rows: unique.filter((row) =>
           (!row.country_reported || row.country_reported.toUpperCase() === "SE") &&
-          productMatchesQuery(row, target.query)),
+          productMatchesQuery(row, target.query))
+          .map((row) => ({ ...row, product_review: reviewMmeProduct(row, target.key) })),
       })),
     },
   };
