@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
+import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
 
 const STATUS_LABELS = {
   ok: "OK",
@@ -264,6 +265,8 @@ export default function AdminPanel() {
           {message}
         </div>
       )}
+
+      <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">API-status</h2>
       <div className="mt-3 space-y-2.5">
