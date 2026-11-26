@@ -28,9 +28,21 @@ produkter, observasjoner, koblinger, kurser eller logger til appdatabasen og
 sender ingen e-post. Den bruker ingen AI-integrasjon. Backend-/nettverksforbruk
 er fortsatt underlagt plattformens vanlige vilkår.
 
-Etter kodegjennomgang kan administrator bruke funksjonstesteren med tom JSON
-`{}`. Vurder kilderesultatet før en eventuell separat importbestilling.
+Administrator kan åpne **Admin → HiPP og NAN – kildekontroll** og trykke
+**Kontroller HiPP og NAN**. Panelet gjør ingen kildekall ved åpning eller
+faneaktivering. Knappen kaller bare `previewMmeSources` med tom JSON `{}`;
+funksjonstesteren kan fortsatt brukes til samme lesende kontroll.
+Vurder kilderesultatet før en eventuell separat importbestilling.
 Prisregler, valutavakt og daglig kildeutvalg skal ikke endres for å kjøre prøven.
+
+Panelet skiller navnetreff, tomt demoutvalg og kildefeil. Det viser kildens egne
+prisdatoer separat fra kontrollens kjøretid, rå prisbeløp med faktisk oppgitt
+valuta, medlems-/flerkjøpsvilkår og dokumentert tørrvekt separat fra kildens
+volum. Ved manglende valuta står det «valuta mangler»; ingen NOK-omregning
+eller besparelse vises. Produktvurderingen regnes på nytt fra råfeltene med
+samme `reviewMmeProduct`; en vedlagt vurdering kan ikke overstyre konflikter.
+Panelet har ingen import- eller godkjenningshandling. Et nytt kontrollforsøk
+fjerner det gamle resultatet, også dersom det nye forsøket feiler.
 
 ## Dokumentert tørrvekt, uten import
 
