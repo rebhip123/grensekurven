@@ -59,6 +59,12 @@ garanti for alle mulige motstridende fritekster eller medisinsk likeverdighet.
 Alle rader beholder `requires_market_pair_review`, `can_import: false` og
 `can_compare: false`.
 
+Kontrollen dekker også flerpakning som bare er oppgitt i pakningsetiketten,
+for eksempel `2 x 800 g`, `2-pack` og `2 st`. Slike rader får konflikt selv
+om varenavnet sier 800 g og strekkoden er kjent. Navn og pakningsetikett
+undersøkes hver for seg, slik at MME-trinn 2 ikke blir et pakningsantall ved
+å kobles til ordet «pack» i et annet felt.
+
 `currency_status` er `missing`, `reported_sek` eller `unexpected`. Bare
 uttrykkelig SEK i kilderaden gir `currency_code: "SEK"`; manglende valuta
 fylles ikke inn fra kjede eller land. Primats [offisielle API-dokumentasjon](https://primat.nu/api)
