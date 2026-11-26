@@ -160,6 +160,8 @@ describe("computeUnitPrice – enhetspriser", () => {
 });
 
 describe("søkeresultater – usikre pakninger gir aldri besparelse", () => {
+  // Pakningsvernet testes med ferske priser; aldersgrenser har egne klokketester.
+  const confirmedAt = new Date().toISOString();
   const observation = (productId, country, currency, price) => ({
     product_id: productId,
     store_country: country,
@@ -168,7 +170,7 @@ describe("søkeresultater – usikre pakninger gir aldri besparelse", () => {
     price,
     price_type: "regular",
     is_current: true,
-    confirmed_at: "2026-10-25T02:01:44Z",
+    confirmed_at: confirmedAt,
     source: country === "NO" ? "meny" : "primat",
   });
 

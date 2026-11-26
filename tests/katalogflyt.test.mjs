@@ -8,7 +8,9 @@ import {
 } from "../src/lib/catalogReturn.js";
 import { rateRow } from "./helpers.mjs";
 
-const now = new Date("2026-10-25T12:00:00Z").toISOString();
+// Disse testene gjelder kildetekst og pakning, og trenger ferske testpriser.
+// Aldersgrensene kontrolleres separat i klokketestene.
+const now = new Date().toISOString();
 
 function observation(overrides = {}) {
   return {
@@ -21,7 +23,7 @@ function observation(overrides = {}) {
     price_type: "regular",
     price: 20,
     currency: "SEK",
-    price_date: "2026-10-25",
+    price_date: now.slice(0, 10),
     confirmed_at: now,
     is_current: true,
     channel: "store",

@@ -54,7 +54,8 @@ export function reviewMmeProduct(row, targetKey) {
     /\b(drf|drikkeklar|drickfardig|fardigblandad|rtd)\b/.test(name)) {
     issues.push("liquid_or_conflicting_form"); conflict = true;
   }
-  const multi = [...name.matchAll(/(\d+)\s*(?:[x×]|-?\s*(?:pack|pk|p)\b)/g)];
+  const multi = [name, normalizeSearch(String(row?.package_label || ""))].flatMap((value) =>
+    [...value.matchAll(/(\d+)\s*(?:[x×]|-?\s*(?:pack|pakker|pakke|pakk|stk|st|pcs|pk|p)\b)/g)]);
   const unit = String(row?.unit_reported || "").trim().toLowerCase();
   const amount = positiveNumber(row?.amount_reported);
   if (multi.some((m) => Number(m[1]) > 1) ||

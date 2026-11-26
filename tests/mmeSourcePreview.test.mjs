@@ -81,6 +81,28 @@ test("drf og prisvilkår beholdes i MME-kildeprøven", async () => {
   assert.equal(row.product_review?.dry_weight_g, null);
 });
 
+test("flerpakning bare i pakningsetiketten kan ikke bli dokumentert som én MME-boks", async () => {
+  for (const label of ["2 x 800 g", "2 × 800 g", "2-pack", "2 st", "2 stk", "2 pakker"]) {
+    const result = await previewMmeSources({ user: admin, now, fetcher: async () => reply([
+      product({ name: "NAN PRO 1 800g", amount: 6200, unit: "ml", package: label }),
+    ]) });
+    const row = result.body.targets.find((t) => t.key === "nan_1").rows[0];
+    assert.equal(row.package_label, label);
+    assert.equal(row.product_review?.identity_status, "conflict", label);
+    assert.equal(row.product_review?.dry_weight_g, null);
+    assert.ok(row.product_review?.issues.includes("multipack_not_documented_for_target"));
+  }
+  const result = await previewMmeSources({ user: admin, now, fetcher: async () => reply([
+    product({ name: "NAN PRO 1 800g", amount: 6200, unit: "ml", package: "1 x 800 g" }),
+  ]) });
+  assert.equal(result.body.targets.find((t) => t.key === "nan_1").rows[0].product_review.dry_weight_g, 800);
+  // Trinnet i navnet må ikke kombineres med et antallsløst pakningsord.
+  const separate = await previewMmeSources({ user: admin, now, fetcher: async () => reply([
+    product({ name: "NAN PRO 2", gtin: "8445290179715", amount: 6200, unit: "ml", package: "pack" }),
+  ]) });
+  assert.equal(separate.body.targets.find((t) => t.key === "nan_2").rows[0].product_review.dry_weight_g, 800);
+});
+
 test("lesetid erstatter aldri manglende, framtidig eller ugyldig prisdato", async () => {
   const dates = [null, "not-a-date", "2026-11-04T12:00:00Z", "2026-10-01T12:00:00Z"];
   const result = await previewMmeSources({ user: admin, now,
