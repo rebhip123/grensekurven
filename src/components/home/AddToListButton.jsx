@@ -1,3 +1,4 @@
+import { shoppingEntities } from "@/lib/shoppingItemClient";
 import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -17,7 +18,7 @@ export default function AddToListButton({ productId, productName, onAdded }) {
     try {
       const result = await addFromCard({
         auth: base44.auth,
-        entities: base44.entities,
+        entities: shoppingEntities(base44),
         productId,
         holder: submitting,
         onStart: () => setStatus("saving"),

@@ -1,3 +1,4 @@
+import { shoppingEntities } from "@/lib/shoppingItemClient";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -97,7 +98,7 @@ export default function ShoppingList() {
   const writes = useRef(null);
   if (!writes.current) {
     writes.current = createWriteQueue({
-      save: (id, patch) => base44.entities.ShoppingListItems.update(id, patch),
+      save: (id, patch) => shoppingEntities(base44).ShoppingListItems.update(id, patch),
       onStatus: (id, status, detail) => {
         if (status === "saving")
           setSavingIds((prev) => ({ ...prev, [id]: true }));
@@ -316,7 +317,7 @@ export default function ShoppingList() {
 
   const removeItem = async (item) => {
     try {
-      await base44.entities.ShoppingListItems.delete(item.id);
+      await shoppingEntities(base44).ShoppingListItems.delete(item.id);
       setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
     } catch {
       setMessage("Varen ble ikke fjernet. Prøv igjen.");
