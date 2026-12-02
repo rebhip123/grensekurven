@@ -92,6 +92,17 @@ export function parsePackage(description, weighted = false) {
   };
 }
 
+export function parseBundlePrice(text, explicitCents = null) {
+  // Les bare entydige flerkjøp: hele kroner, eksplisitt desimaltegn,
+  // hevede øretall eller separat ørefelt. Ikke gjett desimalplassering.
+  const match = text.match(/^(\d{1,2})\s*(?:för|for)\s+(\d{1,5})(?:[,.](\d{2})|([⁰¹²³⁴⁵⁶⁷⁸⁹]{2}))?$/i);
+  if (!match || Number(match[1]) < 2) return null;
+  if (explicitCents !== null && (match[3] || match[4] || !/^\d{2}$/.test(explicitCents))) return null;
+  const cents = explicitCents ?? match[3] ?? (match[4] ? [...match[4]].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") : "00");
+  const price = Number(match[2]) + Number(cents) / 100;
+  return price > 0 ? { count: Number(match[1]), price } : null;
+}
+
 // load is injected so the same parser is exercised in Node tests and Deno.
 export function parseSwedishOffers(html, source, load, now = new Date()) {
   const $ = load(html);
@@ -117,16 +128,27 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
       )
       .first();
     const priceText = clean(priceEl.text());
-    const bundle = priceText.match(/^(\d{1,2})\s*(?:för|for)\s+(\d{1,5})$/i);
+    const superscript = priceEl.find("sup");
+    const basePriceEl = priceEl.clone();
+    basePriceEl.find("sup").remove();
+    const basePriceText = clean(basePriceEl.text());
+    const supText = clean(superscript.text());
+    const bundle = superscript.length
+      ? parseBundlePrice(
+          basePriceText,
+          superscript.length === 1 &&
+            priceText === clean(basePriceText + supText) ? supText : "",
+        )
+      : parseBundlePrice(priceText);
     const cents = clean(priceEl.next("div").find("span").first().text());
-    if (!bundle && (!/^\d{1,5}$/.test(priceText) || !/^\d{2}$/.test(cents))) {
+    if (!bundle && (superscript.length || !/^\d{1,5}$/.test(priceText) || !/^\d{2}$/.test(cents))) {
       warnings.push(`Kort ${index + 1}: ukjent prisformat`);
       return;
     }
     // Prisen er totalpris for hele flerkjøpet, aldri per enhet.
-    const bundleCount = bundle ? Number(bundle[1]) : null;
+    const bundleCount = bundle ? bundle.count : null;
     const sourcePrice = bundle
-      ? Number(bundle[2])
+      ? bundle.price
       : Number(priceText) + Number(cents) / 100;
     if (!(sourcePrice > 0)) return;
     const description = clean(card.find("h3").first().next("p").text());
