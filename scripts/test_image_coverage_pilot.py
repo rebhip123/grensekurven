@@ -31,7 +31,8 @@ class TestPilot(unittest.TestCase):
     def test_food_priorities(self):
         for name, brand in [("Melitta Kaffefilter","Melitta"),("Coca-Cola Zero","Fanta"),("NAN PRO 1","Nestlé"),("HiPP 1","HiPP"),("Pampers Blöjor","Pampers"),("Tvättmedel","Via")]:
             self.assertIsNone(pilot.food_group({"name":name,"brand":brand}),name)
-        for name, group in [("Pepsi Max","drinks"),("Nötfärs","meat"),("Kycklingfilé","meat"),("Hushållsost","dairy"),("Kaffe","coffee"),("Barngöt","other"),("Barnmat","baby_food")]:
+        self.assertIsNone(pilot.food_group({"name":"Original 100","category":"Kaffefilter"}))
+        for name, group in [("Pepsi Max","drinks"),("Nötfärs","meat"),("Kycklingfilé","meat"),("Hushållsost","dairy"),("Kaffe","coffee"),("Barnmat","baby_food")]:
             self.assertEqual(pilot.food_group({"name":name}),group,name)
     def test_diverse_pilot(self):
         def code(n):

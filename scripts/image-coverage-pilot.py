@@ -32,7 +32,7 @@ def candidates(rows):
     for row in rows:
         if eligible(row):
             code = row["barcode"].strip()
-            selected.setdefault(code, []).append({"name":row.get("name",""),"brand":row.get("brand",""),"package_label":row.get("package_label","")})
+            selected.setdefault(code, []).append({"name":row.get("name",""),"brand":row.get("brand",""),"package_label":row.get("package_label",""),"category":row.get("category","")})
     return selected
 
 def normalized(value):
@@ -48,17 +48,17 @@ def food_group(row):
         return None
     if (brand == "fanta" and re.search(r"\bcoca cola\b|\bpepsi\b",name)) or (brand in {"coca cola","pepsi"} and re.search(r"\bfanta\b",name)):
         return None
-    if re.search(r"\b(?:bacon\w*|notfars\w*|blandfars\w*|kottfars\w*|kyckling\w*|flaskfile\w*|falukorv\w*|salami\w*|kott\w*|entrecote\w*)\b",full):
+    if re.search(r"\b(?:meat|bacon\w*|notfars\w*|blandfars\w*|kottfars\w*|kyckling\w*|flaskfile\w*|falukorv\w*|salami\w*|kott\w*|entrecote\w*)\b",full):
         return "meat"
-    if re.search(r"\b(?:pepsi\w*|coca cola|cola|fanta|lask\w*|energidryck\w*|red bull|monster)\b",full):
+    if re.search(r"\b(?:drinks|pepsi\w*|coca cola|cola|fanta|lask\w*|energidryck\w*|red bull|monster)\b",full):
         return "drinks"
-    if re.search(r"\b(?:hushallsost\w*|ost|smor|mozzarella|feta|yoghurt)\b",full):
+    if re.search(r"\b(?:dairy|hushallsost\w*|ost|smor|mozzarella|feta|yoghurt)\b",full):
         return "dairy"
     if re.search(r"\b(?:kaffe\w*|coffee|espresso)\b",full):
         return "coffee"
     if re.search(r"\b(?:barnmat|barngrot|babygrot)\b",full):
         return "baby_food"
-    if re.search(r"\b(?:pasta\w*|havregryn|ris|tomat\w*|mjol|brod)\b",full):
+    if re.search(r"\b(?:pantry|pasta\w*|havregryn|ris|tomat\w*|mjol|brod)\b",full):
         return "pantry"
     if re.search(r"\b(?:godis|choklad\w*|chips)\b",full):
         return "snacks"
