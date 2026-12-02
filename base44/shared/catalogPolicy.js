@@ -2,7 +2,7 @@ export const CATEGORIES = [
   {
     id: "baby",
     name: "Baby og barn",
-    pattern: /morsmelkerstatning|modersmjölksersättning|tilskuddsblanding|tillskottsnäring|babysemp|\bnan\s*(?:pro|sensilac|[1-4])\b|combiotik|bleier?\b|blöj(?:a|or)\b|buksebleier?|byxblöj(?:a|or)|babygrøt|babygröt|barnemat|barnmat|babymat|våtservietter|våtservetter|välling|velling|\bspädbarn\b|\bspedbarn\b/i,
+    pattern: /morsmelkerstatning|modersmjölksersättning|tilskuddsblanding|tillskottsnäring|babysemp|\bnan\s*(?:pro|sensilac|[1-4])\b|combiotik|bleier?\b|blöj(?:a|or)\b|buksebleier?|byxblöj(?:a|or)|babygrøt|babygröt|barnemat|barnmat|babymat|våtserviett(?:er)?|våtservett(?:er)?|baby wipes|babywipes|\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b|välling|velling|\bspädbarn\b|\bspedbarn\b/i,
   },
   {
     id: "meat",
@@ -76,7 +76,7 @@ const SYNONYMS = {
 // er like, og brukes ikke av prisvalg, kandidatmotor eller godkjenning.
 const WORD_GROUPS = [
   ["barnemat", "barnmat", "babymat"],
-  ["vatservietter", "vatservetter"],
+  ["vatserviett", "vatservietter", "vatservett", "vatservetter", "baby wipes", "babywipes"],
   ["melk", "mjolk"],
   ["kjottdeig", "kottfars", "notfars"],
   ["kylling", "kyckling"],
@@ -91,7 +91,8 @@ const WORD_GROUPS = [
   ["sjokolade", "choklad"],
   ["kjeks", "kex"],
   ["bleie", "bleier", "bloja", "blojor", "byxbloja", "byxblojor"],
-  ["buksebleie", "buksebleier", "byxbloja", "byxblojor"],
+  ["buksebleie", "buksebleier", "byxbloja", "byxblojor", "pants"],
+  ["babygrøt", "babygrot", "barnegrøt", "barnegrot", "barngrot"],
   ["morsmelkerstatning", "modersmjolksersattning", "mjolkersattning"],
   ["tilskuddsblanding", "tillskottsnaring"],
 ];
@@ -172,6 +173,12 @@ export function productMatchesQuery(product, query) {
   const queryWords = words(term);
   if (!queryWords.length) return false;
   if (!mmeStageMatches(product, queryWords)) return false;
+  // A generic diaper search can include both types, but a pants query must
+  // never expand to plain diapers. English Pants and Swedish byxblöja are valid.
+  if (queryWords.some(w => ["buksebleie", "buksebleier", "byxbloja", "byxblojor", "pants"].includes(w))) {
+    const text = normalizeSearch([product.name, product.variant_description, product.category].filter(Boolean).join(" "));
+    if (!/\\b(?:bukseblei\\w*|byxbloj\\w*|pants)\\b/.test(text)) return false;
+  }
   const text = words(
     [
       product.name,

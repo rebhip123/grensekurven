@@ -148,9 +148,9 @@ export default function Search() {
         <section aria-label="Babyvarer" className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-3">
           <p className="text-sm font-semibold text-slate-800">Finn varen du allerede bruker</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {[{label:"Alle babyvarer",q:""},{label:"Bleier",q:"bleier"},{label:"Våtservietter",q:"våtservietter"},{label:"Barnemat",q:"barnemat"}].map(item=><button key={item.label} type="button" aria-pressed={q===item.q} onClick={()=>change("q",item.q)} className="min-h-[44px] rounded-full border border-[#E5E0D5] px-3 text-sm font-medium text-[#165D39]">{item.label}</button>)}
+            {[{label:"Alle babyvarer",q:""},{label:"Bleier",q:"bleier"},{label:"Buksebleier",q:"buksebleier"},{label:"Våtservietter",q:"våtservietter"},{label:"Barnemat",q:"barnemat"}].map(item=><button key={item.label} type="button" aria-pressed={q===item.q} onClick={()=>change("q",item.q)} className="min-h-[44px] rounded-full border border-[#E5E0D5] px-3 text-sm font-medium text-[#165D39]">{item.label}</button>)}
           </div>
-          <p className="mt-2 text-xs text-slate-600">Sjekk størrelse, pakningsantall og variant. Søk etter nøyaktig produktnavn ved behov.</p>
+          <p className="mt-2 text-xs text-slate-600">Sjekk bleietype, størrelse og antall i pakken. Sammenlign pris per bleie eller serviett når antallet er dokumentert. Søk etter nøyaktig produktnavn ved behov.</p>
         </section>
       )}
       {/* Søk */}
