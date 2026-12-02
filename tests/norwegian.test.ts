@@ -781,3 +781,21 @@ describe("kandidatvinduet skjuler aldri gamle priser", () => {
     expect(chosen[0].key).toBe(oldKey);
   });
 });
+
+
+describe("match-aware MENY discovery", () => {
+  it("includes an exact barcode hint even in a one-product discovery window", () => {
+    const a="https://meny.no/varer/kjott/kjottdeig-11111111";
+    const b="https://meny.no/varer/kjott/kjottdeig-22222222";
+    const pool=buildGroupCandidates([a,b],{window:1,priorityKeys:new Set(["meny:gtin:22222222"])});
+    expect(pool.map(c=>c.url)).toEqual([b]);
+  });
+  it("never displaces an overdue existing price with a new barcode hint", () => {
+    const a="https://meny.no/varer/kjott/kjottdeig-11111111";
+    const b="https://meny.no/varer/kjott/kjottdeig-22222222";
+    const oldKey="meny:gtin:11111111";
+    const pool=buildGroupCandidates([a,b],{window:1,existingKeys:new Set([oldKey]),priorityKeys:new Set(["meny:gtin:22222222"])});
+    const picked=selectBalancedCandidates(pool,{maxProducts:1,checkedAt:new Map([[oldKey,"2026-11-24T00:00:00Z"]]),now:Date.parse("2026-12-02T00:00:00Z")});
+    expect(picked.map(c=>c.url)).toEqual([a]);
+  });
+});
