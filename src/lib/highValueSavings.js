@@ -26,14 +26,14 @@ export function buildHighValueSavings(matches,products,observations,rate,limit=4
     const reference=n.nok*amount.qty/noAmount.qty;
     const cost=s.nok;
     const saving=reference-cost;
-    if(!Number.isFinite(reference)||!Number.isFinite(cost)||!(cost>0)||!(saving>=0.01))continue;
+    if(!Number.isFinite(reference)||!Number.isFinite(cost)||!(reference>0)||!(cost>0))continue;
     const row={matchId:match.id,product:se,reference,cost,saving,percent:Math.round(100*saving/reference),sameAmount:Math.abs(amount.qty-noAmount.qty)<1e-9,amountLabel:se.package_label||String(se.quantity)+" "+se.unit,store:s.store||null,locationVerified:s.locationVerified};
     const old=byProduct.get(se.id);
-    // If multiple approved reference pairs exist, use the smallest positive
-    // saving rather than cherry-picking the most expensive Norwegian reference.
+    // If multiple approved reference pairs exist, use the smallest
+    // difference (including zero or a loss) rather than cherry-picking the most expensive Norwegian reference.
     if(!old||row.saving<old.saving)byProduct.set(se.id,row);
   }
-  return [...byProduct.values()].sort((a,b)=>b.saving-a.saving||a.matchId.localeCompare(b.matchId)).slice(0,Math.max(0,Math.min(10,Math.floor(limit)||0)));
+  return [...byProduct.values()].filter(row=>row.saving>=0.01).sort((a,b)=>b.saving-a.saving||a.matchId.localeCompare(b.matchId)).slice(0,Math.max(0,Math.min(10,Math.floor(limit)||0)));
 }
 
 export async function readSavingsPages(entity,query,{limit=200,maxPages=10}={}){
@@ -50,7 +50,7 @@ export async function readSavingsPages(entity,query,{limit=200,maxPages=10}={}){
   throw new Error("Ufullstendig katalog");
 }
 export async function loadSavingsSource(entities){
-  const [matches,rates]=await Promise.all([readSavingsPages(entities.ProductMatches,{status:"approved"}),entities.ExchangeRates.filter({currency:"SEK"},{sort:"-rate_date",limit:1})]);
+  const [matches,rates]=await Promise.all([readSavingsPages(entities.ProductMatches,{status:"approved"},{limit:200,maxPages:2}),entities.ExchangeRates.filter({currency:"SEK"},{sort:"-rate_date",limit:1})]);
   const ids=[...new Set(matches.flatMap(m=>[m.no_product_id,m.se_product_id]).filter(Boolean))];
   const products={},observations=[];
   for(let i=0;i<ids.length;i+=50){

@@ -26,3 +26,9 @@ test("incomplete or repeated cursor results fail closed",async()=>{
  const rows=await readSavingsPages({filter:async(q,{cursor})=>cursor?{items:[2]}:{items:[1],next_cursor:"next"}},{});
  assert.deepEqual(rows,[1,2]);
 });
+
+test("a cheaper approved Norwegian reference prevents cherry-picking a saving",()=>{
+ const a=pair("a",100,60),b=pair("b",50,60);
+ b.matches[0].se_product_id="sa";
+ assert.equal(run(a,b).length,0);
+});
