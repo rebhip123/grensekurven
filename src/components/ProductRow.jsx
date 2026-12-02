@@ -1,7 +1,5 @@
+import ProductImage from "@/components/ProductImage";
 import { ChevronRight } from "lucide-react";
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
 import ProductRowSide from "@/components/search/ProductRowSide";
 import ProductRowPrice from "@/components/search/ProductRowPrice";
 import PairDiffBox from "@/components/search/PairDiffBox";
@@ -15,20 +13,7 @@ const BADGE = {
 function Thumb({ product }) {
   return (
     <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F9F7F2]">
-      {product.image_url ? (
-        <Image
-          src={product.image_url}
-          alt=""
-          className="h-[72px] w-[72px]"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={30}
-          className="text-[#165D39]"
-        />
-      )}
+      <ProductImage product={product} className="h-[72px] w-[72px]" alt="" iconSize={30} />
     </span>
   );
 }
