@@ -8,7 +8,7 @@ export default async function (req) {
     // RLS på Products/Stores/PriceObservations tillater åpne lesinger.
     const body = await req.json().catch(() => ({}));
     return Response.json(await readCatalog(base44, body));
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch {
+    return Response.json({ error: "Kunne ikke hente produktkatalogen." }, { status: 500 });
   }
 }
