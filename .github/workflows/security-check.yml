@@ -1,6 +1,9 @@
 name: Sikkerhetskontroll
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - release/combined-app
   pull_request:
     paths:
       - 'base44/entities/**'
