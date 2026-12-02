@@ -1,3 +1,4 @@
+import { shoppingEntities } from "@/lib/shoppingItemClient";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -210,7 +211,7 @@ export default function ProductDetail() {
       // Samme felles lagringsflyt som forsiden bruker, med sidens antall og
       // brukerens egen norske pris. Egen liste, eksisterende rad og taket på
       // 99 pakker følger de samme reglene på begge flater.
-      await addProductToList(base44.entities, {
+      await addProductToList(shoppingEntities(base44), {
         userId: me.id,
         productId: id,
         packages: qty,

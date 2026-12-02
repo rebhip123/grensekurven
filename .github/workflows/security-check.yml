@@ -5,6 +5,9 @@ on:
     paths:
       - 'base44/entities/**'
       - 'base44/functions/**'
+      - 'base44/shared/**'
+      - 'src/**'
+      - 'tests/**'
       - 'tests/securityBoundaries.test.mjs'
       - 'tests/rlsPrivacy.test.mjs'
       - 'package.json'

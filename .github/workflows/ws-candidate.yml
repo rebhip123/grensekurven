@@ -16,10 +16,12 @@ jobs:
           node-version: '22'
       - name: Resolve targeted patched dependency in disposable checkout
         run: |
-          npm pkg set 'overrides.engine.io-client.ws=8.23.0'
+          npm pkg set 'overrides.ws=8.23.0'
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package-lock.json","utf8")); delete p.packages["node_modules/ws"]; fs.writeFileSync("package-lock.json",JSON.stringify(p,null,2)+"\n")'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls @base44/sdk socket.io-client engine.io-client ws
+          node -e 'const p=require("./package-lock.json"); const entries=Object.entries(p.packages).filter(([k])=>k.endsWith("/ws")); if(!entries.length || entries.some(([,v])=>v.version!=="8.23.0")) process.exit(1)'
       - name: Full tests
         run: npm test
       - name: Build
