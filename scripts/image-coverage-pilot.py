@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import re
+import unicodedata
 import time
 import urllib.request
 import urllib.error
@@ -34,20 +35,65 @@ def candidates(rows):
             selected.setdefault(code, []).append({"name":row.get("name",""),"brand":row.get("brand",""),"package_label":row.get("package_label","")})
     return selected
 
+def normalized(value):
+    return re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFKD", str(value or "")).encode("ascii","ignore").decode().lower()).strip()
+
+def food_group(row):
+    # Food-only API. Do not spend this pilot on filters, hygiene, or infant
+    # formula (separate rights/regulatory review). Unknown foods remain last.
+    name = normalized(row.get("name"))
+    brand = normalized(row.get("brand"))
+    full = " ".join((name, brand, normalized(row.get("category"))))
+    if re.search(r"\b(?:kaffefilter\w*|coffee filters?|filterpapper\w*|bryggfilter\w*|bl[o]?j\w*|bleie\w*|v[ao]tservett\w*|wipes|tvattmedel\w*|tandkram\w*|diskmedel\w*|schampo\w*|morsmelkerstatning\w*|modersmjolksersattning\w*|mjolkersattning\w*|tillskottsnaring\w*|tilskuddsblanding\w*|babysemp\w*|infant formula|follow on formula|mme|nan|hipp|semper)\b",full):
+        return None
+    if (brand == "fanta" and re.search(r"\bcoca cola\b|\bpepsi\b",name)) or (brand in {"coca cola","pepsi"} and re.search(r"\bfanta\b",name)):
+        return None
+    if re.search(r"\b(?:bacon\w*|notfars\w*|blandfars\w*|kottfars\w*|kyckling\w*|flaskfile\w*|falukorv\w*|salami\w*|kott\w*|entrecote\w*)\b",full):
+        return "meat"
+    if re.search(r"\b(?:pepsi\w*|coca cola|cola|fanta|lask\w*|energidryck\w*|red bull|monster)\b",full):
+        return "drinks"
+    if re.search(r"\b(?:hushallsost\w*|ost|smor|mozzarella|feta|yoghurt)\b",full):
+        return "dairy"
+    if re.search(r"\b(?:kaffe\w*|coffee|espresso)\b",full):
+        return "coffee"
+    if re.search(r"\b(?:barnmat|barngrot|babygrot)\b",full):
+        return "baby_food"
+    if re.search(r"\b(?:pasta\w*|havregryn|ris|tomat\w*|mjol|brod)\b",full):
+        return "pantry"
+    if re.search(r"\b(?:godis|choklad\w*|chips)\b",full):
+        return "snacks"
+    return "other"
+
 def prioritize(rows):
-    """Prefer cross-border barcode overlap, then curated border-shopping basics.
-    This is editorial priority, not measured popularity or image availability.
+    """Cross-border barcode overlap first, then diversify food categories.
+    Editorial priorities only; not measured popularity or image availability.
+    Conflicting identities and non-food/infant formula are held for review.
     """
     selected = candidates(rows)
     norwegian = {(r.get("barcode") or "").strip() for r in rows
-        if r.get("country") == "NO" and not any(flagged(r.get(k)) for k in ("is_demo", "is_sample", "is_variant_group", "package_uncertain"))}
-    keywords = re.compile(r"pepsi|coca.cola|bacon|nötfärs|blandfärs|köttfärs|kycklingfil|hushållsost|kaffe|libero|pampers|blöj|våtservett|barnmat|tandkräm|tvättmedel", re.I)
-    def rank(entry):
-        code, products = entry
-        return (0 if code in norwegian else 1,
-                0 if any(keywords.search(p["name"]+" "+p["brand"]) for p in products) else 1,
-                code)
-    return dict(sorted(selected.items(), key=rank))
+        if r.get("country") == "NO" and not any(flagged(r.get(k)) for k in ("is_demo","is_sample","is_variant_group","package_uncertain","sold_by_weight"))}
+    groups = ("meat","drinks","baby_food","dairy","coffee","pantry","snacks","other")
+    buckets = {g: [] for g in groups}
+    overlap = []
+    for code, products in sorted(selected.items()):
+        assigned = {food_group(p) for p in products}
+        if None in assigned or len(assigned) != 1:
+            continue
+        # Different brand/name for a duplicate GTIN warrants manual identity review.
+        if len({(normalized(p["name"]),normalized(p["brand"]),normalized(p["package_label"])) for p in products}) > 1:
+            continue
+        if code in norwegian:
+            overlap.append((code,products))
+        else:
+            buckets[assigned.pop()].append((code,products))
+    ordered = list(overlap)
+    # Round-robin across known food groups before miscellaneous candidates.
+    while any(buckets[g] for g in groups[:-1]):
+        for g in groups[:-1]:
+            if buckets[g]:
+                ordered.append(buckets[g].pop(0))
+    ordered.extend(buckets["other"])
+    return dict(ordered)
 
 def assess(code, payload):
     if payload.get("status") != 1:
@@ -83,8 +129,9 @@ def main():
     if args.lookup and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",args.contact):
         parser.error("valid app contact email required")
     with open(args.csv_file,encoding="utf-8-sig",newline="") as f:
-        selected=prioritize(list(csv.DictReader(f)))
-    report={"eligible_unique_barcodes":len(selected),"lookup_enabled":args.lookup,"review":[]}
+        rows=list(csv.DictReader(f))
+        selected=prioritize(rows)
+    report={"eligible_unique_barcodes":len(candidates(rows)),"prioritized_food_barcodes":len(selected),"lookup_enabled":args.lookup,"review":[]}
     for code,rows in list(selected.items())[:args.limit]:
         entry={"barcode":code,"local_products":rows,"status":"not_checked"}
         if args.lookup:
@@ -107,7 +154,7 @@ def main():
             time.sleep(5)
     with open(args.output,"w",encoding="utf-8") as f:
         json.dump(report,f,ensure_ascii=False,indent=2)
-    print(f"{len(selected)} eligible barcodes; {len(report['review'])} selected; lookup={args.lookup}")
+    print(f"{len(selected)} prioritized food barcodes; {len(report['review'])} selected; lookup={args.lookup}")
 
 if __name__ == "__main__":
     main()
