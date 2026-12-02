@@ -1,5 +1,4 @@
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
+import ProductImage from "@/components/ProductImage";
 
 // Ett tilbudskort. All tekst og merking kommer ferdig vurdert fra offersView –
 // her bestemmes bare oppsettet: 64 px bilde eller kategoriikon, navn, pakning,
@@ -14,25 +13,7 @@ export default function OfferRow({ view, product, onClick }) {
       className="flex w-full items-start gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F1F4EB]">
-        {product?.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={view.title}
-            className="h-16 w-16"
-            fittingType="fill"
-          />
-        ) : (
-          <div
-            className="flex h-16 w-16 items-center justify-center"
-            aria-label="Mangler produktbilde"
-          >
-            <CategoryIcon
-              category={product?.category}
-              size={24}
-              className="text-[#165D39]"
-            />
-          </div>
-        )}
+        <ProductImage product={product} className="h-16 w-16" alt={view.title} iconSize={24} />
       </div>
 
       <div className="min-w-0 flex-1">
