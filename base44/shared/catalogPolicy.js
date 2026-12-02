@@ -1,5 +1,10 @@
 export const CATEGORIES = [
   {
+    id: "baby",
+    name: "Baby og barn",
+    pattern: /morsmelkerstatning|modersmjölksersättning|tilskuddsblanding|tillskottsnäring|babysemp|\bnan\s*(?:pro|sensilac|[1-4])\b|combiotik|bleier?\b|blöj(?:a|or)\b|buksebleier?|byxblöj(?:a|or)|babygrøt|babygröt|barnemat|barnmat|babymat|våtservietter|våtservetter|välling|velling|\bspädbarn\b|\bspedbarn\b/i,
+  },
+  {
     id: "meat",
     name: "Kjøtt og bacon",
     pattern:
@@ -70,6 +75,8 @@ const SYNONYMS = {
 // Søkeord hjelper bare med å finne varer. De dokumenterer aldri at to varer
 // er like, og brukes ikke av prisvalg, kandidatmotor eller godkjenning.
 const WORD_GROUPS = [
+  ["barnemat", "barnmat", "babymat"],
+  ["vatservietter", "vatservetter"],
   ["melk", "mjolk"],
   ["kjottdeig", "kottfars", "notfars"],
   ["kylling", "kyckling"],

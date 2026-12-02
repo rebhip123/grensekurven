@@ -29,6 +29,9 @@ export default function PairDiffBox({ pair }) {
       >
         {pair.diffText || "Ingen beregnet prisforskjell"}
       </span>
+      {pair.diffText && pair.basis && (
+        <span className="mt-1 block break-words text-xs leading-snug text-slate-600">Sammenlignet {pair.basis}. Pant, reise og eventuelt valutapåslag kommer i tillegg.</span>
+      )}
       {pair.note && (
         <span className="mt-1 block break-words text-sm font-medium leading-snug text-amber-800">
           {pair.note}

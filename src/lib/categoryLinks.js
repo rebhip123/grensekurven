@@ -3,6 +3,7 @@
 // tests/categoryLinks.test.mjs holder de to listene like, slik at en ny kategori
 // på serveren ikke kan bli en død lenke – eller omvendt.
 export const CATEGORY_LINKS = [
+  { id: "baby", name: "Baby og barn" },
   { id: "meat", name: "Kjøtt og bacon" },
   { id: "dairy", name: "Ost og meieri" },
   { id: "drinks", name: "Brus og drikke" },

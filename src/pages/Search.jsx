@@ -135,15 +135,24 @@ export default function Search() {
   };
 
   return (
-    <div className="px-4 pb-2 pt-5">
+    <div className="mx-auto max-w-4xl px-4 pb-2 pt-5 sm:px-6">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
-        Matvarer
+        {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
       <p className="mt-1 text-sm leading-snug text-slate-600">
         Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter
         eller stykk.
       </p>
 
+      {category === "baby" && (
+        <section aria-label="Babyvarer" className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-3">
+          <p className="text-sm font-semibold text-slate-800">Finn varen du allerede bruker</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[{label:"Alle babyvarer",q:""},{label:"Bleier",q:"bleier"},{label:"Våtservietter",q:"våtservietter"},{label:"Barnemat",q:"barnemat"}].map(item=><button key={item.label} type="button" aria-pressed={q===item.q} onClick={()=>change("q",item.q)} className="min-h-[44px] rounded-full border border-[#E5E0D5] px-3 text-sm font-medium text-[#165D39]">{item.label}</button>)}
+          </div>
+          <p className="mt-2 text-xs text-slate-600">Sjekk størrelse, pakningsantall og variant. Søk etter nøyaktig produktnavn ved behov.</p>
+        </section>
+      )}
       {/* Søk */}
       <div role="search" className="mt-4">
         <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
