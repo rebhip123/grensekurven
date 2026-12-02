@@ -664,7 +664,7 @@ export function fuelComparison(noRow, seRow, rate, liters, now = Date.now()) {
       : noFresh.key === "guided" || seFresh.key === "guided"
         ? "guided"
         : "fresh";
-  const basis = weakBasis(priceKey, guard);
+  const basis = weakBasis(priceKey, guard, new Date(now));
   const amount = Number(liters);
   const litersOk = Number.isFinite(amount) && amount > 0;
   const usable = basis.key !== "blocked" && litersOk;

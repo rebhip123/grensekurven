@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildCatalogRows, storeOptionLabel } from "../src/lib/catalog.js";
 import { osloDate } from "../base44/shared/pricePolicy.js";
 
-const now = new Date("2026-10-27T10:00:00Z").toISOString();
+const now = new Date().toISOString();
 
 function obs(overrides = {}) {
   return {
