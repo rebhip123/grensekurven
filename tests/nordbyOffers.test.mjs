@@ -130,3 +130,25 @@ test("flerkjøp i prisfeltet krever både antall og totalpris", () => {
   assert.equal(three.min_packages, 3);
   assert.equal(perPackagePrice({ ...three, source: "store_offers" }), 33.333333333333336);
 });
+
+test("flerkjøp med eksplisitt hevede øretall beholder totalpris og antall", () => {
+  for (const text of ["3 for 49⁹⁵", "3 for 49<sup>95</sup>"]) {
+    const { offers, warnings } = parse(page([offerCard(), bundleCard(text)]));
+    assert.deepEqual(warnings, []);
+    assert.equal(offers.length, 2);
+    const offer = offers[1];
+    assert.equal(offer.price, 49.95);
+    assert.equal(offer.min_packages, 3);
+    assert.equal(offer.price_basis, "bundle");
+    assert.equal(offer.price_type, "multiprice");
+    assert.ok(Math.abs(perPackagePrice({ ...offer, source: "store_offers" }) - 16.65) < 1e-9);
+  }
+});
+
+test("ufullstendige hevede øretall blir ikke gjettet", () => {
+  for (const text of ["3 for 49⁹", "3 for 49<sup>9</sup>", "3 for 49<sup>95</sup><sup>00</sup>"]) {
+    const { offers, warnings } = parse(page([offerCard(), bundleCard(text)]));
+    assert.equal(offers.length, 1);
+    assert.deepEqual(warnings, ["Kort 2: ukjent prisformat"]);
+  }
+});
