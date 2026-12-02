@@ -4,6 +4,9 @@ const fail=(status,error)=>({status,body:{error}});
 const ok=item=>({status:200,body:{item}});
 const idOk=v=>typeof v==="string" && v.length>0 && v.length<=200;
 const own=(row,user)=>row && row.created_by_id===user.id;
+// Base44 stamps service-role creations with its own creator metadata.
+// Explicit ownership is set by this server only; legacy rows use their original creator.
+const ownItem=(row,user)=>row && (row.owner_user_id ?? row.created_by_id)===user.id;
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const editable=new Set(["quantity","desired_quantity","desired_unit","personal_no_price","personal_no_price_recorded_at"]);
 function fields(input,creating,now){
@@ -40,7 +43,7 @@ export async function writeShoppingItem({user,body,entities,now=()=>new Date()})
   if(!creating){
     if(!idOk(body.id))return fail(400,"Ugyldig vare.");
     item=await entities.ShoppingListItems.get(body.id);
-    if(!own(item,user))return fail(404,"Varen finnes ikke.");
+    if(!ownItem(item,user))return fail(404,"Varen finnes ikke.");
   }
   const listId=creating?input.list_id:item.list_id;
   if(!idOk(listId))return fail(400,"Ugyldig liste.");
@@ -62,7 +65,7 @@ export async function writeShoppingItem({user,body,entities,now=()=>new Date()})
     if(!idOk(input.product_id))return fail(400,"Ugyldig produkt.");
     const product=await entities.Products.get(input.product_id);
     if(!product)return fail(404,"Produktet finnes ikke.");
-    return ok(await entities.ShoppingListItems.create({...patch,list_id:list.id,product_id:product.id,created_by_id:user.id}));
+    return ok(await entities.ShoppingListItems.create({...patch,list_id:list.id,product_id:product.id,owner_user_id:user.id}));
   }
   if(!Object.keys(patch).length)return fail(400,"Ingen endring.");
   return ok(await entities.ShoppingListItems.update(item.id,patch));

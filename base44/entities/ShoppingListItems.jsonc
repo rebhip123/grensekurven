@@ -29,6 +29,10 @@
     "personal_no_price_recorded_at": {
       "type": "string",
       "description": "Når brukeren registrerte sin egen norske referansepris"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "Faktisk eier av varen. Settes kun av autentisert backend etter kontroll av listeeier."
     }
   },
   "required": [
@@ -41,6 +45,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
         },
         {
           "user_condition": {
