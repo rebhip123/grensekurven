@@ -178,3 +178,22 @@ test("MaxiMat Nordby: rapportert sildetilbud 3 for 49,95 gir 66,60 SEK/kg", () =
     assert.ok(Math.abs(perPackagePrice({ ...offer, source: "store_offers" }) / 0.25 - 66.60) < 1e-9);
   }
 });
+
+test("MaxiMat Nordby 02.12.2026: faktisk prisfelt fra kort 9", () => {
+  // Prisfelt og produkttekst fra brukerens lagrede kildekode.
+  // Urelatert markup og bilder utelatt.
+  const html = `<main><p>Tilbudene gjelder t.o.m. søndag 06. desember</p>
+    <article><div class="px-4 py-6 h-full flex flex-col justify-between">
+      <h3 class="text-center mb-1 text-2xl md:text-3xl tracking-normal leading-none font-bold">Sild i glass</h3>
+      <p class="text-center text-lg tracking-normal leading-none mb-4">Klädesholmen, 250 g, flere smaker</p>
+      <p class="text-red-700 text-center text-[4.375rem] font-extrabold tracking-normal leading-none">3 for 49⁹⁵</p>
+    </div></article></main>`;
+  const { offers, warnings } = parseSwedishOffers(html, SWEDISH_OFFER_SOURCES[1], load, new Date("2026-12-02T12:00:00Z"));
+  assert.deepEqual(warnings, []);
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].price, 49.95);
+  assert.equal(offers[0].min_packages, 3);
+  assert.equal(offers[0].quantity, 250);
+  assert.equal(offers[0].price_basis, "bundle");
+  assert.equal(offers[0].valid_until, "2026-12-06");
+});
