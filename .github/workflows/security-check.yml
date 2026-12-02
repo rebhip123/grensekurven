@@ -21,6 +21,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check removed editor is unused
+        run: |
+          if git grep -inE 'react-quill|ReactQuill|quill' -- src base44 tests; then
+            echo 'Editor reference remains; inspect before merging'
+            exit 1
+          fi
       - name: Check access rules
         run: node --test tests/securityBoundaries.test.mjs tests/rlsPrivacy.test.mjs
       - name: Audit locked dependencies (report only)
@@ -35,7 +41,7 @@ jobs:
           }
           console.log('AUDIT TOTALS', JSON.stringify(a.metadata.vulnerabilities));
           for (const [name, v] of Object.entries(a.vulnerabilities)) {
-            console.log('AUDIT PACKAGE', JSON.stringify({name, severity:v.severity, isDirect:v.isDirect, range:v.range, fixAvailable:v.fixAvailable}));
+            console.log('AUDIT PACKAGE', JSON.stringify({name, severity:v.severity, isDirect:v.isDirect, range:v.range, via:v.via, fixAvailable:v.fixAvailable}));
           }
           JS
       - name: Install locked dependencies
