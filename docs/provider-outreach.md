@@ -1,17 +1,16 @@
-# Grensekurven – avklaringer før kommersiell lansering
-2. desember 2026. Utkast, ikke sendt. Ingen bestilling, registrering eller betalingsforpliktelse.
+# Grensekurven – gratis datatilgang
+2. desember 2026. Oppdatert etter brukerens uttrykkelige krav om null kroner i pris-/bildeabonnement. Tidligere forespørsler om betalte pilotavtaler er trukket fra planen. Utkast, ikke sendt.
 
-## Primat – kontakt@primat.nu
-Kilde: https://primat.nu/api
-Ämne: Prisdata och produktbilder för norsk-svensk gränshandelsapp
+## MENY – nettbutikk@meny.no
+Emne: Vederlagsfri tillatelse til avgrenset prissammenligning
+Hei! Jeg utvikler Grensekurven, en uavhengig norsk-svensk prissammenligningsapp. Kan vi få skriftlig, vederlagsfri tillatelse til å hente et begrenset antall ordinære, offentlig viste produktpriser fra deres nettbutikk og vise varenavn, pakningsstørrelse, pris, kontrolldato og lenke til kilden? Vi vil merke prisene som MENYs nettreferansepriser, ikke som laveste norske butikkpris. Vi ønsker å respektere trafikkgrenser og andre vilkår, og ikke kopiere bilder uten særskilt tillatelse. Har dere en gratis anbefalt teknisk tilgang eller et tillatt avgrenset opplegg? Vi har ikke budsjett for et dataabonnement.
 
-Hej! Jag utvecklar Grensekurven, en oberoende app för att jämföra norska och svenska dagligvarupriser. Vi vill börja med ett begränsat kvalitetssäkrat sortiment (cirka 200 jämförbara produktpar) och särskilt kött, dryck och vardagsvaror. Kan ni erbjuda ett mindre startup-/pilotavtal för kommersiell användning? Vi behöver veta vilka kedjor och faktiska butiker som omfattas (särskilt Nordby/Svinesund), vad confirmed_at och prisvillkoren betyder, vilka möjligheter vi har att lagra och visa prisdata i appen, samt om produktbilder kan användas och på vilka villkor. Finns någon miniminivå, provperiod, tak för anrop och möjlighet att avsluta utan bindningstid? Vi vill inte beställa något innan vi har fått villkoren skriftligt. Tack!
+## Grensebutikkene – MaxiMat Nordby, MaxiMat Svinesund, Nordby Supermarket
+Ämne: Kostnadsfritt samarbete om aktuella gränshandelserbjudanden
+Hej! Jag utvecklar Grensekurven, en oberoende norsk-svensk app som hjälper kunder planera sin inköpsresa. Kan vi få skriftligt, kostnadsfritt tillstånd att läsa och visa ett begränsat urval av era offentliga erbjudanden med produktnamn, mängd, pris, köpvillkor, giltighetstid och länk till butikens egen erbjudandesida? Vi kopierar inte bilder eller hela reklamblad utan särskilt tillstånd. Vi kan följa era önskemål om anropsfrekvens och källhänvisning. Har ni en kostnadsfri datafil, feed eller rekommenderad metod? Vi har ingen budget för dataabonnemang.
 
-## Kassalapp – helge@lisethsolutions.no
-Kilde: https://kassal.app/pris
-Emne: Pilotavtale for prissammenligning Norge–Sverige
-
-Hei! Jeg utvikler Grensekurven, en uavhengig app som sammenligner norske og svenske dagligvarepriser. Vi ønsker i første omgang rundt 200 kvalitetssikrede varepar. Kan dere tilby en rimelig oppstartspilot for kommersiell bruk? Vi ønsker å avklare kjede-/butikkdekning, hva prisdatoen dokumenterer, bruk av GTIN og pakningsstørrelse, lagring/visning av priser og historikk, samt rett til eventuell bruk av produktbilder (inkludert attribusjon). Hva er pris, bindingstid, oppsigelsesvilkår og eventuell prøveperiode? Vi ønsker skriftlige vilkår før vi inngår avtale. Takk!
+## Primat og Kassalapp
+Ingen betalt pilot, prøveperiode eller API-nøkkel. Ikke kontakt om betalte avtaler. Eventuell fremtidig vederlagsfri kommersiell tillatelse må vurderes og godkjennes separat.
 
 ## Mattilsynet – bruk offisiell kontaktkanal
 Kilde: https://www.mattilsynet.no/mat-og-drikke/naeringsmidler-til-saerskilte-grupper/morsmelkerstatning-og-tilskuddsblandinger/regelverk
