@@ -1,0 +1,3 @@
+# MENY-koblinger
+
+Den daglige importen leser nå svenske varer med sideinndeling og slår opp eksisterende koblinger bare for de norske varene i den aktuelle kjøringen. Maks 20 sider à 250; ved avbrutt eller ufullstendig oppslag opprettes ingen nye koblinger i den fasen. Prisimporten beholdes, og feilen logges. Bruker kandidatmotorens identisk/tilsvarende, maks tre per norsk vare. Usikre, demo- og variantgruppevarer går ikke automatisk til kø. Målrettet import foreslår kun samme strekkode. Ingen automatisk godkjenning. Eksisterende vedtak beholdes. Denne endringen øker ikke importbudsjettet (30 MENY-varer per dag), og gir ikke nye faktiske priser før en autorisert import kjøres. Kildetilgang og gjenbruksvilkår må avklares før utvidelse.
