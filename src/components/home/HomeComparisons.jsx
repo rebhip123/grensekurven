@@ -90,7 +90,7 @@ export default function HomeComparisons({ onListChange }) {
       <h2 className="text-base font-bold text-slate-900">
         Utvalgte sammenligninger
       </h2>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
         {cards.map((card) => (
           <HomeComparisonCard
             key={card.match_id}

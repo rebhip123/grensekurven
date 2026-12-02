@@ -1,3 +1,4 @@
+import BorderShoppingLinks from "@/components/home/BorderShoppingLinks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, ArrowRight, Fuel, Tag, ListPlus } from "lucide-react";
@@ -156,17 +157,17 @@ export default function Home() {
   };
 
   return (
-    <div className="px-4 pt-5">
+    <div className="px-4 pt-4 sm:px-6 sm:pt-6">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
-      <header className="flex items-center gap-3">
+      <header className="flex items-center gap-3 rounded-3xl border border-[#DCE8D5] bg-[#EBF1E6] p-4 sm:p-5">
         <Image
           src={PIG_URL}
           alt="Grensekurven-gris med kr-mynt og strikkelue"
-          className="h-14 w-14 shrink-0"
+          className="h-16 w-16 shrink-0 sm:h-20 sm:w-20"
           fittingType="fit"
         />
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-[#17482E] sm:text-3xl">
             Grensekurven
           </h1>
           <p className="text-sm font-medium text-[#165D39]">
@@ -216,11 +217,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 6. Din handleliste – samme tall og prisdekning som før */}
+      <section className="mt-5">
+        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+        {listSummary == null ? (
+          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
+            Henter handlelisten …
+          </p>
+        ) : (
+          <HomeListCard summary={listSummary} />
+        )}
+      </section>
+
+      <BorderShoppingLinks />
+
       {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
       <HomeComparisons onListChange={refreshListSummary} />
 
       {/* 5. Fire snarveier i to kolonner */}
-      <section className="mt-6 grid grid-cols-2 gap-3">
+      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {shortcuts.map(({ label, icon: Icon, action }) => (
           <button
             key={label}
@@ -233,18 +248,6 @@ export default function Home() {
             <span className="text-sm font-bold text-slate-900">{label}</span>
           </button>
         ))}
-      </section>
-
-      {/* 6. Din handleliste – samme tall og prisdekning som før */}
-      <section className="mt-6">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
       </section>
 
       {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
@@ -350,7 +353,7 @@ export default function Home() {
         </div>
       </section>
 
-      <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
+      <p className="mt-5 pb-2 text-xs leading-relaxed text-slate-600">
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
         og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
