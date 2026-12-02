@@ -75,7 +75,7 @@ export default async function(req) {
       id: record.id,
       message: "Takk! Rapporten er sendt og venter på godkjenning.",
     });
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch {
+    return Response.json({ error: "Kunne ikke sende inn rapporten." }, { status: 500 });
   }
 }
