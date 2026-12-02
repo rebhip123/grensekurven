@@ -20,7 +20,7 @@ export default async function(req) {
       primat_key: primatKey,
       kassalapp: !!getKassalKey(),
     });
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch {
+    return Response.json({ error: "Kunne ikke kontrollere integrasjonsstatus." }, { status: 500 });
   }
 }
