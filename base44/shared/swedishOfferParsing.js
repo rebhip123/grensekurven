@@ -92,13 +92,13 @@ export function parsePackage(description, weighted = false) {
   };
 }
 
-function parseBundlePrice(text, explicitCents = null) {
-  // Øre kan stå som Unicode-hevet skrift eller i et eget <sup>-element.
-  // Aldri gjett hvor desimaltegnet skal stå i en ubrutt tallstreng.
-  const match = text.match(/^(\d{1,2})\s*(?:för|for)\s+(\d{1,5})([⁰¹²³⁴⁵⁶⁷⁸⁹]{2})?$/i);
+export function parseBundlePrice(text, explicitCents = null) {
+  // Les bare entydige flerkjøp: hele kroner, eksplisitt desimaltegn,
+  // hevede øretall eller separat ørefelt. Ikke gjett desimalplassering.
+  const match = text.match(/^(\d{1,2})\s*(?:för|for)\s+(\d{1,5})(?:[,.](\d{2})|([⁰¹²³⁴⁵⁶⁷⁸⁹]{2}))?$/i);
   if (!match || Number(match[1]) < 2) return null;
-  if (explicitCents !== null && (match[3] || !/^\d{2}$/.test(explicitCents))) return null;
-  const cents = explicitCents ?? (match[3] ? [...match[3]].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") : "00");
+  if (explicitCents !== null && (match[3] || match[4] || !/^\d{2}$/.test(explicitCents))) return null;
+  const cents = explicitCents ?? match[3] ?? (match[4] ? [...match[4]].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("") : "00");
   const price = Number(match[2]) + Number(cents) / 100;
   return price > 0 ? { count: Number(match[1]), price } : null;
 }
@@ -131,10 +131,13 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     const superscript = priceEl.find("sup");
     const basePriceEl = priceEl.clone();
     basePriceEl.find("sup").remove();
+    const basePriceText = clean(basePriceEl.text());
+    const supText = clean(superscript.text());
     const bundle = superscript.length
       ? parseBundlePrice(
-          clean(basePriceEl.text()),
-          superscript.length === 1 ? clean(superscript.text()) : "",
+          basePriceText,
+          superscript.length === 1 &&
+            priceText === clean(basePriceText + supText) ? supText : "",
         )
       : parseBundlePrice(priceText);
     const cents = clean(priceEl.next("div").find("span").first().text());
