@@ -1,0 +1,46 @@
+name: Test avgrenset ws-sikkerhetsrettelse
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ws-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  ws-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve targeted patched dependency in disposable checkout
+        run: |
+          npm pkg set 'overrides.engine.io-client.ws=8.23.0'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls @base44/sdk socket.io-client engine.io-client ws
+      - name: Full tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Report audit
+        run: |
+          npm audit --json > ws-audit.json || true
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const a=JSON.parse(readFileSync('ws-audit.json','utf8'));
+          if(a.error || !a.metadata?.vulnerabilities || !a.vulnerabilities) process.exit(1);
+          console.log('WS AUDIT',JSON.stringify(a.metadata.vulnerabilities));
+          for(const [name,v] of Object.entries(a.vulnerabilities)) console.log('WS PACKAGE',JSON.stringify({name,severity:v.severity,via:v.via}));
+          if(a.metadata.vulnerabilities.high || a.metadata.vulnerabilities.critical) process.exit(1);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ws-tested-lock
+          path: |
+            package.json
+            package-lock.json
+            ws-audit.json
+          retention-days: 3
