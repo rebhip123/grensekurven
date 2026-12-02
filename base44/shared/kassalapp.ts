@@ -3,19 +3,8 @@ import { computeUnitPrice, nameSimilarity, ensureMatch } from "./matching.ts";
 
 const KASSALAPP_URL = "https://kassal.app/api/v1/products";
 
-// Kassalapps weight_unit → grunnenhet (for beregning) og enhetsprisenhet (kg/l/stk)
-export function kassalUnitMap(weightUnit) {
-  const u = (weightUnit || "").toLowerCase();
-  if (u === "g") return { qtyUnit: "g", qtyFactor: 1, unitPriceUnit: "kg" };
-  if (u === "hg") return { qtyUnit: "g", qtyFactor: 0.1, unitPriceUnit: "kg" };
-  if (u === "kg") return { qtyUnit: "kg", qtyFactor: 1, unitPriceUnit: "kg" };
-  if (u === "ml") return { qtyUnit: "ml", qtyFactor: 1, unitPriceUnit: "l" };
-  if (u === "cl") return { qtyUnit: "ml", qtyFactor: 0.01, unitPriceUnit: "l" };
-  if (u === "dl") return { qtyUnit: "l", qtyFactor: 0.1, unitPriceUnit: "l" };
-  if (u === "l") return { qtyUnit: "l", qtyFactor: 1, unitPriceUnit: "l" };
-  if (["piece", "pair", "portion", "dosage"].includes(u)) return { qtyUnit: "stk", qtyFactor: 1, unitPriceUnit: "stk" };
-  return { qtyUnit: null, qtyFactor: 1, unitPriceUnit: null };
-}
+import { kassalUnitMap, kassalPrice, kassalStore, positiveNumber } from "./kassalappData.js";
+export { kassalUnitMap } from "./kassalappData.js";
 
 export function getKassalKey() {
   try {
@@ -66,9 +55,9 @@ export async function syncKassalappQuery(base44, query) {
       const ean = item.ean ? String(item.ean) : null;
       const dedupKey = ean ? `kassalapp:ean:${ean}` : `kassalapp:item:${item.id}`;
       const existingProduct = (await base44.entities.Products.filter({ dedup_key: dedupKey }, { limit: 1 })).items?.[0];
-      const storeEntry = Array.isArray(item.store) ? item.store[0] : null;
-      const storeName = storeEntry?.name || item.vendor || "Ukjent butikk";
-      const chain = (storeEntry?.name || "ukjent").toLowerCase();
+      const storeEntry = kassalStore(item);
+      const storeName = storeEntry?.name;
+      const chain = storeName?.toLowerCase();
       const fields = {
         name: item.name,
         brand: item.brand || item.vendor || null,
@@ -77,7 +66,7 @@ export async function syncKassalappQuery(base44, query) {
         country: "NO",
         source: "kassalapp",
         source_product_id: String(item.id || ""),
-        image_url: item.image || null,
+        // Do not import or overwrite product images until reuse rights are cleared.
       };
       let product;
       if (existingProduct) {
@@ -88,6 +77,12 @@ export async function syncKassalappQuery(base44, query) {
         product = await base44.entities.Products.create({ ...fields, dedup_key: dedupKey, is_demo: false });
         log.products_created += 1;
       }
+      const parsed = kassalPrice(item);
+      // A vendor is not a shop. Never create a price attributed to an unknown store.
+      if (parsed.price != null && !storeEntry) {
+        log.errors.push("Mangler entydig butikk for " + String(item.id || ""));
+      }
+      if (parsed.price != null && storeEntry) {
       const existingStore = (
         await base44.entities.Stores.filter({ source: "kassalapp", name: storeName, country: "NO" }, { limit: 1 })
       ).items?.[0];
@@ -101,17 +96,14 @@ export async function syncKassalappQuery(base44, query) {
             source: "kassalapp",
             is_demo: false,
           });
-      const price = item.current_price != null && isFinite(Number(item.current_price)) ? Number(item.current_price) : null;
-      if (price != null && price > 0) {
+      const price = parsed.price;
         // Kassalapp oppgir ingen kampanjeindikator per vare – prisen registreres som vanlig pris
         const typeKey = "regular";
         const raw = JSON.stringify(item).slice(0, 2000);
         const um = kassalUnitMap(item.weight_unit);
-        const qtyInBase = item.weight != null && isFinite(Number(item.weight)) ? Number(item.weight) * um.qtyFactor : null;
-        const unitPrice =
-          item.current_unit_price != null && isFinite(Number(item.current_unit_price)) && Number(item.current_unit_price) > 0
-            ? Number(item.current_unit_price)
-            : computeUnitPrice(price, qtyInBase, um.qtyUnit);
+        const weight = positiveNumber(item.weight);
+        const qtyInBase = weight != null && um.qtyUnit ? weight * um.qtyFactor : null;
+        const unitPrice = um.unitPriceUnit ? (parsed.unitPrice ?? computeUnitPrice(price, qtyInBase, um.qtyUnit)) : null;
         const unitPriceUnit = um.unitPriceUnit;
         const existingObs = (
           await base44.entities.PriceObservations.filter(
@@ -127,9 +119,9 @@ export async function syncKassalappQuery(base44, query) {
           // Kassalapp oppgir ikke noe dokumentert butikk-kontrolltidspunkt.
           // updated_at er når prisen sist endret seg (changed_at), aldri et
           // ferskhetsbevis – confirmed_at må derfor stå tom.
-          price_date: item.updated_at || item.created_at || null,
-          confirmed_at: null,
-          changed_at: item.updated_at || item.created_at || null,
+          price_date: parsed.date,
+          confirmed_at: parsed.confirmedAt,
+          changed_at: parsed.date,
           raw,
           store_name: store.name,
           store_chain: store.chain,
