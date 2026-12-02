@@ -1,0 +1,7 @@
+# Prioritert prisplan – Grensekurven
+2. desember 2026. Brukerprioritet: MME, brus, kjøtt, populære grensehandelsvarer og stor dokumentert besparelse. Ingen salgsrangering på SKU-nivå.
+
+- Sverige: åtte faste søk (kjøttdeig, bacon, kyllingfilet, ost, smør, cola, Pepsi Max og kaffe) og to roterende søk. I enhver femdagersperiode med vellykket daglig kjøring er alle tidligere ti søkeord med. Nye ord: Pepsi Max, svinefilet, bleier, våtservietter, barnemat, energidrikk, falukorv og vaskemiddel. Totalt fortsatt ti søk per kjøring. Rotasjon etter UTC-dag, ingen ny jobb eller checkpoint.
+- Norge: utvidede MENY-prioriteringsord, men samme gruppekvoter, ferskhetsrangering og grense på 30 produktsider. Ordene er tie-break-hint; ingen garanti for nye varer. Valgfri Kassalapp beholder sine fem søk, ingen aktivering.
+- MME: behold separat lesende admin-kildekontroll for HiPP/NAN; ingen nye dedikerte MME-søk i den publiserte prisjobben før kilde- og markedsføringsvilkår er avklart. Eksisterende generisk import og katalog ikke endret av denne oppgaven.
+- Ingen endring av eksisterende produktposter, prishistorikk, bilder, prisregler, kildeadgang, godkjenninger eller tidsplan. Rotasjonen kan gi sjeldnere oppdateringer av yoghurt, godteri og chips, og et uteblitt dagsløp kan forsinke dekningen. Søketreff, dokumentert ferskhet og faktisk API-dekning må verifiseres før bruk. Kildenes vilkår og kommersielle rettigheter må avklares før utvidet drift. Ingen eksterne oppslag eller live import er kjørt.

@@ -6,19 +6,9 @@ import { syncMenyPrices } from "../../shared/norwegian.ts";
 import { syncSwedishOffers } from "../../shared/swedishOffers.js";
 import { load } from "npm:cheerio@1.2.0";
 
-// Standard søkelister for den daglige prisoppdateringen
-const SE_QUERIES = [
-  "köttfärs",
-  "bacon",
-  "kycklingfilé",
-  "ost",
-  "yoghurt",
-  "smör",
-  "cola",
-  "kaffe",
-  "godis",
-  "chips",
-];
+import { pickDailySwedishQueries, MENY_PRIORITY_HINTS } from "../../shared/borderPricePlan.js";
+
+// Optional Kassalapp remains unchanged; no new service or request budget.
 const NO_QUERIES = ["melk", "brød", "egg", "cola", "kaffe"];
 
 export default async function (req) {
@@ -47,7 +37,7 @@ export default async function (req) {
     }
 
     try {
-      const primat = await syncPrimatQueries(base44, SE_QUERIES);
+      const primat = await syncPrimatQueries(base44, pickDailySwedishQueries());
       result.primat = primat.summary;
       for (const e of primat.summary?.errors || [])
         result.errors.push("Primat: " + e);
@@ -69,7 +59,7 @@ export default async function (req) {
 
     try {
       const norwegian = await syncMenyPrices(base44, {
-        keywords: NO_QUERIES,
+        keywords: [...MENY_PRIORITY_HINTS],
         maxProducts: 30,
       });
       result.meny = norwegian.summary || norwegian;
