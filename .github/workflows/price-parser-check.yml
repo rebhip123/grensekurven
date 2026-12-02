@@ -1,0 +1,28 @@
+name: Prisparser – kontroll
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'base44/shared/swedishOfferParsing.js'
+      - 'base44/shared/swedishOffers.js'
+      - 'tests/bundlePrice.test.mjs'
+      - 'tests/nordbyOffers.test.mjs'
+      - 'tests/offers.test.mjs'
+      - '.github/workflows/price-parser-check.yml'
+permissions:
+  contents: read
+jobs:
+  price-parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated and integration tests
+        run: node --test tests/bundlePrice.test.mjs tests/nordbyOffers.test.mjs tests/offers.test.mjs
+      - name: Build
+        run: npm run build
