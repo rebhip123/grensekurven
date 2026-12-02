@@ -33,16 +33,16 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-[#F9F7F2]">
-      <main className="mx-auto max-w-2xl pb-24">
+      <main className="mx-auto max-w-5xl pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
         {/* Innlogget bruker: kontomeny øverst til høyre. Lukket viser den bare
             Konto-knappen; gjester ser den ikke i det hele tatt. */}
         {isAuthenticated && (
-          <div className="flex items-center justify-end px-4 pt-3">
+          <div className="flex items-center justify-end px-4 pt-3 sm:px-6">
             <AccountMenu />
           </div>
         )}
         <Outlet />
-        <p className="px-4 pt-5 text-center text-[10px] text-slate-400">
+        <p className="px-4 pt-5 text-center text-xs text-slate-600">
           Deler av matutvalget:{" "}
           <a
             href="https://primat.nu"
@@ -66,9 +66,9 @@ export default function Layout() {
           )}
         </p>
       </main>
-      <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5E0D5] bg-white/95 backdrop-blur">
+      <nav aria-label="Hovedmeny" className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5E0D5] bg-white/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur">
         <div
-          className="mx-auto max-w-2xl grid grid-cols-4"
+          className="mx-auto max-w-5xl grid grid-cols-4"
           style={{
             gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
           }}
@@ -79,10 +79,10 @@ export default function Layout() {
               to={path}
               end={path === "/"}
               className={({ isActive }) =>
-                "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors " +
+                "flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] " +
                 (isActive
-                  ? "text-[#165D39]"
-                  : "text-slate-400 hover:text-slate-600")
+                  ? "bg-[#EBF1E6] text-[#165D39]"
+                  : "text-slate-600 hover:text-[#165D39]")
               }
             >
               <Icon size={22} strokeWidth={1.6} />

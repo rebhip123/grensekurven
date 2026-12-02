@@ -71,6 +71,21 @@ function sammenlign(no, se) {
   const forskjeller = [];
   const mangler = [];
   const myke = [];
+  // A generic cola name does not document sugar content. Keep variants apart
+  // even when names, package and barcode happen to agree.
+  if (no.type.key === "brus") {
+    for (const [field, label] of [["brusSukker", "sukkerinnhold"], ["brusKoffein", "koffein"]]) {
+      const a = no[field], b = se[field];
+      if (a.length === 1 && b.length === 1 && a[0] !== b[0])
+        return { konflikt: "ulikt " + label };
+      if (a.length > 1 || b.length > 1 || (!!a.length !== !!b.length) ||
+          (field === "brusSukker" && !a.length && !b.length && no.strekkode !== se.strekkode) ||
+          (field === "brusSukker" && !a.length && !b.length && !no.strekkode)) {
+        mangler.push(label + " er ikke entydig dokumentert på begge sider");
+        myke.push(label);
+      }
+    }
+  }
   let poeng = 40;
 
   // Produktområde før ingrediens: et barnemåltid er ikke en råvare, og dyrefôr
@@ -157,7 +172,7 @@ function sammenlign(no, se) {
       if (KRITISK.has(nokkel)) myke.push(etikett);
       // Bearbeiding som endrer formen på varen (strimlet, terninger) kan heller
       // ikke bekreftes når bare én side nevner den.
-      if (nokkel === "prosess" && [...a, ...b].some((verdi) => verdi === "strimlet" || verdi === "terninger")) {
+      if (nokkel === "prosess" && [...a, ...b].some((verdi) => verdi === "strimlet" || verdi === "terninger" || verdi === "biter")) {
         myke.push(etikett);
       }
     }

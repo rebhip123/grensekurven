@@ -1,7 +1,5 @@
+import ProductImage from "@/components/ProductImage";
 import { Link } from "react-router-dom";
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
 import { untilLabel } from "@/lib/comparisonPreview";
 import AddToListButton from "@/components/home/AddToListButton";
 
@@ -36,20 +34,7 @@ const TONE_AMOUNT = {
 function Thumb({ product }) {
   return (
     <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F9F7F2] sm:h-20 sm:w-20">
-      {product.image_url ? (
-        <Image
-          src={product.image_url}
-          alt={`${product.brand || ""} ${product.name}`.trim()}
-          className="h-16 w-16 sm:h-20 sm:w-20"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={26}
-          className="text-[#165D39]"
-        />
-      )}
+      <ProductImage product={product} className="h-16 w-16 sm:h-20 sm:w-20" alt={`${product.brand || ""} ${product.name}`.trim()} iconSize={26} />
     </span>
   );
 }

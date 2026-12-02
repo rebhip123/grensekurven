@@ -1,4 +1,5 @@
-import { computeUnitPrice, unitFamily, nameSimilarity } from "./matching.ts";
+import { collectMatchPages, proposeImportMatches, swedishBarcodeKeys } from "./importMatchCandidates.js";
+import { computeUnitPrice, unitFamily } from "./matching.ts";
 import { fetchAndStoreRate } from "./exchange.ts";
 import { resolveCapsuleAmount } from "./capsulePackage.ts";
 import { validateMenyUrls } from "./targetedMeny.ts";
@@ -35,6 +36,14 @@ export const MENY_GROUPS = [
       "velling",
       "barnegrøt",
       "bleier",
+      "bleie",
+      "buksebleie",
+      "buksebleier",
+      "våtservietter",
+      "vatservietter",
+      "vatserviett",
+      "libero",
+      "pampers",
       "hipp",
       "nestle",
     ],
@@ -201,7 +210,7 @@ export function assignMenyGroup(url) {
 // som trenger ny kontroll.
 export function buildGroupCandidates(
   urls,
-  { window = GROUP_WINDOW, runIndex = 0, existingKeys = null } = {},
+  { window = GROUP_WINDOW, runIndex = 0, existingKeys = null, priorityKeys = new Set() } = {},
 ) {
   const perGroup = new Map();
   for (const url of urls) {
@@ -212,6 +221,7 @@ export function buildGroupCandidates(
     list.push({
       url,
       key,
+      priority: priorityKeys.has(key),
       group: hit.group,
       keyword: hit.keyword,
       order: (hashString(url) + runIndex * 2654435761) >>> 0,
@@ -222,7 +232,7 @@ export function buildGroupCandidates(
   for (const list of perGroup.values()) {
     const seen = new Set();
     const unique = list.filter((c) => (seen.has(c.key) ? false : seen.add(c.key)));
-    unique.sort((a, b) => a.order - b.order);
+    unique.sort((a, b) => Number(b.priority) - Number(a.priority) || a.order - b.order);
     if (!existingKeys || existingKeys.size === 0) {
       out.push(...unique.slice(0, window));
       continue;
@@ -309,6 +319,8 @@ export function selectBalancedCandidates(
       const da = dueScore(checkedAt.get(a.key), now);
       const db = dueScore(checkedAt.get(b.key), now);
       if (db !== da) return db - da;
+      // Exact barcode hints only break equal-due ties, never displace overdue checks.
+      if (!!b.priority !== !!a.priority) return b.priority ? 1 : -1;
       // Søkeordene fra den daglige jobben prioriteres ved likt behov.
       if (!!b.matched !== !!a.matched) return a.matched ? -1 : 1;
       return a.order - b.order;
@@ -761,9 +773,16 @@ export async function syncMenyPrices(
   // Vinduet per gruppe begrenser bare nye varer; varer vi allerede har priser
   // på tas alltid med i vurderingen, så en gammel pris aldri skjules.
   const catalog = await loadMenyCatalog(base44, log);
+  let swedishCatalog = null;
+  try {
+    swedishCatalog = await collectMatchPages(base44.entities.Products, { country: "SE" });
+  } catch (error) {
+    log.errors.push("Svensk katalog for produktkoblinger: " + (error.message || String(error)));
+  }
   const pool = buildGroupCandidates(allUrls, {
     runIndex,
     existingKeys: catalog.keys,
+    priorityKeys: swedishBarcodeKeys(swedishCatalog || []),
   }).map((c) => ({
     ...c,
     matched: wanted.length ? wanted.some((k) => normSlug(c.url).includes(k)) : false,
@@ -788,6 +807,7 @@ export async function syncMenyPrices(
       existing_considered: pool.filter((c) => catalog.keys.has(c.key)).length,
       never_checked: chosen.filter((c) => !lastChecked.get(c.key)).length,
       refresh_existing: chosen.filter((c) => lastChecked.get(c.key)).length,
+      barcode_candidates: chosen.filter((c) => c.priority).length,
       window_days: FRESHNESS_DAYS,
     };
     candidateUrls = chosen.map((c) => c.url);
@@ -1052,76 +1072,26 @@ export async function syncMenyPrices(
     log.observations_updated = obsToUpdate.length;
   }
 
-  // 6: koblinger – lik GTIN/EAN mot svenske produkter godkjennes, navnelikhet
-  // foreslås som pending
-  const seProducts =
-    (await base44.entities.Products.filter({ country: "SE" }, { limit: 500 }))
-      .items || [];
-  const noProductsNew = productIds.length
-    ? (
-        await base44.entities.Products.filter(
-          { id: { $in: productIds } },
-          { limit: 100 },
-        )
-      ).items || []
-    : [];
-  const allMatches =
-    (await base44.entities.ProductMatches.list({ limit: 1000 })).items || [];
-  const matchKeySet = new Set(
-    allMatches.map((m) => `${m.no_product_id}|${m.se_product_id}`),
-  );
-  const matchesToCreate = [];
-  for (const noP of noProductsNew) {
-    let matchedAny = false;
-    if (noP.barcode) {
-      for (const seP of seProducts) {
-        if (seP.barcode !== noP.barcode) continue;
-        const key = `${noP.id}|${seP.id}`;
-        if (matchKeySet.has(key)) continue;
-        const compat =
-          !!unitFamily(seP.unit) &&
-          unitFamily(seP.unit) === unitFamily(noP.unit) &&
-          Number(seP.quantity) > 0 &&
-          Number(noP.quantity) > 0;
-        matchesToCreate.push({
-          no_product_id: noP.id,
-          se_product_id: seP.id,
-          status: "pending",
-          match_method: "gtin",
-          confidence: 1,
-          notes: compat
-            ? "Lik GTIN/EAN – kontroller størrelse og variant før godkjenning"
-            : "Lik GTIN/EAN, ulik størrelse – kontrolleres",
-        });
-        matchKeySet.add(key);
-        matchedAny = true;
+  // 6: Candidate generation is read-only until the full lookup succeeds.
+  // All proposals remain pending; existing decisions are never overwritten.
+  try {
+    const noProductsNew = productIds.length
+      ? await collectMatchPages(base44.entities.Products, { id: { $in: productIds } })
+      : [];
+    if (noProductsNew.length && swedishCatalog !== null) {
+      const allMatches = await collectMatchPages(base44.entities.ProductMatches, { no_product_id: { $in: noProductsNew.map(p => p.id) } });
+      const seProducts = swedishCatalog;
+      const matchesToCreate = proposeImportMatches({
+        norwegian: noProductsNew, swedish: seProducts, existing: allMatches,
+        targeted: targetedUrls.length > 0,
+      });
+      if (matchesToCreate.length) {
+        await base44.entities.ProductMatches.bulkCreate(matchesToCreate);
+        log.matches_created = matchesToCreate.length;
       }
     }
-    if (matchedAny || targetedUrls.length) continue;
-    // Målrettede varepar vurderes på variant, ikke bare generisk navnelikhet.
-    let best = null;
-    for (const seP of seProducts) {
-      const sim = nameSimilarity(noP.name, seP.name);
-      if (sim >= 0.6 && (!best || sim > best.sim)) best = { product: seP, sim };
-    }
-    if (best) {
-      const key = `${noP.id}|${best.product.id}`;
-      if (!matchKeySet.has(key)) {
-        matchesToCreate.push({
-          no_product_id: noP.id,
-          se_product_id: best.product.id,
-          status: "pending",
-          match_method: "fuzzy",
-          confidence: Math.round(best.sim * 100) / 100,
-          notes: "Foreslått av navnelikhet – må godkjennes",
-        });
-        matchKeySet.add(key);
-      }
-    }
-  }
-  if (matchesToCreate.length) {
-    await base44.entities.ProductMatches.bulkCreate(matchesToCreate);
-    log.matches_created = matchesToCreate.length;
+  } catch (error) {
+    log.errors.push("Produktkoblinger: " + (error.message || String(error)));
   }
 
   log.status =

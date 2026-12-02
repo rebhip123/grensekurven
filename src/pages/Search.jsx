@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
+import { Search as SearchIcon, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
 import {
@@ -135,18 +135,27 @@ export default function Search() {
   };
 
   return (
-    <div className="px-4 pb-2 pt-5">
+    <div className="mx-auto max-w-4xl px-4 pb-2 pt-5 sm:px-6">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
-        Matvarer
+        {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
       <p className="mt-1 text-sm leading-snug text-slate-600">
         Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter
         eller stykk.
       </p>
 
+      {category === "baby" && (
+        <section aria-label="Babyvarer" className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-3">
+          <p className="text-sm font-semibold text-slate-800">Finn varen du allerede bruker</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[{label:"Alle babyvarer",q:""},{label:"Bleier",q:"bleier"},{label:"Buksebleier",q:"buksebleier"},{label:"Våtservietter",q:"våtservietter"},{label:"Barnemat",q:"barnemat"}].map(item=><button key={item.label} type="button" aria-pressed={q===item.q} onClick={()=>change("q",item.q)} className="min-h-[44px] rounded-full border border-[#E5E0D5] px-3 text-sm font-medium text-[#165D39]">{item.label}</button>)}
+          </div>
+          <p className="mt-2 text-xs text-slate-600">Sjekk bleietype, størrelse og antall i pakken. Sammenlign pris per bleie eller serviett når antallet er dokumentert. Søk etter nøyaktig produktnavn ved behov.</p>
+        </section>
+      )}
       {/* Søk */}
       <div role="search" className="mt-4">
-        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
+        <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
           <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
           <input
             aria-label="Søk etter matvarer"
@@ -155,13 +164,18 @@ export default function Search() {
             placeholder="Søk etter vare, merke eller strekkode"
             className="min-w-0 w-full rounded-lg bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#165D39]/40"
           />
+          {q && (
+            <button type="button" aria-label="Tøm søk" onClick={() => change("q", "")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
           {loading && (
             <Loader2
               size={18}
               className="shrink-0 animate-spin text-[#165D39]"
             />
           )}
-        </label>
+        </div>
       </div>
 
       {/* Land */}

@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
-import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
 
 const STATUS_LABELS = {
   ok: "OK",
@@ -24,8 +23,6 @@ export default function AdminPanel() {
   const [productNames, setProductNames] = useState({});
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
-  const [primatQuery, setPrimatQuery] = useState("banan, mjölk, kaffe");
-  const [kassalQuery, setKassalQuery] = useState("melk");
   const [offerSources, setOfferSources] = useState([]);
 
   useEffect(() => {
@@ -131,22 +128,6 @@ export default function AdminPanel() {
       await Promise.all([loadRate(), loadLogs(), loadPending()]);
     });
 
-  const runPrimat = () =>
-    run("primat", async () => {
-      const queries = primatQuery
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 5);
-      const res = await base44.functions.invoke("importPrimat", { queries });
-      const s = res.data?.summary;
-      setMessage(
-        `Primat-import ferdig: ${s?.products_fetched} varer, ${s?.products_created} nye produkter, ${s?.observations_created} priser, ${s?.matches_created} koblinger.`,
-      );
-      await loadLogs();
-      await loadPending();
-    });
-
   const runOffers = () =>
     run("offers", async () => {
       const response = await base44.functions.invoke("importSwedishOffers", {});
@@ -168,22 +149,6 @@ export default function AdminPanel() {
         `MENY: ${summary.products_fetched || 0} varer hentet. ${summary.errors?.join(" · ") || "Import ferdig."}`,
       );
       await Promise.all([loadLogs(), loadPending()]);
-    });
-
-  const runKassal = () =>
-    run("kassal", async () => {
-      const res = await base44.functions.invoke("syncKassalapp", {
-        query: kassalQuery.trim(),
-      });
-      if (res.data?.status === "not_configured") {
-        setMessage(res.data.message);
-      } else {
-        setMessage(
-          `Kassalapp ferdig: ${res.data.products_fetched} varer, ${res.data.products_created} nye produkter, ${res.data.observations_created} priser, ${res.data.matches_created} koblinger.`,
-        );
-      }
-      await loadLogs();
-      await loadPending();
     });
 
   const decideMatch = (match, decision) =>
@@ -230,10 +195,10 @@ export default function AdminPanel() {
     </div>
   );
 
-  const ActionButton = ({ id, onClick, children }) => (
+  const ActionButton = ({ id, onClick, children, disabled = false }) => (
     <button
       onClick={onClick}
-      disabled={busy !== null}
+      disabled={busy !== null || disabled}
       className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#165D39] px-4 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
     >
       {busy === id ? (
@@ -266,35 +231,15 @@ export default function AdminPanel() {
         </div>
       )}
 
-      <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
-
-      <h2 className="mt-6 text-sm font-bold text-slate-900">API-status</h2>
-      <div className="mt-3 space-y-2.5">
-        <StatusCard
-          title="Primat (åpent demo-endepunkt)"
-          connected={status?.primat_demo}
-          note="Begrenset svensk utvalg. Butikksted er ikke bekreftet; endepunktet kan endres."
-        />
-        <StatusCard
-          title="Primat API-nøkkel (valgfri)"
-          connected={status?.primat_key}
-          note="Ingen prøveperiode eller betaling aktiveres av appen. Butikkdekning må kontrolleres."
-        />
-        <StatusCard
-          title="Kassalapp (valgfri)"
-          connected={status?.kassalapp}
-          note="Trengs ikke for MENY-importen nedenfor."
-        />
-      </div>
+      <h2 className="mt-6 text-sm font-bold text-slate-900">Gratis datakilder</h2>
+      <p className="mt-2 rounded-xl bg-white p-4 text-sm text-slate-700">Ingen betalte API-er. Primat og Kassalapp er deaktivert. MENY og svenske butikktilbud åpnes først etter avklart gratis gjenbruk. MME undersøkes separat. Historiske data beholdes, men rettigheter må avklares før offentlig bruk.</p>
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">
         Automatisk oppdatering
       </h2>
       <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
         <p className="text-sm text-slate-900">
-          Den eksisterende dagsjobben oppdaterer kurs, svenske butikktilbud,
-          Primat og MENY. Kassalapp brukes bare hvis nøkkel allerede er
-          konfigurert.
+          Dagsjobben oppdaterer kurs og bare kilder med avklart gratis gjenbruk. Ingen betalte integrasjoner.
         </p>
         <p className="mt-1 text-[10px] text-slate-500">
           Kontroller jobbens kjøringer i Base44. Logger og kildefeil vises
@@ -336,7 +281,7 @@ export default function AdminPanel() {
           kopieres ikke. Avklar vilkår for systematisk gjenbruk med butikkene
           før kommersiell lansering.
         </p>
-        <ActionButton id="offers" onClick={runOffers}>
+        <ActionButton id="offers" onClick={runOffers} disabled={!status?.store_offers}>
           Hent svenske butikktilbud
         </ActionButton>
         {offerSources.map((source) => (
@@ -357,45 +302,10 @@ export default function AdminPanel() {
           nettpris og representerer ikke lavprisbutikker eller en bestemt lokal
           butikk.
         </p>
-        <ActionButton id="meny" onClick={runMeny}>
+        <ActionButton id="meny" onClick={runMeny} disabled={!status?.meny}>
           Hent MENY-priser
         </ActionButton>
       </div>
-      <h2 className="mt-6 text-sm font-bold text-slate-900">
-        Hent flere svenske priser (Primat)
-      </h2>
-      <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-        <input
-          value={primatQuery}
-          onChange={(e) => setPrimatQuery(e.target.value)}
-          placeholder="Søkeord, kommaseparert (maks 5)"
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2.5 text-sm outline-none focus:border-[#165D39]"
-        />
-        <ActionButton id="primat" onClick={runPrimat}>
-          Importer priser
-        </ActionButton>
-      </div>
-
-      <h2 className="mt-6 text-sm font-bold text-slate-900">
-        Hent norske priser (Kassalapp)
-      </h2>
-      <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
-        <input
-          value={kassalQuery}
-          onChange={(e) => setKassalQuery(e.target.value)}
-          placeholder="Søkeord, f.eks. melk"
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2.5 text-sm outline-none focus:border-[#165D39]"
-        />
-        <ActionButton id="kassal" onClick={runKassal}>
-          Hent norske priser
-        </ActionButton>
-        {!status?.kassalapp && (
-          <p className="mt-2 text-[10px] text-amber-700">
-            Krever Kassalapp API-nøkkel (legges inn under Hemmeligheter).
-          </p>
-        )}
-      </div>
-
       <FuelPriceAdmin />
 
       <FuelReportAdmin />

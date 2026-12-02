@@ -1,7 +1,7 @@
+import ProductImage from "@/components/ProductImage";
+import AddToListButton from "@/components/home/AddToListButton";
+import { quickAddProduct } from "@/lib/quickAddProduct";
 import { ChevronRight } from "lucide-react";
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
 import ProductRowSide from "@/components/search/ProductRowSide";
 import ProductRowPrice from "@/components/search/ProductRowPrice";
 import PairDiffBox from "@/components/search/PairDiffBox";
@@ -15,20 +15,7 @@ const BADGE = {
 function Thumb({ product }) {
   return (
     <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F9F7F2]">
-      {product.image_url ? (
-        <Image
-          src={product.image_url}
-          alt=""
-          className="h-[72px] w-[72px]"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={30}
-          className="text-[#165D39]"
-        />
-      )}
+      <ProductImage product={product} className="h-[72px] w-[72px]" alt="" iconSize={30} />
     </span>
   );
 }
@@ -38,7 +25,9 @@ function Thumb({ product }) {
 // hva som mangler.
 export default function ProductRow({ vm, onClick }) {
   const product = vm.product;
+  const quickAdd = quickAddProduct(vm);
   return (
+    <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4">
     <button
       type="button"
       onClick={onClick}
@@ -47,7 +36,7 @@ export default function ProductRow({ vm, onClick }) {
           ? `${vm.pair.no.name} mot ${vm.pair.se.name}`
           : `Åpne ${product.name}`
       }
-      className="block w-full rounded-3xl border border-[#E5E0D5] bg-white p-4 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
       {vm.pair ? (
         <>
@@ -114,5 +103,7 @@ export default function ProductRow({ vm, onClick }) {
         </>
       )}
     </button>
+    {quickAdd && <AddToListButton productId={quickAdd.id} productName={quickAdd.name} />}
+    </article>
   );
 }

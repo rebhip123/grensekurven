@@ -144,6 +144,14 @@ export function lesProdukt(produkt = {}) {
     fiskart: kanoniske(sett, FISKART),
     melkeklasse: kanoniske(sett, MELKEKLASSE),
     smak: kanoniske(sett, SMAK),
+    brusSukker: type?.key === "brus" ? kanoniske(sett, {
+      sukkerfri: ["zero", "colazero", "sukkerfri", "sukkerfritt", "sockerfri", "sockerfritt", "utan socker", "uten sukker", "light"],
+      sukker: ["original", "original taste", "orig", "med sukker", "med socker"],
+    }) : [],
+    brusKoffein: type?.key === "brus" ? kanoniske(sett, {
+      koffeinfri: ["koffeinfri", "koffeinfritt", "caffeine free", "uten koffein", "utan koffein"],
+      koffein: ["med koffein", "contains caffeine"],
+    }) : [],
     prosess: kanoniske(sett, PROSESS),
     tilstand: kanoniske(sett, TILSTAND),
     kosthold: kanoniske(sett, KOSTHOLD),

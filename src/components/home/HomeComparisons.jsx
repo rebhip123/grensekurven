@@ -5,6 +5,7 @@ import {
   buildFrontPageCards,
 } from "@/lib/frontPageComparisons";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
+import HighValueSavings from "@/components/home/HighValueSavings";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 // De fire godkjente vareparene, rett under søket på forsiden. Krever ingen
@@ -83,14 +84,16 @@ export default function HomeComparisons({ onListChange }) {
     };
   }, []);
 
-  if (!cards || cards.length === 0) return null;
+  if (!cards || cards.length === 0) return <HighValueSavings />;
 
   return (
+    <>
+    <HighValueSavings />
     <section id="utvalgte-sammenligninger" className="mt-6 scroll-mt-4">
       <h2 className="text-base font-bold text-slate-900">
         Utvalgte sammenligninger
       </h2>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
         {cards.map((card) => (
           <HomeComparisonCard
             key={card.match_id}
@@ -112,5 +115,6 @@ export default function HomeComparisons({ onListChange }) {
         </p>
       </details>
     </section>
+    </>
   );
 }

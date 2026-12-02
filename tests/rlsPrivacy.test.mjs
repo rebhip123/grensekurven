@@ -26,7 +26,7 @@ function isAdminOnly(rule) {
 for (const name of ["ShoppingLists", "ShoppingListItems"]) {
   test(`${name}: bare eieren (eller admin) kan lese, endre og slette`, () => {
     const { rls } = entity(name);
-    for (const operation of ["read", "update", "delete"]) {
+    for (const operation of name === "ShoppingListItems" ? ["read"] : ["read", "update", "delete"]) {
       const rule = rls?.[operation];
       assert.ok(rule, `${name}.${operation} mangler regler`);
       assert.notDeepEqual(rule, {}, `${name}.${operation} er åpen for alle`);
@@ -43,6 +43,10 @@ for (const name of ["ShoppingLists", "ShoppingListItems"]) {
 
   test(`${name}: nye rader kan bare opprettes på seg selv`, () => {
     const { rls } = entity(name);
+    if (name === "ShoppingListItems") {
+      for (const op of ["create", "update", "delete"]) assert.deepEqual(rls[op], { user_condition: { role: "admin" } });
+      return;
+    }
     assert.equal(
       rls?.create?.created_by_id,
       OWNER,

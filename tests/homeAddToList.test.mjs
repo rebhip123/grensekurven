@@ -436,7 +436,7 @@ test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", as
     assert.ok(buttonAt > 0, "knappen mangler");
     assert.match(html, /min-h-\[44px\]/);
     assert.match(html, /focus-visible:ring-2/);
-    const label = html.match(/aria-label="([^"]+)"/);
+    const label = html.match(/<button\b[^>]*aria-label="([^"]+)"[^>]*>/);
     assert.ok(label, "knappen mangler tilgjengelig navn");
     // Knappen gjelder den svenske varen, ikke den norske.
     assert.match(label[1], /Nötfärs 12%/);
