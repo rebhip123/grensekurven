@@ -1,3 +1,4 @@
+import { sourceAllowed, sourceBlockedMessage } from "../../shared/freeSourcePolicy.js";
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { syncMenyPrices } from "../../shared/norwegian.ts";
 import { validateMenyUrls } from "../../shared/targetedMeny.ts";
@@ -12,6 +13,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
     if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+    if (!sourceAllowed("meny")) return Response.json({ error: sourceBlockedMessage, status: "disabled_policy" }, { status: 403 });
     const body = await req.json().catch(() => ({}));
     let productUrls;
     try { productUrls = validateMenyUrls(body.product_urls); }

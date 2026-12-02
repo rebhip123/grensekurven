@@ -27,11 +27,9 @@ for (const name of ["integrationStatus", "searchProducts", "topSavings", "submit
   });
 }
 
-test("integration status requires admin before reading secrets; returns booleans", () => {
+test("integration status requires admin and exposes no secrets or paid providers", () => {
   const source = read("base44/functions/integrationStatus/entry.ts");
-  assert.ok(source.indexOf('user.role !== "admin"') >= 0);
-  assert.ok(source.indexOf('secrets.get("PRIMAT_API_KEY")') > source.indexOf('user.role !== "admin"'));
-  assert.match(source, /primatKey = !!\(k && k\.trim\(\)\)/);
-  assert.match(source, /primat_key: primatKey/);
-  assert.match(source, /kassalapp: !!getKassalKey\(\)/);
+  assert.ok(source.indexOf('user.role!=="admin"') >= 0 && source.indexOf('user.role!=="admin"') < source.indexOf("primat_demo:false"));
+  assert.doesNotMatch(source,/secrets\.get|getKassalKey/);
+  assert.match(source,/primat_demo:false,primat_key:false,kassalapp:false/);
 });

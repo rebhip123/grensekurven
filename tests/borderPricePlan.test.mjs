@@ -26,11 +26,13 @@ test("same UTC day gives same plan, returned arrays are independent",()=>{
 test("Norwegian priorities preserve old hints and include user priorities",()=>{
  for(const term of ["melk","brød","egg","cola","kaffe","kjøttdeig","bacon","kyllingfilet","pepsi max","bleie","våtserviett","barnemat"])assert.ok(MENY_PRIORITY_HINTS.includes(term),term);
 });
-test("daily job uses the bounded plan, retains MENY budget and optional source limits",()=>{
+test("daily job uses the bounded plan, retains MENY budget and blocks paid sources",()=>{
  const s=readFileSync("base44/functions/syncAllPrices/entry.ts","utf8");
- assert.ok(s.includes("syncPrimatQueries(base44, pickDailySwedishQueries())"));
+ assert.ok(!s.includes("syncPrimatQueries("));
+ assert.ok(s.includes('sourceAllowed("store_offers")'));
  assert.ok(s.includes("keywords: [...MENY_PRIORITY_HINTS]"));
  assert.ok(s.includes("maxProducts: 30"));
- assert.ok(s.includes("NO_QUERIES.slice(0, 5)"));
+ assert.ok(!s.includes("syncKassalappQuery("));
+ assert.ok(s.includes('sourceAllowed("meny")'));
  assert.ok(!s.includes("previewMmeSources"));
 });

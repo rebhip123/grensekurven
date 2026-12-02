@@ -162,7 +162,7 @@ test("store og ugyldige svar avgrenses og merkes", async () => {
   assert.equal(oversized.body.status, "error");
 });
 
-test("den faktiske backendhandleren bruker bare auth og kilde-GET, aldri appskriving", async () => {
+test("den faktiske backendhandleren avviser kildeoppslag under gratisregimet", async () => {
   const originalFetch = globalThis.fetch;
   const originalClient = globalThis.__mmeReadonlyClient;
   let calls = 0;
@@ -184,7 +184,7 @@ test("den faktiske backendhandleren bruker bare auth og kilde-GET, aldri appskri
     let source = await readFile(new URL("../base44/functions/previewMmeSources/entry.ts", import.meta.url), "utf8");
     source = source.replace(/import \{ createClientFromRequest \} from "npm:@base44\/sdk[^\"]*";/,
       "const createClientFromRequest = () => globalThis.__mmeReadonlyClient;");
-    source = source.replace('"../../shared/mmeSourcePreview.js"', JSON.stringify(new URL("../base44/shared/mmeSourcePreview.js", import.meta.url).href));
+    source = source.replace('"../../shared/freeSourcePolicy.js"', JSON.stringify(new URL("../base44/shared/freeSourcePolicy.js", import.meta.url).href));
     const handler = (await import(`data:text/javascript,${encodeURIComponent(source)}`)).default;
     const get = await handler(new Request("https://example.test/previewMmeSources"));
     assert.equal(get.status, 405);
@@ -193,9 +193,9 @@ test("den faktiske backendhandleren bruker bare auth og kilde-GET, aldri appskri
     const response = await handler(new Request("https://example.test/previewMmeSources", {
       method: "POST", body: JSON.stringify({ url: "https://example.test/ignored", queries: ["ignored"] }),
     }));
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 403);
     assert.equal((await response.json()).can_import, false);
-    assert.equal(calls, 2);
+    assert.equal(calls, 0);
     assert.equal(authCalls, 1);
   } finally {
     globalThis.fetch = originalFetch;
