@@ -165,7 +165,7 @@ export default async function (req) {
       rate,
       rate_key: guard.key,
     });
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch {
+    return Response.json({ error: "Kunne ikke hente besparelser." }, { status: 500 });
   }
 }
