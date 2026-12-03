@@ -8,7 +8,7 @@ export default async function (req) {
     // RLS på Products/Stores/PriceObservations tillater åpne lesinger.
     const body = await req.json().catch(() => ({}));
     const result = await readCatalog(base44, body);
-    // Include the revision from shared catalogue logic so the client can detect stale deployments.
+    // Catalogue v3 exposes registered products separately from usable prices.
     return Response.json(result);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

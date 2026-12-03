@@ -1,4 +1,5 @@
 const ICON_GROUPS = [
+  [/barneprodukter|barnprodukter|baby|pampers|libero|bleie|blöj|mjölkersättning|morsmelkerstatning|combiotik|välling/, "baby"],
   [/kjøtt|kjott|kjött|kött|meat|biff|svin|kylling|bacon|farse|deig|chark/, "meat"],
   [/ost|meieri|dairy|melk|brie|fløte/, "dairy"],
   [/pasta|saus|skafferi|pantry|gryn|hermetikk|middagstilbehør/, "pantry"],
