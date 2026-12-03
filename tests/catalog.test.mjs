@@ -70,3 +70,19 @@ test("pagination does not present a partial catalogue as the complete selection"
   assert.equal(result.has_more, true);
   assert.equal(result.items.length, 1);
 });
+
+test("baby category and explicit searches find products without current prices; old prices never returned",async()=>{
+ const baby={id:"pampers",name:"Pampers Premium Protection str. 1",country:"NO",barcode:"8700216664899",quantity:44,unit:"stk"};
+ const libero={id:"libero",name:"Libero Touch str. 5",country:"NO"};
+ const db=memoryClient({...initial,Products:[...products,baby,libero,{...baby,id:"demo",is_demo:true},{...baby,id:"sample",is_sample:true}],PriceObservations:[...initial.PriceObservations,{...observation,id:"expired-pampers",product_id:baby.id,store_country:"NO",confirmed_at:"2026-09-01T12:00:00Z"}]});
+ for(const q of ["Pampers","8700216664899"]){
+  const r=await readCatalog(db,{country:"NO",q},now);
+  assert.deepEqual(r.items.map(p=>p.id),["pampers"]);
+  assert.equal(r.observations.length,0);
+ }
+ const r=await readCatalog(db,{country:"NO",category:"baby"},now);
+ assert.deepEqual(r.items.map(p=>p.id).sort(),["libero","pampers"]);
+ assert.equal(r.observations.length,0);
+ assert.equal((await readCatalog(db,{country:"NO",category:"baby",store_id:"shop"},now)).items.length,0);
+ assert.deepEqual((await readCatalog(db,{country:"NO"},now)).items.map(p=>p.id),["no"]);
+});
