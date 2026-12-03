@@ -1,5 +1,10 @@
 export const CATEGORIES = [
   {
+    id: "baby",
+    name: "Baby og barn",
+    pattern: /morsmelkerstatning|modersmjölksersättning|tilskuddsblanding|tillskottsnäring|babysemp|\bnan\s*(?:pro|sensilac|[1-4])\b|combiotik|bleier?\b|blöj(?:a|or)\b|buksebleier?|byxblöj(?:a|or)|babygrøt|babygröt|barnegrøt|barngröt|barnemat|barnmat|babymat|våtserviett(?:er)?|våtservett(?:er)?|baby wipes|babywipes|\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b|välling|velling|\bspädbarn\b|\bspedbarn\b/i,
+  },
+  {
     id: "meat",
     name: "Kjøtt og bacon",
     pattern:
@@ -42,6 +47,7 @@ export const CATEGORIES = [
 
 export function categoryFor(product) {
   const text = [product?.name, product?.category].filter(Boolean).join(" ");
+  if (/^(?:baby|barneprodukter|barnprodukter|baby och barn|baby og barn)(?:\s*>\s*|$)/i.test(String(product?.category || "").trim())) return "baby";
   return CATEGORIES.find((c) => c.pattern.test(text))?.id || "other";
 }
 

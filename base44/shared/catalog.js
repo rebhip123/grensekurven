@@ -126,16 +126,20 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
       .filter((obs) => obs.source === "store_offers")
       .map((obs) => obs.product_id),
   );
+  // Explicit search and baby browsing can find products without a current price.
+  // A selected store must still have a usable observation for the product.
+  const includeUnpriced = !storeId && (Boolean(q) || category === "baby");
   const products = productPage.items.filter(
     (product) =>
-      !product.is_demo &&
-      pricedIds.has(product.id) &&
+      !product.is_demo && !product.is_sample &&
+      (includeUnpriced || pricedIds.has(product.id)) &&
       (!category || categoryFor(product) === category) &&
       productMatchesQuery(product, q),
   );
   products.sort(
     (a, b) =>
       Number(offerIds.has(b.id)) - Number(offerIds.has(a.id)) ||
+      Number(pricedIds.has(b.id)) - Number(pricedIds.has(a.id)) ||
       a.name.localeCompare(b.name, "nb"),
   );
   const items = products.slice(offset, offset + limit);

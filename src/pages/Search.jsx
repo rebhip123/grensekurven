@@ -137,7 +137,7 @@ export default function Search() {
   return (
     <div className="px-4 pb-2 pt-5">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
-        Matvarer
+        {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
       <p className="mt-1 text-sm leading-snug text-slate-600">
         Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter
@@ -248,7 +248,7 @@ export default function Search() {
       )}
       {!loading && !error && (
         <p className="mt-3 text-sm text-slate-600">
-          {catalog?.total || 0} varer med gjeldende pris i utvalget
+          {catalog?.total || 0} {(!storeId && (q.trim() || category === "baby")) ? "varer i utvalget (også uten oppdatert pris)" : "varer med gjeldende pris i utvalget"}
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>
       )}
