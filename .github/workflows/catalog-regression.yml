@@ -5,6 +5,7 @@ on:
       - 'base44/shared/catalog*.js'
       - 'base44/functions/searchProducts/**'
       - 'src/lib/categoryLinks.js'
+      - 'src/lib/productIcon.js'
       - 'src/pages/Search.jsx'
       - 'src/components/CategoryIcon.jsx'
       - 'tests/categoryLinks.test.mjs'
