@@ -1,4 +1,5 @@
 import {
+  Baby,
   Carrot,
   Milk,
   Beef,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 
 const ICONS = {
+  baby: Baby,
   produce: Carrot,
   dairy: Milk,
   meat: Beef,

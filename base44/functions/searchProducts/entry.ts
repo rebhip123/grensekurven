@@ -7,7 +7,9 @@ export default async function (req) {
     // Offentlig katalogvisning: ingen innlogging kreves. Les-only,
     // RLS på Products/Stores/PriceObservations tillater åpne lesinger.
     const body = await req.json().catch(() => ({}));
-    return Response.json(await readCatalog(base44, body));
+    const result = await readCatalog(base44, body);
+    // Include the revision from shared catalogue logic so the client can detect stale deployments.
+    return Response.json(result);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

@@ -180,6 +180,7 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
       ])
     : [{ items: [] }, { items: [] }];
   return {
+    catalogue_revision: "baby-search-v2",
     items,
     observations: observations.filter((obs) => ids.includes(obs.product_id)),
     matches,

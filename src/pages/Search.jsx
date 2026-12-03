@@ -103,6 +103,7 @@ export default function Search() {
     };
   }, [filterKey, attempt]);
 
+  const outdatedBabySearch = category === "baby" && catalog && catalog.catalogue_revision !== "baby-search-v2";
   const loaded = pages.reduce(
     (count, page) => count + (page?.items?.length || 0),
     0,
@@ -246,14 +247,17 @@ export default function Search() {
           </button>
         </div>
       )}
-      {!loading && !error && (
+      {!loading && !error && outdatedBabySearch && (
+        <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Babyavdelingen er oppdatert i appen, men varesøket på serveren må synkroniseres. Varene kan fortsatt finnes i databasen.</p>
+      )}
+      {!loading && !error && !outdatedBabySearch && (
         <p className="mt-3 text-sm text-slate-600">
           {catalog?.total || 0} {(!storeId && (q.trim() || category === "baby")) ? "varer i utvalget (også uten oppdatert pris)" : "varer med gjeldende pris i utvalget"}
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>
       )}
       <div className="mt-3 space-y-3">
-        {rows.map((vm) => (
+        {!outdatedBabySearch && rows.map((vm) => (
           <ProductRow
             key={vm.product.id}
             vm={vm}
@@ -266,7 +270,7 @@ export default function Search() {
           Henter vareoversikten …
         </p>
       )}
-      {!loading && !error && !rows.length && (
+      {!loading && !error && !outdatedBabySearch && !rows.length && (
         <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-6 text-center">
           <p className="text-base font-semibold text-slate-900">
             Ingen varer i dette utvalget
@@ -283,7 +287,7 @@ export default function Search() {
           </button>
         </div>
       )}
-      {catalog?.has_more && !error && (
+      {catalog?.has_more && !error && !outdatedBabySearch && (
         <button
           type="button"
           disabled={loading}
