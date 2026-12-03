@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'base44/shared/catalog*.js'
+      - 'base44/functions/searchProducts/**'
+      - 'src/lib/categoryLinks.js'
+      - 'src/pages/Search.jsx'
+      - 'src/components/CategoryIcon.jsx'
+      - 'tests/categoryLinks.test.mjs'
       - 'base44/shared/pricePolicy.js'
       - 'tests/catalog.test.mjs'
       - 'tests/helpers.mjs'
@@ -18,4 +23,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/catalog.test.mjs
+      - run: node --test tests/catalog.test.mjs tests/categoryLinks.test.mjs
