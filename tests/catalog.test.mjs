@@ -81,6 +81,7 @@ test("baby category and explicit searches find products without current prices; 
   assert.equal(r.observations.length,0);
  }
  const r=await readCatalog(db,{country:"NO",category:"baby"},now);
+ assert.equal(r.catalogue_revision,"baby-search-v2");
  assert.deepEqual(r.items.map(p=>p.id).sort(),["libero","pampers"]);
  assert.equal(r.observations.length,0);
  assert.equal((await readCatalog(db,{country:"NO",category:"baby",store_id:"shop"},now)).items.length,0);
