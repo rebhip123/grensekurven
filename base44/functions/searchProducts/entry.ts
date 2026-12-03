@@ -8,8 +8,8 @@ export default async function (req) {
     // RLS på Products/Stores/PriceObservations tillater åpne lesinger.
     const body = await req.json().catch(() => ({}));
     const result = await readCatalog(base44, body);
-    // The client can distinguish an older deployed search function from a genuinely empty result.
-    return Response.json({ ...result, catalogue_revision: "baby-search-v2" });
+    // Include the revision from shared catalogue logic so the client can detect stale deployments.
+    return Response.json(result);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
