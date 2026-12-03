@@ -126,9 +126,9 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
       .filter((obs) => obs.source === "store_offers")
       .map((obs) => obs.product_id),
   );
-  // Explicit search and baby browsing can find products without a current price.
-  // A selected store must still have a usable observation for the product.
-  const includeUnpriced = !storeId && (Boolean(q) || category === "baby");
+  // Keep the entire registered catalogue discoverable. A selected store still
+  // requires a usable observation for that store. No expired price is returned.
+  const includeUnpriced = !storeId;
   const products = productPage.items.filter(
     (product) =>
       !product.is_demo && !product.is_sample &&
@@ -180,7 +180,8 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
       ])
     : [{ items: [] }, { items: [] }];
   return {
-    catalogue_revision: "baby-search-v2",
+    catalogue_revision: "catalogue-v3",
+    priced_total: products.filter((p) => pricedIds.has(p.id)).length,
     items,
     observations: observations.filter((obs) => ids.includes(obs.product_id)),
     matches,
