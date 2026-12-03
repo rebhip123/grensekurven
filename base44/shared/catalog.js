@@ -78,7 +78,6 @@ export function storeOptions(current) {
   }
   return {
     stores: [...byName.values()].sort((a, b) =>
-      Number(pricedIds.has(b.id)) - Number(pricedIds.has(a.id)) ||
       a.name.localeCompare(b.name, "nb"),
     ),
     nameByStoreId,
@@ -140,6 +139,7 @@ export async function readCatalog(base44, input = {}, now = new Date()) {
   products.sort(
     (a, b) =>
       Number(offerIds.has(b.id)) - Number(offerIds.has(a.id)) ||
+      Number(pricedIds.has(b.id)) - Number(pricedIds.has(a.id)) ||
       a.name.localeCompare(b.name, "nb"),
   );
   const items = products.slice(offset, offset + limit);
