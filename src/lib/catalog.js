@@ -131,6 +131,26 @@ export function storeOptionLabel(store) {
   return name;
 }
 
+// Package metadata may have been corrected after a price was recorded.
+// Recalculate for explicitly documented price bases; never turn a legacy
+// unknown price basis into a package price or divide a per-kg price twice.
+export function catalogueUnitPriceText(obs, product) {
+  if (!obs || !product || product.package_uncertain || product.is_variant_group) return null;
+  if (!["package", "bundle", "unit"].includes(obs.price_basis)) return unitPriceText(obs);
+  if (product.sold_by_weight && obs.price_basis !== "unit") return null;
+  const unit = sideUnitPrice(
+    perPackagePrice(obs),
+    obs,
+    { qty: product.quantity, unit: product.unit },
+  );
+  if (!unit) return null;
+  return unitPriceText({
+    unit_price: unit.value,
+    unit_price_unit: unit.unit,
+    currency: obs.currency || (product.country === "SE" ? "SEK" : "NOK"),
+  });
+}
+
 export function buildCatalogRows(data) {
   const observations = [
     ...(data.observations || []),
@@ -235,7 +255,7 @@ export function buildCatalogRows(data) {
           : null,
       // Dokumentert enhetspris vises bare når pakningen er entydig.
       unitText:
-        display && !product.package_uncertain ? unitPriceText(display) : null,
+        catalogueUnitPriceText(display, product),
       // Norsk referansepris uten butikknavn; svensk butikk/kjede navngis.
       sourceLine: display
         ? priceSourceLine(display, country)

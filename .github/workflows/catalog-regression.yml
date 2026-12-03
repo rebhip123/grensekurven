@@ -5,6 +5,9 @@ on:
       - 'base44/shared/catalog*.js'
       - 'base44/functions/searchProducts/**'
       - 'src/lib/categoryLinks.js'
+      - 'src/lib/catalog.js'
+      - 'src/lib/pricing.js'
+      - 'tests/catalogueCorrectedUnitPrices.test.mjs'
       - 'src/lib/productIcon.js'
       - 'src/pages/Search.jsx'
       - 'src/components/CategoryIcon.jsx'
@@ -24,4 +27,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/catalog.test.mjs tests/categoryLinks.test.mjs
+      - run: node --test tests/catalog.test.mjs tests/categoryLinks.test.mjs tests/catalogueCorrectedUnitPrices.test.mjs
