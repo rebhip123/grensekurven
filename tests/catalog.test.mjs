@@ -33,7 +33,9 @@ const initial = {
 };
 test("browsing returns Swedish products even with no approved comparisons and paginates SDK reads", async () => {
   const result = await readCatalog(memoryClient(initial, 1), {}, now);
-  assert.deepEqual(result.items.map((p) => p.id).sort(), ["cola", "milk"]);
+  assert.deepEqual(result.items.map((p) => p.id).sort(), ["cola", "milk", "old"]);
+  assert.equal(result.priced_total, 2);
+  assert.equal(result.observations.some(o=>o.product_id==="old"),false);
   assert.equal(result.matches.length, 0);
   assert.equal(result.rate.rate, 94);
 });
@@ -66,7 +68,7 @@ test("only approved counterparts and their current observations are returned", a
 });
 test("pagination does not present a partial catalogue as the complete selection", async () => {
   const result = await readCatalog(memoryClient(initial), { limit: 1 }, now);
-  assert.equal(result.total, 2);
+  assert.equal(result.total, 3);
   assert.equal(result.has_more, true);
   assert.equal(result.items.length, 1);
 });
@@ -81,9 +83,22 @@ test("baby category and explicit searches find products without current prices; 
   assert.equal(r.observations.length,0);
  }
  const r=await readCatalog(db,{country:"NO",category:"baby"},now);
- assert.equal(r.catalogue_revision,"baby-search-v2");
+ assert.equal(r.catalogue_revision,"catalogue-v3");
  assert.deepEqual(r.items.map(p=>p.id).sort(),["libero","pampers"]);
  assert.equal(r.observations.length,0);
  assert.equal((await readCatalog(db,{country:"NO",category:"baby",store_id:"shop"},now)).items.length,0);
- assert.deepEqual((await readCatalog(db,{country:"NO"},now)).items.map(p=>p.id),["no"]);
+ assert.deepEqual((await readCatalog(db,{country:"NO"},now)).items.map(p=>p.id).sort(),["libero","no","pampers"]);
+ assert.deepEqual((await readCatalog(db,{country:"NO",store_id:"shop"},now)).items.map(p=>p.id),["no"]);
+});
+
+test("all categories retain unpriced products after priced rows; store filter excludes them",async()=>{
+ const db=memoryClient(initial);
+ const all=await readCatalog(db,{},now);
+ assert.equal(all.items.at(-1).id,"old");
+ const dairy=await readCatalog(db,{category:"dairy"},now);
+ assert.deepEqual(dairy.items.map(p=>p.id),["milk","old"]);
+ assert.equal(dairy.priced_total,1);
+ assert.equal(dairy.observations.some(o=>o.product_id==="old"),false);
+ const shop=await readCatalog(db,{category:"dairy",store_id:"shop"},now);
+ assert.deepEqual(shop.items.map(p=>p.id),["milk"]);
 });
