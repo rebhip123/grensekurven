@@ -22,6 +22,9 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
+  // «Vis alle» utvider tilbudsutvalget til alle gyldige tilbud, inkludert
+  // medlems- og flerkjøpstilbud.
+  const [showAllOffers, setShowAllOffers] = useState(false);
   const [params, setParams] = useSearchParams();
   const [listSummary, setListSummary] = useState(null);
   // Råvarene bak oppsummeringen, slik at beløpet kan regnes på nytt når fanen
@@ -43,8 +46,12 @@ export default function Home() {
             { sort: "-rate_date", limit: 1 },
           ),
           base44.entities.PriceObservations.filter(
-            { price_type: "offer", is_current: true },
-            { limit: 200 },
+            {
+              is_current: true,
+              store_country: "SE",
+              price_type: { $in: ["offer", "member", "multiprice"] },
+            },
+            { limit: 400 },
           ),
         ]);
         if (cancelled) return;
@@ -57,7 +64,7 @@ export default function Home() {
           ? (
               await base44.entities.Products.filter(
                 { id: { $in: ids } },
-                { limit: 100 },
+                { limit: 250 },
               )
             ).items || []
           : [];
@@ -88,12 +95,14 @@ export default function Home() {
             storeId,
             rate,
             now: new Date(),
+            expandAll: showAllOffers,
           })
         : null,
-    [offerData, storeId, rate, tabTick],
+    [offerData, storeId, rate, tabTick, showAllOffers],
   );
 
   const chooseStore = (id) => {
+    setShowAllOffers(false);
     const next = new URLSearchParams(params);
     if (id) next.set("butikk", id);
     else next.delete("butikk");
@@ -310,13 +319,34 @@ export default function Home() {
                 />
               ))}
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {offers.selectedStoreId
-                  ? `Viser ${offers.shown} av ${offers.total} gjeldende tilbud i denne butikken.`
-                  : `Viser inntil ${offers.capPerStore} tilbud per butikk, ${offers.max} til sammen – ikke hele butikkenes utvalg.`}
+                {offers.expanded
+                  ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
+                  : offers.selectedStoreId
+                    ? `Viser ${offers.shown} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${offers.shown} av ${offers.total} gyldige tilbud – inntil ${offers.max} til sammen.`}
               </p>
+              {offers.hasMore && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllOffers(true)}
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#E5E0D5] bg-white px-4 text-sm font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+                >
+                  Vis alle {offers.total} gyldige tilbud
+                </button>
+              )}
+              {offers.expanded && offers.total > offers.max && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllOffers(false)}
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#E5E0D5] bg-white px-4 text-sm font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+                >
+                  Vis færre
+                </button>
+              )}
               <p className="text-[10px] leading-relaxed text-slate-500">
-                Beløp i SEK med omtrentlig NOK-verdi. Svenske kjedepriser uten
-                verifisert sted vises ikke her, kun i Matvarer.
+                Beløp i SEK med omtrentlig NOK-verdi. Medlemspriser og flerkjøp
+                vises med vilkårene sine. Svenske kjedepriser uten verifisert
+                sted vises ikke her, kun i Matvarer.
               </p>
             </>
           )}

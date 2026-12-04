@@ -6,15 +6,15 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { MemoryRouter } from "react-router-dom";
 import { rateRow } from "./helpers.mjs";
-import {
-  FRONT_PAGE_PAIRS,
-  buildFrontPageCards,
-} from "../src/lib/frontPageComparisons.js";
+import { buildFrontPageCards } from "../src/lib/frontPageComparisons.js";
 import { amountUnitSuffix } from "../src/lib/comparisonPreview.js";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
-const [KJOTT, BACON, BARILLA, MUTTI] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
+const KJOTT = "6ae3420838179ffc3980ba73";
+const BACON = "6ae3420838179ffc3980ba77";
+const BARILLA = "6ae3416e0b261eff03ba6f7a";
+const MUTTI = "6ae3416e0b261eff03ba6f79";
 
 const product = (over) => ({
   quantity: 400,

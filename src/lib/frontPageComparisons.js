@@ -7,26 +7,40 @@ import {
 import { offerAlternative, toBaseUnit, unitDiffText } from "./pricing.js";
 import { sourceLabelFor, storeLineFor } from "./priceLabels.js";
 
-// De fire vareparene som er godkjent og vises på forsiden, i visningsrekkefølge.
-// Kortet tegnes bare når koblingen faktisk er godkjent i databasen, slik at
-// pending-par (bl.a. Brie) aldri når forsiden.
-export const FRONT_PAGE_PAIRS = [
-  {
-    match_id: "6ae3420838179ffc3980ba73",
-    title: "First Price kjøttdeig 14 %",
-  },
-  { match_id: "6ae3420838179ffc3980ba77", title: "Gilde Stjernebacon" },
-  {
-    match_id: "6ae3416e0b261eff03ba6f7a",
-    title: "Barilla Classico",
-    no_variant: "Pastasaus",
-  },
-  {
-    match_id: "6ae3416e0b261eff03ba6f79",
-    title: "Mutti Bolognese",
-    no_variant: "Pastasaus",
-  },
-];
+// Forsiden er datadrevet: den viser de godkjente, ikke-demo koblingene som har
+// en beregnet prisforskjell akkurat nå. Ingen par er låst på forhånd, så et par
+// som mister prisgrunnlaget forsvinner av seg selv og et nytt kan komme inn.
+export const MAX_FRONT_PAGE_CARDS = 6;
+
+// Rekkefølgen mellom prisstatusene: en bekreftet forskjell går foran en
+// veiledende, som går foran en betinget. Innenfor samme status sorteres det på
+// hvor mye som spares per sammenligningsmengde.
+const STATUS_ORDER = { confirmed: 0, guided: 1, conditional: 2, blocked: 3 };
+
+// Et kort krever en pris på begge sider. Utløpte, utdaterte og manglende priser
+// gir ingen sammenligning og vises aldri. En betinget pris (medlemskap,
+// minstekjøp) kan vises med vilkårene sine, men aldri som en besparelse.
+export function isFrontPageCard(card) {
+  return Boolean(
+    card &&
+      card.price?.status &&
+      card.price.status !== "missing" &&
+      STATUS_ORDER[card.price.status] !== undefined &&
+      card.noSide?.primary &&
+      card.seSide?.primary &&
+      !card.noSide.product.is_demo &&
+      !card.seSide.product.is_demo,
+  );
+}
+
+const savingSize = (card) =>
+  card.price.saving ? Math.abs(card.price.saving.kr) : 0;
+
+function better(candidate, current) {
+  const a = STATUS_ORDER[candidate.price.status];
+  const b = STATUS_ORDER[current.price.status];
+  return a !== b ? a < b : savingSize(candidate) > savingSize(current);
+}
 
 // Kildemerkingen følger prisenes eget grunnlag. Den norske siden kalles alltid
 // «Norsk referansepris» – selve kilden, butikken og kontrolldatoen står i
@@ -186,13 +200,32 @@ export function homeCardView(card) {
 }
 
 export function buildFrontPageCards(matches, productById, observations, rate) {
-  return FRONT_PAGE_PAIRS.map((cfg) => {
-    const match = (matches || []).find((m) => m.id === cfg.match_id);
-    if (!match || match.status !== "approved") return null;
-    const card = buildCard(cfg, match, productById, observations, rate);
-    // Uten en brukbar pris på begge sider finnes ingen prisforskjell å vise.
-    // Utløper et tilbud uten annen brukbar pris, forsvinner kortet automatisk.
-    if (!card || card.price.status === "missing") return null;
-    return { ...card, view: homeCardView(card) };
-  }).filter(Boolean);
+  // Ett kort per norsk vare: har varen flere godkjente alternativer, vises det
+  // mest troverdige og deretter det som sparer mest. Alternativene er fortsatt
+  // tilgjengelige på produktsiden.
+  const best = new Map();
+  for (const match of matches || []) {
+    if (match.status !== "approved" || match.match_method === "demo") continue;
+    const noProduct = productById[match.no_product_id];
+    const seProduct = productById[match.se_product_id];
+    if (!noProduct || !seProduct) continue;
+    const card = buildCard(
+      { match_id: match.id, title: noProduct.name },
+      match,
+      productById,
+      observations,
+      rate,
+    );
+    if (!isFrontPageCard(card)) continue;
+    const current = best.get(noProduct.id);
+    if (!current || better(card, current))
+      best.set(noProduct.id, { ...card, view: homeCardView(card) });
+  }
+  return [...best.values()]
+    .sort(
+      (a, b) =>
+        STATUS_ORDER[a.price.status] - STATUS_ORDER[b.price.status] ||
+        savingSize(b) - savingSize(a),
+    )
+    .slice(0, MAX_FRONT_PAGE_CARDS);
 }

@@ -166,6 +166,7 @@ export function selectOffers({
   storeId = null,
   rate = null,
   now = new Date(),
+  expandAll = false,
 } = {}) {
   const placed = (observations || []).filter(offerPlace);
   const stores = offerStoreOptions(placed);
@@ -179,11 +180,15 @@ export function selectOffers({
   // kortene: høyst to per butikk, slik at flere butikker blir synlige. Er én
   // butikk valgt, ville den grensen skjult butikkens egne tilbud, og bare
   // totalgrensen gjelder.
-  const capPerStore = selected ? OFFERS_MAX : OFFERS_PER_STORE;
+  const capPerStore = expandAll
+    ? Number.POSITIVE_INFINITY
+    : selected
+      ? OFFERS_MAX
+      : OFFERS_PER_STORE;
   const perStore = {};
   const items = [];
   for (const obs of pool) {
-    if (items.length >= OFFERS_MAX) break;
+    if (!expandAll && items.length >= OFFERS_MAX) break;
     const key = obs.store_id || "ukjent";
     const used = perStore[key] || 0;
     if (used >= capPerStore) continue;
@@ -205,5 +210,8 @@ export function selectOffers({
     shown: items.length,
     capPerStore,
     max: OFFERS_MAX,
+    // Flere gyldige tilbud finnes enn det som vises i utvalget.
+    hasMore: pool.length > items.length,
+    expanded: expandAll,
   };
 }

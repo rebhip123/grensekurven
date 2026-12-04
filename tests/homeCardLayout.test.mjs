@@ -6,17 +6,14 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { MemoryRouter } from "react-router-dom";
 import { rateRow } from "./helpers.mjs";
-import {
-  FRONT_PAGE_PAIRS,
-  buildFrontPageCards,
-} from "../src/lib/frontPageComparisons.js";
+import { buildFrontPageCards } from "../src/lib/frontPageComparisons.js";
 
 // Kortets rekkefølge og merking testes på den faktiske komponenten, med
 // syntetiske priser. Prisene er valgt slik at hver formulering kan oppstå:
 // Sverige billigst, Norge billigst og lik enhetspris.
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
-const [KJOTT] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
+const KJOTT = "6ae3420838179ffc3980ba73";
 const RATE = rateRow(93.58);
 
 const product = (over) => ({

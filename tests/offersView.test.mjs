@@ -406,3 +406,35 @@ test("samme kontrolltidspunkt styrer pris, kampanje og valutavurdering", () => {
   assert.equal(listed.items.length, 1);
   assert.equal(listed.items[0].view.nokLine, null);
 });
+
+test("«vis alle» utvider utvalget til alle gyldige tilbud, medlem og flerkjøp inkludert", () => {
+  // Fire butikker med tre gyldige tilbud hver: flere enn visningsgrensene.
+  const list = [];
+  for (const store of ["s-nordby", "s-maxi", "s-svinesund", "s-extra"]) {
+    for (const type of ["offer", "member", "multiprice"]) {
+      list.push(
+        obs({
+          store_id: store,
+          store_name: store,
+          price_type: type,
+          membership_required: type === "member",
+          min_packages: type === "multiprice" ? 2 : 1,
+        }),
+      );
+    }
+  }
+
+  const limited = selectOffers({ observations: list, now: NOW });
+  assert.equal(limited.shown, OFFERS_MAX);
+  assert.equal(limited.total, 12);
+  assert.equal(limited.hasMore, true);
+  assert.equal(limited.expanded, false);
+
+  const all = selectOffers({ observations: list, now: NOW, expandAll: true });
+  assert.equal(all.shown, 12);
+  assert.equal(all.hasMore, false);
+  assert.equal(all.expanded, true);
+  // Alle pristypene er med i utvalget, ikke bare ordinære tilbud.
+  const types = new Set(all.items.map((item) => item.obs.price_type));
+  assert.deepEqual([...types].sort(), ["member", "multiprice", "offer"]);
+});

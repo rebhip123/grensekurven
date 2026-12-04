@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  FRONT_PAGE_PAIRS,
   buildFrontPageCards,
   homeCardView,
 } from "../src/lib/frontPageComparisons.js";
@@ -16,7 +15,12 @@ const dateIn = (days) =>
 // er alltid i dag, slik at testen ikke avhenger av kjøredato.
 const RATE = rateRow(93.58);
 
-const [KJOTT, BACON, BARILLA, MUTTI] = FRONT_PAGE_PAIRS.map((p) => p.match_id);
+// Koblingene er ikke låst på forsiden lenger; testene bruker de samme
+// dokumenterte parene som tidligere var fastsatt.
+const KJOTT = "6ae3420838179ffc3980ba73";
+const BACON = "6ae3420838179ffc3980ba77";
+const BARILLA = "6ae3416e0b261eff03ba6f7a";
+const MUTTI = "6ae3416e0b261eff03ba6f79";
 const BRIE = "6ae3420838179ffc3980ba7b";
 
 const sekNok = (sek) => (sek * RATE.rate) / 100;
@@ -155,16 +159,35 @@ const cards = (options) =>
 
 const byId = (list, id) => list.find((c) => c.match_id === id);
 
-test("Forsiden viser nøyaktig de fire godkjente parene, aldri Brie", () => {
-  assert.equal(FRONT_PAGE_PAIRS.length, 4);
-  assert.deepEqual(
-    FRONT_PAGE_PAIRS.map((p) => p.match_id),
-    [KJOTT, BACON, BARILLA, MUTTI],
-  );
-  assert.ok(!FRONT_PAGE_PAIRS.some((p) => p.match_id === BRIE));
+test("Forsiden viser alle godkjente par med en beregnet forskjell, aldri Brie", () => {
   const list = cards();
   assert.equal(list.length, 4);
+  assert.deepEqual(
+    list.map((c) => c.match_id).sort(),
+    [KJOTT, BACON, BARILLA, MUTTI].sort(),
+  );
   assert.ok(!byId(list, BRIE));
+  // Bekreftede forskjeller sorteres foran veiledende og betingede.
+  assert.equal(list[0].price.status, "confirmed");
+});
+
+test("Forsiden er datadrevet: et nytt godkjent par kommer inn uten kodeliste", () => {
+  const extra = {
+    id: "ny_kobling",
+    no_product_id: "no_barilla",
+    se_product_id: "se_mutti",
+    status: "approved",
+  };
+  const list = buildFrontPageCards(
+    [...MATCHES, extra],
+    PRODUCTS,
+    observations(),
+    RATE,
+  );
+  // Ett kort per norsk vare: Barilla har allerede et kort, så det nye paret
+  // erstatter bare hvis det er mer troverdig eller sparer mer.
+  assert.equal(list.length, 4);
+  assert.ok(list.some((c) => c.match_id === BARILLA || c.match_id === "ny_kobling"));
 });
 
 test("Pending par gir aldri kort på forsiden", () => {
