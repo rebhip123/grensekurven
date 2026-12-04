@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { formatKr, seToNok } from "@/lib/pricing";
+import { formatKr } from "@/lib/pricing";
+import { buildControlledPairRows } from "@/lib/controlledPairRows";
 
 const fmtDT = (iso) => {
   if (!iso) return "–";
@@ -27,29 +28,17 @@ export default function ControlledPairs() {
       const rate = rateRes.items?.[0] || null;
       const prodById = Object.fromEntries((products.items || []).map((p) => [p.id, p]));
       const storeById = Object.fromEntries((stores.items || []).map((s) => [s.id, s]));
-      const current = {};
-      for (const o of obsAll.items || []) {
-        if (!o.is_current) continue;
-        (current[o.product_id] = current[o.product_id] || []).push(o);
-      }
-      const pick = (pid, prefer) => {
-        const list = (current[pid] || []).filter((o) => o.price_type === "regular");
-        return list.find((x) => x.source === prefer) || list[0] || null;
-      };
-      const pairs = (matches.items || [])
-        .filter((m) => (m.notes || "").startsWith("Kontrollert par") && prodById[m.no_product_id] && prodById[m.se_product_id])
-        .map((m) => {
-          const noObs = pick(m.no_product_id, "meny");
-          const seObs = pick(m.se_product_id, "primat");
-          if (!noObs || !seObs) return null;
-          // Valutavakten: uten dokumentert kursdato blir det ingen omregning.
-          const nok = seToNok(seObs.price, rate);
-          const kr = nok != null ? noObs.price - nok : null;
-          const pct = kr != null && noObs.price > 0 ? Math.round((1 - nok / noObs.price) * 100) : null;
-          return { m, noP: prodById[m.no_product_id], seP: prodById[m.se_product_id], noObs, seObs, nok, kr, pct, store: storeById[seObs.store_id] };
-        })
-        .filter(Boolean);
-      setRows(pairs);
+      // Gyldighetsregelen ligger i den delte modulen: en utløpt pris verken
+      // velges eller gir et besparelsestall.
+      setRows(
+        buildControlledPairRows(
+          matches.items || [],
+          prodById,
+          obsAll.items || [],
+          storeById,
+          rate,
+        ),
+      );
     })();
   }, []);
 
@@ -64,8 +53,8 @@ export default function ControlledPairs() {
       </p>
       <div className="mt-2 space-y-3">
         {rows.map((r) => (
-          <div key={r.m.id} className="rounded-xl border border-[#E5E0D5] bg-white p-4">
-            <p className="text-sm font-bold text-slate-900">{(r.m.notes || "").replace(/^Kontrollert par: /, "").split(".")[0]}</p>
+          <div key={r.match.id} className="rounded-xl border border-[#E5E0D5] bg-white p-4">
+            <p className="text-sm font-bold text-slate-900">{(r.match.notes || "").replace(/^Kontrollert par: /, "").split(".")[0]}</p>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-slate-500">NORGE · MENY (nettbutikk)</p>
@@ -113,8 +102,10 @@ export default function ControlledPairs() {
             </div>
             <p className="mt-2 text-sm font-bold text-[#165D39]">
               {r.kr != null && r.pct != null
-                ? `Ca. besparelse: ${formatKr(r.kr, 2)} NOK (${r.pct} %) for én pakke`
-                : "Kurs mangler – besparelse kan ikke beregnes"}
+                ? `${r.guided ? "Veiledende besparelse – ikke bekreftet" : "Ca. besparelse"}: ${formatKr(r.kr, 2)} NOK (${r.pct} %) for én pakke`
+                : !r.usable
+                  ? `Ingen beregnet besparelse – ${r.noFresh.key === "missing" ? r.noFresh.label.toLowerCase() : r.seFresh.label.toLowerCase()}`
+                  : "Kurs mangler – besparelse kan ikke beregnes"}
             </p>
             <p className="text-xs text-slate-500">
               Beregning: {formatKr(r.noObs.price, 2)} NOK − {formatKr(r.seObs.price, 2)} SEK × kurs/100 (samme størrelse, ingen enhetsprisomregning nødvendig). Venter på manuell godkjenning – inngår ikke i besparelsesanslag før godkjent.
