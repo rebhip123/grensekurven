@@ -88,6 +88,7 @@ export const KILDE_LABELS = {
   meny: "MENY nettbutikk",
   oda: "Oda nettbutikk",
   store_offers: "Butikkens tilbudsside",
+  mathem: "Mathem nettbutikk",
   manual: "Manuell registrering",
 };
 export const FIXED_SOURCES = {

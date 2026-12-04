@@ -38,6 +38,7 @@
         "meny",
         "oda",
         "openprices",
+        "mathem",
         "manual",
         "store_offers"
       ],
@@ -45,7 +46,7 @@
     },
     "is_demo": {
       "type": "boolean",
-      "description": "Eksempeldata – ikke ekte butikker"
+      "description": "Eksempeldata \u2013 ikke ekte butikker"
     },
     "location": {
       "type": "string"
