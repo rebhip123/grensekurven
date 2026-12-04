@@ -43,10 +43,38 @@ export function filterOptions(cards) {
   };
 }
 
-export function filterCards(cards, { category, store } = {}) {
+// En lokal pris må være en fysisk, stedfestet butikkpris. En nettpris
+// blir aldri lokal selv om kilden har et butikknavn.
+export function priceScope(card) {
+  const price = card?.seSide?.primary;
+  if (!price) return "reference";
+  if (price.channel === "online") return "online";
+  if (price.locationVerified === true && price.channel === "in_store") return "local";
+  return "reference";
+}
+
+function searchText(value) {
+  return String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+export function matchesQuery(card, query) {
+  const words = searchText(query).split(/\s+/).filter(Boolean);
+  const haystack = searchText([
+    card.title,
+    ...[card.noSide?.product, card.seSide?.product].flatMap((p) =>
+      [p?.name, p?.brand, p?.variant_description, p?.package_label, p?.barcode]),
+    storeLabel(card),
+  ].filter(Boolean).join(" "));
+  return words.every((word) => haystack.includes(word));
+}
+
+export function filterCards(cards, { category, store, scope, query, confirmedOnly } = {}) {
   return (cards || []).filter(
     (card) =>
       (!category || categoryLabel(card.noSide.product) === category) &&
-      (!store || storeLabel(card) === store),
+      (!store || storeLabel(card) === store) &&
+      (!scope || priceScope(card) === scope) &&
+      (!confirmedOnly || card.price?.status === "confirmed") &&
+      matchesQuery(card, query),
   );
 }
