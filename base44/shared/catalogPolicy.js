@@ -51,12 +51,14 @@ export function categoryFor(product) {
   const text = [name, raw].filter(Boolean).join(" ");
   const normalized = normalizeSearch(raw);
   const named = normalizeSearch(name);
+  // Do not mistake pet treats, toys or grill equipment for groceries.
+  if (/^(?:djur|tobak|fritid|skonhet)(?:\s*>|$)/.test(normalized) || /^barn\s*>\s*leksaker/.test(normalized)) return "other";
   // Baby classification must precede milk, fruit and other food categories.
   if (/^(?:baby|barneprodukter|barnprodukter|baby och barn|baby og barn|barn)(?:\s*>\s*|$)/i.test(raw) &&
       !/leksaker|spel|pussel/i.test(raw)) return "baby";
   if (CATEGORIES[0].pattern.test(text)) return "baby";
   // Specific product types win over broad or misleading store categories.
-  if (/sjokolade|choklad|godteri|godis|lakris|lakrits|\bchips\b|ostbagar|kjeks|ostkex/.test(named)) return "sweets";
+  if (/sjokolade|choklad|godteri|godis|lakris|lakrits|\bchips\b|ostbagar|kjeks|ostkex|sour cola skulls|karamell|\bcandy\b/.test(named)) return "sweets";
   if (/\b(?:pizza(?:rull|ruller|snurr|snurrer)?|grandiosa|pommes)\b|potet(?:er)?\b|potteter|potatis/.test(named)) return "pantry";
   if (/kaffe|coffee|espresso/.test(named)) return "coffee";
   if (/juice|saft|cola|pepsi|red bull|energidr|zingo|7up/.test(named) ||
