@@ -4,8 +4,8 @@ id,name,brand,category,barcode,quantity,unit,package_label,pack_count,package_un
 6b1336e96dc01c0ad3273a05,Økologiske kyllingvinger,Hovelsrud,Kjøtt,,290,g,ca. 290 g,1,,NO,oda,,https://oda.com/no/products/38329-hovelsrud-okologiske-kyllingvinger/,,,,,,,,,,,,2026-12-04T21:55:53.086000
 6b1336e8f2709edfb53113bf,Grillet kyllingvingemiks,Ytterøy,Kjøtt,,1000,g,1 kg,1,,NO,oda,,https://oda.com/no/products/66907-ytteroy-grillet-kyllingvingemiks-saktevoksende-kyl/,,,,,,,,,,,,2026-12-04T21:55:52.230000
 6b1336e787f35220c1764f69,Kyllingvinger grillet,Ytterøy,Kjøtt,,900,g,900 g,1,,NO,oda,,https://oda.com/no/products/64340-ytteroy-kyllingvinger-grillet-saktevoksende-kyllin/,,,,,,,,,,,,2026-12-04T21:55:51.520000
-6b1336e6e642f7d4b4ca38fb,Melkesjokolade,Freia,Godteri,,100,g,100 g,1,,NO,oda,,https://oda.com/no/products/66162-freia-melkesjokolade/,,,,,,,,,,,,2026-12-04T21:55:50.783000
-6b1336e5649359ef88f5b3d3,Melkesjokolade,Freia,Godteri,,200,g,200 g,1,,NO,oda,,https://oda.com/no/products/269-freia-melkesjokolade/,,,,,,,,,,,,2026-12-04T21:55:49.654000
+6b1336e6e642f7d4b4ca38fb,Melkesjokolade,Freia,Snacks & godteri,,100,g,100 g,1,,NO,oda,,https://oda.com/no/products/66162-freia-melkesjokolade/,,,,,,,,,,,,2026-12-04T21:55:50.783000
+6b1336e5649359ef88f5b3d3,Melkesjokolade,Freia,Snacks & godteri,,200,g,200 g,1,,NO,oda,,https://oda.com/no/products/269-freia-melkesjokolade/,,,,,,,,,,,,2026-12-04T21:55:49.654000
 6b1336e4a99013e56f6611fb,Grandiosa Spesial Pepperoni,Grandiosa,Frysevarer,,530,g,530 g,1,,NO,oda,,https://oda.com/no/products/25284-grandiosa-grandiosa-spesial-pepperoni/,,,,,,,,,,,,2026-12-04T21:55:48.883000
 6b1336e448b2d38fd069a8b5,Grandiosa Mozzarella,Grandiosa,Frysevarer,,430,g,430 g,1,,NO,oda,,https://oda.com/no/products/68779-grandiosa-grandiosa-mozzarella/,,,,,,,,,,,,2026-12-04T21:55:48.160000
 6b1336e338610d5191c16ce6,Grandiosa Kjøttdeig & løk,Grandiosa,Frysevarer,,490,g,490 g,1,,NO,oda,,https://oda.com/no/products/68675-grandiosa-grandiosa-kjottdeig-lok/,,,,,,,,,,,,2026-12-04T21:55:47.238000
@@ -19,12 +19,12 @@ id,name,brand,category,barcode,quantity,unit,package_label,pack_count,package_un
 6b1336dbb5b0c53af99ba9d6,Opphøgde Potteter,HOFF,Frysevarer,,475,g,475 g,1,,NO,oda,,https://oda.com/no/products/24500-hoff-opphogde-potteter/,,,,,,,,,,,,2026-12-04T21:55:39.505000
 6b1336da9e36b8b4b11a551d,Pommes Express,R,Frysevarer,,450,g,450 g,1,,NO,oda,,https://oda.com/no/products/20950-r-pommes-express/,,,,,,,,,,,,2026-12-04T21:55:38.661000
 6b1336d9ee40dc5c6b5321c6,Pommes frites,Prima Lavpris,Frysevarer,,1200,g,"1,2 kg",1,,NO,oda,,https://oda.com/no/products/8284-prima-lavpris-pommes-frites/,,,,,,,,,,,,2026-12-04T21:55:37.923000
-6b1336d9e570ad0edc380c89,Norvegia revet,TINE,Meieri,,400,g,400 g,1,,NO,oda,,https://oda.com/no/products/64931-tine-norvegia-revet/,,,,,,,,,,,,2026-12-04T21:55:37.011000
-6b1336d8857d0098a6fb1760,Pizzatopping og gulost revet,Prima Lavpris,Meieri,,500,g,500 g,1,,NO,oda,,https://oda.com/no/products/30076-prima-lavpris-pizzatopping-og-gulost-revet/,,,,,,,,,,,,2026-12-04T21:55:36.288000
-6b1336d79a17fe2d07b8a4ab,Revet ost 4 oster,TINE,Meieri,,250,g,250 g,1,,NO,oda,,https://oda.com/no/products/8240-tine-revet-ost-4-oster/,,,,,,,,,,,,2026-12-04T21:55:35.277000
-6b1336d633dfeaca8c21e4cd,Revet økonomipakke,Synnøve,Meieri,,370,g,370 g,1,,NO,oda,,https://oda.com/no/products/67808-synnove-revet-okonomipakke/,,,,,,,,,,,,2026-12-04T21:55:34.583000
-6b1336d5aa64961364885662,Revet ost Original,TINE,Meieri,,300,g,300 g,1,,NO,oda,,https://oda.com/no/products/161-tine-revet-ost-original/,,,,,,,,,,,,2026-12-04T21:55:33.728000
-6b1336d5a8aedcc6e4acfa00,Ekte revet ost Økonomipakke,TINE,Meieri,,370,g,370 g,1,,NO,oda,,https://oda.com/no/products/63940-tine-ekte-revet-ost-okonomipakke/,,,,,,,,,,,,2026-12-04T21:55:33.036000
+6b1336d9e570ad0edc380c89,Norvegia revet,TINE,Meieri & egg,,400,g,400 g,1,,NO,oda,,https://oda.com/no/products/64931-tine-norvegia-revet/,,,,,,,,,,,,2026-12-04T21:55:37.011000
+6b1336d8857d0098a6fb1760,Pizzatopping og gulost revet,Prima Lavpris,Meieri & egg,,500,g,500 g,1,,NO,oda,,https://oda.com/no/products/30076-prima-lavpris-pizzatopping-og-gulost-revet/,,,,,,,,,,,,2026-12-04T21:55:36.288000
+6b1336d79a17fe2d07b8a4ab,Revet ost 4 oster,TINE,Meieri & egg,,250,g,250 g,1,,NO,oda,,https://oda.com/no/products/8240-tine-revet-ost-4-oster/,,,,,,,,,,,,2026-12-04T21:55:35.277000
+6b1336d633dfeaca8c21e4cd,Revet økonomipakke,Synnøve,Meieri & egg,,370,g,370 g,1,,NO,oda,,https://oda.com/no/products/67808-synnove-revet-okonomipakke/,,,,,,,,,,,,2026-12-04T21:55:34.583000
+6b1336d5aa64961364885662,Revet ost Original,TINE,Meieri & egg,,300,g,300 g,1,,NO,oda,,https://oda.com/no/products/161-tine-revet-ost-original/,,,,,,,,,,,,2026-12-04T21:55:33.728000
+6b1336d5a8aedcc6e4acfa00,Ekte revet ost Økonomipakke,TINE,Meieri & egg,,370,g,370 g,1,,NO,oda,,https://oda.com/no/products/63940-tine-ekte-revet-ost-okonomipakke/,,,,,,,,,,,,2026-12-04T21:55:33.036000
 6b1302fca125b78c11daa60b,Lakriskuler med bringebærsmak,R,Dagligvare,,120,g,120 g,1,,NO,oda,,https://oda.com/no/products/68381-r-lakriskuler-med-bringebaersmak/,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-12-04T18:14:20.952000
 6b1302fb00cfd135bf14b13a,Sour cola skulls,R,Dagligvare,,80,g,80 g,1,,NO,oda,,https://oda.com/no/products/69845-r-sour-cola-skulls/,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-12-04T18:14:19.896000
 6b1302fa31583209bc761205,Cola bottles,R,Dagligvare,,90,g,90 g,1,,NO,oda,,https://oda.com/no/products/69840-r-cola-bottles/,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-12-04T18:14:18.988000
@@ -821,7 +821,7 @@ id,name,brand,category,barcode,quantity,unit,package_label,pack_count,package_un
 6add03cda702c50eac13d645,Appelsinjuice 1 l,,,,1,l,1 l,,,NO,manual,,,,,,,blocked,,,,2026-12-04T11:23:11.752Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-10-24T19:15:25.535000
 6add03cda702c50eac13d646,Kaffe 500 g,,,,500,g,500 g,,,NO,manual,,,,,,,,,,,,,,2026-10-24T19:15:25.535000
 6add03cda702c50eac13d639,Kjøttdeig storfekjøtt 400 g,,,,400,g,400 g,,,NO,manual,,,,,,,,,,,,,,2026-10-24T19:15:25.535000
-6add03cda702c50eac13d64d,Melkesjokolade 200 g,,,,200,g,200 g,,,NO,manual,,,,,,,,,,,,,,2026-10-24T19:15:25.535000
+6add03cda702c50eac13d64d,Melkesjokolade 200 g,,Snacks & godteri,,200,g,200 g,,,NO,manual,,,,,,,,,,,,,,2026-10-24T19:15:25.535000
 6add03cda702c50eac13d64e,Godteposé 350 g,,,,350,g,350 g,,,NO,manual,,,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-10-24T19:15:25.535000
 6add03cda702c50eac13d642,Melk 1 l,,,,1,l,1 l,,,NO,manual,,,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-10-24T19:15:25.535000
 6add03cda702c50eac13d650,Leverpostei 250 g,,,,250,g,250 g,,,NO,manual,,,,,,,blocked,,,,2026-12-04T18:14:36.931Z,openfoodfacts: navnesøket ga ingen sikker identitet,,2026-10-24T19:15:25.535000
