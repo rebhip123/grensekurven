@@ -181,10 +181,30 @@ function validGtin(code) {
 }
 
 // Produktidentiteten må være dokumentert før et bilde brukes.
+// Samme totalmengde er ikke samme vare når emballasjen er en annen: en
+// sekspakning på 6 × 250 ml og en flaske på 1,5 l rommer like mye, men er ikke
+// samme produkt. Kilden skriver flerpakningen som «6 x 250 ml».
+function erFlerpakning(tekst) {
+  const match = String(tekst ?? '').match(/(\d+)\s*[x×]\s*\d/i);
+  return Boolean(match) && Number(match[1]) >= 2;
+}
+
+function varenErFlerpakning(product) {
+  if (Number(product?.pack_count) > 1) return true;
+  return erFlerpakning(product?.package_label) || erFlerpakning(product?.name);
+}
+
 function verify(product, off) {
   const code = digits(product?.barcode);
   if (!code || !likStrekkode(off?.code, code))
     return { ok: false, reason: `GTIN stemmer ikke (${off?.code || 'mangler'})` };
+  // Kilden viser en flerpakning der varen er enkeltpakning: samme mengde, men
+  // ikke samme produkt, så bildet kan ikke brukes.
+  if (erFlerpakning(off?.quantity) && !varenErFlerpakning(product))
+    return {
+      ok: false,
+      reason: `kilden viser flerpakning (${off.quantity}), varen er enkeltpakning`,
+    };
   const brandOk = brandMatches(product, off);
   const nameOk = tokens(product?.name).some((t) =>
     tokens(off?.product_name).includes(t),
@@ -197,7 +217,16 @@ function verify(product, off) {
     return { ok: false, reason: 'verken merke eller navn stemmer' };
   if (!brandOk && !quantityOk)
     return { ok: false, reason: 'merke stemmer ikke og pakningen er ikke dokumentert' };
-  if (!brandOk) return { ok: false, reason: 'merke stemmer ikke med varen' };
+  if (!brandOk) {
+    // Varen kan mangle merke helt – svenske tilbud fører ofte ikke merke. Det er
+    // ikke en feil i varen, og da avgjør GTIN, navn og pakning alene.
+    if (!normalize(product?.brand) && nameOk && quantityOk)
+      return {
+        ok: true,
+        reason: `GTIN ${code} bekreftet, merke mangler på varen, navn og pakning kontrollert`,
+      };
+    return { ok: false, reason: 'merke stemmer ikke med varen' };
+  }
 
   return {
     ok: true,
