@@ -18,16 +18,10 @@ const RANG = { identisk: 0, tilsvarende: 1, usikker: 2 };
 // «tilsvarende». Er én side ukjent, blir forslaget usikkert og må vurderes.
 const KRITISK = new Set(["etterslep", "tilstand", "smak", "fiskart"]);
 
-// Bearbeiding som endrer varens form. Er formen bare oppgitt på én side, kan
-// likheten ikke bekreftes – den må vurderes.
-const FORM = new Set([
-  "strimlet",
-  "terninger",
-  "skivet",
-  "biter",
-  "revet",
-  "hakket",
-]);
+// Bearbeiding som endrer varens form og som må være oppgitt på begge sider.
+// «Skivet» står ikke her: bacon og pålegg er skivet i utgangspunktet, så en
+// manglende «skivat» i den svenske tilbudsteksten sier ingenting om varen.
+const FORM = new Set(["strimlet", "terninger", "biter", "revet", "hakket"]);
 
 const EGENSKAP = {
   kjottslag: "kjøttslag",

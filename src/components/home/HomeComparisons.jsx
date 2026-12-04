@@ -1,40 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { base44 } from "@/api/base44Client";
-import { buildFrontPageCards } from "@/lib/frontPageComparisons";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons";
+import { loadComparisonData } from "@/lib/comparisonData";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
-const EMPTY = { matches: [], products: {}, observations: [], rate: null };
-
-// Henter alle sider av en spørring. Forsiden skal se hele det godkjente
-// utvalget, ikke bare første side.
-async function loadAll(entity, query, options, maxPages = 4) {
-  const items = [];
-  let cursor = null;
-  for (let page = 0; page < maxPages; page += 1) {
-    const result = await entity.filter(
-      query,
-      cursor ? { ...options, cursor } : options,
-    );
-    items.push(...(result.items || []));
-    if (!result.has_more || !result.next_cursor) break;
-    cursor = result.next_cursor;
-  }
-  return items;
-}
-
-// Forsiden viser godkjente, ikke-demo varekoblinger med en brukbar pris på begge
-// sider. Utvalget regnes ut fra databasen, ikke fra en fast liste. Krever ingen
-// innlogging: bare koblinger, produkter, priser og valutakurs leses.
+// Forsiden viser de godkjente, ikke-demo varekoblingene som har en beregnet
+// prisforskjell akkurat nå, og lenker til hele oversikten. Utvalget regnes ut fra
+// databasen, ikke fra en fast liste. Krever ingen innlogging.
 export default function HomeComparisons({ onListChange }) {
   const [source, setSource] = useState(null);
   const tick = useTabActiveTick();
   // Kortene regnes ut på nytt når fanen blir aktiv, slik at et tilbud som er
   // utløpt mens fanen lå i bakgrunnen forsvinner uten ny henting.
-  const cards = useMemo(
+  const all = useMemo(
     () =>
       source
-        ? buildFrontPageCards(
+        ? buildAllCards(
             source.matches,
             source.products,
             source.observations,
@@ -49,52 +32,10 @@ export default function HomeComparisons({ onListChange }) {
     let cancelled = false;
     (async () => {
       try {
-        const [ratePage, matchList] = await Promise.all([
-          base44.entities.ExchangeRates.filter(
-            { currency: "SEK" },
-            { sort: "-rate_date", limit: 1 },
-          ),
-          loadAll(
-            base44.entities.ProductMatches,
-            { status: "approved" },
-            { limit: 50 },
-          ),
-        ]);
-        const matches = (matchList || []).filter(
-          (m) => m.match_method !== "demo",
-        );
-        const productIds = [
-          ...new Set(
-            matches.flatMap((m) => [m.no_product_id, m.se_product_id]),
-          ),
-        ].filter(Boolean);
-        if (!productIds.length) {
-          if (!cancelled) setSource(EMPTY);
-          return;
-        }
-        const [products, observations] = await Promise.all([
-          loadAll(
-            base44.entities.Products,
-            { id: { $in: productIds } },
-            { limit: 100 },
-          ),
-          loadAll(
-            base44.entities.PriceObservations,
-            { product_id: { $in: productIds } },
-            { limit: 200 },
-          ),
-        ]);
-        if (cancelled) return;
-        setSource({
-          matches,
-          products: Object.fromEntries(
-            (products || []).map((p) => [p.id, p]),
-          ),
-          observations: observations || [],
-          rate: ratePage.items?.[0] || null,
-        });
+        const data = await loadComparisonData();
+        if (!cancelled) setSource(data);
       } catch {
-        if (!cancelled) setSource(EMPTY);
+        if (!cancelled) setSource({ matches: [], products: {}, observations: [], rate: null });
       }
     })();
     return () => {
@@ -102,16 +43,14 @@ export default function HomeComparisons({ onListChange }) {
     };
   }, []);
 
-  if (!cards || cards.length === 0) return null;
+  if (!all || all.length === 0) return null;
 
-  // Det største dokumenterte sparet står først, med sammenligningsmengden i
-  // prisfeltet på kortet. Resten følger under. Et par uten beregnet forskjell
-  // (f.eks. bare et flerkjøp) kan aldri bli «mest å spare».
-  const leadIndex = cards.findIndex((card) => card.price.saving);
+  const cards = all.slice(0, MAX_FRONT_PAGE_CARDS);
+  // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
+  // alle, finnes ingen lederkampanje – da vises bare listen.
+  const leadIndex = cards.findIndex((card) => (card.price.saving?.kr ?? 0) > 0);
   const lead = leadIndex >= 0 ? cards[leadIndex] : null;
-  const rest = lead
-    ? cards.filter((_, index) => index !== leadIndex)
-    : cards;
+  const rest = lead ? cards.filter((_, index) => index !== leadIndex) : cards;
 
   return (
     <section id="utvalgte-sammenligninger" className="mt-6 scroll-mt-4">
@@ -145,6 +84,14 @@ export default function HomeComparisons({ onListChange }) {
           </div>
         </>
       )}
+
+      {/* Hele det godkjente utvalget, med kategori- og butikkfilter */}
+      <Link
+        to="/sammenligninger"
+        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-4 text-sm font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      >
+        Se alle {all.length} sammenligninger <ArrowRight size={14} />
+      </Link>
 
       {/* Den generelle forklaringen samles her, ikke på hvert kort. */}
       <details className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white px-4">

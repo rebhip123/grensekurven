@@ -33,13 +33,25 @@ export function isFrontPageCard(card) {
   );
 }
 
-const savingSize = (card) =>
-  card.price.saving ? Math.abs(card.price.saving.kr) : 0;
+// Besparelsen er fortegnssatt: positiv når Sverige er billigst, negativ når
+// Norge er billigst. Den må aldri måles med absoluttverdi – da ville en vare der
+// Norge er billigst blitt rangert som en stor svensk besparelse.
+const savingKr = (card) =>
+  card.price.saving && Number.isFinite(card.price.saving.kr)
+    ? card.price.saving.kr
+    : null;
 
 function better(candidate, current) {
   const a = STATUS_ORDER[candidate.price.status];
   const b = STATUS_ORDER[current.price.status];
-  return a !== b ? a < b : savingSize(candidate) > savingSize(current);
+  if (a !== b) return a < b;
+  const sa = savingKr(candidate);
+  const sb = savingKr(current);
+  if (sa == null) return false;
+  if (sb == null) return true;
+  const positive = (value) => (value > 0 ? 1 : 0);
+  if (positive(sa) !== positive(sb)) return positive(sa) > positive(sb);
+  return sa > sb;
 }
 
 // Kildemerkingen følger prisenes eget grunnlag. Den norske siden kalles alltid
@@ -199,7 +211,11 @@ export function homeCardView(card) {
   };
 }
 
-export function buildFrontPageCards(matches, productById, observations, rate) {
+// Alle brukbare sammenligninger, sortert slik «Mest å spare» faktisk er mest å
+// spare: en bekreftet svensk besparelse først, deretter veiledende og betinget,
+// og innenfor samme status den største svenske besparelsen. Er Norge billigst,
+// havner paret nederst i stedet for å bli presentert som en besparelse.
+export function buildAllCards(matches, productById, observations, rate) {
   // Ett kort per norsk vare: har varen flere godkjente alternativer, vises det
   // mest troverdige og deretter det som sparer mest. Alternativene er fortsatt
   // tilgjengelige på produktsiden.
@@ -221,11 +237,17 @@ export function buildFrontPageCards(matches, productById, observations, rate) {
     if (!current || better(card, current))
       best.set(noProduct.id, { ...card, view: homeCardView(card) });
   }
-  return [...best.values()]
-    .sort(
-      (a, b) =>
-        STATUS_ORDER[a.price.status] - STATUS_ORDER[b.price.status] ||
-        savingSize(b) - savingSize(a),
-    )
-    .slice(0, MAX_FRONT_PAGE_CARDS);
+  return [...best.values()].sort(
+    (a, b) =>
+      STATUS_ORDER[a.price.status] - STATUS_ORDER[b.price.status] ||
+      (savingKr(b) ?? -Infinity) - (savingKr(a) ?? -Infinity),
+  );
+}
+
+// Forsiden viser et fast antall kort; oversikten viser alle.
+export function buildFrontPageCards(matches, productById, observations, rate) {
+  return buildAllCards(matches, productById, observations, rate).slice(
+    0,
+    MAX_FRONT_PAGE_CARDS,
+  );
 }

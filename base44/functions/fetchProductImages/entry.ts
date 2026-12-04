@@ -3,17 +3,23 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 // Produktbilder fra åpne kilder (Open Food Facts / Open Products Facts).
 //
 // Regler som følges her:
-//  - Kun bilder hentes. Ingen andre produktdata importeres, så ODbL-vilkårene
-//    for databasen er ikke i spill. Bildene er CC BY-SA 3.0 og krever
-//    kreditering, lisens og lenke til kilden – det lagres på produktet.
+//  - Kun bilder og manglende GTIN hentes. Ingen andre produktdata importeres, så
+//    ODbL-vilkårene for databasen er ikke i spill. Bildene er CC BY-SA 3.0 og
+//    krever kreditering, lisens og lenke til kilden – det lagres på produktet.
 //  - Et bilde settes bare når produktidentiteten er kontrollert: samme GTIN,
 //    merke og pakningsstørrelse (eller navn når kilden mangler pakning).
 //    Alt annet registreres som blokkert, uten bilde.
+//  - Mangler varen GTIN, søkes det på merke og produktnavn. Da må merke, navn og
+//    pakningsstørrelse stemme, og bare ett treff kan godkjennes. Finner vi et
+//    entydig treff, lagres GTIN – men bare når kontrollsifferet stemmer.
 //  - Eksisterende bilder overskrives aldri.
-//  - Resultatet lagres på produktet (image_checked_at), så samme vare aldri
-//    slås opp på nytt. Funksjonen er derfor trygg å kjøre i flere omganger.
-//  - Identifiserende User-Agent, to samtidige kall og 600 ms mellom hvert
-//    oppstartskall holder oss under kildenes grense på 100 kall i minuttet.
+//  - Resultatet lagres på produktet (image_checked_at), så samme vare aldri slås
+//    opp på nytt uten grunn. Et blokkert treff kontrolleres på nytt etter sju
+//    dager når varen har dokumentert pakning, fordi navnesøket er nytt grunnlag.
+//  - Prioritering: varer i godkjente sammenligninger og i gjeldende lokale
+//    tilbud først, deretter svenske varer med dokumentert pakning.
+//  - Identifiserende User-Agent, ett kall av gangen og 1,2 s mellom hvert
+//    oppslag holder oss under kildenes grense på 100 kall i minuttet.
 
 const USER_AGENT =
   'Grensekurven/1.0 (+https://pastel-smart-grense-handel.base44.app)';
@@ -36,6 +42,11 @@ const STAGGER_MS = 1200;
 const CONCURRENCY = 1;
 const TIME_BUDGET_MS = 150000;
 const RECHECK_DAYS = 90;
+// Et blokkert treff kan kontrolleres på nytt etter en uke når varen har fått
+// dokumentert pakning eller GTIN – det er nytt grunnlag, ikke et nytt forsøk på
+// samme opplysninger.
+const RECHECK_BLOCKED_DAYS = 7;
+const SEARCH_PAGE_SIZE = 20;
 const NON_FOOD = /barn|blöj|bløj|bleie|blöjjor|hygien|hushåll|hushold|rengör|tvätt|papper|paper/i;
 
 const UNITS = {
@@ -123,6 +134,19 @@ function brandMatches(product, off) {
   return ourTokens.some((t) => theirTokens.includes(t));
 }
 
+// EAN-8 og EAN-13 har kontrollsiffer. Et GTIN som ikke består kontrollen er
+// ikke en ekte strekkode og lagres aldri.
+function validGtin(code) {
+  const value = digits(code);
+  if (!/^\d{8}$|^\d{13}$/.test(value)) return false;
+  const tall = value.split('').map(Number);
+  const kontroll = tall.pop();
+  const sum = tall
+    .reverse()
+    .reduce((acc, tallverdi, index) => acc + tallverdi * (index % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === kontroll;
+}
+
 // Produktidentiteten må være dokumentert før et bilde brukes.
 function verify(product, off) {
   const code = digits(product?.barcode);
@@ -151,25 +175,76 @@ function verify(product, off) {
   };
 }
 
-async function lookup(source, code, attempt = 0) {
-  const url = `${source.base}/api/v2/product/${code}.json?fields=${FIELDS}`;
+// Ved navnesøk finnes ingen strekkode å kontrollere mot. Da må merke, navn og
+// pakningsstørrelse alle stemme, og treffet må være entydig. Det er strengere
+// enn GTIN-oppslaget, fordi navn alene aldri beviser identitet.
+function verifySearch(product, off) {
+  const code = digits(off?.code);
+  if (!validGtin(code))
+    return { ok: false, reason: `treffet har ingen gyldig GTIN (${off?.code || 'mangler'})` };
+  if (!brandMatches(product, off))
+    return { ok: false, reason: 'merke stemmer ikke ved navnesøk' };
+
+  // Merkenavnet står ofte både i produktnavnet og i merkeordet. Det holdes
+  // utenfor navnesammenligningen, ellers ville «TINE Helmelk» krevd to felles
+  // navneord og aldri blitt bekreftet mot «Helmelk».
+  const merkeord = new Set(tokens(product?.brand));
+  const vare = tokens(product?.name).filter((t) => !merkeord.has(t));
+  const treff = tokens(off?.product_name).filter((t) => !merkeord.has(t));
+  const felles = vare.filter((t) => treff.includes(t));
+  const nokNavn = vare.length === 1 ? felles.length >= 1 : felles.length >= 2;
+  if (!nokNavn)
+    return { ok: false, reason: 'produktnavnet stemmer ikke godt nok ved navnesøk' };
+
+  const quantityOk = sameQuantity(productQuantity(product), parseQuantity(off?.quantity));
+  if (quantityOk !== true)
+    return { ok: false, reason: 'pakningsstørrelsen er ikke bekreftet ved navnesøk' };
+
+  return {
+    ok: true,
+    code,
+    reason: `navnesøk: merke, navn og pakning bekreftet mot GTIN ${code}`,
+  };
+}
+
+async function request(url) {
   const response = await fetch(url, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
     signal: AbortSignal.timeout(12000),
   });
-  // Én kontrollert pause før vi gir opp, så en kortvarig serie ikke stopper
-  // hele kjøringen.
-  if (response.status === 429) {
-    if (attempt === 0) {
+  if (response.status === 429) throw new Error('rate_limited');
+  if (!response.ok) return null;
+  return response.json();
+}
+
+async function lookup(source, code, attempt = 0) {
+  const url = `${source.base}/api/v2/product/${code}.json?fields=${FIELDS}`;
+  try {
+    const json = await request(url);
+    if (json?.status !== 1 || !json?.product) return null;
+    return json.product;
+  } catch (error) {
+    // Én kontrollert pause før vi gir opp, så en kortvarig serie ikke stopper
+    // hele kjøringen.
+    if (String(error?.message) === 'rate_limited' && attempt === 0) {
       await new Promise((resolve) => setTimeout(resolve, 10000));
       return lookup(source, code, 1);
     }
-    throw new Error('rate_limited');
+    throw error;
   }
-  if (!response.ok) return null;
-  const json = await response.json();
-  if (json?.status !== 1 || !json?.product) return null;
-  return json.product;
+}
+
+// Navnesøk i samme åpne kilde. Brukes bare når varen mangler GTIN eller når
+// GTIN-oppslaget ikke ga noe treff.
+async function search(source, product) {
+  const termer = [product?.brand, product?.name].filter(Boolean).join(' ').trim();
+  if (!termer) return [];
+  const url =
+    `${source.base}/cgi/search.pl?search_terms=${encodeURIComponent(termer)}` +
+    `&search_simple=1&action=process&json=1&page_size=${SEARCH_PAGE_SIZE}&fields=${FIELDS}`;
+  const json = await request(url);
+  const produkter = Array.isArray(json?.products) ? json.products : [];
+  return produkter;
 }
 
 function imageUrl(value) {
@@ -179,10 +254,10 @@ function imageUrl(value) {
   return url;
 }
 
-function recentlyChecked(product) {
-  const at = Date.parse(product?.image_checked_at || '');
-  if (!Number.isFinite(at)) return false;
-  return Date.now() - at < RECHECK_DAYS * 86400000;
+function daysSince(value) {
+  const at = Date.parse(value || '');
+  if (!Number.isFinite(at)) return null;
+  return (Date.now() - at) / 86400000;
 }
 
 // GTIN-prefiks 20–29 er butikkinterne koder (veievarer og egne artikler) og
@@ -191,23 +266,52 @@ function isInternalCode(code) {
   return /^2\d/.test(code);
 }
 
+function hasGtin(product) {
+  const code = digits(product?.barcode);
+  return /^\d{8,14}$/.test(code) && !isInternalCode(code);
+}
+
 function eligible(product) {
-  if (product?.country !== 'SE') return false;
   if (String(product?.image_url || '').trim()) return false;
   if (product?.is_variant_group === true) return false;
   if (product?.package_uncertain === true) return false;
   const code = digits(product?.barcode);
-  if (!/^\d{8,14}$/.test(code)) return false;
-  if (isInternalCode(code)) return false;
-  return !recentlyChecked(product);
+  if (code && !/^\d{8,14}$/.test(code)) return false;
+  if (code && isInternalCode(code)) return false;
+  const age = daysSince(product?.image_checked_at);
+  if (age == null) return true;
+  if (age >= RECHECK_DAYS) return true;
+  // Nytt grunnlag: blokkert for minst en uke siden, og varen har nå dokumentert
+  // pakning, som navnesøket krever for å kunne bekrefte identitet.
+  const harPakning = Boolean(productQuantity(product));
+  return age >= RECHECK_BLOCKED_DAYS && harPakning;
 }
 
-async function pendingSwedish(base44) {
-  const page = await base44.asServiceRole.entities.Products.filter(
-    { country: 'SE' },
-    { limit: 500, sort: 'created_date' },
-  );
-  return (page?.items || []).filter(eligible);
+async function pending(base44) {
+  const [norske, svenske] = await Promise.all([
+    base44.asServiceRole.entities.Products.filter({ country: 'NO' }, { limit: 500, sort: 'created_date' }),
+    base44.asServiceRole.entities.Products.filter({ country: 'SE' }, { limit: 500, sort: 'created_date' }),
+  ]);
+  return [...(svenske?.items || []), ...(norske?.items || [])].filter(eligible);
+}
+
+// Varer som vises i godkjente sammenligninger og i gjeldende lokale tilbud får
+// bilde først – det er der bildet faktisk blir sett.
+async function prioritet(base44) {
+  const [koblinger, tilbud] = await Promise.all([
+    base44.asServiceRole.entities.ProductMatches.filter({ status: 'approved' }, { limit: 400 }),
+    base44.asServiceRole.entities.PriceObservations.filter(
+      { source: 'store_offers', is_current: true },
+      { limit: 400 },
+    ),
+  ]);
+  const hoy = new Set();
+  for (const kobling of koblinger?.items || []) {
+    if (kobling.no_product_id) hoy.add(kobling.no_product_id);
+    if (kobling.se_product_id) hoy.add(kobling.se_product_id);
+  }
+  for (const obs of tilbud?.items || []) if (obs.product_id) hoy.add(obs.product_id);
+  return hoy;
 }
 
 export default async function (req) {
@@ -224,6 +328,8 @@ export default async function (req) {
     const ids = Array.isArray(body?.product_ids) ? body.product_ids : [];
     const started = Date.now();
 
+    const viktige = await prioritet(base44);
+
     let candidates;
     if (ids.length) {
       const page = await base44.asServiceRole.entities.Products.filter(
@@ -236,10 +342,20 @@ export default async function (req) {
         (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0),
       );
     } else {
-      candidates = await pendingSwedish(base44);
+      candidates = await pending(base44);
     }
 
-    const work = candidates.filter(eligible).slice(0, limit);
+    const work = candidates
+      .filter(eligible)
+      .sort((a, b) => {
+        const viktig = (Number(viktige.has(b.id)) - Number(viktige.has(a.id)));
+        if (viktig) return viktig;
+        const pakning = Number(Boolean(productQuantity(b))) - Number(Boolean(productQuantity(a)));
+        if (pakning) return pakning;
+        return String(a.country).localeCompare(String(b.country));
+      })
+      .slice(0, limit);
+
     if (!work.length) {
       return Response.json({
         processed: 0,
@@ -251,52 +367,108 @@ export default async function (req) {
     }
 
     const now = new Date().toISOString();
-    const result = { processed: 0, added: 0, blocked: 0, errors: 0, rate_limited: false };
+    const result = {
+      processed: 0,
+      added: 0,
+      blocked: 0,
+      gtin_found: 0,
+      by_gtin: 0,
+      by_search: 0,
+      errors: 0,
+      rate_limited: false,
+    };
     const samples = [];
     let index = 0;
 
     async function handle(product) {
       const code = digits(product.barcode);
-      let note = 'Ingen treff i åpne kilder';
-
       // Open Products Facts dekker bleier og husholdning. Vanlige matvarer
       // slås bare opp i Open Food Facts, så vi ikke bruker to kall på hver vare.
-      const nonFood = NON_FOOD.test(
-        `${product?.category || ''} ${product?.name || ''}`,
-      );
+      const nonFood = NON_FOOD.test(`${product?.category || ''} ${product?.name || ''}`);
       const sources = nonFood ? SOURCES : [SOURCES[0]];
+      let note = 'Ingen treff i åpne kilder';
 
       for (const source of sources) {
-        const off = await lookup(source, code).catch((error) => {
+        // 1) Dokumentert GTIN: slå opp nøyaktig.
+        if (hasGtin(product)) {
+          const off = await lookup(source, code).catch((error) => {
+            if (String(error?.message) === 'rate_limited') result.rate_limited = true;
+            return null;
+          });
+          if (result.rate_limited) return false;
+          if (off) {
+            const verdict = verify(product, off);
+            if (!verdict.ok) {
+              note = `${source.id}: ${verdict.reason}`;
+            } else {
+              const image = imageUrl(off.image_front_url);
+              if (!image) {
+                note = `${source.id}: ${verdict.reason}, men kilden har ikke forsidebilde`;
+              } else {
+                await base44.asServiceRole.entities.Products.update(product.id, {
+                  image_url: image,
+                  image_source: source.id,
+                  image_source_url: `${source.base}/product/${code}`,
+                  image_license: LICENSE,
+                  image_credit: CREDIT,
+                  image_checked_at: now,
+                  image_note: verdict.reason,
+                });
+                result.added += 1;
+                result.by_gtin += 1;
+                if (samples.length < 10)
+                  samples.push({ name: product.name, source: source.id, note: verdict.reason });
+                return true;
+              }
+            }
+          }
+        }
+
+        // 2) Navnesøk: brukes når GTIN mangler eller ikke ga et sikkert treff.
+        if (!productQuantity(product)) {
+          note = `${source.id}: pakningsstørrelse mangler, navnesøk kan ikke bekrefte varen`;
+          continue;
+        }
+        const treff = await search(source, product).catch((error) => {
           if (String(error?.message) === 'rate_limited') result.rate_limited = true;
-          return null;
+          return [];
         });
         if (result.rate_limited) return false;
-        if (!off) continue;
-
-        const verdict = verify(product, off);
-        if (!verdict.ok) {
-          note = `${source.id}: ${verdict.reason}`;
+        const godkjente = treff
+          .map((off) => ({ off, dom: verifySearch(product, off) }))
+          .filter(({ dom }) => dom.ok);
+        if (godkjente.length !== 1) {
+          note = godkjente.length
+            ? `${source.id}: navnesøket ga flere mulige treff, må kontrolleres`
+            : `${source.id}: navnesøket ga ingen sikker identitet`;
           continue;
         }
+        const [{ off, dom }] = godkjente;
         const image = imageUrl(off.image_front_url);
         if (!image) {
-          note = `${source.id}: ${verdict.reason}, men kilden har ikke forsidebilde`;
+          note = `${source.id}: ${dom.reason}, men kilden har ikke forsidebilde`;
           continue;
         }
-
-        await base44.asServiceRole.entities.Products.update(product.id, {
+        const oppdatering = {
           image_url: image,
           image_source: source.id,
-          image_source_url: `${source.base}/product/${code}`,
+          image_source_url: `${source.base}/product/${dom.code}`,
           image_license: LICENSE,
           image_credit: CREDIT,
           image_checked_at: now,
-          image_note: verdict.reason,
-        });
+          image_note: dom.reason,
+        };
+        // Manglende GTIN lagres bare når kontrollsifferet er gyldig og varen
+        // ikke har en strekkode fra før.
+        if (!code && validGtin(dom.code)) {
+          oppdatering.barcode = dom.code;
+          result.gtin_found += 1;
+        }
+        await base44.asServiceRole.entities.Products.update(product.id, oppdatering);
         result.added += 1;
+        result.by_search += 1;
         if (samples.length < 10)
-          samples.push({ name: product.name, source: source.id, note: verdict.reason });
+          samples.push({ name: product.name, source: source.id, note: dom.reason });
         return true;
       }
 
@@ -326,7 +498,7 @@ export default async function (req) {
 
     await Promise.all(Array.from({ length: CONCURRENCY }, () => runner()));
 
-    const remaining = (await pendingSwedish(base44)).length;
+    const remaining = (await pending(base44)).length;
 
     return Response.json({
       ...result,
