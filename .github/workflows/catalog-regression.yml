@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'base44/shared/catalog*.js'
+      - 'base44/shared/primat.ts'
+      - 'tests/primat.test.mjs'
       - 'base44/functions/searchProducts/**'
       - 'src/lib/categoryLinks.js'
       - 'src/lib/catalog.js'
@@ -27,4 +29,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/catalog.test.mjs tests/categoryLinks.test.mjs tests/catalogueCorrectedUnitPrices.test.mjs
+      - run: node --test tests/catalog.test.mjs tests/categoryLinks.test.mjs tests/catalogueCorrectedUnitPrices.test.mjs tests/primat.test.mjs
