@@ -49,7 +49,7 @@ export function priceScope(card) {
   const price = card?.seSide?.primary;
   if (!price) return "reference";
   if (price.channel === "online") return "online";
-  if (price.locationVerified === true && price.channel === "in_store") return "local";
+  if (price.locationVerified === true && price.channel === "store") return "local";
   return "reference";
 }
 
