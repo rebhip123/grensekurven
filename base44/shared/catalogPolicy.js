@@ -46,8 +46,39 @@ export const CATEGORIES = [
 ];
 
 export function categoryFor(product) {
-  const text = [product?.name, product?.category].filter(Boolean).join(" ");
-  if (/^(?:baby|barneprodukter|barnprodukter|baby och barn|baby og barn)(?:\s*>\s*|$)/i.test(String(product?.category || "").trim())) return "baby";
+  const raw = String(product?.category || "").trim();
+  const name = String(product?.name || "");
+  const text = [name, raw].filter(Boolean).join(" ");
+  const normalized = normalizeSearch(raw);
+  const named = normalizeSearch(name);
+  // Baby classification must precede milk, fruit and other food categories.
+  if (/^(?:baby|barneprodukter|barnprodukter|baby och barn|baby og barn|barn)(?:\s*>\s*|$)/i.test(raw) &&
+      !/leksaker|spel|pussel/i.test(raw)) return "baby";
+  if (CATEGORIES[0].pattern.test(text)) return "baby";
+  // Specific product types win over broad or misleading store categories.
+  if (/sjokolade|choklad|godteri|godis|lakris|lakrits|\bchips\b|ostbagar|kjeks|ostkex/.test(named)) return "sweets";
+  if (/\b(?:pizza(?:rull|ruller|snurr|snurrer)?|grandiosa|pommes)\b|potet(?:er)?\b|potteter|potatis/.test(named)) return "pantry";
+  if (/kaffe|coffee|espresso/.test(named)) return "coffee";
+  if (/juice|saft|cola|pepsi|red bull|energidr|zingo|7up/.test(named) ||
+      /^monster(?: energy)?$/i.test(String(product?.brand || "").trim())) return "drinks";
+  const aliases = {
+    "kjott": "meat", "kjott og bacon": "meat", "kylling og fjaerkre": "meat",
+    "kott": "meat", "kott, chark & fagel": "meat",
+    "ost": "dairy", "meieri": "dairy", "meieri & egg": "dairy", "ost og meieri": "dairy",
+    "drikke": "drinks", "dryck": "drinks", "brus og drikke": "drinks",
+    "kaffe og te": "coffee", "kaffe": "coffee",
+    "snacks & godteri": "sweets", "godteri og snacks": "sweets", "bakevarer og kjeks": "sweets",
+    "frysevarer": "pantry", "middag": "pantry", "middagstilbehor": "pantry",
+    "mat og tilbehor": "pantry", "bakeri": "pantry",
+    "palegg & frokost": "pantry", "frukt og gronnsaker": "produce",
+    "frukt og gront": "produce",
+  };
+  const canonical = CATEGORIES.find((c) => c.id === normalized || normalizeSearch(c.name) === normalized);
+  if (canonical) return canonical.id;
+  // Prefer the product name before generic raw categories like "Pålegg & frokost".
+  const fromName = CATEGORIES.find((c) => c.pattern.test(name))?.id;
+  if (fromName) return fromName;
+  if (Object.hasOwn(aliases, normalized)) return aliases[normalized];
   return CATEGORIES.find((c) => c.pattern.test(text))?.id || "other";
 }
 
