@@ -1,21 +1,7 @@
 import { base44 } from "@/api/base44Client";
 
-// Henter alle sider av en spørring. Forsiden og oversikten skal se hele det
-// godkjente utvalget, ikke bare første side.
-export async function loadAll(entity, query, options, maxPages = 6) {
-  const items = [];
-  let cursor = null;
-  for (let page = 0; page < maxPages; page += 1) {
-    const result = await entity.filter(
-      query,
-      cursor ? { ...options, cursor } : options,
-    );
-    items.push(...(result.items || []));
-    if (!result.has_more || !result.next_cursor) break;
-    cursor = result.next_cursor;
-  }
-  return items;
-}
+import { loadAll } from "./comparisonPagination.js";
+export { loadAll } from "./comparisonPagination.js";
 
 const EMPTY = { matches: [], products: {}, observations: [], rate: null };
 
