@@ -1,7 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
+import ProductThumb from "@/components/ProductThumb";
 import ProductRowSide from "@/components/search/ProductRowSide";
 import ProductRowPrice from "@/components/search/ProductRowPrice";
 import PairDiffBox from "@/components/search/PairDiffBox";
@@ -10,28 +8,6 @@ const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
   similar: "border-amber-300 bg-amber-50 text-amber-800",
 };
-
-// Varens eget bilde, ellers kategoriikon.
-function Thumb({ product }) {
-  return (
-    <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F9F7F2]">
-      {product.image_url ? (
-        <Image
-          src={product.image_url}
-          alt=""
-          className="h-[72px] w-[72px]"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={30}
-          className="text-[#165D39]"
-        />
-      )}
-    </span>
-  );
-}
 
 // Ett varekort i Matvarer. Godkjente varepar vises som Norge og Sverige side ved
 // side med én fremhevet prisforskjell; varer uten motpart viser egen pris og
@@ -87,7 +63,7 @@ export default function ProductRow({ vm, onClick }) {
       ) : (
         <>
           <span className="flex items-start gap-3">
-            <Thumb product={product} />
+            <ProductThumb product={product} alt={product.name} />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-base font-bold leading-snug text-slate-900">
                 {product.name}

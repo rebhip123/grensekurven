@@ -1,30 +1,5 @@
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
+import ProductThumb from "@/components/ProductThumb";
 import { formatKr } from "@/lib/pricing";
-
-// Varens eget bilde – det norske bildet brukes aldri for den svenske varianten.
-// Mangler bildet, vises kategoriikonet.
-function Thumb({ product }) {
-  return (
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F9F7F2]">
-      {product?.image_url ? (
-        <Image
-          src={product.image_url}
-          alt=""
-          className="h-16 w-16"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={24}
-          className="text-[#165D39]"
-        />
-      )}
-    </span>
-  );
-}
 
 // Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
 // svensk originalpris i SEK og kildelinjen står under.
@@ -35,7 +10,7 @@ export default function ProductRowSide({ country, view }) {
         {country}
       </span>
       <span className="mt-1.5 flex items-start gap-2">
-        <Thumb product={view.product} />
+        <ProductThumb product={view.product} alt="" />
         <span className="min-w-0">
           <span className="block break-words text-[15px] font-semibold leading-snug text-slate-900">
             {view.name}

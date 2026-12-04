@@ -33,6 +33,7 @@ const MAX_LIMIT = 150;
 // serier. Ett kall av gangen med 1,2 s mellomrom gir ~50 oppslag i minuttet –
 // godt under grensen på 100.
 const STAGGER_MS = 1200;
+const CONCURRENCY = 1;
 const TIME_BUDGET_MS = 150000;
 const RECHECK_DAYS = 90;
 const NON_FOOD = /barn|blöj|bløj|bleie|blöjjor|hygien|hushåll|hushold|rengör|tvätt|papper|paper/i;
@@ -160,7 +161,7 @@ async function lookup(source, code, attempt = 0) {
   // hele kjøringen.
   if (response.status === 429) {
     if (attempt === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 20000));
+      await new Promise((resolve) => setTimeout(resolve, 10000));
       return lookup(source, code, 1);
     }
     throw new Error('rate_limited');
@@ -308,18 +309,22 @@ export default async function (req) {
       return true;
     }
 
-    while (index < work.length) {
-      const product = work[index++];
-      await new Promise((resolve) => setTimeout(resolve, STAGGER_MS));
-      if (Date.now() - started > TIME_BUDGET_MS) break;
-      if (result.rate_limited) break;
-      try {
-        const done = await handle(product);
-        if (done) result.processed += 1;
-      } catch (error) {
-        result.errors += 1;
+    async function runner() {
+      while (index < work.length) {
+        const product = work[index++];
+        await new Promise((resolve) => setTimeout(resolve, STAGGER_MS));
+        if (Date.now() - started > TIME_BUDGET_MS) return;
+        if (result.rate_limited) return;
+        try {
+          const done = await handle(product);
+          if (done) result.processed += 1;
+        } catch (error) {
+          result.errors += 1;
+        }
       }
     }
+
+    await Promise.all(Array.from({ length: CONCURRENCY }, () => runner()));
 
     const remaining = (await pendingSwedish(base44)).length;
 

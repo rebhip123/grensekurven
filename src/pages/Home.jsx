@@ -384,7 +384,9 @@ export default function Home() {
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
         og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
-        godkjent og nylig kontrollert varesammenligning.
+        godkjent og nylig kontrollert varesammenligning. Produktbilder er hentet
+        fra Open Food Facts og Open Products Facts under lisensen CC BY-SA 3.0;
+        kreditering står på produktsiden.
       </p>
     </div>
   );

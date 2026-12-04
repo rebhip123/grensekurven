@@ -1,8 +1,6 @@
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
+import ProductThumb from "@/components/ProductThumb";
 import { formatAmount, controlLabel, untilLabel } from "@/lib/comparisonPreview";
 import { KILDE_LABELS, formatKr } from "@/lib/pricing";
-import { productIconGroup } from "@/lib/productIcon";
 
 const TONE = {
   green: "bg-[#165D39]/10 text-[#165D39]",
@@ -69,22 +67,11 @@ export default function ComparisonSide({ country, side, variant }) {
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-2">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#F9F7F2]">
-          {product.image_url ? (
-            <Image
-              src={product.image_url}
-              alt={`${product.brand || ""} ${product.name}`.trim()}
-              className="h-9 w-9"
-              fittingType="fit"
-            />
-          ) : (
-            <CategoryIcon
-              category={productIconGroup(product)}
-              size={18}
-              className="text-[#165D39]"
-            />
-          )}
-        </div>
+        <ProductThumb
+          product={product}
+          size={36}
+          alt={`${product.brand || ""} ${product.name}`.trim()}
+        />
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             {country}

@@ -1,31 +1,20 @@
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
+import ProductThumb from "@/components/ProductThumb";
 import { packageText } from "@/lib/pricing";
+
+const SOURCE_NAMES = {
+  openfoodfacts: "Open Food Facts",
+  openproductsfacts: "Open Products Facts",
+};
 
 // Toppen av produktsiden: varens eget bilde (ellers kategoriikon), navn, merke
 // og den faktiske pakningen. Navn og vilkår bryter linjer i stedet for å bli
-// kuttet, også på smale skjermer.
+// kuttet, også på smale skjermer. Bildet vises i full høyde uten beskjæring, og
+// krediteringen står rett under når bildet kommer fra en åpen kilde.
 export default function ProductHero({ product }) {
   return (
     <>
       <div className="mt-3 flex items-start gap-4">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#F1F4EB]">
-          {product.image_url ? (
-            <Image
-              src={product.image_url}
-              alt={product.name}
-              className="h-20 w-20"
-              fittingType="fit"
-            />
-          ) : (
-            <CategoryIcon
-              category={productIconGroup(product)}
-              size={34}
-              className="text-[#165D39]"
-            />
-          )}
-        </div>
+        <ProductThumb product={product} size={96} alt={product.name} />
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900">
             {product.name}
@@ -35,6 +24,25 @@ export default function ProductHero({ product }) {
           </p>
         </div>
       </div>
+      {product.image_url && product.image_credit && (
+        <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
+          Bilde:{" "}
+          {product.image_source_url ? (
+            <a
+              href={product.image_source_url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="underline decoration-slate-300 underline-offset-2 hover:text-[#165D39]"
+            >
+              {SOURCE_NAMES[product.image_source] || "åpen kilde"}
+            </a>
+          ) : (
+            SOURCE_NAMES[product.image_source] || "åpen kilde"
+          )}
+          {product.image_license ? ` · ${product.image_license}` : ""}
+          {product.image_credit ? ` · ${product.image_credit}` : ""}
+        </p>
+      )}
       {product.is_variant_group && (
         <p className="mt-3 break-words rounded-2xl bg-[#F1EEE6] px-3 py-2 text-sm leading-snug text-slate-700">
           Tilbudet omfatter flere varianter eller størrelser. Kontroller pakken i

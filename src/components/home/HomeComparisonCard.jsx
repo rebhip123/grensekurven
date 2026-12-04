@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
-import { Image } from "@/components/ui/image";
-import CategoryIcon from "@/components/CategoryIcon";
-import { productIconGroup } from "@/lib/productIcon";
+import ProductThumb from "@/components/ProductThumb";
 import { untilLabel } from "@/lib/comparisonPreview";
 import AddToListButton from "@/components/home/AddToListButton";
 
@@ -31,29 +29,6 @@ const TONE_AMOUNT = {
   none: "text-amber-800",
 };
 
-// Produktbildet er alltid varens eget bilde – det norske bildet kopieres aldri
-// over til den svenske varianten. Mangler bildet, vises kategoriikonet.
-function Thumb({ product }) {
-  return (
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F9F7F2] sm:h-20 sm:w-20">
-      {product.image_url ? (
-        <Image
-          src={product.image_url}
-          alt={`${product.brand || ""} ${product.name}`.trim()}
-          className="h-16 w-16 sm:h-20 sm:w-20"
-          fittingType="fit"
-        />
-      ) : (
-        <CategoryIcon
-          category={productIconGroup(product)}
-          size={26}
-          className="text-[#165D39]"
-        />
-      )}
-    </span>
-  );
-}
-
 function Side({ country, view, emphasizeUnit }) {
   if (!view.available)
     return (
@@ -77,7 +52,7 @@ function Side({ country, view, emphasizeUnit }) {
         to={`/produkt/${view.product.id}`}
         className="mt-2 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
       >
-        <Thumb product={view.product} />
+        <ProductThumb product={view.product} alt={view.name} />
         <span className="mt-2 block break-words text-[15px] font-semibold leading-snug text-slate-900">
           {view.name}
         </span>
