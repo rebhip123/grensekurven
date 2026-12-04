@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { formatKr } from "@/lib/pricing";
 import { buildControlledPairRows } from "@/lib/controlledPairRows";
+import { readControlledPages } from "@/lib/controlledPairPages";
 
 const fmtDT = (iso) => {
   if (!iso) return "–";
@@ -15,15 +16,16 @@ const fmtDT = (iso) => {
 // lagrede priser, kilde og dato vises for hver side.
 export default function ControlledPairs() {
   const [rows, setRows] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     (async () => {
       const [rateRes, matches, products, obsAll, stores] = await Promise.all([
         base44.entities.ExchangeRates.list({ sort: "-rate_date", limit: 1 }),
-        base44.entities.ProductMatches.list({ limit: 1000 }),
-        base44.entities.Products.list({ limit: 1000 }),
-        base44.entities.PriceObservations.list({ limit: 1000 }),
-        base44.entities.Stores.filter({ source: "primat" }, { limit: 200 }),
+        readControlledPages((options) => base44.entities.ProductMatches.list(options)),
+        readControlledPages((options) => base44.entities.Products.list(options)),
+        readControlledPages((options) => base44.entities.PriceObservations.list(options)),
+        readControlledPages((options) => base44.entities.Stores.filter({ source: "primat" }, options)),
       ]);
       const rate = rateRes.items?.[0] || null;
       const prodById = Object.fromEntries((products.items || []).map((p) => [p.id, p]));
@@ -39,9 +41,10 @@ export default function ControlledPairs() {
           rate,
         ),
       );
-    })();
+    })().catch(() => setLoadError(true));
   }, []);
 
+  if (loadError) return <p role="status" className="mt-6 text-sm text-slate-600">Kontrollerte sammenligninger kunne ikke lastes fullstendig. Prøv å laste siden på nytt.</p>;
   if (!rows || !rows.length) return null;
 
   return (
