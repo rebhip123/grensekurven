@@ -22,6 +22,10 @@ const cases = [
   ["Salami", "Kjøtt", "meat"],
   ["Pampers New Baby", "baby", "baby"],
   ["Banan", "Frukt og grønnsaker", "produce"],
+  ["Sour cola skulls", "Dagligvare", "sweets"],
+  ["Kattgodis", "Djur > Katt > Kattgodis", "other"],
+  ["Pizzasten", "Fritid > Grill > Grillredskap > Grilla Pizza", "other"],
+  ["Spel", "Barn > Leksaker > Spel & Pussel", "other"],
 ];
 for (const [name, category, expected, brand] of cases) {
   test(`kategori: ${name} (${category})`, () => {
