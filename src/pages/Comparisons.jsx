@@ -36,6 +36,9 @@ export default function Comparisons() {
   const tick = useTabActiveTick();
   const category = params.get("kategori") || "";
   const store = params.get("butikk") || "";
+  const scope = params.get("pristype") || "";
+  const query = params.get("sok") || "";
+  const confirmedOnly = params.get("bekreftet") === "1";
 
   const all = useMemo(
     () =>
@@ -71,8 +74,8 @@ export default function Comparisons() {
 
   const options = useMemo(() => filterOptions(all || []), [all]);
   const shown = useMemo(
-    () => filterCards(all || [], { category, store }),
-    [all, category, store],
+    () => filterCards(all || [], { category, store, scope, query, confirmedOnly }),
+    [all, category, store, scope, query, confirmedOnly],
   );
 
   const choose = (key, value) => {
@@ -123,6 +126,43 @@ export default function Comparisons() {
           <p className="mt-3 text-sm font-semibold text-slate-700">
             {shown.length} av {all.length} sammenligninger
           </p>
+
+          <div className="mt-3 space-y-2">
+            <label className="block text-sm font-semibold text-slate-700" htmlFor="comparison-search">
+              Finn en vare
+            </label>
+            <input id="comparison-search" type="search" value={query}
+              onChange={(event) => choose("sok", event.target.value)}
+              placeholder="Søk etter vare eller merke"
+              className="min-h-[44px] w-full rounded-xl border border-[#E5E0D5] bg-white px-3 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
+            />
+            <div role="group" aria-label="Filtrer på pristype" className="flex flex-wrap gap-2">
+              {[
+                ["", "Alle priser"],
+                ["local", "Dokumentert butikkpris"],
+                ["online", "Nettpris"],
+                ["reference", "Kjedereferanse / øvrig"],
+              ].map(([id, label]) => (
+                <Chip key={id} active={scope === id} onClick={() => choose("pristype", id)}>
+                  {label}
+                </Chip>
+              ))}
+            </div>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={confirmedOnly}
+                onChange={(event) => choose("bekreftet", event.target.checked ? "1" : null)}
+                className="h-5 w-5 accent-[#165D39]"
+              />
+              Bare bekreftede prisforskjeller
+            </label>
+            {(query || scope || category || store || confirmedOnly) && (
+              <button type="button"
+                onClick={() => setParams(new URLSearchParams(), { replace: true })}
+                className="min-h-[44px] text-sm font-semibold text-[#165D39] underline"
+              >Nullstill filtre</button>
+            )}
+            <p className="text-xs text-slate-500">Filtrerer prisgrunnlaget på hvert valgt varekort. Nettpriser er ikke lokale butikkpriser.</p>
+          </div>
 
           {options.categories.length > 1 && (
             <div
