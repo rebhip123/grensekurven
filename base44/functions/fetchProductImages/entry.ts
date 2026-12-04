@@ -12,13 +12,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 //  - Mangler varen GTIN, søkes det på merke og produktnavn. Da må merke, navn og
 //    pakningsstørrelse stemme, og bare ett treff kan godkjennes. Finner vi et
 //    entydig treff, lagres GTIN – men bare når kontrollsifferet stemmer.
+//  - Mangler forsidebildet, undersøkes det valgte forsidebildet på alle språk
+//    kilden har, og til slutt varens eneste opplastede bilde. Et vilkårlig
+//    råbilde brukes aldri, fordi det ikke sier hva det forestiller.
+//  - Har varen ingen bilde, men et identisk GTIN i det andre landet har et
+//    godkjent bilde med lisens, gjenbrukes det med samme kreditering.
 //  - Eksisterende bilder overskrives aldri.
 //  - Resultatet lagres på produktet (image_checked_at), så samme vare aldri slås
 //    opp på nytt uten grunn. Et blokkert treff kontrolleres på nytt etter sju
 //    dager når varen har dokumentert pakning, fordi navnesøket er nytt grunnlag.
 //  - Prioritering: varer i godkjente sammenligninger og i gjeldende lokale
 //    tilbud først, deretter svenske varer med dokumentert pakning.
-//  - Identifiserende User-Agent, ett kall av gangen og 1,2 s mellom hvert
+//  - Identifiserende User-Agent, ett kall av gangen og 2,5 s mellom hvert
 //    oppslag holder oss under kildenes grense på 100 kall i minuttet.
 
 const USER_AGENT =
@@ -29,7 +34,13 @@ const SOURCES = [
   { id: 'openproductsfacts', base: 'https://world.openproductsfacts.org' },
 ];
 
-const FIELDS = 'code,product_name,brands,quantity,image_front_url';
+const FIELDS = 'code,product_name,brands,quantity,image_front_url,selected_images';
+// Siste utvei: råbildene. Hentes bare når varen verken har image_front_url eller
+// et valgt forsidebilde i noen språk, så vi ikke ber om store svar unødig.
+const IMAGE_FIELDS = 'code,images';
+// Språkene forsidebildet foretrekkes i. Svensk og norsk først, fordi varene
+// selges i Sverige og Norge; deretter engelsk og resten av kildens språk.
+const SPRAK = ['sv', 'no', 'nb', 'da', 'en'];
 const LICENSE = 'CC BY-SA 3.0';
 const CREDIT = '© Open Food Facts-bidragsytere';
 
@@ -38,7 +49,7 @@ const MAX_LIMIT = 150;
 // Kildene deler IP-adresse med mange andre tjenester, og svarer 429 på raske
 // serier. Ett kall av gangen med 1,2 s mellomrom gir ~50 oppslag i minuttet –
 // godt under grensen på 100.
-const STAGGER_MS = 1200;
+const STAGGER_MS = 2500;
 const CONCURRENCY = 1;
 const TIME_BUDGET_MS = 150000;
 const RECHECK_DAYS = 90;
@@ -73,8 +84,15 @@ function digits(value) {
   return String(value ?? '').replace(/\D/g, '');
 }
 
-function normalize(value) {
-  return String(value ?? '')
+// Samme vare kan være lagret som EAN-8 og som EAN-13 med ledende nuller
+// (0000073513513 og 73513513). Ledende nuller skiller ikke varen.
+function likStrekkode(a, b) {
+  const x = digits(a).replace(/^0+/, '');
+  const y = digits(b).replace(/^0+/, '');
+  return Boolean(x) && x === y;
+}
+
+function normalize(value) {  return String(value ?? '')
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -150,9 +168,8 @@ function validGtin(code) {
 // Produktidentiteten må være dokumentert før et bilde brukes.
 function verify(product, off) {
   const code = digits(product?.barcode);
-  if (!code || digits(off?.code) !== code)
+  if (!code || !likStrekkode(off?.code, code))
     return { ok: false, reason: `GTIN stemmer ikke (${off?.code || 'mangler'})` };
-
   const brandOk = brandMatches(product, off);
   const nameOk = tokens(product?.name).some((t) =>
     tokens(off?.product_name).includes(t),
@@ -254,6 +271,57 @@ function imageUrl(value) {
   return url;
 }
 
+// Kilden lagrer ett valgt forsidebilde per språk. Når image_front_url mangler,
+// er det ofte fordi bare et annet språk er valgt – samme GTIN, samme vare.
+function frontFromSelected(off) {
+  const display = off?.selected_images?.front?.display;
+  if (!display || typeof display !== 'object') return null;
+  const tilgjengelige = Object.keys(display);
+  const rekkefolge = [
+    ...SPRAK.filter((sprak) => tilgjengelige.includes(sprak)),
+    ...tilgjengelige,
+  ];
+  for (const sprak of rekkefolge) {
+    const url = imageUrl(display[sprak]);
+    if (url) return { url, sprak };
+  }
+  return null;
+}
+
+// Produkter uten valgt forsidebilde kan likevel ha opplastede bilder. Et
+// vilkårlig råbilde sier ingenting om hva det forestiller, så det brukes bare når
+// varen har nøyaktig ett opplastet bilde – da er det bildet varens eget.
+async function onlyUploadedImage(source, code) {
+  const json = await request(
+    `${source.base}/api/v2/product/${code}.json?fields=${IMAGE_FIELDS}`,
+  );
+  const bilder = json?.product?.images;
+  if (!bilder || typeof bilder !== 'object') return null;
+  const urler = new Set();
+  for (const bilde of Object.values(bilder)) {
+    const storrelser = bilde?.sizes || {};
+    const url = imageUrl(
+      storrelser['400']?.url || storrelser['200']?.url || storrelser.full?.url,
+    );
+    if (url) urler.add(url);
+  }
+  return urler.size === 1 ? [...urler][0] : null;
+}
+
+// Rekkefølgen på bildevalget: valgt forsidebilde, deretter forsidebilde på et
+// annet språk, og til slutt varens eneste opplastede bilde.
+async function bestImage(source, code, off) {
+  const front = imageUrl(off?.image_front_url);
+  if (front) return { url: front, via: 'front', note: 'forsidebilde' };
+  const valgt = frontFromSelected(off);
+  if (valgt)
+    return { url: valgt.url, via: 'language', note: `forsidebilde på ${valgt.sprak}` };
+  const eneste = await onlyUploadedImage(source, code).catch(() => null);
+  if (eneste)
+    return { url: eneste, via: 'upload', note: 'eneste opplastede bilde for varen' };
+  return null;
+}
+
 function daysSince(value) {
   const at = Date.parse(value || '');
   if (!Number.isFinite(at)) return null;
@@ -271,13 +339,24 @@ function hasGtin(product) {
   return /^\d{8,14}$/.test(code) && !isInternalCode(code);
 }
 
-function eligible(product) {
+function eligible(product, force = false) {
   if (String(product?.image_url || '').trim()) return false;
   if (product?.is_variant_group === true) return false;
   if (product?.package_uncertain === true) return false;
   const code = digits(product?.barcode);
   if (code && !/^\d{8,14}$/.test(code)) return false;
   if (code && isInternalCode(code)) return false;
+  // Kalleren kan sende en arbeidsliste med varer som skal kontrolleres på nytt
+  // med den nye bildemetoden. Da er listen selv det nye grunnlaget, og
+  // aldersgrensen under gjelder ikke. Er varen allerede kontrollert med den nye
+  // metoden, gjelder aldersgrensene som vanlig.
+  const nyMetode = /i noen språk/.test(String(product?.image_note || ''));
+  if (force && !nyMetode) return true;
+  // Kilden manglet forsidebilde da varen ble kontrollert, men da ble bare ett
+  // bildefelt undersøkt. Nå prøves valgte bilder på alle språk og varens eneste
+  // opplastede bilde – det er nytt grunnlag, og varen får én ny kontroll.
+  if (/men kilden har ikke forsidebilde/.test(String(product?.image_note || '')))
+    return true;
   const age = daysSince(product?.image_checked_at);
   if (age == null) return true;
   if (age >= RECHECK_DAYS) return true;
@@ -287,12 +366,32 @@ function eligible(product) {
   return age >= RECHECK_BLOCKED_DAYS && harPakning;
 }
 
-async function pending(base44) {
+async function alleProdukter(base44) {
   const [norske, svenske] = await Promise.all([
     base44.asServiceRole.entities.Products.filter({ country: 'NO' }, { limit: 500, sort: 'created_date' }),
     base44.asServiceRole.entities.Products.filter({ country: 'SE' }, { limit: 500, sort: 'created_date' }),
   ]);
-  return [...(svenske?.items || []), ...(norske?.items || [])].filter(eligible);
+  return [...(svenske?.items || []), ...(norske?.items || [])];
+}
+
+async function pending(base44) {
+  return (await alleProdukter(base44)).filter(eligible);
+}
+
+// Samme GTIN er samme vare. Har den ene landets vare et godkjent bilde med
+// dokumentert lisens, kan det brukes på den andre med samme kreditering og
+// kildelenke – uten et nytt oppslag mot kilden.
+function giverIndeks(produkter) {
+  const indeks = new Map();
+  for (const produkt of produkter) {
+    const code = digits(produkt?.barcode);
+    if (!code) continue;
+    if (!String(produkt?.image_url || '').trim()) continue;
+    if (!produkt?.image_source || !produkt?.image_license) continue;
+    if (produkt?.is_demo) continue;
+    if (!indeks.has(code)) indeks.set(code, produkt);
+  }
+  return indeks;
 }
 
 // Varer som vises i godkjente sammenligninger og i gjeldende lokale tilbud får
@@ -329,6 +428,8 @@ export default async function (req) {
     const started = Date.now();
 
     const viktige = await prioritet(base44);
+    const alle = await alleProdukter(base44);
+    const givere = giverIndeks(alle);
 
     let candidates;
     if (ids.length) {
@@ -342,11 +443,11 @@ export default async function (req) {
         (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0),
       );
     } else {
-      candidates = await pending(base44);
+      candidates = alle.filter(eligible);
     }
 
     const work = candidates
-      .filter(eligible)
+      .filter((product) => eligible(product, ids.length > 0))
       .sort((a, b) => {
         const viktig = (Number(viktige.has(b.id)) - Number(viktige.has(a.id)));
         if (viktig) return viktig;
@@ -374,6 +475,9 @@ export default async function (req) {
       gtin_found: 0,
       by_gtin: 0,
       by_search: 0,
+      by_language: 0,
+      by_upload: 0,
+      reused: 0,
       errors: 0,
       rate_limited: false,
     };
@@ -388,36 +492,82 @@ export default async function (req) {
       const sources = nonFood ? SOURCES : [SOURCES[0]];
       let note = 'Ingen treff i åpne kilder';
 
+      // 0) Identisk GTIN i det andre landet med et godkjent bilde: samme vare,
+      // samme lisens og kreditering. Koster ingen oppslag.
+      const giver = givere.get(code);
+      if (giver && giver.id !== product.id) {
+        await base44.asServiceRole.entities.Products.update(product.id, {
+          image_url: giver.image_url,
+          image_source: giver.image_source,
+          image_source_url: giver.image_source_url,
+          image_license: giver.image_license,
+          image_credit: giver.image_credit,
+          image_checked_at: now,
+          image_note: `identisk GTIN ${code}: bilde gjenbrukt fra ${giver.country}-varen, samme lisens og kreditering`,
+        });
+        result.added += 1;
+        result.reused += 1;
+        if (samples.length < 10)
+          samples.push({
+            name: product.name,
+            source: giver.image_source,
+            note: `gjenbrukt fra identisk GTIN ${code} (${giver.country})`,
+          });
+        return true;
+      }
+
       for (const source of sources) {
         // 1) Dokumentert GTIN: slå opp nøyaktig.
         if (hasGtin(product)) {
-          const off = await lookup(source, code).catch((error) => {
+          let off = await lookup(source, code).catch((error) => {
             if (String(error?.message) === 'rate_limited') result.rate_limited = true;
             return null;
           });
           if (result.rate_limited) return false;
+          // Strekkoden kan være lagret med ledende nuller i vår base og uten i
+          // kilden. Da prøves samme nummer uten nullene, én gang.
+          if (!off) {
+            const utenNuller = code.replace(/^0+/, '');
+            if (utenNuller && utenNuller !== code)
+              off = await lookup(source, utenNuller).catch(() => null);
+          }
           if (off) {
             const verdict = verify(product, off);
             if (!verdict.ok) {
               note = `${source.id}: ${verdict.reason}`;
             } else {
-              const image = imageUrl(off.image_front_url);
-              if (!image) {
-                note = `${source.id}: ${verdict.reason}, men kilden har ikke forsidebilde`;
+              let bilde = null;
+              try {
+                bilde = await bestImage(source, code, off);
+              } catch (error) {
+                if (String(error?.message) === 'rate_limited') {
+                  result.rate_limited = true;
+                  return false;
+                }
+                throw error;
+              }
+              if (!bilde) {
+                note = `${source.id}: ${verdict.reason}, ingen forsidebilde i noen språk`;
               } else {
                 await base44.asServiceRole.entities.Products.update(product.id, {
-                  image_url: image,
+                  image_url: bilde.url,
                   image_source: source.id,
                   image_source_url: `${source.base}/product/${code}`,
                   image_license: LICENSE,
                   image_credit: CREDIT,
                   image_checked_at: now,
-                  image_note: verdict.reason,
+                  image_note: `${verdict.reason}; ${bilde.note}`,
                 });
                 result.added += 1;
                 result.by_gtin += 1;
+                if (bilde.via === 'language') result.by_language += 1;
+                if (bilde.via === 'upload') result.by_upload += 1;
                 if (samples.length < 10)
-                  samples.push({ name: product.name, source: source.id, note: verdict.reason });
+                  samples.push({
+                    name: product.name,
+                    source: source.id,
+                    note: `${verdict.reason}; ${bilde.note}`,
+                  });
                 return true;
               }
             }
@@ -438,25 +588,40 @@ export default async function (req) {
           .map((off) => ({ off, dom: verifySearch(product, off) }))
           .filter(({ dom }) => dom.ok);
         if (godkjente.length !== 1) {
-          note = godkjente.length
-            ? `${source.id}: navnesøket ga flere mulige treff, må kontrolleres`
-            : `${source.id}: navnesøket ga ingen sikker identitet`;
+          // Grunnen fra GTIN-oppslaget beholdes, så notatet viser både hvorfor
+          // strekkoden ikke holdt og hvorfor navnesøket ikke ga et treff.
+          const sokGrunn = godkjente.length
+            ? 'navnesøket ga flere mulige treff, må kontrolleres'
+            : 'navnesøket ga ingen sikker identitet';
+          note =
+            note === 'Ingen treff i åpne kilder'
+              ? `${source.id}: ${sokGrunn}`
+              : `${note} · ${sokGrunn}`;
           continue;
         }
         const [{ off, dom }] = godkjente;
-        const image = imageUrl(off.image_front_url);
-        if (!image) {
-          note = `${source.id}: ${dom.reason}, men kilden har ikke forsidebilde`;
+        let bilde = null;
+        try {
+          bilde = await bestImage(source, dom.code, off);
+        } catch (error) {
+          if (String(error?.message) === 'rate_limited') {
+            result.rate_limited = true;
+            return false;
+          }
+          throw error;
+        }
+        if (!bilde) {
+          note = `${source.id}: ${dom.reason}, ingen forsidebilde i noen språk`;
           continue;
         }
         const oppdatering = {
-          image_url: image,
+          image_url: bilde.url,
           image_source: source.id,
           image_source_url: `${source.base}/product/${dom.code}`,
           image_license: LICENSE,
           image_credit: CREDIT,
           image_checked_at: now,
-          image_note: dom.reason,
+          image_note: `${dom.reason}; ${bilde.note}`,
         };
         // Manglende GTIN lagres bare når kontrollsifferet er gyldig og varen
         // ikke har en strekkode fra før.
