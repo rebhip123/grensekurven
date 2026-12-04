@@ -444,8 +444,11 @@ export function causeKey(causes) {
 
 // Det svakeste grunnlaget styrer: prisene og kursen må begge holde for en
 // bekreftet sammenligning. causes sier om det er prisen, kursen eller begge.
-export function weakBasis(priceKey, guard) {
-  const rate = rateGuard(guard);
+// `now` følger med, slik at en vakt som er vurdert på et gitt tidspunkt ikke
+// revurderes mot den ekte klokken. Uten dette ville en pris og en kurs som er
+// ferske på samme tidspunkt få ulik status avhengig av når koden kjørte.
+export function weakBasis(priceKey, guard, now = new Date()) {
+  const rate = rateGuard(guard, now);
   const causes = [];
   if (priceKey === "missing") causes.push("price");
   if (rate.key === "missing") causes.push("rate");

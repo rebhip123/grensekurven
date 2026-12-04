@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { buildCatalogRows, storeOptionLabel } from "../src/lib/catalog.js";
 import { osloDate } from "../base44/shared/pricePolicy.js";
 
-const now = new Date("2026-10-27T10:00:00Z").toISOString();
+// Prisen skal være fersk når testen kjører. En fast dato ville blitt utdatert
+// etter 30 dager, og testen ville da målt alderen i stedet for etiketten.
+const now = new Date().toISOString();
 
 function obs(overrides = {}) {
   return {
