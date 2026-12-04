@@ -13,8 +13,13 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 //    pakningsstørrelse stemme, og bare ett treff kan godkjennes. Finner vi et
 //    entydig treff, lagres GTIN – men bare når kontrollsifferet stemmer.
 //  - Mangler forsidebildet, undersøkes det valgte forsidebildet på alle språk
-//    kilden har, og til slutt varens eneste opplastede bilde. Et vilkårlig
-//    råbilde brukes aldri, fordi det ikke sier hva det forestiller.
+//    kilden har. Et enkelt opplastet råbilde brukes aldri automatisk: det sier
+//    ikke selv hva det forestiller, så det registreres bare som kandidat i
+//    notatet og må kontrolleres visuelt før det kan bli produktbilde.
+//  - Merkenavn sammenlignes også uten genitivsending, så «Biggan» og «Biggans»
+//    er samme merke når GTIN-en allerede er identisk.
+//  - Strekkoder sammenlignes uten ledende nuller, så EAN-8 og EAN-13 av samme
+//    vare ikke lenger avvises som forskjellige.
 //  - Har varen ingen bilde, men et identisk GTIN i det andre landet har et
 //    godkjent bilde med lisens, gjenbrukes det med samme kreditering.
 //  - Eksisterende bilder overskrives aldri.
@@ -142,11 +147,21 @@ function sameQuantity(ours, theirs) {
   return diff <= Math.max(0.5, ours.value * 0.02);
 }
 
+// Merkenavnet skrives ikke alltid likt: kilden fører «Biggan» der butikken
+// skriver «Biggans», og «Oatly» der butikken skriver «Oatlys». Sammenligningen
+// skjer bare etter at GTIN-en allerede er funnet identisk, så en avkortet
+// genitivsending kan ikke gjøre en annen vare til samme.
+function brandStamme(verdi) {
+  const tekst = normalize(verdi);
+  return tekst.length >= 4 ? tekst.replace(/s$/, '') : tekst;
+}
+
 function brandMatches(product, off) {
   const ours = normalize(product?.brand);
   const theirs = normalize(off?.brands);
   if (!ours || !theirs) return false;
   if (theirs.includes(ours)) return true;
+  if (brandStamme(product?.brand) === brandStamme(off?.brands)) return true;
   const ourTokens = tokens(product?.brand);
   const theirTokens = tokens(off?.brands);
   return ourTokens.some((t) => theirTokens.includes(t));
@@ -309,7 +324,9 @@ async function onlyUploadedImage(source, code) {
 }
 
 // Rekkefølgen på bildevalget: valgt forsidebilde, deretter forsidebilde på et
-// annet språk, og til slutt varens eneste opplastede bilde.
+// annet språk. Et enkelt opplastet råbilde er ikke dokumentert som varemerking,
+// så det settes aldri automatisk – det returneres bare som kandidat, og må
+// kontrolleres visuelt før det kan brukes som produktbilde.
 async function bestImage(source, code, off) {
   const front = imageUrl(off?.image_front_url);
   if (front) return { url: front, via: 'front', note: 'forsidebilde' };
@@ -317,9 +334,17 @@ async function bestImage(source, code, off) {
   if (valgt)
     return { url: valgt.url, via: 'language', note: `forsidebilde på ${valgt.sprak}` };
   const eneste = await onlyUploadedImage(source, code).catch(() => null);
-  if (eneste)
-    return { url: eneste, via: 'upload', note: 'eneste opplastede bilde for varen' };
+  if (eneste) return { candidate: eneste, via: 'upload' };
   return null;
+}
+
+// Notatet sier både at forsidebildet mangler og at det finnes et råbilde som
+// krever visuell kontroll, slik at kandidaten ikke går tapt.
+function utenBildeNote(grunn, bilde) {
+  const kandidat = bilde?.candidate
+    ? ` · ett opplastet bilde må kontrolleres visuelt: ${bilde.candidate}`
+    : '';
+  return `${grunn}, ingen forsidebilde i noen språk${kandidat}`;
 }
 
 function daysSince(value) {
@@ -353,8 +378,8 @@ function eligible(product, force = false) {
   const nyMetode = /i noen språk/.test(String(product?.image_note || ''));
   if (force && !nyMetode) return true;
   // Kilden manglet forsidebilde da varen ble kontrollert, men da ble bare ett
-  // bildefelt undersøkt. Nå prøves valgte bilder på alle språk og varens eneste
-  // opplastede bilde – det er nytt grunnlag, og varen får én ny kontroll.
+  // bildefelt undersøkt. Nå prøves valgte bilder på alle språk – det er nytt
+  // grunnlag, og varen får én ny kontroll. Råbilder brukes uansett ikke.
   if (/men kilden har ikke forsidebilde/.test(String(product?.image_note || '')))
     return true;
   const age = daysSince(product?.image_checked_at);
@@ -546,8 +571,8 @@ export default async function (req) {
                 }
                 throw error;
               }
-              if (!bilde) {
-                note = `${source.id}: ${verdict.reason}, ingen forsidebilde i noen språk`;
+              if (!bilde?.url) {
+                note = `${source.id}: ${utenBildeNote(verdict.reason, bilde)}`;
               } else {
                 await base44.asServiceRole.entities.Products.update(product.id, {
                   image_url: bilde.url,
@@ -610,8 +635,8 @@ export default async function (req) {
           }
           throw error;
         }
-        if (!bilde) {
-          note = `${source.id}: ${dom.reason}, ingen forsidebilde i noen språk`;
+        if (!bilde?.url) {
+          note = `${source.id}: ${utenBildeNote(dom.reason, bilde)}`;
           continue;
         }
         const oppdatering = {
