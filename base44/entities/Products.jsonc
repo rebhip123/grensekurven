@@ -90,6 +90,40 @@
     "sold_by_weight": {
       "type": "boolean",
       "description": "Pris per kg, veievare"
+    },
+    "image_source": {
+      "type": "string",
+      "enum": [
+        "openfoodfacts",
+        "openproductsfacts",
+        "blocked"
+      ],
+      "description": "Hvor bildet kommer fra, eller \u00abblocked\u00bb n\u00e5r oppslaget ikke ga et sikkert treff",
+      "enumColors": [
+        "green",
+        "blue",
+        "gray"
+      ]
+    },
+    "image_source_url": {
+      "type": "string",
+      "description": "Produktsiden bildet er hentet fra (krediteringslenke)"
+    },
+    "image_license": {
+      "type": "string",
+      "description": "Lisens for bildet, f.eks. CC BY-SA 3.0"
+    },
+    "image_credit": {
+      "type": "string",
+      "description": "Kreditering som vises sammen med bildet"
+    },
+    "image_checked_at": {
+      "type": "string",
+      "description": "N\u00e5r bildet eller det blokkerte oppslaget sist ble kontrollert"
+    },
+    "image_note": {
+      "type": "string",
+      "description": "Hvordan produktidentiteten ble bekreftet, eller hvorfor bildet ble blokkert"
     }
   },
   "required": [
