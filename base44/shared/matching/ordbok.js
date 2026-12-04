@@ -63,7 +63,9 @@ export const TYPER = [
   { key: "salt", etikett: "salt", familie: "basis", no: ["salt"], se: ["salt"] },
   { key: "olje", etikett: "olje", familie: "basis", no: ["olje", "olivenolje", "rapsolje"], se: ["olja", "olivolja", "rapsolja"] },
   { key: "kaffe", etikett: "kaffe", familie: "basis", no: ["kaffe", "kaffekapsel", "kaffekapsler"], se: ["kaffe", "kaffekapsel", "kaffekapslar"] },
-  { key: "brus", etikett: "brus", familie: "basis", no: ["brus", "cola", "colazero", "mineralvann"], se: ["lask", "cola", "colazero", "mineralvatten"] },
+  // Merkevarer innen brus må stå her: «Pepsi Max» og «Solo» inneholder ingen av
+  // de generiske ordene, og uten dem ble hele brussortimentet uten produkttype.
+  { key: "brus", etikett: "brus", familie: "basis", no: ["brus", "cola", "colazero", "mineralvann", "pepsi", "pepsimax", "solo", "fanta", "sprite", "urgel", "tab"], se: ["lask", "cola", "colazero", "mineralvatten", "pepsi", "pepsimax", "fanta", "sprite", "trocadero"] },
   { key: "juice", etikett: "juice", familie: "basis", no: ["juice", "appelsinjuice", "eplejuice", "most"], se: ["jos", "apelsinjos", "applejos"] },
   { key: "sjosokolade", etikett: "sjokolade", familie: "basis", no: ["sjokolade", "melkesjokolade"], se: ["choklad", "mjolkchoklad"] },
   { key: "kjeks", etikett: "kjeks", familie: "basis", no: ["kjeks", "havrekjeks", "smakjeks"], se: ["kex", "kaka", "smakakor"] },
@@ -106,6 +108,14 @@ export const ETTERSLEP = {
     fylliga: ["fylliga"],
     extrafylliga: ["extrafylliga"],
     sol: ["sol"],
+  },
+  // Brus skilles på variant, ikke bare på merke: sukkerfri cola er ikke vanlig
+  // cola, og Pepsi Max er verken Coca-Cola Zero eller vanlig Pepsi. Uten dette
+  // ble «Coca-Cola» koblet til «Coca-Cola Zero» som om det var samme vare.
+  brus: {
+    sukkerfri: ["zero", "colazero", "sukkerfri", "sockerfri", "light", "free"],
+    koffeinfri: ["koffeinfri", "koffeinfritt", "koffeinfri", "caffeinefree"],
+    max: ["max"],
   },
   salami: {
     rodvin: ["rodvinsalami", "rodvinsalati", "rodvin"],
@@ -165,7 +175,7 @@ export const SMAK = {
   blabar: ["blabaer", "blabar"],
   mango: ["mango"],
   banan: ["banan"],
-  vanilje: ["vanilje", "vanilj"],
+  vanilje: ["vanilje", "vanilj", "vanilla"],
   sjokolade: ["sjokolade", "choklad"],
   sitron: ["sitron", "citron"],
   eple: ["eple", "apple"],
@@ -183,9 +193,12 @@ export const SMAK = {
 
 export const PROSESS = {
   revet: ["revet", "riven", "rivet"],
-  skivet: ["skivet", "skivad", "skivade", "skivor", "tunnskivad", "tunnskivade", "tunnskuret"],
+  // «Skivat» er skrivemåten butikkene faktisk bruker i svenske navn.
+  skivet: ["skivet", "skivat", "skivad", "skivade", "skivor", "tunnskivad", "tunnskivade", "tunnskuret"],
   strimlet: ["strimlet", "strimlad", "strimlade", "minutstrimlor", "minutstrimlad"],
-  terninger: ["terninger", "tarningar", "tarning"],
+  // «Ternet» er norsk for terninger og må leses som samme form som «tärning».
+  terninger: ["terninger", "ternet", "tarningar", "tarning"],
+  biter: ["bit", "bitar", "bitar", "styckad", "styckade"],
   hel: ["hel", "helt", "fast"],
   hakket: ["hakket", "hackad", "hackat"],
   malt: ["malt", "mald", "malet"],

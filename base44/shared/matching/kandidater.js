@@ -18,6 +18,17 @@ const RANG = { identisk: 0, tilsvarende: 1, usikker: 2 };
 // «tilsvarende». Er én side ukjent, blir forslaget usikkert og må vurderes.
 const KRITISK = new Set(["etterslep", "tilstand", "smak", "fiskart"]);
 
+// Bearbeiding som endrer varens form. Er formen bare oppgitt på én side, kan
+// likheten ikke bekreftes – den må vurderes.
+const FORM = new Set([
+  "strimlet",
+  "terninger",
+  "skivet",
+  "biter",
+  "revet",
+  "hakket",
+]);
+
 const EGENSKAP = {
   kjottslag: "kjøttslag",
   fiskart: "fiskart",
@@ -127,8 +138,10 @@ function sammenlign(no, se) {
       // Smak må stemme helt. Én felles smak er ikke nok: «bjørnebær og vanilje»
       // deler vanilje med ren vanilje, men er ikke samme vare. Da skal hele
       // forskjellen stå i `forskjeller` i stedet for en bekreftet likhet.
+      // Også varianten må stemme helt: «Zero uten koffein» er ikke «Zero», og
+      // en felles variant skjuler ikke at den andre bare finnes på én side.
       const delvis =
-        nokkel === "smak"
+        nokkel === "smak" || nokkel === "etterslep"
           ? [...a.filter((v) => !b.includes(v)), ...b.filter((v) => !a.includes(v))]
           : [];
       if (felles.length && !delvis.length) {
@@ -155,9 +168,11 @@ function sammenlign(no, se) {
       // usikkert og må vurderes, aldri dokumentert tilsvarende. Det gjelder
       // blant annet bacon uten oppgitt smak mot krydret bacon.
       if (KRITISK.has(nokkel)) myke.push(etikett);
-      // Bearbeiding som endrer formen på varen (strimlet, terninger) kan heller
-      // ikke bekreftes når bare én side nevner den.
-      if (nokkel === "prosess" && [...a, ...b].some((verdi) => verdi === "strimlet" || verdi === "terninger")) {
+      // Bearbeiding som endrer formen på varen (strimlet, terninger, skivet,
+      // biter, revet, hakket) kan heller ikke bekreftes når bare én side nevner
+      // den: en hel filet er ikke det samme som «i bit», og ternet bacon er ikke
+      // skivet bacon.
+      if (nokkel === "prosess" && [...a, ...b].some((verdi) => FORM.has(verdi))) {
         myke.push(etikett);
       }
     }
