@@ -6,6 +6,7 @@ import {
 } from "./comparisonPreview.js";
 import { offerAlternative, toBaseUnit, unitDiffText } from "./pricing.js";
 import { sourceLabelFor, storeLineFor } from "./priceLabels.js";
+import { productDifferences } from "./productDifferences.js";
 
 // Forsiden er datadrevet: den viser de godkjente, ikke-demo koblingene som har
 // en beregnet prisforskjell akkurat nå. Ingen par er låst på forhånd, så et par
@@ -208,6 +209,12 @@ export function homeCardView(card) {
     rateNote: card.rateNote || null,
     rateKey: card.rate?.key || null,
     pairText: shortAssessment(card.pair),
+    // Dokumenterte vareforskjeller (fersk/fryst, bearbeiding, økologisk) vises
+    // som egne merkelapper, slik at besparelsen ikke leses som om varene var like.
+    differences: productDifferences(
+      card.noSide.product,
+      card.seSide.product,
+    ),
   };
 }
 

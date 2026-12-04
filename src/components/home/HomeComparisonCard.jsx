@@ -146,6 +146,20 @@ export default function HomeComparisonCard({ card, onListChange }) {
         </p>
       )}
 
+      {/* Dokumenterte vareforskjeller, så en besparelse ikke leses som lik vare */}
+      {view.differences?.length > 0 && (
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          {view.differences.map((forskjell) => (
+            <li
+              key={forskjell.key}
+              className="rounded-full border border-[#E5E0D5] bg-[#F9F7F2] px-2 py-0.5 text-[11px] font-semibold leading-snug text-slate-600"
+            >
+              {forskjell.tekst}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Prisforskjellen står før de to prisfeltene */}
       <div
         className={`mt-3 rounded-2xl px-3 py-2.5 ${

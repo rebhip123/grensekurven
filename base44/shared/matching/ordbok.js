@@ -26,21 +26,38 @@ export const TYPER = [
   { key: "greddost", etikett: "fløteost", familie: "ost", no: ["greddost"], se: ["graddost"] },
   { key: "hvitost", etikett: "hvitost", familie: "ost", no: ["hvitost", "gulost", "norvegia", "jarlsberg"], se: ["hushallsost", "prastost", "herrgardsost"] },
   { key: "ost", etikett: "ost", familie: "ost", no: ["ost"], se: ["ost"] },
+  // Fugl utenom kylling og kalkun har ingen egen type i butikkene, men både
+  // norske og svenske tilbud fører andebryst. Bare sammensatte ord listes:
+  // «and» alene er for generelt til å bære en produkttype.
+  { key: "and", etikett: "and", familie: "kjott", no: ["andebryst", "andebrystfilet", "andelar", "andefilet"], se: ["ankbryst", "ankbrost", "ankfile", "anklar"] },
   { key: "kalkunbacon", etikett: "kalkunbacon", familie: "kjott", no: ["kalkunbacon"], se: ["kalkonbacon"], kjott: "kalkun" },
   { key: "kyllingbacon", etikett: "kyllingbacon", familie: "kjott", no: ["kyllingbacon"], se: ["kycklingbacon"], kjott: "kylling" },
   { key: "bacontarning", etikett: "baconterninger", familie: "kjott", no: ["baconterninger"], se: ["bacontarning", "bacontarningar"], kjott: "svin" },
   { key: "bacon", etikett: "bacon", familie: "kjott", no: ["bacon", "stjernebacon"], se: ["bacon", "baconskivor", "restaurangbacon", "grillbacon"], kjott: "svin" },
   { key: "salami", etikett: "salami/spekepølse", familie: "kjott", no: ["salami", "spekepolse", "pepperoni", "chorizo", "salchichon", "fennikelsalami", "caramba", "lomo", "fiocco", "*salami"], se: ["salami", "pepparoni", "chorizo", "salchichon", "*salami"] },
   { key: "spekeskinke", etikett: "spekeskinke", familie: "kjott", no: ["spekeskinke", "parmaskinke", "serranoskinke", "strandaskinke"], se: ["parmaskinka", "serranoskinka", "jamonskinka"], kjott: "svin" },
-  { key: "skinke", etikett: "skinke", familie: "kjott", no: ["skinke", "koktskinke", "tacoskinke", "provenceskinke"], se: ["skinka", "skinkstek"], kjott: "svin" },
+  // «Juleskinke», «koktskinke» og «røykeskinke» er sammensatte ord som ellers
+  // ikke fikk noen produkttype.
+  { key: "skinke", etikett: "skinke", familie: "kjott", no: ["skinke", "koktskinke", "tacoskinke", "provenceskinke", "*skinke"], se: ["skinka", "skinkstek", "*skinka"], kjott: "svin" },
   { key: "stekeflesk", etikett: "stekeflesk", familie: "kjott", no: ["stekeflesk", "flesk"], se: ["stekflask", "flask"], kjott: "svin" },
-  { key: "ribbe", etikett: "ribbe", familie: "kjott", no: ["ribbe", "ribbestek"], se: ["ribba", "ribbestek", "spareribs"], kjott: "svin" },
+  // Norske butikknavn skriver ofte «Familieribbe» som ett ord. Endelsestreffet
+  // fanger sammensetningen uten å gjøre «ribbe» til en del av et annet ord.
+  { key: "ribbe", etikett: "ribbe", familie: "kjott", no: ["ribbe", "ribbestek", "*ribbe"], se: ["ribba", "ribbestek", "spareribs"], kjott: "svin" },
   { key: "polse", etikett: "pølse", familie: "kjott", no: ["polse", "grillpolse", "wienerpolse"], se: ["korv", "grillkorv", "falukorv", "prinskorv"] },
   { key: "kjottdeig", etikett: "kjøttdeig", familie: "kjott", no: ["kjottdeig", "karbonadedeig", "kjottfars", "medisterdeig"], se: ["notfars", "flaskfars", "blandfars", "kottfars", "fars"] },
   { key: "kyllingfilet", etikett: "kyllingfilet", familie: "kjott", no: ["kyllingfilet", "kyllingfile", "kyllingbryst"], se: ["kycklingfile", "kycklingfileer", "kycklingbryst", "kycklingbrost"] },
   { key: "kylling", etikett: "kylling", familie: "kjott", no: ["kylling", "kjottdeigkylling"], se: ["kyckling"] },
-  { key: "kalkun", etikett: "kalkun", familie: "kjott", no: ["kalkun"], se: ["kalkon"] },
-  { key: "rentkjott", etikett: "rent kjøtt", familie: "kjott", no: ["storfe", "biff", "murbrad", "ytrefilet", "indrefilet", "okse"], se: ["notkott", "biff", "entrecote", "ytterfile", "innanfile", "flaskytterfile", "flaskinnanfile"] },
+  // Butikkene skriver «kalkunfilet», «kalkunbryststek» og «kalkonbröst» som ett
+  // ord. Uten de sammensatte formene ble hele kalkonsortimentet uten type.
+  { key: "kalkun", etikett: "kalkun", familie: "kjott", no: ["kalkun", "kalkunfilet", "kalkunfile", "kalkunbryst", "kalkunbrystfilet", "kalkunbryststek", "kalkunlar"], se: ["kalkon", "kalkonfile", "kalkonbryst", "kalkonbrost", "kalkonlar"] },
+  { key: "rentkjott", etikett: "rent kjøtt", familie: "kjott", no: ["storfe", "biff", "murbrad", "ytrefilet", "indrefilet", "okse", "biffstrimler", "biffsnadder"], se: ["notkott", "biff", "entrecote", "ytterfile", "innanfile", "flaskytterfile", "flaskinnanfile"] },
+  // Pålegg og ferdigretter som butikkene fører i begge land, men som manglet
+  // egen type. De står etter kjøttslagene, slik at «Kalkunkjøttboller» leses som
+  // kalkun og ikke som kjøttboller.
+  { key: "leverpostei", etikett: "leverpostei", familie: "kjott", no: ["leverpostei"], se: ["leverpastej"] },
+  { key: "kjottboller", etikett: "kjøttboller", familie: "kjott", no: ["kjottboller", "kjottkaker", "medisterkaker"], se: ["kottbullar"] },
+  { key: "hamburger", etikett: "hamburger", familie: "kjott", no: ["hamburger", "hamburgere", "burgere"], se: ["hamburgare", "burgare"] },
+  { key: "sjokolademelk", etikett: "sjokolademelk", familie: "meieri", no: ["sjokolademelk"], se: ["chokladmjolk"] },
   { key: "kesam", etikett: "kesam/kvarg", familie: "meieri", no: ["kesam"], se: ["kvarg", "yoghurtkvarg", "youghurtkvarg"] },
   { key: "yoghurt", etikett: "yoghurt", familie: "meieri", no: ["yoghurt", "yogurt"], se: ["yoghurt", "yogurt", "matyoghurt"] },
   { key: "melk", etikett: "melk", familie: "meieri", no: ["melk", "mjolk", "lettmelk", "helmelk", "skummetmelk"], se: ["mjolk", "lattmjolk", "mellanmjolk", "standardmjolk", "minimjolk"] },
@@ -63,6 +80,10 @@ export const TYPER = [
   { key: "salt", etikett: "salt", familie: "basis", no: ["salt"], se: ["salt"] },
   { key: "olje", etikett: "olje", familie: "basis", no: ["olje", "olivenolje", "rapsolje"], se: ["olja", "olivolja", "rapsolja"] },
   { key: "kaffe", etikett: "kaffe", familie: "basis", no: ["kaffe", "kaffekapsel", "kaffekapsler"], se: ["kaffe", "kaffekapsel", "kaffekapslar"] },
+  { key: "syltetoy", etikett: "syltetøy", familie: "basis", no: ["syltetoy", "marmelade", "bringebaersyltetoy", "appelsinmarmelade"], se: ["sylt", "marmelad", "hjortronsylt"] },
+  // Bleier og barneprodukter er en egen avdeling i begge land, og merkenavnene
+  // (Libero, Pampers) er de samme – de listes derfor som typeord.
+  { key: "bleier", etikett: "bleier", familie: "barn", no: ["bleie", "bleier", "libero", "pampers"], se: ["bloja", "blojor", "blojer", "libero", "pampers"] },
   // Merkevarer innen brus må stå her: «Pepsi Max» og «Solo» inneholder ingen av
   // de generiske ordene, og uten dem ble hele brussortimentet uten produkttype.
   { key: "brus", etikett: "brus", familie: "basis", no: ["brus", "cola", "colazero", "mineralvann", "pepsi", "pepsimax", "solo", "fanta", "sprite", "urgel", "tab"], se: ["lask", "cola", "colazero", "mineralvatten", "pepsi", "pepsimax", "fanta", "sprite", "trocadero"] },
@@ -116,6 +137,19 @@ export const ETTERSLEP = {
     sukkerfri: ["zero", "colazero", "sukkerfri", "sockerfri", "light", "free"],
     koffeinfri: ["koffeinfri", "koffeinfritt", "koffeinfri", "caffeinefree"],
     max: ["max"],
+    // Pepsi Max Lime og Lemon er egne smaksvarianter og er ikke Original. Når
+    // bare én side oppgir sitrussmak, blir paret «usikker» i stedet for godkjent.
+    sitron: ["lime", "lemon", "sitron", "citron"],
+  },
+  // Löfbergs fører flere 450 g-pakninger som bare skiller seg på brenthet og
+  // navn. Uten varianten ble «Kharisma» foreslått mot en kampanje for
+  // «forskjellige smaker».
+  kaffe: {
+    kharisma: ["kharisma"],
+    mellanrost: ["mellanrost"],
+    morkbrent: ["morkbrent"],
+    morkrost: ["morkrost"],
+    original: ["original"],
   },
   salami: {
     rodvin: ["rodvinsalami", "rodvinsalati", "rodvin"],
@@ -301,4 +335,11 @@ export const MERKE_ALIAS = {
   "jacobs utvalgte": "jacobs",
   "garant eko": "garant",
   "arla®": "arla",
+  // Samme merke skrives ulikt i de to landene, og «Coca-Cola» deles ofte i to ord.
+  "coca-cola": "cocacola",
+  "coca cola": "cocacola",
+  "coca-cola zero": "cocacola",
+  "coca cola zero": "cocacola",
+  "pepsi max": "pepsimax",
+  "original taste/zero sugar": "cocacola",
 };
