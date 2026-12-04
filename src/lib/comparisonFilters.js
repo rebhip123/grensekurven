@@ -1,18 +1,20 @@
-import { CATEGORY_LINKS } from "./categoryLinks.js";
+import { CATEGORIES, categoryFor } from "../../base44/shared/catalogPolicy.js";
 
-// Kategoriene i katalogen er delvis engelske nøkler («meat», «dairy») og delvis
-// butikkenes egne norske navn («Drikke», «Pålegg & frokost»). Begge vises med et
-// lesbart navn, uten å endre dataene.
-const KATEGORI_NAVN = Object.fromEntries(
-  CATEGORY_LINKS.map((category) => [category.id, category.name]),
-);
+// Samme kategoriregel som katalogen og forsiden, uten å endre lagrede kategorier.
+const KATEGORI_NAVN = Object.fromEntries(CATEGORIES.map(({ id, name }) => [id, name]));
 
 export const UKJENT_KATEGORI = "Annet";
 
 export function categoryLabel(product) {
-  const raw = String(product?.category || "").trim();
-  if (!raw) return UKJENT_KATEGORI;
-  return KATEGORI_NAVN[raw.toLowerCase()] || raw;
+  return KATEGORI_NAVN[categoryFor(product)] || UKJENT_KATEGORI;
+}
+
+function categoryMatches(product, category) {
+  if (!category) return true;
+  // Gamle bokmerker kan inneholde rå kategorinavn. Behold disse lenkene,
+  // mens nye filtervalg bruker de felles norske navnene.
+  return categoryLabel(product) === category ||
+    String(product?.category || "").trim() === category;
 }
 
 // Butikkmerket på svensk side: navngitt butikk når den er dokumentert, ellers
@@ -71,7 +73,7 @@ export function matchesQuery(card, query) {
 export function filterCards(cards, { category, store, scope, query, confirmedOnly } = {}) {
   return (cards || []).filter(
     (card) =>
-      (!category || categoryLabel(card.noSide.product) === category) &&
+      categoryMatches(card.noSide.product, category) &&
       (!store || storeLabel(card) === store) &&
       (!scope || priceScope(card) === scope) &&
       (!confirmedOnly || card.price?.status === "confirmed") &&
