@@ -18,6 +18,7 @@ import ShoppingOwnPrice from "@/components/shopping/ShoppingOwnPrice";
 import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
+import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
 
 export default function ShoppingList() {
   const [lists, setLists] = useState([]);
@@ -425,6 +426,7 @@ export default function ShoppingList() {
           total={estimate.total}
           missing={coverage.withoutSwedishPrice}
           demoCount={coverage.demoSwedish}
+          breakdown={swedishPriceBreakdown(rows)}
         />
       )}
 
