@@ -24,6 +24,7 @@ export default function SwedishEstimate({
   total,
   missing,
   demoCount = 0,
+  breakdown = [],
 }) {
   return (
     <section className="mt-4 rounded-3xl border border-[#D5DFC4] bg-[#EAF0DC] p-5">
@@ -34,6 +35,25 @@ export default function SwedishEstimate({
         {formatKr(estimate)}{" "}
         <span className="text-sm font-medium">NOK</span>
       </p>
+      {breakdown.length > 0 && (
+        <details className="mt-3 rounded-xl border border-[#D5DFC4] bg-white/60 px-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#17482E]">
+            Se hvor prisene kommer fra
+          </summary>
+          <dl className="space-y-2 pb-3 text-sm text-[#17482E]">
+            {breakdown.map((group) => (
+              <div key={group.key} className="flex items-start justify-between gap-3">
+                <dt className="min-w-0 break-words">{group.label} ({group.count} varer)</dt>
+                <dd className="shrink-0 font-semibold">{formatKr(group.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="pb-3 text-xs leading-relaxed text-[#45614C]">
+            Nett- og kjedereferanser er ikke bekreftede priser i en grensebutikk.
+            Beløpene er deler av prisoverslaget, ikke ekstra kostnader.
+          </p>
+        </details>
+      )}
       <p className="mt-2 break-words text-sm leading-relaxed text-[#45614C]">
         Gjelder de pakkene du faktisk må kjøpe i Sverige, ikke samme mengde i
         begge land. Pris finnes for {count} av {total} varer.{" "}
