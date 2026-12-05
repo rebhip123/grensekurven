@@ -1,0 +1,132 @@
+{
+  "schema": "grensekurven.manual-review.v1",
+  "purpose": "Internal research only. Not compatible with production importer. Do not write entities.",
+  "research_date": "2026-12-05",
+  "export_commit": "89df35023ce34da17000b82e1d830e23a42b6f92",
+  "export_sha": "8347d6ac7c90d1b87e268eac5193f133118f0507",
+  "export_rows": 932,
+  "existing_gtin_or_name_hits": 0,
+  "reference_fx_nok_per_sek": 0.9566,
+  "source_note": "Web index retrieval date is not documented store confirmation timestamp. NO/SE product prices from retailer pages with varying cache age. No price observation confirmed_at assigned. Mathem MCP not used; its terms forbid catalogue collection through MCP. Public web price reuse not established. No store images copied. OFF domain robots blocked on exact GTIN lookups. Identity source is not necessarily price source.",
+  "import_allowed": false,
+  "global_gates": [
+    "check live GTIN and retailer product ID duplicates",
+    "verify exact SKU and ordinary price for each retailer",
+    "verify permitted price use, document source and date",
+    "do not require image for approved comparison; image only after exact identity and license verified"
+  ],
+  "candidates": [
+    {
+      "id": "R10",
+      "name": "Philadelphia Original",
+      "gtin": "4000339697908",
+      "pack_g": 200,
+      "identity": {
+        "no": "https://meny.no/varer/ost/smoreoster/kremost/philadelphia-4000339697908",
+        "se": "https://www.coop.se/handla/varor/ost/palaggsost/farskost/philadelphia-original-4000339697908/",
+        "assessment": "same GTIN in retailer identity sources; Oda/Mathem price pages not explicit GTIN. Ingredients differ (locust bean gum vs guar gum); keep as comparable until resolved."
+      },
+      "no": {
+        "store": "Oda",
+        "amount": 36.5,
+        "currency": "NOK",
+        "url": "https://oda.com/no/products/4786-philadelphia-philadelphia-original/",
+        "indexed_age": "today"
+      },
+      "se": {
+        "store": "Mathem",
+        "amount": 20.95,
+        "currency": "SEK",
+        "url": "https://www.mathem.se/se/products/5438-philadelphia-farskost-original-21/",
+        "indexed_age": "today"
+      },
+      "status": "review_identity_and_reuse",
+      "image": {
+        "status": "not_verified",
+        "url": null
+      },
+      "confirmed_at": null,
+      "reuse_cleared": false,
+      "comparison_status": "pending"
+    },
+    {
+      "id": "R11",
+      "name": "Ahlgrens Bilar Original",
+      "gtin": "7310350109906",
+      "pack_g": 160,
+      "identity": {
+        "no": "https://www.lunsj.no/godteri/4029-ahlgrens-biler-original-7310350109906.html",
+        "se": "https://www.ica.se/erbjudanden/ica-toppen-hollviken-1003956/?action=details&id=2006692840",
+        "assessment": "same GTIN independently documented; Oda/Mathem price pages same variant, pack and ingredients, GTIN not shown. Strong candidate, verify exact seller SKU."
+      },
+      "no": {
+        "store": "Oda",
+        "amount": 30.3,
+        "currency": "NOK",
+        "url": "https://oda.com/no/products/922-ahlgrens-bilar-ahlgrens-biler-original/",
+        "indexed_age": "2 weeks"
+      },
+      "se": {
+        "store": "Mathem",
+        "amount": 19.95,
+        "currency": "SEK",
+        "url": "https://www.mathem.se/se/products/5352-ahlgrens-bilar-ahlgrens-bilar-original/",
+        "indexed_age": "today"
+      },
+      "se_alternative": {
+        "store": "ICA Toppen Höllviken",
+        "amount": 25,
+        "currency": "SEK",
+        "price_basis": "bundle",
+        "min_packages": 2,
+        "valid_until": "2026-12-06",
+        "variant_group": true,
+        "gtin_explicitly_included": true,
+        "local_border_store": false,
+        "url": "https://www.ica.se/erbjudanden/ica-toppen-hollviken-1003956/?action=details&id=2006692840",
+        "note": "2 for 25 on included variants, reservation for stock; not a normal 12.50 single-pack price."
+      },
+      "status": "refresh_no_price_and_reuse",
+      "image": {
+        "status": "not_verified",
+        "url": null
+      },
+      "confirmed_at": null,
+      "reuse_cleared": false,
+      "comparison_status": "pending"
+    },
+    {
+      "id": "R12",
+      "name": "Barilla Pesto alla Genovese",
+      "gtin": "8076809513753",
+      "pack_g": 190,
+      "identity": {
+        "no": "https://meny.no/varer/middagstilbehor/sauser/pesto/pesto-genovese-8076809513753",
+        "se": "https://www.delitea.se/barilla-pesto-genovese-190g",
+        "assessment": "prior identity source on Swedish side; both current price pages match ingredient recipe and nutrients 492 kcal, 47 g fat, 30% basil, 5% Parmesan; verify exact GTIN in seller packs."
+      },
+      "no": {
+        "store": "Oda",
+        "amount": 30.2,
+        "currency": "NOK",
+        "url": "https://oda.com/no/products/15609-barilla-pesto-alla-genovese/",
+        "indexed_age": "2 weeks"
+      },
+      "se": {
+        "store": "Mathem",
+        "amount": 32.95,
+        "currency": "SEK",
+        "url": "https://www.mathem.se/se/products/10019-barilla-pesto-alla-genovese/",
+        "indexed_age": "today"
+      },
+      "status": "refresh_no_price_and_reuse",
+      "image": {
+        "status": "not_verified",
+        "url": null
+      },
+      "confirmed_at": null,
+      "reuse_cleared": false,
+      "comparison_status": "pending"
+    }
+  ]
+}
