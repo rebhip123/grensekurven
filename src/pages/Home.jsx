@@ -227,6 +227,24 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Redaksjonelle snarveier, ikke salgsrangering. Bruk eksisterende søk. */}
+      <section aria-labelledby="popular-searches-heading" className="mt-4">
+        <h2 id="popular-searches-heading" className="text-sm font-bold text-slate-900">
+          Finn grensehandelfavorittene
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {["Pepsi Max", "Kjøttdeig", "Bacon", "Kyllingfilet", "Jarlsberg", "Monster", "Pampers", "Libero"].map((term) => (
+            <Link
+              key={term}
+              to={`/sok?q=${encodeURIComponent(term)}`}
+              className="inline-flex min-h-[44px] items-center rounded-full border border-[#E5E0D5] bg-white px-3 text-xs font-semibold text-[#165D39] hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+            >
+              {term}
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
       <HomeComparisons onListChange={refreshListSummary} />
 
