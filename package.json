@@ -81,7 +81,6 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.171.0",
     "vaul": "^1.1.2",
-    "vitest": "^2.1.9",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -103,6 +102,7 @@
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^2.1.9"
   }
 }
