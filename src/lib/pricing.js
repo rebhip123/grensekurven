@@ -340,6 +340,18 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
       ),
     ),
     multi: base?.min_packages > 1 ? base : null,
+    // Vis ferske, billigere flerkjøp som alternativer til ordinærprisen.
+    // Dette endrer ikke valgt grunnlag, total eller handlelistens beregning.
+    multiAlt: base && primary.basis === "regular" && freshPick && !base.is_demo
+      ? cheapest(fresh.filter((o) =>
+          !o.is_demo && !isMember(o) && isBundled(o) &&
+          o.price_basis === "bundle" && base.price_basis !== "unit" &&
+          o.currency === base.currency &&
+          Number.isInteger(Number(o.min_packages)) &&
+          (!o.max_packages || Number(o.max_packages) >= Number(o.min_packages)) &&
+          perPackagePrice(o) < perPackagePrice(base) - 0.004
+        ))
+      : null,
     preview: cheapest(candidates),
     guidedAlt: freshPick ? bestBase(guidedPool)?.selected || null : null,
     hasRegular: candidates.some(isPlainRegular),
@@ -376,6 +388,7 @@ export function priceInfo(
     parts,
     member: picks?.member || null,
     multi: picks?.multi || null,
+    multiAlt: picks?.multiAlt || null,
     basis: picks?.basis || null,
     offerAlt: picks?.offerAlt || null,
     hasRegular: !!picks?.hasRegular,
@@ -408,7 +421,7 @@ export function reservePrice(observations, country) {
 // Et billigere, ferskt tilbud vises som et tydelig alternativ når den ordinære
 // prisen er grunnlaget. Tilbudet inngår ikke i beregningen, og vilkårene følger
 // med. Beløpet står i prisens egen valuta, som ellers i appen.
-export function offerAlternative(info) {
+function plainOfferAlternative(info) {
   const alt = info?.offerAlt;
   const base = info?.obs;
   if (!alt || !base || alt.id === base.id) return null;
@@ -432,6 +445,32 @@ export function offerAlternative(info) {
   const conditions = offerConditions(alt);
   if (conditions.length) parts.push(conditions.join(" · "));
   return parts.join(" · ");
+}
+
+// Flerkjøpsprisen er en separat mulighet, aldri en ubetinget besparelse.
+export function offerAlternative(info) {
+  const plain = plainOfferAlternative(info);
+  const alt = info?.multiAlt;
+  if (!alt) return plain;
+  const total = bundlePrice(alt);
+  const each = perPackagePrice(alt);
+  const count = Number(alt.min_packages);
+  if (total == null || each == null || !Number.isInteger(count) || count < 2)
+    return plain;
+  const currency = alt.currency || "NOK";
+  const amount = (value) => value.toLocaleString("nb-NO", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+  const multi = [
+    `Flerkjøp: ${count} pakker for ${amount(total)} ${currency}${alt.store_name ? ` hos ${alt.store_name}` : ""}`,
+    `${amount(each)} ${currency}/pakke`,
+    alt.max_packages ? `Maks ${alt.max_packages} pakker` : null,
+    alt.valid_until ? `Til og med ${fmtDate(alt.valid_until)}` : null,
+    alt.conditions || null,
+    alt.deposit_extra ? "Pant kommer i tillegg" : null,
+    "ikke i beregningen",
+  ].filter(Boolean).join(" · ");
+  return [plain, multi].filter(Boolean).join(" · ");
 }
 
 // Enhetspris (per kg, l eller stk) i NOK. `nok` er pakkeprisen i NOK – den

@@ -1,5 +1,4 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
-import { syncPrimatQueries } from "../../shared/primat.ts";
 import { syncKassalappQuery, getKassalKey } from "../../shared/kassalapp.ts";
 import { fetchAndStoreRate } from "../../shared/exchange.ts";
 import { syncMenyPrices } from "../../shared/norwegian.ts";
@@ -7,18 +6,6 @@ import { syncSwedishOffers } from "../../shared/swedishOffers.js";
 import { load } from "npm:cheerio@1.2.0";
 
 // Standard søkelister for den daglige prisoppdateringen
-const SE_QUERIES = [
-  "köttfärs",
-  "bacon",
-  "kycklingfilé",
-  "ost",
-  "yoghurt",
-  "smör",
-  "cola",
-  "kaffe",
-  "godis",
-  "chips",
-];
 const NO_QUERIES = ["melk", "brød", "egg", "cola", "kaffe"];
 
 export default async function (req) {
@@ -32,7 +19,7 @@ export default async function (req) {
     const result = {
       status: "ok",
       errors: [],
-      primat: null,
+      primat: { status: "not_configured", reason: "Deaktivert – ingen betalte priskilder" },
       kassalapp: null,
       meny: null,
       store_offers: null,
@@ -44,17 +31,6 @@ export default async function (req) {
       result.rate = `${rate.rate} (${rate.rate_date})`;
     } catch (e) {
       result.errors.push("Valutakurs: " + (e.message || String(e)));
-    }
-
-    try {
-      const primat = await syncPrimatQueries(base44, SE_QUERIES);
-      result.primat = primat.summary;
-      for (const e of primat.summary?.errors || [])
-        result.errors.push("Primat: " + e);
-      if (primat.summary?.status === "error") result.status = "partial";
-    } catch (e) {
-      result.errors.push("Primat: " + (e.message || String(e)));
-      result.status = "partial";
     }
 
     try {
