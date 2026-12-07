@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,26);
+  assert.equal(keys.length,31);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -72,4 +72,24 @@ test("real catalogue edge cases avoid misleading ingredients and use narrow cate
   assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"other"}),null);
   assert.equal(illustrationFor({name:"Varsamt Saltad",category:"Snacks > Chips > CHIPS POTATIS"}),"chips");
   assert.equal(illustrationFor({name:"Smoothie The Green One",category:"Barneprodukter"}),"babyfood");
+});
+
+test("phase two chooses narrow types rather than misleading ingredient images", () => {
+  for (const [name,type] of [
+    ["Fetaost","feta"],["Salladsost","feta"],["Getost","goatcheese"],
+    ["Chèvre","goatcheese"],["Mjukost","spreadcheese"],["Baconost","spreadcheese"],
+    ["Färskost","spreadcheese"],["Kremost","spreadcheese"],
+    ["Vanilj Proteinyoghurt","yogurt"],["Tyrkisk Yoghurt","yogurt"],
+    ["Geitost",null],["Nystekt ribbe",null],["Ribbe",null],
+    ["Ribbestek",null],["Yoghurtdryck Ayran",null],["Yoghurtkvarg",null],
+    ["Yoghurtsmoothie Mango",null],["Kryddsmör",null],["Pizza med baconost","pizza"]
+  ]) assert.equal(illustrationFor({name}),type,name);
+  assert.equal(illustrationFor({name:"Ribbe",variant_description:"Svensk, fersk, hel side"}),"ribs");
+  assert.equal(illustrationFor({name:"Ribbe",variant_description:"Ferdigstekt fra varmeskapet"}),null);
+  assert.equal(illustrationFor({name:"Monster Ultra White",brand:"Monster",category:"Drikke"}),"energy");
+  assert.equal(illustrationFor({name:"Monster",brand:"Monster",category:"other"}),null);
+  assert.equal(illustrationFor({name:"Libero Touch",category:"Barneprodukter"}),"diaper");
+  assert.equal(illustrationFor({name:"Libero Touch",category:"other"}),null);
+  assert.deepEqual(productImageChoice({name:"Fetaost",image_url:"https://example.org/real.jpg"}),{kind:"photo",url:"https://example.org/real.jpg"});
+  assert.equal(illustrationFor({name:"Fetaost",is_variant_group:true}),null);
 });
