@@ -1,0 +1,22 @@
+name: MENY package and data protection
+on:
+  pull_request:
+    paths:
+      - 'base44/shared/norwegian.ts'
+      - 'tests/norwegian.test.mjs'
+      - 'tests/targetedMeny.test.mjs'
+      - '.github/workflows/meny-package-protection.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
