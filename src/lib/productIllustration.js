@@ -17,6 +17,9 @@ const RULES = [
   ["butter", /margarin|smorgasmargarin|meierismor|\bsmor\b/],
   ["milk", /\b(?:melk|mjolk|helmelk|lettmelk|mellanmjolk|standardmjolk)\b/],
   ["egg", /\b(?:egg|eggs|agg)\b/],
+  // Kaffekapsler er en dagligvare, ikke utstyr. Maskiner og filtre holdes
+  // utenfor over, så en kapsel aldri forveksles med en kaffemaskin.
+  ["capsule", /kaffekaps(?:el|lar|ler)|kaffepods?|kapselkaffe|espressokaps(?:el|lar|ler)|espresso\s*kaps(?:el|lar|ler)|nespresso/],
   ["coffee", /\b(?:kaffe|filterkaffe|bryggkaffe|mellanrost|morkrost|coffee|espresso)\b/],
   ["soda", /coca[\s-]?cola|\bcola\b|pepsi|zingo|7up|sprite|fanta|\bbrus\b|\blask\b/],
   ["energy", /energidr|\bred bull\b|\bmonster energy\b/],
@@ -37,7 +40,7 @@ export function illustrationFor(product) {
   const category = normalizeSearch(String(product.category || ""));
   // Never suggest food for pet food, equipment, mixed offers or accessories.
   if (/^(?:djur|tobak|fritid|skonhet)(?:\s*>|$)|leksaker|pussel/.test(category) ||
-      /kattgodis|hundgodis|kattemat|hundemat|kattmat|hundmat|kaffefilter|kaffekaps|kapslar|kaffemaskin|grillkol|grilltillbehor|pizza(?:deg|deig)|pizzabotten|ostbagar|ostkrokar|ostkex|ostchips|kryddsmor|chokladmjolk|sjokolademelk|kokosmjolk|kokosmelk|kondensert|kondenserad|nuggets|vegansk|vegetarisk|vegetabilsk/.test(name)) return null;
+      /kattgodis|hundgodis|kattemat|hundemat|kattmat|hundmat|kaffefilter|kaffemaskin|kapselmaskin|kapselautomat|grillkol|grilltillbehor|pizza(?:deg|deig)|pizzabotten|ostbagar|ostkrokar|ostkex|ostchips|kryddsmor|chokladmjolk|sjokolademelk|kokosmjolk|kokosmelk|kondensert|kondenserad|nuggets|vegansk|vegetarisk|vegetabilsk/.test(name)) return null;
   // Prefer no illustration when a name combines distinct item types.
   if (/\b(?:utvalgte|utvalda|assorterte|blandade varor|sortiment)\b/.test(name)) return null;
   // These explicit cues override ambiguous ingredient names (cola candy,
