@@ -473,7 +473,9 @@ export default async function (req) {
     const user = await base44.auth
       .me()
       .catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (user && user.role !== 'admin')
+    if (!user)
+      return Response.json({ error: 'Du må være innlogget' }, { status: 401 });
+    if (user.role !== 'admin')
       return Response.json({ error: 'Kun administrator' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));

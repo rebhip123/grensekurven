@@ -1,0 +1,19 @@
+name: Product image access control
+on:
+  pull_request:
+    paths:
+      - 'base44/functions/fetchProductImages/**'
+      - 'tests/productImageAdminGuard.test.mjs'
+      - '.github/workflows/product-image-access.yml'
+permissions:
+  contents: read
+jobs:
+  image-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/productImageAdminGuard.test.mjs
