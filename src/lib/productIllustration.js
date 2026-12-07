@@ -27,7 +27,7 @@ const RULES = [
   ["chocolate", /sjokolade|choklad/],
   ["candy", /godis|godteri|vingummi|lakris|lakrits|karamell|ahlgrens bilar/],
   ["chips", /\bchips\b|potatischips|potetgull|grillchips/],
-  ["banana", /banan/],
+  ["banana", /\bbanan(?:er|or)?\b/],
   ["bread", /\b(?:brod|limpa|rundstykke|rundstykker|fralla|frallor)\b/],
 ];
 
@@ -46,7 +46,7 @@ export function illustrationFor(product) {
   if (/^(?:godis|glass, godis & snacks|godis, glass & snacks)\s*>.*(?:godis|godispasar)/.test(category) ||
       /sour cola|sura colamattor|cola bottles|godis|godteri|vingummi|lakrits|lakris/.test(name)) return "candy";
   if (/grandiosa|\bpizza\b|frossenpizza|frystpizza/.test(name)) return "pizza";
-  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|bananscha?lott|bananrulle|yoghurt|yogurt|korvbrod|polsebrod|baconost|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
+  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurt|yogurt|korvbrod|polsebrod|baconost|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
   if (/^(?:snacks|glass, godis & snacks)\s*>.*\bchips\b/.test(category) ||
       /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
