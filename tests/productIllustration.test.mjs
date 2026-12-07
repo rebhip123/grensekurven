@@ -99,3 +99,29 @@ test("phase two chooses narrow types rather than misleading ingredient images", 
   assert.deepEqual(productImageChoice({name:"Fetaost",image_url:"https://example.org/real.jpg"}),{kind:"photo",url:"https://example.org/real.jpg"});
   assert.equal(illustrationFor({name:"Fetaost",is_variant_group:true}),null);
 });
+
+
+test("additional Nordic sodas reuse the existing image only with beverage evidence", async () => {
+  const { illustrationImage } = await import("../src/lib/illustrationImages.js");
+  for (const name of ["Trocadero Original 1,5 l","Trocadero Zero","Zingo Zero Apelsin",
+    "Nygårda Julmust","Nygårda Julmust Sockerfri","Dr Pepper","Dr. Pepper",
+    "Pommac","Champis","Mountain Dew","Schweppes Tonic","Påskmust","Sockerdricka","7 Up Free",
+    "Fanta Exotic","Sprite Zero"]) {
+    const choice=productImageChoice({name,category:"Drikke"});
+    assert.deepEqual(choice,{kind:"illustration",type:"soda"},name);
+    assert.ok(illustrationImage(choice.type),name);
+  }
+  assert.equal(illustrationFor({name:"Trocadero",category:"other"}),null);
+  assert.equal(illustrationFor({name:"Trocadero koncentrat",category:"Dryck"}),null);
+  assert.equal(illustrationFor({name:"Dr Pepper sirap",category:"Dryck"}),null);
+  assert.equal(illustrationFor({name:"Schweppes Gin",category:"Dryck"}),null);
+  assert.equal(illustrationFor({name:"Julmust",category:"Dryck > Alkohol"}),null);
+  assert.equal(illustrationFor({name:"Trocadero godis",category:"Godis"}),"candy");
+  assert.equal(illustrationFor({name:"Trocadero",category:"Drikke",is_demo:true}),null);
+  assert.equal(illustrationFor({name:"Trocadero",category:"Drikke",is_variant_group:true}),null);
+  const photo=Object.freeze({name:"Trocadero",category:"Drikke",image_url:"https://example.org/real.jpg"});
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"soda"});
+  assert.equal(illustrationFor({name:"Monster Ultra White",category:"Drikke",brand:"Monster"}),"energy");
+  assert.equal(illustrationFor({name:"Appelsinjuice",category:"Drikke"}),"juice");
+});
