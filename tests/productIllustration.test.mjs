@@ -52,9 +52,15 @@ test("every selector type has a local drawing and illustrations are marked discr
 
 test("generic illustration images are own files outside the product database", async () => {
   const { illustrationImage } = await import("../src/lib/illustrationImages.js");
-  for (const type of ["diaper","coffee","capsule","cheese","bacon","chicken","mince","sausage","soda","chocolate","candy"])
+  const types = [
+    "diaper","coffee","capsule","cheese","bacon","chicken","mince","sausage","soda","chocolate","candy",
+    "feta","goatcheese","spreadcheese","butter","ribs","steak","chips","egg","milk","yogurt","pizza","pasta","energy","formula",
+  ];
+  assert.equal(types.length,25);
+  for (const type of types)
     assert.match(illustrationImage(type),/^https:\/\/media\.base44\.com\/images\/public\//,type);
-  assert.equal(illustrationImage("milk"),null);
+  // Melk hadde tidligere ingen realistisk reserve og falt tilbake til den lokale tegningen.
+  assert.match(illustrationImage("milk"),/^https:\/\/media\.base44\.com\/images\/public\//);
   assert.equal(illustrationImage(undefined),null);
 });
 

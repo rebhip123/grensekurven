@@ -22,6 +22,23 @@ const IMAGES = {
   soda: BASE + "5cfd0e22a89ba98eb915c6650461629d_generated_image.png",
   chocolate: BASE + "e94281bf598aa3e81cb66d406766bf9e_generated_image.png",
   candy: BASE + "83d5a2499cba3787adb6846762261ac5_generated_image.png",
+  // Fase 2: samme nøytrale bakgrunn, lyssetting og utsnitt som bildene over.
+  // Matvarer vises løse eller i skål der det passer, drikke og pulver i nøytral
+  // emballasje – aldri logo, tekst eller produktpåstand.
+  feta: BASE + "bee38d5421458364b583e83933701f05_generated_image.png",
+  goatcheese: BASE + "fd5f4aa5247e3a5af40d06554e02e3d0_generated_image.png",
+  spreadcheese: BASE + "99f3cd094698e979deff0ec2a14588f5_generated_image.png",
+  butter: BASE + "91994a08191334bd594080d7a5c103eb_generated_image.png",
+  ribs: BASE + "761d30061ca8d377d399ccaa29b2e309_generated_image.png",
+  steak: BASE + "4c5a390d5a539e730c4462271ca56f7d_generated_image.png",
+  chips: BASE + "36602f1b7a7865284525390710a3c42b_generated_image.png",
+  egg: BASE + "4547f60ef1411367d052eb286084b8f1_generated_image.png",
+  milk: BASE + "488c169c67ae5dbeb639d0a399d3228a_generated_image.png",
+  yogurt: BASE + "6876567f16960ae81748ab684e2e65cd_generated_image.png",
+  pizza: BASE + "593a104336278bbc057dc9e7fe522200_generated_image.png",
+  pasta: BASE + "a3a9d5bad3b9fbac93d5d6a9f7bdeb33_generated_image.png",
+  energy: BASE + "25659aa84ea2bfaa02b0e8ab491cb6a5_generated_image.png",
+  formula: BASE + "dfa04236ad412279740b70a4c6038192_generated_image.png",
 };
 
 export function illustrationImage(type) {
