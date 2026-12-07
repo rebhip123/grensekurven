@@ -10,7 +10,7 @@ const RULES = [
   ["formula", /morsmelkerstatning|modersmjolksersattning|mjolkersattning|tilskuddsblanding|tillskottsnaring|\bnan\s*(?:pro|sensilac|[1-4])\b|babysemp|combiotik/],
   ["bacon", /bacon|pancetta/],
   ["sausage", /polse|polser|korv|salami|chorizo|wiener|falukorv/],
-  ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor/],
+  ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor|strimlet kylling|strimlad kyckling/],
   ["mince", /kjottdeig|karbonadedeig|kottfars|notfars|blandfars|flaskfars/],
   ["steak", /\bbiff(?:snadder|strimler)?\b|entrecote|ytrefilet|indrefilet|ryggbiff|oxfile/],
   ["cheese", /gulost|hvitost|jarlsberg|norvegia|gouda|cheddar|hushallsost|prastost|graddost|herrgardsost|revet ost|riven ost/],
@@ -26,7 +26,7 @@ const RULES = [
   ["pizza", /\bpizza\b|frossenpizza|frystpizza|grandiosa/],
   ["chocolate", /sjokolade|choklad/],
   ["candy", /godis|godteri|vingummi|lakris|lakrits|karamell|ahlgrens bilar/],
-  ["chips", /\bchips\b|potatischips/],
+  ["chips", /\bchips\b|potatischips|potetgull|grillchips/],
   ["banana", /banan/],
   ["bread", /\b(?:brod|limpa|rundstykke|rundstykker|fralla|frallor)\b/],
 ];
@@ -40,6 +40,19 @@ export function illustrationFor(product) {
       /kattgodis|hundgodis|kattemat|hundemat|kattmat|hundmat|kaffefilter|kaffekaps|kapslar|kaffemaskin|grillkol|grilltillbehor|pizza(?:deg|deig)|pizzabotten|ostbagar|ostkrokar|ostkex|ostchips|kryddsmor|chokladmjolk|sjokolademelk|kokosmjolk|kokosmelk|kondensert|kondenserad|nuggets|vegansk|vegetarisk|vegetabilsk/.test(name)) return null;
   // Prefer no illustration when a name combines distinct item types.
   if (/\b(?:utvalgte|utvalda|assorterte|blandade varor|sortiment)\b/.test(name)) return null;
+  // These explicit cues override ambiguous ingredient names (cola candy,
+  // pizza with minced meat). Narrow category paths are allowed for products
+  // whose names only specify flavor or packaging, not broad categories.
+  if (/^(?:godis|glass, godis & snacks|godis, glass & snacks)\s*>.*(?:godis|godispasar)/.test(category) ||
+      /sour cola|sura colamattor|cola bottles|godis|godteri|vingummi|lakrits|lakris/.test(name)) return "candy";
+  if (/grandiosa|\bpizza\b|frossenpizza|frystpizza/.test(name)) return "pizza";
+  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|bananscha?lott|bananrulle|yoghurt|yogurt|korvbrod|polsebrod|baconost|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
+  if (/^(?:snacks|glass, godis & snacks)\s*>.*\bchips\b/.test(category) ||
+      /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
+  if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
+      /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
+  if (/^(?:baby|barneprodukter|barnprodukter)$/.test(category) && /smoothie/.test(name)) return "babyfood";
+  if (/drikkeklar|drickfardig/.test(name) && /nan|combiotik|mjolkersattning|morsmelkerstatning/.test(name)) return null;
   return RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
 }
 
