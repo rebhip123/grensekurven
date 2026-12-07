@@ -59,6 +59,14 @@ export function illustrationFor(product) {
       /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
       /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
+  // Additional soda brands are only recognized in an explicit beverage category.
+  // Do not treat syrups, candy, alcoholic drinks or equipment as ready-to-drink soda.
+  if (/^(?:drikke|drinks|dryck|brus og drikke|brus|lask)(?:\s*>|$)/.test(category) &&
+      !/alkohol|(?:^|\s)(?:ol|vin|cider|likor|sprit)(?:\s|$)/.test(category) &&
+      /(?:^|\s)(?:trocadero|pommac|champis|(?:jul|pask)must|dr\.?\s+pepper|mountain\s+dew|schweppes|cuba\s+cola|sockerdricka|7\s+up)(?:\s|$)/.test(name)) {
+    if (/koncentrat|konsentrat|syrup|sirap|saft|smaksattning|smakstilsetning|arom|godis|godteri|candy|gummi|tuggummi|tyggegummi|glass|isbit|soda\s*stream|sodastream|essen[cs]|(?:^|\s)(?:ol|vin|cider|likor|sprit|vodka|rom|gin)(?:\s|$)/.test(name)) return null;
+    return "soda";
+  }
   if (/^(?:baby|barneprodukter|barnprodukter)$/.test(category) && /smoothie/.test(name)) return "babyfood";
   if (/drikkeklar|drickfardig/.test(name) && /nan|combiotik|mjolkersattning|morsmelkerstatning/.test(name)) return null;
   // Swedish getost is not the Norwegian brown cheese called geitost.
