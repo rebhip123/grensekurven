@@ -437,6 +437,19 @@ async function fetchMenyUrls(keywords) {
 export function parsePackage(name, title, extra = {}) {
   const hay = `${name || ""} ${title || ""}`;
   const label = (qty, unitRaw) => `${String(qty).replace(".", ",")} ${unitRaw}`;
+  // For bleier, kg describes the child's weight class, not net contents.
+  // Recognize only explicit diaper names or a diaper-specific category/URL.
+  const diaperContext = [hay, extra.category, extra.url].filter(Boolean).join(" ");
+  if (/(?:\b(?:bukse)?bleie(?:r)?\b|\b(?:byx)?blöj(?:a|or)\b|\/bleier\/)/i.test(diaperContext)) {
+    const uncertain = { quantity: null, unit: null, pack_count: null, package_label: null, package_uncertain: true };
+    // Explicit multipacks, conflicting counts and missing counts require review.
+    if (/\b(?:flerpakning|multipack|multi-pack|duopack|dobbeltpakke)\b|\b\d+\s*[- ]?\s*(?:pk|pakk(?:e(?:r)?)?|pack)\b|\d\s*[x×]\s*\d/i.test(hay)) return uncertain;
+    const counts = [...hay.matchAll(/(?<![\d.,])(\d{1,3})\s*(?:stk|st|bleier|blöjor)\b/gi)].map(m => Number(m[1]));
+    const unique = [...new Set(counts)];
+    if (unique.length !== 1 || unique[0] < 1) return uncertain;
+    return { quantity: unique[0], unit: "stk", pack_count: 1, package_label: label(unique[0], "stk") };
+  }
+
   const pieceAmount = (size, unit, count, mode = "perUnit") =>
     resolveCapsuleAmount(size, unit, count, hay, extra, mode);
   // sizeFirst = om størrelsen sto før antallet i kilden ("0,33l x4" / "6x1,5l")
@@ -558,6 +571,57 @@ export function parsePackage(name, title, extra = {}) {
     package_label: null,
     package_uncertain: true,
   };
+}
+
+// Pure, offline-testable refresh policy. Do not overwrite existing nonempty
+// name, brand, variant, category, barcode or image metadata.
+export function planMenyProductRefresh(product, item) {
+  const patch = {};
+  const fail = (conflict) => ({ patch: {}, conflict });
+  if (product.country !== "NO" || product.source !== "meny" || product.is_demo ||
+      (product.barcode && String(product.barcode) !== String(item.gtin || "")))
+    return fail("produktidentitet avviker");
+  const amount = (p) => {
+    const unit = String(p.unit || "").toLowerCase();
+    const factor = UNIT_FACTOR[unit];
+    const qty = Number(p.quantity);
+    const family = unit === "kg" || unit === "g" ? "mass" :
+      unit === "l" || unit === "ml" ? "volume" :
+      unit === "stk" || unit === "st" ? "count" : null;
+    return family && factor && Number.isFinite(qty) && qty > 0
+      ? { family, value: qty * factor } : null;
+  };
+  const old = amount(product);
+  const next = amount(item);
+  const knownPack = (p) => Number.isInteger(Number(p.pack_count)) && Number(p.pack_count) > 0;
+  if (!next || item.package_uncertain) {
+    return fail("ny pakning er usikker; tidligere data beholdt");
+  }
+  if (old && (old.family !== next.family ||
+      Math.abs(old.value - next.value) > 1e-9 * Math.max(1, old.value, next.value)))
+    return fail("ny mengde avviker fra registrert mengde");
+  if (knownPack(product) && (!knownPack(item) || Number(product.pack_count) !== Number(item.pack_count)))
+    return fail("nytt pakningsantall avviker");
+  if (!old && (product.quantity != null || product.unit))
+    return fail("eksisterende mengdefelt er ufullstendige; manuell kontroll");
+  if (!old) {
+    patch.quantity = item.quantity;
+    patch.unit = item.unit;
+  }
+  if (!knownPack(product) && knownPack(item)) patch.pack_count = item.pack_count;
+  if (!product.package_label && item.package_label) patch.package_label = item.package_label;
+  if (product.package_uncertain === true) patch.package_uncertain = false;
+  // Existing nonempty photos and their credits are always preserved. Do not
+  // fill an empty photo from a different source when old provenance exists.
+  if (!product.image_url && !product.image_source && !product.image_credit &&
+      !product.image_license && !product.image_source_url && item.image)
+    patch.image_url = item.image;
+  // Fill absent text only. Preserve manually corrected nonempty values.
+  for (const [field, value] of [["name", item.name], ["variant_description", item.title],
+    ["brand", item.brand], ["category", item.category]]) {
+    if (!product[field] && value) patch[field] = value;
+  }
+  return { patch, conflict: null };
 }
 
 async function fetchMenyProduct(url) {
@@ -896,36 +960,30 @@ export async function syncMenyPrices(
     log.products_created = createdArr.length;
   }
 
-  // 4b: oppdater også eksisterende produkter med korrigert pakningsinfo
+  // 4b: behold eksisterende produktidentitet og dokumenterte bilder.
+  // Kun entydig pakningsinfo kan fylle manglende/usikre felter. Ved avvik
+  // skal ikke en ny pris bekreftes mot den gamle salgspakningen.
   const productUpdates = [];
+  const blockedKeys = [];
   for (const [, entry] of byKey) {
     const p = existingByKey.get(entry.key);
     if (!p || toCreate.some((c) => c.dedup_key === entry.key)) continue;
-    const item = entry.item;
-    const patch = {};
-    if (item.name && item.name !== p.name) patch.name = item.name;
-    if (item.title && item.title !== p.variant_description) patch.variant_description = item.title;
-    if (item.brand && item.brand !== p.brand) patch.brand = item.brand;
-    if (item.category && item.category !== p.category)
-      patch.category = item.category;
-    if (item.image && item.image !== p.image_url)
-      patch.image_url = item.image;
-    if ((item.package_label || null) !== (p.package_label || null))
-      patch.package_label = item.package_label || null;
-    if ((item.quantity ?? null) !== (p.quantity ?? null))
-      patch.quantity = item.quantity ?? null;
-    if ((item.unit || null) !== (p.unit || null))
-      patch.unit = item.unit || null;
-    if ((item.pack_count ?? null) !== (p.pack_count ?? null))
-      patch.pack_count = item.pack_count ?? null;
-    if ((item.package_uncertain ?? false) !== (p.package_uncertain ?? false))
-      patch.package_uncertain = item.package_uncertain ?? false;
-    if (Object.keys(patch).length) productUpdates.push({ id: p.id, ...patch });
+    const result = planMenyProductRefresh(p, entry.item);
+    if (result.conflict) {
+      blockedKeys.push(entry.key);
+      log.errors.push(`Pakningskontroll ${p.id}: ${result.conflict}`);
+      continue;
+    }
+    if (Object.keys(result.patch).length) {
+      productUpdates.push({ id: p.id, ...result.patch });
+    }
   }
   if (productUpdates.length) {
     await base44.entities.Products.bulkUpdate(productUpdates);
     log.products_updated = productUpdates.length;
   }
+  // Skipped rows retain their old price and its original confirmation time.
+  for (const key of blockedKeys) byKey.delete(key);
 
   // 5: prisobservasjoner (én gjeldende pris per produkt; ny innhenting = ny
   // kontroll i dag – prisdatoen gjenspeiler faktisk hentetstidspunkt)
