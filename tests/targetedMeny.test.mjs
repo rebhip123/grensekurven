@@ -25,7 +25,7 @@ test("maks 20 sider, eksisterende ID og godkjenninger bevares, nye par pending",
     assert.equal(productRequests,20);
     assert.equal(result.summary.candidate_urls,20);
     assert.equal(result.summary.products_created,19);
-    assert.equal(db.data.Products.find(p=>p.id==="existing-no").name,"Vare");
+    assert.equal(db.data.Products.find(p=>p.id==="existing-no").name,"Før");
     assert.equal(db.data.Products.find(p=>p.id==="existing-no").quantity,500);
     assert.equal(db.data.Products.find(p=>p.id==="existing-no").image_url,"https://example.com/existing-image.jpg");
     assert.equal(db.data.Products.find(p=>p.id==="existing-no").variant_description,"Kjøp Vare. 500 g hos MENY");
