@@ -1,0 +1,23 @@
+name: Grocery illustration regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/productIllustration.js'
+      - 'src/components/GroceryIllustration.jsx'
+      - 'src/components/ProductThumb.jsx'
+      - 'tests/productIllustration.test.mjs'
+      - '.github/workflows/grocery-illustrations.yml'
+permissions:
+  contents: read
+jobs:
+  illustrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test tests/productIllustration.test.mjs
+      - run: npm run build
