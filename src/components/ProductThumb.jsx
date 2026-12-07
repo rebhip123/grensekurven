@@ -1,17 +1,25 @@
+import { useState } from "react";
 import { Image } from "@/components/ui/image";
 import CategoryIcon from "@/components/CategoryIcon";
+import GroceryIllustration from "@/components/GroceryIllustration";
 import { productIconGroup } from "@/lib/productIcon";
+import { productImageChoice } from "@/lib/productIllustration";
+import { illustrationImage } from "@/lib/illustrationImages";
 
-// Én felles bildeflate for alle varekort: hele emballasjen vises uten
-// beskjæring (fittingType «fit»), flaten har alltid samme størrelse, og
-// kategoriikonet tar over når bildet mangler eller ikke kan lastes.
-// Bildene lastes dovent, slik at lange lister ikke henter alt på én gang.
+// Ekte produktbilde er alltid førstevalg. Mangler varen bilde, vises et eget,
+// merkevarefritt varebilde av typen som fyller hele flaten. Finnes ikke det,
+// brukes den lokale vektortegningen, og til slutt kategoriikonet. Illustrasjonen
+// merkes diskret her; forklaringen står på produktsiden. Ingenting lagres på
+// produktposten.
 const SIZES = {
-  36: { box: "h-9 w-9", icon: 16 },
-  64: { box: "h-16 w-16", icon: 26 },
-  72: { box: "h-[72px] w-[72px]", icon: 30 },
-  96: { box: "h-24 w-24", icon: 34 },
+  36: { box: "h-9 w-9", icon: 16, badge: "h-3 w-3 text-[7px]" },
+  64: { box: "h-16 w-16", icon: 26, badge: "h-3.5 w-3.5 text-[8px]" },
+  72: { box: "h-[72px] w-[72px]", icon: 30, badge: "h-3.5 w-3.5 text-[8px]" },
+  96: { box: "h-24 w-24", icon: 34, badge: "h-4 w-4 text-[9px]" },
 };
+
+const MARKER_TITLE =
+  "Illustrasjonsbilde – et generelt bilde av varetypen, ikke den faktiske varen eller emballasjen.";
 
 export default function ProductThumb({
   product,
@@ -19,19 +27,26 @@ export default function ProductThumb({
   alt,
   className = "",
 }) {
-  const { box, icon } = SIZES[size] || SIZES[64];
+  const [failedSource, setFailedSource] = useState(null);
+  const [failedIllustration, setFailedIllustration] = useState(null);
+  const { box, icon, badge } = SIZES[size] || SIZES[64];
   const radius = size >= 72 ? "rounded-2xl" : "rounded-xl";
   const label = (
     alt ??
     `${product?.brand || ""} ${product?.name || ""}`.trim()
   ).trim();
+  const choice = productImageChoice(product, failedSource);
+  const generic =
+    choice.kind === "illustration" ? illustrationImage(choice.type) : null;
+  const showGeneric = Boolean(generic) && generic !== failedIllustration;
   return (
     <span
-      className={`flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
+      className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
     >
-      {product?.image_url ? (
+      {choice.kind === "photo" ? (
         <Image
-          src={product.image_url}
+          key={choice.url}
+          src={choice.url}
           alt={label}
           width={size}
           height={size}
@@ -39,13 +54,38 @@ export default function ProductThumb({
           decoding="async"
           className={`${box} object-contain`}
           fittingType="fit"
+          onError={() => setFailedSource(choice.url)}
         />
+      ) : showGeneric ? (
+        <Image
+          key={generic}
+          src={generic}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+          onError={() => setFailedIllustration(generic)}
+        />
+      ) : choice.kind === "illustration" ? (
+        <GroceryIllustration type={choice.type} className="h-full w-full" />
       ) : (
         <CategoryIcon
           category={productIconGroup(product)}
           size={icon}
           className="text-[#165D39]"
         />
+      )}
+      {choice.kind === "illustration" && (
+        <span
+          role="img"
+          aria-label="Illustrasjonsbilde"
+          title={MARKER_TITLE}
+          className={`pointer-events-none absolute bottom-0.5 right-0.5 flex ${badge} items-center justify-center rounded-full bg-white/90 font-bold leading-none text-slate-500 ring-1 ring-black/5`}
+        >
+          i
+        </span>
       )}
     </span>
   );

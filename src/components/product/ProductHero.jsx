@@ -1,4 +1,5 @@
 import ProductThumb from "@/components/ProductThumb";
+import { productImageChoice } from "@/lib/productIllustration";
 import { packageText } from "@/lib/pricing";
 
 const SOURCE_NAMES = {
@@ -6,11 +7,15 @@ const SOURCE_NAMES = {
   openproductsfacts: "Open Products Facts",
 };
 
-// Toppen av produktsiden: varens eget bilde (ellers kategoriikon), navn, merke
-// og den faktiske pakningen. Navn og vilkår bryter linjer i stedet for å bli
-// kuttet, også på smale skjermer. Bildet vises i full høyde uten beskjæring, og
-// krediteringen står rett under når bildet kommer fra en åpen kilde.
+// Toppen av produktsiden: varens eget bilde, ellers et generelt varebilde (med
+// forklaring under), navn, merke og den faktiske pakningen. Navn og vilkår
+// bryter linjer i stedet for å bli kuttet, også på smale skjermer. Et ekte
+// produktbilde vises i full høyde uten beskjæring, og krediteringen står rett
+// under når bildet kommer fra en åpen kilde.
 export default function ProductHero({ product }) {
+  // Vises bare når varen mangler eget bilde og vi derfor bruker et generelt
+  // varebilde i stedet. Ekte produktbilde gir ingen slik merknad.
+  const illustrated = productImageChoice(product).kind === "illustration";
   return (
     <>
       <div className="mt-3 flex items-start gap-4">
@@ -41,6 +46,12 @@ export default function ProductHero({ product }) {
           )}
           {product.image_license ? ` · ${product.image_license}` : ""}
           {product.image_credit ? ` · ${product.image_credit}` : ""}
+        </p>
+      )}
+      {illustrated && (
+        <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
+          Illustrasjonsbilde: et generelt bilde av varetypen, ikke den faktiske
+          varen eller emballasjen.
         </p>
       )}
       {product.is_variant_group && (

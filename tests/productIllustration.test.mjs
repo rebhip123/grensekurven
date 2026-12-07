@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { illustrationFor, productImageChoice } from "../src/lib/productIllustration.js";
+
+const cases = [
+  ["Garant Bacon Skivat 420 g","bacon"], ["Grillpølser 600 g","sausage"],
+  ["Kronfågel Minutstrimlor 550 g","chicken"], ["Köttfärs 1 kg","mince"],
+  ["Jarlsberg 500 g","cheese"], ["Carlshamn Smörgåsmargarin","butter"],
+  ["Coca-Cola Zero 500 ml","soda"], ["Monster Energy Ultra","energy"],
+  ["Barilla Pastasås Classico","sauce"], ["Spaghetti","pasta"],
+  ["Libero Blöja Touch (5)","diaper"], ["Buksebleier str. 5","diaper"],
+  ["NAN Pro 2","formula"], ["Fruktmums jordbær fra 6 mnd","babyfood"],
+  ["Filterkaffe","coffee"], ["Apelsinjuice","juice"],
+  ["Espresso kaffekapslar","capsule"], ["Kaffekapsler 10 stk","capsule"],
+];
+test("Norwegian and Swedish product names select specific illustrations", () => {
+  for (const [name,type] of cases) assert.equal(illustrationFor({name}),type,name);
+});
+test("ambiguous, nonfood, fixtures and accessories stay with neutral icon", () => {
+  for (const product of [
+    {name:"Kaffefilter"}, {name:"Kaffemaskin"}, {name:"Pizza deg",category:"Djur"},
+    {name:"Kattgodis Lax"}, {name:"Ostkrokar"}, {name:"Kokosmjölk"},
+    {name:"Vegansk bacon"}, {name:"Utvalgte pølser"}, {name:"Bacon",is_demo:true},
+    {name:"Coca-Cola",is_variant_group:true}, {name:"Ukjent vare",category:"meat"}, null,
+  ]) assert.equal(productImageChoice(product).kind,"icon",JSON.stringify(product));
+});
+test("existing images always win, source failure falls back without modifying records", () => {
+  const row=Object.freeze({id:"unchanged",name:"Jarlsberg",image_url:"https://example.org/photo.jpg",image_credit:"credit"});
+  assert.deepEqual(productImageChoice(row),{kind:"photo",url:row.image_url});
+  assert.deepEqual(productImageChoice(row,row.image_url),{kind:"illustration",type:"cheese"});
+  assert.equal(row.image_url,"https://example.org/photo.jpg");
+  assert.equal(productImageChoice({...row,image_url:"https://example.org/new.jpg"},row.image_url).kind,"photo");
+  assert.equal(productImageChoice({name:"Unknown",image_url:"bad"},"bad").kind,"icon");
+});
+test("every selector type has a local drawing and illustrations are marked discreetly", () => {
+  const selector=readFileSync(new URL("../src/lib/productIllustration.js",import.meta.url),"utf8");
+  const drawings=readFileSync(new URL("../src/components/GroceryIllustration.jsx",import.meta.url),"utf8");
+  const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
+  const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
+  const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
+  assert.equal(keys.length,26);
+  for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
+  // Den lille teksten under bildet er fjernet; igjen står en diskret markering
+  // på miniatyren og forklaringen på produktsiden.
+  assert.doesNotMatch(thumb,/Illustrasjons<wbr\/>bilde/);
+  assert.match(thumb,/aria-label="Illustrasjonsbilde"/);
+  assert.match(thumb,/choice\.kind === "photo"/);
+  assert.match(hero,/Illustrasjonsbilde: et generelt bilde av varetypen/);
+  assert.doesNotMatch(drawings,/https?:\/\//);
+});
+
+test("generic illustration images are own files outside the product database", async () => {
+  const { illustrationImage } = await import("../src/lib/illustrationImages.js");
+  for (const type of ["diaper","coffee","capsule","cheese","bacon","chicken","mince","sausage","soda","chocolate","candy"])
+    assert.match(illustrationImage(type),/^https:\/\/media\.base44\.com\/images\/public\//,type);
+  assert.equal(illustrationImage("milk"),null);
+  assert.equal(illustrationImage(undefined),null);
+});
+
+test("real catalogue edge cases avoid misleading ingredients and use narrow categories", () => {
+  for (const [name, type] of [
+    ["Sour cola skulls","candy"], ["Cola bottles","candy"], ["Sura Colamattor","candy"],
+    ["Grandiosa Kjøttdeig & løk","pizza"], ["Potetgull classic salt","chips"],
+    ["Strimlet kylling","chicken"],
+    ["Bananscharlottenlök",null], ["Yoghurtdryck mango banan laktosfri",null],
+    ["Köttfärs Paj",null], ["Köttfärslasagne",null], ["Korvbröd",null],
+    ["Kalkonbacon 3-pack",null], ["Indrefilet av svin",null],
+    ["NAN Pro 2 Drickfärdig Tillskottsnäring",null],
+  ]) assert.equal(illustrationFor({name}),type,name);
+  assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"Dryck > Läsk > Colasmak"}),"soda");
+  assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"other"}),null);
+  assert.equal(illustrationFor({name:"Varsamt Saltad",category:"Snacks > Chips > CHIPS POTATIS"}),"chips");
+  assert.equal(illustrationFor({name:"Smoothie The Green One",category:"Barneprodukter"}),"babyfood");
+});
