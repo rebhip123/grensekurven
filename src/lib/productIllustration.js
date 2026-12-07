@@ -8,6 +8,11 @@ const RULES = [
   ["wipes", /vatserviett|vatservett|baby wipes|babywipes/],
   ["babyfood", /barnemat|barnmat|babymat|babygr[oø]t|barnegr[oø]t|barngr[oø]t|fruktmums|flerkornsgrot/],
   ["formula", /morsmelkerstatning|modersmjolksersattning|mjolkersattning|tilskuddsblanding|tillskottsnaring|\bnan\s*(?:pro|sensilac|[1-4])\b|babysemp|combiotik/],
+  ["feta", /\b(?:fetaost|feta|salladsost|salatost)\b/],
+  ["goatcheese", /\b(?:getost|chevre)\b/],
+  ["spreadcheese", /mjukost|smoreost|baconost|kremost|farskost/],
+  ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
+  ["yogurt", /yoghurt|yogurt/],
   ["bacon", /bacon|pancetta/],
   ["sausage", /polse|polser|korv|salami|chorizo|wiener|falukorv/],
   ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor|strimlet kylling|strimlad kyckling/],
@@ -49,13 +54,24 @@ export function illustrationFor(product) {
   if (/^(?:godis|glass, godis & snacks|godis, glass & snacks)\s*>.*(?:godis|godispasar)/.test(category) ||
       /sour cola|sura colamattor|cola bottles|godis|godteri|vingummi|lakrits|lakris/.test(name)) return "candy";
   if (/grandiosa|\bpizza\b|frossenpizza|frystpizza/.test(name)) return "pizza";
-  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurt|yogurt|korvbrod|polsebrod|baconost|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
+  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurtdryck|yogurtdryck|drickyoghurt|drikkeyoghurt|yoghurtsmoothie|yoghurtkvarg|ayran|korvbrod|polsebrod|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
   if (/^(?:snacks|glass, godis & snacks)\s*>.*\bchips\b/.test(category) ||
       /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
       /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
   if (/^(?:baby|barneprodukter|barnprodukter)$/.test(category) && /smoothie/.test(name)) return "babyfood";
   if (/drikkeklar|drickfardig/.test(name) && /nan|combiotik|mjolkersattning|morsmelkerstatning/.test(name)) return null;
+  // Swedish getost is not the Norwegian brown cheese called geitost.
+  // Generic raw pork belly is inappropriate for cooked ribs or an unknown cut.
+  if (/\b(?:ribbe|familieribbe|tynnribbe)\b/.test(name)) {
+    const detail = normalizeSearch(String(product.variant_description || ""));
+    if (/(?:nystekt|ferdigstekt|varmeskap|grillet|stekt|kokt)/.test(name + " " + detail) ||
+        !/\b(?:fersk|fryst|frossen|ra|rasprengt)\b/.test(name + " " + detail)) return null;
+  }
+  if (/^monster(?: energy)?$/.test(normalizeSearch(String(product.brand || ""))) &&
+      /^monster\b/.test(name) && /^(?:drikke|drinks|dryck|brus og drikke)(?:\s*>|$)/.test(category)) return "energy";
+  if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
+      /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
   return RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
 }
 
