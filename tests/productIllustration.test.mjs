@@ -43,3 +43,19 @@ test("every selector type has a local drawing and every rendered illustration is
   assert.match(thumb,/choice\.kind === "photo"/);
   assert.doesNotMatch(drawings,/https?:\/\//);
 });
+
+test("real catalogue edge cases avoid misleading ingredients and use narrow categories", () => {
+  for (const [name, type] of [
+    ["Sour cola skulls","candy"], ["Cola bottles","candy"], ["Sura Colamattor","candy"],
+    ["Grandiosa Kjøttdeig & løk","pizza"], ["Potetgull classic salt","chips"],
+    ["Strimlet kylling","chicken"],
+    ["Bananscharlottenlök",null], ["Yoghurtdryck mango banan laktosfri",null],
+    ["Köttfärs Paj",null], ["Köttfärslasagne",null], ["Korvbröd",null],
+    ["Kalkonbacon 3-pack",null], ["Indrefilet av svin",null],
+    ["NAN Pro 2 Drickfärdig Tillskottsnäring",null],
+  ]) assert.equal(illustrationFor({name}),type,name);
+  assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"Dryck > Läsk > Colasmak"}),"soda");
+  assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"other"}),null);
+  assert.equal(illustrationFor({name:"Varsamt Saltad",category:"Snacks > Chips > CHIPS POTATIS"}),"chips");
+  assert.equal(illustrationFor({name:"Smoothie The Green One",category:"Barneprodukter"}),"babyfood");
+});
