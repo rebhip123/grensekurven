@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
+import HomeCategorySections from "@/components/home/HomeCategorySections";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 // Forsiden viser de godkjente, ikke-demo varekoblingene som har en beregnet
@@ -43,7 +44,8 @@ export default function HomeComparisons({ onListChange }) {
     };
   }, []);
 
-  if (!all || all.length === 0) return null;
+  if (!all) return null;
+  if (all.length === 0) return <HomeCategorySections all={[]} excluded={[]} />;
 
   const cards = all.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
@@ -102,6 +104,7 @@ export default function HomeComparisons({ onListChange }) {
           ingen beregning.
         </p>
       </details>
+      <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} />
     </section>
   );
 }
