@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProductThumb from "@/components/ProductThumb";
 import { priceSourceLine } from "@/lib/priceLabels";
-import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
+import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, pepsiFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
 const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
@@ -102,10 +102,13 @@ function Results({ rows, target }) {
   </>;
 }
 
-async function loadPacks() {
-  const page = await base44.entities.Products.filter(colaFilter, { limit: 100 });
+async function loadPacks(pepsi) {
+  const page = await base44.entities.Products.filter(pepsi ? pepsiFilter : colaFilter, { limit: 100 });
   if (!page.items || page.items.length >= 100 || page.has_more || page.next_cursor) throw Error();
-  const products = page.items.filter(colaPack);
+  const products = page.items.filter(p => {
+    const pack = colaPack(p);
+    return pack && (pepsi ? pack.variant === "Pepsi Max" : pack.variant !== "Pepsi Max");
+  });
   const prices = [];
   for (let i = 0; i < products.length; i += 8) {
     const ids = products.slice(i, i + 8).map(p => p.id);
@@ -129,10 +132,10 @@ export default function ColaPacks({ product, rate }) {
   useEffect(() => {
     if (!open) return;
     let active = true;
-    loadPacks().then(result => { if (active) setData(result); })
+    loadPacks(pepsi).then(result => { if (active) setData(result); })
       .catch(() => { if (active) setData({ error: true }); });
     return () => { active = false; };
-  }, [open]);
+  }, [open, pepsi]);
   if (!pack) return null;
   const rows = data?.products ? colaOptions(data.products, data.prices, rate, variant, kind, target) : [];
   return <div className="my-2 rounded-xl border border-emerald-200 bg-white p-2.5 text-sm text-slate-900">
