@@ -44,6 +44,8 @@ function Side({ country, view, emphasizeUnit }) {
     );
   const showType =
     view.priceLabel !== "Vanlig pris" || Boolean(view.validUntil);
+  const unitAmount = /^\s*\//.test(view.amountSuffix || "");
+  const exactAmount = showType || view.conditions.length > 0;
   return (
     <div className="min-w-0">
       <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
@@ -65,7 +67,7 @@ function Side({ country, view, emphasizeUnit }) {
         {view.packageLabel}
       </p>
       {/* Enhetsprisen er hovedgrunnlaget; pakkeprisen står rett under. */}
-      {view.unitValue != null && (
+      {view.unitValue != null && !unitAmount && (
         <p
           className={
             emphasizeUnit
@@ -78,12 +80,12 @@ function Side({ country, view, emphasizeUnit }) {
       )}
       <p
         className={
-          emphasizeUnit
+          emphasizeUnit && !unitAmount
             ? "mt-0.5 break-words text-[15px] font-semibold leading-snug text-slate-700"
             : "mt-0.5 break-words text-base font-bold leading-snug text-slate-900"
         }
       >
-        {compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}
+        {exactAmount ? view.amountText : compactNokText(view.amountText, { unit: unitAmount ? view.amountSuffix.trim().slice(1) : null })}
         <span className="text-sm font-medium text-slate-500">
           {view.amountSuffix}
         </span>
