@@ -217,7 +217,7 @@ test("mottaker hentes fra serveren, aldri fra kallet", async () => {
   assert.equal(mail.sent[0].to, "drift@example.com");
 });
 
-test("arbeidsflyten har én varslingsvei via backend-funksjonen", () => {
+test("daglig arbeidsflyt bruker logg, ikke e-post", () => {
   const raw = readFileSync("base44/workflows/DailyPriceSync.jsonc", "utf8")
     .split("\n")
     .filter((line) => !line.trim().startsWith("//"))
@@ -229,12 +229,10 @@ test("arbeidsflyten har én varslingsvei via backend-funksjonen", () => {
   });
   const calls = tasks.map((task) => task.call).filter(Boolean);
   assert.deepEqual(calls.includes("send_email"), false, "arbeidsflyten skal ikke sende e-post selv");
-  const alert = tasks.find((task) => task.name === "alert");
-  assert.equal(alert.call, "invoke_backend_function");
-  assert.equal(alert.with.function_name, "notifySyncError");
-  assert.equal(alert.with.args.status, "${ .sync_all.status }");
-  assert.equal(alert.with.args.errors_text, "${ .sync_all.errors_text }");
-  assert.equal(alert.then, "end");
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].with.function_name, "syncAllPrices");
+  assert.equal(tasks[0].then, "end");
+  assert.equal(tasks.some(task => task.with?.function_name === "notifySyncError"), false);
   const trigger = workflow.trigger.config;
   assert.equal(trigger.cron_expression, "0 6 * * *");
   assert.equal(trigger.timezone, "Europe/Oslo");
