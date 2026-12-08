@@ -1,5 +1,5 @@
 import ProductThumb from "@/components/ProductThumb";
-import { formatKr } from "@/lib/pricing";
+import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
 // Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
 // svensk originalpris i SEK og kildelinjen står under.
@@ -10,7 +10,7 @@ export default function ProductRowSide({ country, view }) {
         {country}
       </span>
       <span className="mt-1 flex items-start gap-1.5">
-        <ProductThumb product={view.product} size={36} alt="" />
+        <ProductThumb product={view.product} size={56} alt="" />
         <span className="min-w-0">
           <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
             {view.name}
@@ -27,13 +27,12 @@ export default function ProductRowSide({ country, view }) {
       </span>
       {view.unitValue != null && (
         <span className="mt-1 block break-words text-base font-bold leading-snug text-slate-900">
-          {view.approximated ? "ca. " : ""}
-          {formatKr(view.unitValue, 2)}/{view.unit}
+          {compactUnitNok(view.unitValue, view.unit, view.approximated)}
         </span>
       )}
       {view.amountText && (
         <span className="block break-words text-[15px] font-semibold leading-snug text-slate-700">
-          {view.amountText}
+          {compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}
           <span className="text-sm font-medium text-slate-500">
             {view.amountSuffix}
           </span>
