@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { colaDifference, colaFilter, colaOptions, colaPack } from "@/lib/colaPacks";
-import { formatKr, rateStatus } from "@/lib/pricing";
+import ProductThumb from "@/components/ProductThumb";
+import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, colaOptions, colaPack } from "@/lib/colaPacks";
+import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
 const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
 
@@ -19,29 +20,84 @@ function Choices({ label, values, selected, choose }) {
   </fieldset>;
 }
 
-function Options({ title, rows }) {
-  if (!rows.length) return null;
-  const lowest = Math.min(...rows.map(row => row.perLitre));
-  return <section className="mt-4">
-    <h4 className="font-semibold">{title}</h4>
-    {rows.map(({ key, kind, count, ml, volume, qty, nok, perLitre, obs, group, shared, country }, i) =>
-      <div key={key} className="border-t border-slate-200 py-3">
-        <div className="flex flex-wrap justify-between gap-1 font-semibold">
-          <span>{qty > 1 && count > 1 ? qty + " pakker à " : ""}
-            {count > 1 ? count : qty} × {ml >= 1000 ? litres(ml) : ml + " ml"} · {kind === "Boks" ? (qty * count > 1 ? "bokser" : "boks") : (qty * count > 1 ? "flasker" : "flaske")}</span>
-          <span>{formatKr(nok)}</span>
-        </div>
-        <p>{litres(volume * 1000)} totalt · {formatKr(perLitre)}/l</p>
-        {country === "SE" && <p>{obs.store_name || "Svensk butikk"}</p>}
-        {group > 1 && <p>Flerkjøp i grupper på {group} pakker</p>}
-        {obs.valid_until && <p>Til og med {obs.valid_until.slice(0, 10)}</p>}
-        {obs.max_packages > 0 && <p>Maks {obs.max_packages} pakker</p>}
-        {obs.conditions && <p className="text-xs">{obs.conditions}</p>}
-        {!shared && rows.length > 1 && <p className="font-semibold text-emerald-800">
-          {[i === 0 && "Lavest total", perLitre === lowest && "Lavest literpris"].filter(Boolean).join(" · ")}
-        </p>}
-      </div>)}
-  </section>;
+function packName({ qty, count, ml, kind, shared }) {
+  if (shared) return qty + " brett · " + (qty * count) + " bokser";
+  const size = ml >= 1000 ? litres(ml) : ml + " ml";
+  const unit = kind === "Boks" ? (qty * count === 1 ? "boks" : "bokser")
+    : (qty * count === 1 ? "flaske" : "flasker");
+  const prefix = count > 1 && qty > 1 ? qty + " pakker à " : "";
+  return prefix + (count > 1 ? count : qty) + " × " + size + " · " + unit;
+}
+
+function PackCard({ row, winner, cheapest }) {
+  const { product, country, obs, shared, group, volume, perLitre, nok, count, qty, kind } = row;
+  const place = country === "SE" ? "🇸🇪 " + (obs.store_name || "Sverige") : "🇳🇴 Norge";
+  return <article className={winner
+    ? "mt-3 rounded-2xl bg-emerald-900 p-4 text-white"
+    : "mt-2 rounded-xl border border-slate-200 p-3"}>
+    {winner && <p className="mb-2 text-sm font-bold text-emerald-100">Billigste valg per liter</p>}
+    <div className="flex items-center gap-3">
+      {product.image_url && !shared && <ProductThumb product={product} size={36} alt="" />}
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{place}</p>
+        <p className="font-semibold">{packName(row)}</p>
+        {shared && <p>Original eller Zero · 33 cl</p>}
+      </div>
+    </div>
+    <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
+      <strong className={winner ? "text-2xl" : "text-lg"}>{formatKr(nok)}</strong>
+      <strong>{formatKr(perLitre)}/l</strong>
+    </div>
+    <p className="text-sm">{litres(volume * 1000)} totalt · {formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : "flaske"}</p>
+    {cheapest && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900">Lavest totalpris</span>}
+    {group > 1 && <p>Flerkjøp i grupper på {group} pakker</p>}
+    {obs.valid_until && <p className="mt-2 text-xs">Til og med {fmtDate(obs.valid_until)}</p>}
+    {obs.max_packages > 0 && <p className="text-xs">Maks {obs.max_packages} {shared ? "brett per husstand" : "pakker"}</p>}
+    {obs.conditions && <p className="text-xs">{obs.conditions}</p>}
+  </article>;
+}
+
+function Results({ rows, target }) {
+  const ranked = rankedColaRows(rows);
+  const winner = bestPerLitre(ranked);
+  const cheapest = ranked[0];
+  const comparison = colaDifference(ranked, target);
+  const se = ranked.find(r => r.country === "SE");
+  const no = ranked.find(r => r.country === "NO");
+  const featured = [...new Set([winner, cheapest, ...ranked.filter(r => r.shared)])].filter(Boolean);
+  const more = ranked.filter(r => !featured.includes(r));
+  const unconfirmed = rows.some(r => r.shared && !r.confirmedTray);
+  return <>
+    {!ranked.length && <p className="mt-3">Ingen sikre priser for dette valget.</p>}
+    {featured.map(row => <PackCard key={row.key} row={row}
+      winner={row === winner && ranked.length > 1}
+      cheapest={row === cheapest && ranked.length > 1} />)}
+    {comparison && <section className="mt-3 rounded-xl bg-slate-50 p-3">
+      <h4 className="font-bold">Samme mengde · {litres(target)}</h4>
+      <p>{Math.abs(comparison.sameVolume) < 0.005 ? "Lik literpris" :
+        formatKr(Math.abs(comparison.sameVolume)) + " billigere i " +
+        (comparison.sameVolume > 0 ? "Sverige" : "Norge")} ved laveste literpris i hvert land.</p>
+      <details className="mt-1">
+        <summary className="cursor-pointer py-3 font-semibold text-emerald-800">Hva koster hele pakker?</summary>
+        {[se, no].map(row => <div key={row.key} className="mb-2">
+          <div className="flex flex-wrap justify-between gap-x-2 font-semibold">
+            <span>{row === se ? "🇸🇪 Sverige" : "🇳🇴 Norge"} · {litres(row.volume * 1000)}</span>
+            <span>{formatKr(row.nok)}</span>
+          </div>
+          <p>{packName(row)}</p>
+        </div>)}
+        {se.volume !== no.volume && <p>Du får ulik mengde i de to landene.</p>}
+        <p>{Math.abs(comparison.basket) < 0.005 ? "Lik totalsum" :
+          formatKr(Math.abs(comparison.basket)) + " lavere total i " + (comparison.basket > 0 ? "Sverige" : "Norge")}</p>
+      </details>
+    </section>}
+    {more.length > 0 && <details className="mt-2">
+      <summary className="cursor-pointer py-3 font-semibold text-emerald-800">Vis flere pakninger ({more.length})</summary>
+      {more.map(row => <PackCard key={row.key} row={row} />)}
+    </details>}
+    {unconfirmed && <p className="text-xs">Et fellestilbud mangler bekreftede vilkår og er utelatt.</p>}
+    <p className="mt-2 text-xs text-slate-600">Én pakningsstørrelse per kjøp. Vi viser laveste registrerte total per pakning og kjøpsvilkår. Prisene kan gjelde ulike butikker.</p>
+  </>;
 }
 
 async function loadPacks() {
@@ -76,11 +132,6 @@ export default function ColaPacks({ product, rate }) {
   }, [open]);
   if (!pack) return null;
   const rows = data?.products ? colaOptions(data.products, data.prices, rate, variant, kind, target) : [];
-  const se = rows.filter(r => !r.shared && r.country === "SE");
-  const no = rows.filter(r => !r.shared && r.country === "NO");
-  const shared = rows.filter(r => r.shared);
-  const comparison = colaDifference(rows, target);
-  const difference = comparison?.basket;
   return <div className="my-4 rounded-2xl border border-emerald-200 bg-white p-4 text-sm text-slate-900">
     <button type="button" aria-expanded={open} className="min-h-11 w-full text-left font-bold text-emerald-800"
       onClick={() => { setData(null); setOpen(!open); }}>
@@ -92,34 +143,21 @@ export default function ColaPacks({ product, rate }) {
       <Choices label="Emballasje" values={[["Alle", "Alle"], ["Boks", "Boks"], ["Flaske", "Flaske"]]}
         selected={kind} choose={setKind} />
       <Choices label="Hvor mye trenger du minst?" selected={target} choose={setTarget}
-        values={[500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 39600]
-          .map(ml => [ml, ml % 330 === 0 ? ml / 330 + " × 33 cl" : litres(ml)])} />
-      <p className="mt-3 text-xs">Minst {litres(target)}. Hele pakker av én størrelse per butikk.
-        Alle beløp i NOK uten pant. Laveste registrerte total per pakning og kjøpsvilkår. Butikker kan ligge ulike steder.</p>
+        values={[1, 2, 3, 4, 5].map(n => [n * 7920, n + " brett"])} />
+      <label className="mt-3 block text-xs font-semibold text-slate-600">
+        Velg mengde i liter
+        <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900"
+          value={target} onChange={e => setTarget(Number(e.target.value))}>
+          {[500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600].map(ml =>
+            <option key={ml} value={ml}>{litres(ml)}{ml % 330 === 0 ? " · " + ml / 330 + " × 33 cl" : ""}</option>)}
+        </select>
+      </label>
+      <p className="mt-2 text-xs">1 brett = 24 × 33 cl. Alle priser i NOK uten pant.</p>
       <div aria-live="polite">
         {!data ? <p>Henter pakninger …</p> : data.error ?
           <p>Kunne ikke hente alle prisene. Lukk og åpne for å prøve igjen.</p> : <>
           {rateStatus(rate).key !== "valid" && <p>Svenske priser krever en oppdatert valutakurs.</p>}
-          {!rows.length && <p>Ingen ferske priser for dette valget.</p>}
-          {comparison && <div className="mt-3 rounded-xl bg-emerald-50 p-3">
-            <p className="font-semibold">Beregnet for samme mengde · {litres(target)}</p>
-            <p>{Math.abs(comparison.sameVolume) < 0.005 ? "Lik literpris" :
-              formatKr(Math.abs(comparison.sameVolume)) + " billigere i " +
-              (comparison.sameVolume > 0 ? "Sverige" : "Norge")} med laveste literpris i hvert land.</p>
-            <p className="mt-2 font-semibold">Hele pakker uten fellestilbud</p>
-            <strong>{Math.abs(difference) < 0.005 ? "Lik totalsum" :
-              formatKr(Math.abs(difference)) + " lavere total i " + (difference > 0 ? "Sverige" : "Norge")}</strong>
-            {[se[0], no[0]].map(row =>
-              <p key={row.key} className="flex flex-wrap justify-between gap-x-2">
-                <span>{row.country === "SE" ? "Sverige" : "Norge"} · {litres(row.volume * 1000)}</span>
-                <span>{formatKr(row.nok)}</span>
-              </p>)}
-            {se[0].volume !== no[0].volume && <p>Ulik mengde i handlekurvene. Se også literprisen.</p>}
-          </div>}
-          <Options title="Felles tilbud · Original / Zero" rows={shared} />
-          {shared.length > 0 && <p>Felles tilbud vises separat og inngår ikke i rangeringen.</p>}
-          <Options title="Sverige" rows={se} />
-          <Options title="Norge" rows={no} />
+          <Results key={[variant, kind, target].join("-")} rows={rows} target={target} />
         </>}
       </div>
     </>}
