@@ -139,8 +139,8 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
     const sweden = pairRow({ noPrice: 75, sePrice: 60 });
     const swedenHtml = render(sweden);
     assert.equal(sweden.status, "ok");
-    assert.match(swedenHtml, /75,00 kr\/kg/);
-    assert.match(swedenHtml, /ca\. 5\d,\d{2} kr\/kg/);
+    assert.match(swedenHtml, /ca\. 75 kr\/kg/);
+    assert.match(swedenHtml, /ca\. 56 kr\/kg/);
     assert.match(swedenHtml, /lavere per kg i Sverige/);
     assert.match(swedenHtml, /Bekreftet prisforskjell/);
     // Kilde: norsk referanse uten butikknavn, svensk kjedereferanse navngitt.
@@ -182,9 +182,9 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
       ],
     });
     const packageHtml = render(packageRow);
-    assert.match(packageHtml, /30,00 NOK per pakke/);
+    assert.match(packageHtml, /ca\. 30 NOK per pakke/);
     assert.match(packageHtml, /Enhetspris 75 NOK\/kg/);
-    assert.doesNotMatch(packageHtml, /30,00 NOK\/kg/);
+    assert.doesNotMatch(packageHtml, /30 NOK\/kg/);
 
     const unitRow = row({
       product: NO,
@@ -193,8 +193,8 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
       ],
     });
     const unitHtml = render(unitRow);
-    assert.match(unitHtml, /75,00 NOK \/kg/);
-    assert.doesNotMatch(unitHtml, /75,00 NOK per pakke/);
+    assert.match(unitHtml, /ca\. 75 NOK \/kg/);
+    assert.doesNotMatch(unitHtml, /75 NOK per pakke/);
 
     // 6. Svensk vare uten norsk motpart: vises, med tydelig manglende pris.
     const lonely = row({
