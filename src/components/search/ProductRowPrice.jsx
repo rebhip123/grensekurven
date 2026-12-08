@@ -5,7 +5,7 @@ export default function ProductRowPrice({ vm }) {
   return (
     <span className="mt-1.5 block rounded-xl bg-[#F9F7F2] px-2.5 py-1.5">
       <span className="block break-words text-lg font-bold leading-snug text-slate-900">
-        {compactNokText(vm.priceText, { unit: /^\s*\//.test(vm.amountSuffix || "") ? vm.amountSuffix.trim().slice(1) : null })}
+        {vm.priceTypeLine || vm.conditions?.length ? vm.priceText : compactNokText(vm.priceText, { unit: /^\s*\//.test(vm.amountSuffix || "") ? vm.amountSuffix.trim().slice(1) : null })}
         <span className="text-sm font-medium text-slate-500">
           {vm.amountSuffix}
         </span>
