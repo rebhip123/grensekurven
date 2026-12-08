@@ -17,6 +17,7 @@ export default function PairDiffBox({ pair }) {
   const tone = TONE_BOX[pair.tone] ? pair.tone : "none";
   return (
     <span className={`mt-2 block rounded-xl px-2.5 py-1.5 ${TONE_BOX[tone]}`}>
+      {tone === "confirmed" && pair.diffText && <span className="sr-only">Bekreftet prisforskjell</span>}
       <span
         className={`block break-words text-base font-bold leading-snug ${TONE_LABEL[tone]}`}
       >
