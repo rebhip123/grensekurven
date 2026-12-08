@@ -44,7 +44,8 @@ function pepsiPack(p) {
   if (!/^pepsi max$/i.test(name) &&
       !(p.id === "6b1301cd2a5d16d0b3f89c34" && /^pepsi max 4 x 1[,.]5\s*l$/i.test(name))) return null;
   if (p.brand && !/^pepsi(?: max)?$/i.test(p.brand.trim())) return null;
-  if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
+  if (p.is_variant_group || p.sold_by_weight || p.is_sample ||
+      /lemon|lime|mango|cherry|raspberry|koffein\s*fri|caffeine\s*free|koffeinfri/i.test(String(p.variant_description || ""))) return null;
   const barcode = String(p.barcode || "");
   const known = barcode ? pepsiCodes.get(barcode) : pepsiIds.get(p.id);
   if (!known || (known.country && known.country !== p.country)) return null;
@@ -53,7 +54,11 @@ function pepsiPack(p) {
 const tray = "6b163deedafcbdf2cbc2162a";
 const odaTen = "6b1301d9b52c2dee241cdab8";
 export const colaFilter = {
-  $or: [{ barcode: { $in: [...byCode.keys(), ...pepsiCodes.keys()] } }, { id: { $in: [tray, odaTen, ...pepsiIds.keys()] } }],
+  $or: [{ barcode: { $in: [...byCode.keys()] } }, { id: { $in: [tray, odaTen] } }],
+};
+
+export const pepsiFilter = {
+  $or: [{ barcode: { $in: [...pepsiCodes.keys()] } }, { id: { $in: [...pepsiIds.keys()] } }],
 };
 
 export function colaPack(p) {
