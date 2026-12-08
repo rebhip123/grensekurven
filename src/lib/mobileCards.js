@@ -3,7 +3,7 @@ import { freshnessStatus, packageCost } from "./pricing.js";
 
 // Quick-add is deliberately limited to a documented Swedish sale package.
 // A shared offer, loose weight or multi-buy must be opened to choose quantity.
-export function quickAddProduct(vm) {
+export function quickAddProduct(vm, now = Date.now()) {
   const p = vm?.product, o = vm?.display;
   if (!p?.id || p.country !== "SE" || p.is_demo || p.is_sample ||
       vm.demo || p.package_uncertain || p.is_variant_group || p.sold_by_weight ||
@@ -12,7 +12,8 @@ export function quickAddProduct(vm) {
       o.is_demo || o.is_sample || o.is_current !== true ||
       !["regular", "offer"].includes(o.price_type) || o.price_basis !== "package" ||
       Number(o.min_packages ?? 1) !== 1 || o.membership_required ||
-      o.max_packages || o.conditions || freshnessStatus(o).key !== "fresh" ||
+      o.max_packages || o.conditions || (o.price_type === "offer" && !o.valid_until) ||
+      freshnessStatus(o, now).key !== "fresh" ||
       !(packageCost(o, 1) > 0)) return null;
   return p;
 }
