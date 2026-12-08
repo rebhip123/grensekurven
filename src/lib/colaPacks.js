@@ -1,3 +1,4 @@
+import { softDrinkPack, isSoftDrinkVariant } from "./softDrinkPacks.js";
 import { freshnessStatus, packageCost, rateStatus, convertSekToNok } from "./pricing.js";
 
 // Reviewed packs only. Total quantity is already for the whole package.
@@ -60,7 +61,7 @@ const redBullCodes = new Map([
   ["9002490215705", { ml: 250, count: 24 }],
 ]);
 export function isSupportedDrinkVariant(variant) {
-  return ["Original", "Zero", "Pepsi Max", "Red Bull Original"].includes(variant);
+  return ["Original", "Zero", "Pepsi Max", "Red Bull Original"].includes(variant) || isSoftDrinkVariant(variant);
 }
 function redBullPack(p) {
   if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
@@ -91,7 +92,7 @@ export function colaPack(p) {
   const pack = p.id === tray && p.is_variant_group
     ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
     : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
-    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p);
+    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p) || softDrinkPack(p);
   if (!pack || (p.is_variant_group && !pack.shared)) return null;
   const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
   if (total !== pack.count * pack.ml) return null;
@@ -140,7 +141,7 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
     if (!["NO", "SE"].includes(country) || country !== obs.store_country ||
         obs.currency !== (country === "SE" ? "SEK" : "NOK") ||
         (country === "SE" && !validRate)) continue;
-    if (!obs.is_current || obs.is_sample || freshnessStatus(obs, now).key !== "fresh" ||
+    if (!obs.is_current || obs.is_demo || obs.is_sample || freshnessStatus(obs, now).key !== "fresh" ||
         (!["Original", "Zero"].includes(variant) && obs.conditions) ||
         !["regular", "offer", "multiprice"].includes(obs.price_type) ||
         !["package", "bundle"].includes(obs.price_basis) || obs.membership_required ||
