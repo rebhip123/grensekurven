@@ -45,7 +45,7 @@ export default function HomeComparisons({ onListChange }) {
 
   if (!all || all.length === 0) return null;
 
-  const cards = all.slice(0, MAX_FRONT_PAGE_CARDS);
+  const cards = all.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
   // alle, finnes ingen lederkampanje – da vises bare listen.
   const leadIndex = cards.findIndex((card) => (card.price.saving?.kr ?? 0) > 0);
@@ -53,15 +53,11 @@ export default function HomeComparisons({ onListChange }) {
   const rest = lead ? cards.filter((_, index) => index !== leadIndex) : cards;
 
   return (
-    <section id="utvalgte-sammenligninger" className="mt-6 scroll-mt-4">
+    <section id="utvalgte-sammenligninger" className="mt-4 scroll-mt-4">
       {lead && (
         <>
           <h2 className="text-base font-bold text-slate-900">Mest å spare</h2>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Største dokumenterte prisforskjell per sammenligningsmengde. Norsk
-            side er en norsk referansepris, svensk side en dokumentert butikk-
-            eller kjedepris.
-          </p>
+          <p className="sr-only">Dokumentert prisforskjell per sammenligningsmengde. Se Slik sammenligner vi.</p>
           <div className="mt-3">
             <HomeComparisonCard card={lead} onListChange={onListChange} />
           </div>
@@ -70,10 +66,10 @@ export default function HomeComparisons({ onListChange }) {
 
       {rest.length > 0 && (
         <>
-          <h2 className="mt-6 text-base font-bold text-slate-900">
+          <h2 className="mt-3 text-base font-bold text-slate-900">
             Utvalgte sammenligninger
           </h2>
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="mt-2 grid gap-2 lg:grid-cols-2">
             {rest.map((card) => (
               <HomeComparisonCard
                 key={card.match_id}
