@@ -4,6 +4,7 @@ import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 // Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
 // svensk originalpris i SEK og kildelinjen står under.
 export default function ProductRowSide({ country, view }) {
+  const exactAmount = Boolean(view.priceTypeLine || view.conditions?.length);
   return (
     <span className="block min-w-0">
       <span className="block text-sm font-bold uppercase tracking-wide text-[#165D39]">
@@ -32,7 +33,7 @@ export default function ProductRowSide({ country, view }) {
       )}
       {view.amountText && (
         <span className="block break-words text-[15px] font-semibold leading-snug text-slate-700">
-          {compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}
+          {exactAmount ? view.amountText : compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.amountSuffix.trim().slice(1) : null })}
           <span className="text-sm font-medium text-slate-500">
             {view.amountSuffix}
           </span>
