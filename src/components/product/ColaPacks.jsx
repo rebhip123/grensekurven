@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProductThumb from "@/components/ProductThumb";
 import { priceSourceLine } from "@/lib/priceLabels";
-import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, colaOptions, colaPack } from "@/lib/colaPacks";
+import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
 const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
@@ -23,6 +23,7 @@ function Choices({ label, values, selected, choose }) {
 
 function packName({ qty, count, ml, kind, shared }) {
   if (shared) return qty + " brett · " + (qty * count) + " bokser";
+  if (kind === "Uspesifisert") return qty + " pakke" + (qty > 1 ? "r" : "") + " à " + count + " × " + litres(ml);
   const size = ml >= 1000 ? litres(ml) : ml + " ml";
   const unit = kind === "Boks" ? (qty * count === 1 ? "boks" : "bokser")
     : (qty * count === 1 ? "flaske" : "flasker");
@@ -49,7 +50,7 @@ function PackCard({ row, winner, cheapest }) {
       <strong className={winner ? "text-2xl" : "text-lg"}>{country === "SE" ? "ca. " : ""}{formatKr(nok)}</strong>
       <strong>{country === "SE" ? "ca. " : ""}{formatKr(perLitre)}/l</strong>
     </div>
-    <p className="text-sm">{litres(volume * 1000)} totalt · {country === "SE" ? "ca. " : ""}{formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : "flaske"}</p>
+    <p className="text-sm">{litres(volume * 1000)} totalt · {country === "SE" ? "ca. " : ""}{formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : kind === "Flaske" ? "flaske" : "enhet"}</p>
     {cheapest && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900">Lavest totalpris</span>}
     {group > 1 && <p>Flerkjøp i grupper på {group} pakker</p>}
     {obs.valid_until && <p className="mt-2 text-xs">Til og med {fmtDate(obs.valid_until)}</p>}
@@ -120,9 +121,10 @@ async function loadPacks() {
 export default function ColaPacks({ product, rate }) {
   const pack = colaPack(product);
   const [open, setOpen] = useState(false);
-  const [variant, setVariant] = useState(pack?.variant === "Zero" ? "Zero" : "Original");
+  const pepsi = pack?.variant === "Pepsi Max";
+  const [variant, setVariant] = useState(pepsi ? "Pepsi Max" : pack?.variant === "Zero" ? "Zero" : "Original");
   const [kind, setKind] = useState("Alle");
-  const [target, setTarget] = useState(7920);
+  const [target, setTarget] = useState(pepsi ? 6000 : 7920);
   const [data, setData] = useState(null);
   useEffect(() => {
     if (!open) return;
@@ -136,24 +138,24 @@ export default function ColaPacks({ product, rate }) {
   return <div className="my-2 rounded-xl border border-emerald-200 bg-white p-2.5 text-sm text-slate-900">
     <button type="button" aria-expanded={open} className="min-h-11 w-full text-left font-bold text-emerald-800"
       onClick={() => { setData(null); setOpen(!open); }}>
-      {open ? "Lukk pakningsoversikten" : "Sammenlign Coca-Cola · bokser og flasker"}
+      {open ? "Lukk pakningsoversikten" : "Sammenlign " + (pepsi ? drinkTitle(variant) : "Coca-Cola") + " · pakninger"}
     </button>
     {open && <>
-      <Choices label="Variant" values={[["Original", "Original"], ["Zero", "Zero"]]}
-        selected={variant} choose={setVariant} />
-      <Choices label="Emballasje" values={[["Alle", "Alle"], ["Boks", "Boks"], ["Flaske", "Flaske"]]}
-        selected={kind} choose={setKind} />
-      <Choices label="Hvor mye trenger du minst?" selected={target} choose={setTarget}
-        values={[1, 2, 3, 4, 5].map(n => [n * 7920, n + " brett"])} />
+      {!pepsi && <Choices label="Variant" values={[["Original", "Original"], ["Zero", "Zero"]]}
+        selected={variant} choose={setVariant} />}
+      {!pepsi && <Choices label="Emballasje" values={[["Alle", "Alle"], ["Boks", "Boks"], ["Flaske", "Flaske"]]}
+        selected={kind} choose={setKind} />}
+      {!pepsi && <Choices label="Hvor mye trenger du minst?" selected={target} choose={setTarget}
+        values={[1, 2, 3, 4, 5].map(n => [n * 7920, n + " brett"])} />}
       <label className="mt-3 block text-xs font-semibold text-slate-600">
         Velg mengde i liter
         <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900"
           value={target} onChange={e => setTarget(Number(e.target.value))}>
-          {[500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600].map(ml =>
+          {(pepsi ? [330, 500, 1500, 3300, 6000, 12000, 24000] : [500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600]).map(ml =>
             <option key={ml} value={ml}>{litres(ml)}{ml % 330 === 0 ? " · " + ml / 330 + " × 33 cl" : ""}</option>)}
         </select>
       </label>
-      <p className="mt-2 text-xs">1 brett = 24 × 33 cl. Alle priser i NOK uten pant.</p>
+      <p className="mt-2 text-xs">{!pepsi && "1 brett = 24 × 33 cl. "}Alle priser i NOK uten pant.</p>
       <div aria-live="polite">
         {!data ? <p>Henter pakninger …</p> : data.error ?
           <p>Kunne ikke hente alle prisene. Lukk og åpne for å prøve igjen.</p> : <>
