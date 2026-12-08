@@ -46,6 +46,7 @@ export default async function (req) {
       const norwegian = await syncMenyPrices(base44, {
         keywords: NO_QUERIES,
         maxProducts: 30,
+        approvedOnly: true,
       });
       result.meny = norwegian.summary || norwegian;
       for (const error of result.meny.errors || [])
