@@ -10,9 +10,9 @@ export default function OfferRow({ view, product, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-start gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      className="flex w-full items-start gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
-      <ProductThumb product={product} alt={view.title} />
+      <ProductThumb product={product} size={44} alt={view.title} />
 
       <div className="min-w-0 flex-1">
         <p className="break-words text-[15px] font-bold leading-snug text-slate-900">
@@ -37,7 +37,7 @@ export default function OfferRow({ view, product, onClick }) {
           </p>
         )}
 
-        <div className="mt-2">
+        <div className="mt-1">
           <p className="break-words text-[15px] font-bold leading-snug text-[#165D39]">
             {view.priceHeadline}
           </p>
