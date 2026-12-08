@@ -1,3 +1,4 @@
+import ColaPacks from "@/components/product/ColaPacks";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -254,6 +255,7 @@ export default function ProductDetail() {
 
       {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
       <ProductHero product={product} />
+      <ColaPacks key={product.id} product={product} rate={rate} />
 
       {/* Vareparet: begge varer med merke, navn og pakning */}
       <PairSummary
