@@ -13,6 +13,8 @@ import { illustrationImage } from "@/lib/illustrationImages";
 // produktposten.
 const SIZES = {
   36: { box: "h-9 w-9", icon: 16, badge: "h-3 w-3 text-[7px]" },
+  40: { box: "h-10 w-10", icon: 18, badge: "h-3 w-3 text-[7px]" },
+  44: { box: "h-11 w-11", icon: 20, badge: "h-3.5 w-3.5 text-[8px]" },
   64: { box: "h-16 w-16", icon: 26, badge: "h-3.5 w-3.5 text-[8px]" },
   72: { box: "h-[72px] w-[72px]", icon: 30, badge: "h-3.5 w-3.5 text-[8px]" },
   96: { box: "h-24 w-24", icon: 34, badge: "h-4 w-4 text-[9px]" },
