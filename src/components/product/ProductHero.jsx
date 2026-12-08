@@ -1,4 +1,4 @@
-import { colaPack, colaLabel } from "@/lib/colaPacks";
+import { colaPack, colaLabel, drinkTitle } from "@/lib/colaPacks";
 import ProductThumb from "@/components/ProductThumb";
 import { productImageChoice } from "@/lib/productIllustration";
 import { packageText } from "@/lib/pricing";
@@ -25,7 +25,7 @@ export default function ProductHero({ product }) {
         <ProductThumb product={product} size={64} alt={product.name} />
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900">
-            {known ? `Coca-Cola ${pack.variant}` : product.name}
+            {known ? drinkTitle(pack.variant) : product.name}
           </h1>
           <p className="mt-1 break-words text-[15px] leading-snug text-slate-600">
             {known ? colaLabel(pack) : [product.brand, packageText(product)].filter(Boolean).join(" · ")}
