@@ -8,10 +8,10 @@ const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
 function Choices({ label, values, selected, choose }) {
   return <fieldset className="mt-3">
     <legend className="mb-1 text-xs font-semibold text-slate-600">{label}</legend>
-    <div className="flex flex-wrap gap-2">
+    <div className="-m-1 flex flex-wrap">
       {values.map(([value, text]) => <button type="button" key={value}
         aria-pressed={value === selected} onClick={() => choose(value)}
-        className={`rounded-full px-3 py-2 text-sm font-medium ${value === selected
+        className={`m-1 min-h-11 rounded-full px-3 py-2 text-sm font-medium ${value === selected
           ? "bg-emerald-800 text-white" : "bg-slate-100 text-slate-800"}`}>
         {text}
       </button>)}
@@ -27,7 +27,8 @@ function Options({ title, rows }) {
     {rows.map(({ key, kind, count, ml, volume, qty, nok, perLitre, obs, group, shared, country }, i) =>
       <div key={key} className="border-t border-slate-200 py-3">
         <div className="flex flex-wrap justify-between gap-1 font-semibold">
-          <span>{qty} × ({count} × {ml} ml) · {kind}</span>
+          <span>{qty > 1 && count > 1 ? qty + " pakker à " : ""}
+            {count > 1 ? count : qty} × {ml >= 1000 ? litres(ml) : ml + " ml"} · {kind === "Boks" ? (qty * count > 1 ? "bokser" : "boks") : (qty * count > 1 ? "flasker" : "flaske")}</span>
           <span>{formatKr(nok)}</span>
         </div>
         <p>{litres(volume * 1000)} totalt · {formatKr(perLitre)}/l</p>
@@ -81,7 +82,7 @@ export default function ColaPacks({ product, rate }) {
   const comparison = colaDifference(rows, target);
   const difference = comparison?.basket;
   return <div className="my-4 rounded-2xl border border-emerald-200 bg-white p-4 text-sm text-slate-900">
-    <button type="button" aria-expanded={open} className="w-full text-left font-bold text-emerald-800"
+    <button type="button" aria-expanded={open} className="min-h-11 w-full text-left font-bold text-emerald-800"
       onClick={() => { setData(null); setOpen(!open); }}>
       {open ? "Lukk pakningsoversikten" : "Sammenlign Coca-Cola · bokser og flasker"}
     </button>
@@ -101,20 +102,24 @@ export default function ColaPacks({ product, rate }) {
           {rateStatus(rate).key !== "valid" && <p>Svenske priser krever en oppdatert valutakurs.</p>}
           {!rows.length && <p>Ingen ferske priser for dette valget.</p>}
           {comparison && <div className="mt-3 rounded-xl bg-emerald-50 p-3">
-            <p className="font-semibold">Ved samme mengde · {litres(target)}</p>
+            <p className="font-semibold">Beregnet for samme mengde · {litres(target)}</p>
             <p>{Math.abs(comparison.sameVolume) < 0.005 ? "Lik literpris" :
               formatKr(Math.abs(comparison.sameVolume)) + " billigere i " +
               (comparison.sameVolume > 0 ? "Sverige" : "Norge")} med laveste literpris i hvert land.</p>
-            <p className="mt-2 font-semibold">Ved kjøp av hele pakker</p>
+            <p className="mt-2 font-semibold">Hele pakker uten fellestilbud</p>
             <strong>{Math.abs(difference) < 0.005 ? "Lik totalsum" :
               formatKr(Math.abs(difference)) + " lavere total i " + (difference > 0 ? "Sverige" : "Norge")}</strong>
-            <p>Sverige {litres(se[0].volume * 1000)} · Norge {litres(no[0].volume * 1000)}</p>
+            {[se[0], no[0]].map(row =>
+              <p key={row.key} className="flex flex-wrap justify-between gap-x-2">
+                <span>{row.country === "SE" ? "Sverige" : "Norge"} · {litres(row.volume * 1000)}</span>
+                <span>{formatKr(row.nok)}</span>
+              </p>)}
             {se[0].volume !== no[0].volume && <p>Ulik mengde i handlekurvene. Se også literprisen.</p>}
           </div>}
+          <Options title="Felles tilbud · Original / Zero" rows={shared} />
+          {shared.length > 0 && <p>Felles tilbud vises separat og inngår ikke i rangeringen.</p>}
           <Options title="Sverige" rows={se} />
           <Options title="Norge" rows={no} />
-          <Options title="Felles tilbud · Original / Zero" rows={shared} />
-          {shared.length > 0 && <p>Felles tilbud vises separat og er holdt utenfor rangeringen.</p>}
         </>}
       </div>
     </>}
