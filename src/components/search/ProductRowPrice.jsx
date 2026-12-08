@@ -2,7 +2,7 @@
 // valuta, svensk omregning er merket «ca.», og manglende motpart sies tydelig.
 export default function ProductRowPrice({ vm }) {
   return (
-    <span className="mt-3 block rounded-2xl bg-[#F9F7F2] p-3">
+    <span className="mt-1.5 block rounded-xl bg-[#F9F7F2] px-2.5 py-1.5">
       <span className="block break-words text-lg font-bold leading-snug text-slate-900">
         {vm.priceText}
         <span className="text-sm font-medium text-slate-500">
@@ -17,7 +17,7 @@ export default function ProductRowPrice({ vm }) {
       {/* Er beløpet allerede per kg/l, er enhetsprisen den samme summen. */}
       {vm.unitText && !/^\s*\//.test(vm.amountSuffix || "") && (
         <span className="block break-words text-sm leading-snug text-slate-600">
-          Enhetspris {vm.unitText}
+          {vm.unitText}
         </span>
       )}
       {vm.priceTypeLine && (
