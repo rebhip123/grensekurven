@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProductThumb from "@/components/ProductThumb";
 import { priceSourceLine } from "@/lib/priceLabels";
-import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, pepsiFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
+import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, pepsiFilter, redBullFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
 const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
@@ -102,12 +102,12 @@ function Results({ rows, target }) {
   </>;
 }
 
-async function loadPacks(pepsi) {
-  const page = await base44.entities.Products.filter(pepsi ? pepsiFilter : colaFilter, { limit: 100 });
+async function loadPacks(family) {
+  const page = await base44.entities.Products.filter(family === "Pepsi Max" ? pepsiFilter : family === "Red Bull Original" ? redBullFilter : colaFilter, { limit: 100 });
   if (!page.items || page.items.length >= 100 || page.has_more || page.next_cursor) throw Error();
   const products = page.items.filter(p => {
     const pack = colaPack(p);
-    return pack && (pepsi ? pack.variant === "Pepsi Max" : pack.variant !== "Pepsi Max");
+    return pack && (family === "Coca-Cola" ? ["Original", "Zero", "Original / Zero"].includes(pack.variant) : pack.variant === family);
   });
   const prices = [];
   for (let i = 0; i < products.length; i += 8) {
@@ -125,40 +125,43 @@ export default function ColaPacks({ product, rate }) {
   const pack = colaPack(product);
   const [open, setOpen] = useState(false);
   const pepsi = pack?.variant === "Pepsi Max";
-  const [variant, setVariant] = useState(pepsi ? "Pepsi Max" : pack?.variant === "Zero" ? "Zero" : "Original");
+  const redBull = pack?.variant === "Red Bull Original";
+  const singleVariant = pepsi || redBull;
+  const family = singleVariant ? pack.variant : "Coca-Cola";
+  const [variant, setVariant] = useState(singleVariant ? pack.variant : pack?.variant === "Zero" ? "Zero" : "Original");
   const [kind, setKind] = useState("Alle");
-  const [target, setTarget] = useState(pepsi ? 6000 : 7920);
+  const [target, setTarget] = useState(redBull ? 1000 : pepsi ? 6000 : 7920);
   const [data, setData] = useState(null);
   useEffect(() => {
     if (!open) return;
     let active = true;
-    loadPacks(pepsi).then(result => { if (active) setData(result); })
+    loadPacks(family).then(result => { if (active) setData(result); })
       .catch(() => { if (active) setData({ error: true }); });
     return () => { active = false; };
-  }, [open, pepsi]);
+  }, [open, family]);
   if (!pack) return null;
   const rows = data?.products ? colaOptions(data.products, data.prices, rate, variant, kind, target) : [];
   return <div className="my-2 rounded-xl border border-emerald-200 bg-white p-2.5 text-sm text-slate-900">
     <button type="button" aria-expanded={open} className="min-h-11 w-full text-left font-bold text-emerald-800"
       onClick={() => { setData(null); setOpen(!open); }}>
-      {open ? "Lukk pakningsoversikten" : "Sammenlign " + (pepsi ? drinkTitle(variant) : "Coca-Cola") + " · pakninger"}
+      {open ? "Lukk pakningsoversikten" : "Sammenlign " + (singleVariant ? drinkTitle(variant) : "Coca-Cola") + " · pakninger"}
     </button>
     {open && <>
-      {!pepsi && <Choices label="Variant" values={[["Original", "Original"], ["Zero", "Zero"]]}
+      {!singleVariant && <Choices label="Variant" values={[["Original", "Original"], ["Zero", "Zero"]]}
         selected={variant} choose={setVariant} />}
-      {!pepsi && <Choices label="Emballasje" values={[["Alle", "Alle"], ["Boks", "Boks"], ["Flaske", "Flaske"]]}
+      {!singleVariant && <Choices label="Emballasje" values={[["Alle", "Alle"], ["Boks", "Boks"], ["Flaske", "Flaske"]]}
         selected={kind} choose={setKind} />}
-      {!pepsi && <Choices label="Hvor mye trenger du minst?" selected={target} choose={setTarget}
+      {!singleVariant && <Choices label="Hvor mye trenger du minst?" selected={target} choose={setTarget}
         values={[1, 2, 3, 4, 5].map(n => [n * 7920, n + " brett"])} />}
       <label className="mt-3 block text-xs font-semibold text-slate-600">
         Velg mengde i liter
         <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900"
           value={target} onChange={e => setTarget(Number(e.target.value))}>
-          {(pepsi ? [330, 500, 1500, 3300, 6000, 12000, 24000] : [500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600]).map(ml =>
+          {(redBull ? [250, 500, 1000, 2000, 3000, 6000, 12000] : pepsi ? [330, 500, 1500, 3300, 6000, 12000, 24000] : [500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600]).map(ml =>
             <option key={ml} value={ml}>{litres(ml)}{ml % 330 === 0 ? " · " + ml / 330 + " × 33 cl" : ""}</option>)}
         </select>
       </label>
-      <p className="mt-2 text-xs">{!pepsi && "1 brett = 24 × 33 cl. "}Alle priser i NOK uten pant.</p>
+      <p className="mt-2 text-xs">{!singleVariant && "1 brett = 24 × 33 cl. "}Alle priser i NOK uten pant.</p>
       <div aria-live="polite">
         {!data ? <p>Henter pakninger …</p> : data.error ?
           <p>Kunne ikke hente alle prisene. Lukk og åpne for å prøve igjen.</p> : <>
