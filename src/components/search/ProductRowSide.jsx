@@ -9,10 +9,10 @@ export default function ProductRowSide({ country, view }) {
       <span className="block text-sm font-bold uppercase tracking-wide text-[#165D39]">
         {country}
       </span>
-      <span className="mt-1.5 flex items-start gap-2">
-        <ProductThumb product={view.product} alt="" />
+      <span className="mt-1 flex items-start gap-1.5">
+        <ProductThumb product={view.product} size={36} alt="" />
         <span className="min-w-0">
-          <span className="block break-words text-[15px] font-semibold leading-snug text-slate-900">
+          <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
             {view.name}
           </span>
           {view.brand && (
@@ -26,7 +26,7 @@ export default function ProductRowSide({ country, view }) {
         </span>
       </span>
       {view.unitValue != null && (
-        <span className="mt-2 block break-words text-base font-bold leading-snug text-slate-900">
+        <span className="mt-1 block break-words text-base font-bold leading-snug text-slate-900">
           {view.approximated ? "ca. " : ""}
           {formatKr(view.unitValue, 2)}/{view.unit}
         </span>
@@ -47,7 +47,7 @@ export default function ProductRowSide({ country, view }) {
       <span className="mt-1 block break-words text-sm font-medium leading-snug text-slate-600">
         {view.sourceLine}
       </span>
-      {view.dateLine && (
+      {view.dateLine && !view.dateLine.startsWith("Kontrollert ") && (
         <span className="block break-words text-sm leading-snug text-slate-500">
           {view.dateLine}
         </span>
