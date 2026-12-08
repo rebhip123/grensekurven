@@ -141,17 +141,14 @@ export default function Search() {
   };
 
   return (
-    <div className="px-4 pb-2 pt-5">
+    <div className="px-3 pb-2 pt-3 sm:px-4">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
         {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
-      <p className="mt-1 text-sm leading-snug text-slate-600">
-        Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter
-        eller stykk.
-      </p>
+      <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
       {/* Søk */}
-      <div role="search" className="mt-4">
+      <div role="search" className="mt-2">
         <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
           <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
           <input
@@ -190,6 +187,13 @@ export default function Search() {
         ))}
       </div>
 
+      <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <SlidersHorizontal size={17} aria-hidden="true" />
+          Filter{category || storeId ? " · aktivt" : ""}
+          {category && <span className="min-w-0 break-words font-normal">{CATEGORIES.find(c => c.id === category)?.name || category}</span>}
+          {storeId && <span className="font-normal">· Butikk valgt</span>}
+        </summary>
       {/* Kategorier */}
       <div
         className="mt-3 flex gap-2 overflow-x-auto pb-1"
@@ -220,7 +224,7 @@ export default function Search() {
       </div>
 
       {/* Butikk */}
-      <label className="mt-3 flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3.5">
+      <label className="my-2 flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3.5">
         <SlidersHorizontal size={18} className="shrink-0 text-[#165D39]" />
         <span className="sr-only">Velg butikk</span>
         <select
@@ -236,6 +240,7 @@ export default function Search() {
           ))}
         </select>
       </label>
+      </details>
 
       {error && (
         <div
@@ -261,7 +266,7 @@ export default function Search() {
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>
       )}
-      <div className="mt-3 space-y-3">
+      <div className="mt-2 space-y-2">
         {colaGroups(rows).map(({ variant, items }) => {
           const first = items[0];
           if (items.length === 1) return (
@@ -272,7 +277,7 @@ export default function Search() {
             vm.display?.price_type === "regular" && !vm.priceNotice &&
             !vm.conditions?.length && vm.display.price_basis === "package");
           return (
-            <details key={filterKey + variant} className="rounded-2xl border bg-white p-3"
+            <details key={filterKey + variant} className="rounded-xl border bg-white p-2.5"
               open={expanded.get(page)?.has(variant) || false}
               onToggle={event => {
                 const active = expanded.get(page) || new Set();
