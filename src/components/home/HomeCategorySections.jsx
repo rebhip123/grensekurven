@@ -3,17 +3,18 @@ import { ArrowRight } from "lucide-react";
 import CategoryIcon from "@/components/CategoryIcon";
 import ProductThumb from "@/components/ProductThumb";
 import { categoryHighlights } from "@/lib/homeCategorySections";
-import { formatUnitPrice, fmtDate } from "@/lib/pricing";
+import { fmtDate } from "@/lib/pricing";
+import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
 function MiniSide({ view, flag }) {
   return <div className="min-w-0">
     <div className="flex items-center gap-1.5">
-      <ProductThumb product={view.product} size={36} alt="" />
+      <ProductThumb product={view.product} size={56} alt="" />
       <span className="min-w-0 break-words text-sm font-semibold">{flag} {view.name}</span>
     </div>
     <p className="break-words text-xs text-slate-600">{view.brand} · {view.packageLabel}</p>
-    <p className="break-words text-sm font-bold">{formatUnitPrice(view.unitValue, view.unit, { approximate: view.approximated })}</p>
-    <p className="break-words text-xs">{view.amountText}{view.amountSuffix}</p>
+    <p className="break-words text-sm font-bold">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</p>
+    <p className="break-words text-xs">{compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}{view.amountSuffix}</p>
     {view.original && <p className="text-xs">{view.original}</p>}
     <p className="break-words text-xs text-slate-600">{view.storeLine || view.sourceLabel}</p>
     {(view.priceLabel !== "Vanlig pris" || view.validUntil) && <p className="break-words text-xs font-medium text-amber-800">{view.priceLabel}{view.validUntil ? " · Til " + fmtDate(view.validUntil) : ""}</p>}
@@ -24,7 +25,7 @@ function MiniSide({ view, flag }) {
 
 function MiniCard({ card }) {
   const { view } = card;
-  return <Link to={`/produkt/${card.seSide.product.id}`}
+  return <Link to={`/produkt/${card.noSide.product.id}`}
     className="block h-full w-[min(78vw,272px)] shrink-0 rounded-xl border border-[#E5E0D5] bg-white p-2.5 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
     <p className="break-words text-sm font-bold">{card.title}</p>
     <p className="mt-1 break-words text-sm font-bold text-[#165D39]">{view.diffText}</p>
