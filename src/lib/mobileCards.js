@@ -21,11 +21,11 @@ export function quickAddProduct(vm, now = Date.now()) {
 // Only the current, filtered and loaded search results are considered.
 // The exact validated shared tray may compete but is never silently quick-added.
 export function bestVisibleCola(rows, rate, variant, country, now = Date.now()) {
-  if (!["SE", "NO"].includes(country) || !["Original", "Zero"].includes(variant)) return null;
+  if (!["SE", "NO"].includes(country) || !["Original", "Zero", "Pepsi Max"].includes(variant)) return null;
   const candidates = rows.filter(vm => {
     const p = vm.product, o = vm.display, pack = colaPack(p);
     return pack && p.country === country && !p.is_sample && !vm.demo &&
-      (pack.shared || pack.variant === variant) && !p.sold_by_weight &&
+      (pack.shared ? ["Original", "Zero"].includes(variant) : pack.variant === variant) && !p.sold_by_weight &&
       o?.product_id === p.id && o.store_country === country &&
       o.is_current === true && !o.is_demo && !o.is_sample &&
       ["regular", "offer"].includes(o.price_type) && o.price_basis === "package" &&
