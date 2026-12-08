@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { colaDifference, colaOptions, colaPack } from "../src/lib/colaPacks.js";
+import { rankedColaRows, bestPerLitre, colaDifference, colaOptions, colaPack } from "../src/lib/colaPacks.js";
 
 const now = Date.parse("2026-12-08T12:00:00Z");
 const rate = { rate: 95.66, rate_date: "2026-12-04" };
@@ -61,4 +61,26 @@ test("equal-volume saving and checkout cost can point to different countries", (
   ];
   assert.deepEqual(colaDifference(rows, 3000), { basket: -20, sameVolume: 30 });
   assert.equal(colaDifference(rows.slice(0, 2), 3000), null);
+});
+
+test("price per litre and minimum checkout total can have different winners", () => {
+  const rows = [{ nok: 20, perLitre: 15 }, { nok: 45, perLitre: 10 }];
+  assert.equal(bestPerLitre(rows), rows[1]);
+  assert.equal(bestPerLitre([]), null);
+});
+
+test("confirmed Nordby offer competes for both variants, never for bottles", () => {
+  const tray = { id: "6b163deedafcbdf2cbc2162a", is_variant_group: true, country: "SE", quantity: 7.92, unit: "l" };
+  const ad = { name: "Coca-Cola / Cola-Cola Zero Sugar", description: "24x0,33 liter, Retro", valid_until: "2026-12-13" };
+  const offer = { product_id: tray.id, price_type: "offer", price: 79.95, source: "store_offers",
+    store_name: "Nordby Supermarket", raw: JSON.stringify(ad), min_packages: 1, max_packages: 5, valid_until: ad.valid_until };
+  for (const variant of ["Original", "Zero"]) {
+    const rows = run(offer, 15840, tray, rate, variant);
+    assert.equal(bestPerLitre(rows).qty, 2);
+    assert.equal(bestPerLitre(rows).perLitre.toFixed(2), "9.66");
+    assert.equal(run(offer, 7920, tray, rate, variant, "Flaske").length, 0);
+    assert.equal(colaDifference([...rows, { country: "NO", nok: 250, perLitre: 15 }], 15840).basket.toFixed(2), "97.04");
+  }
+  for (const raw of [null, "bad", { ...ad, name: "Coca-Cola Zero" }, { ...ad, description: "20x0,33 liter" }])
+    assert.equal(rankedColaRows(run({ ...offer, raw }, 7920, tray)).length, 0);
 });
