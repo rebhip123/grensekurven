@@ -51,6 +51,26 @@ function pepsiPack(p) {
   if (!known || (known.country && known.country !== p.country)) return null;
   return { ...known, variant: "Pepsi Max" };
 }
+// Reviewed Red Bull sale units. See docs/drink-pack-review-2026-12-08.md.
+const redBullCodes = new Map([
+  ["9002490240356", { ml: 250, count: 1 }],
+  ["90433917", { ml: 250, count: 1 }],
+  ["9002490241384", { ml: 250, count: 4 }],
+  ["9002490241148", { ml: 250, count: 4 }],
+  ["9002490215705", { ml: 250, count: 24 }],
+]);
+export function isSupportedDrinkVariant(variant) {
+  return ["Original", "Zero", "Pepsi Max", "Red Bull Original"].includes(variant);
+}
+function redBullPack(p) {
+  if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
+  const pack = redBullCodes.get(String(p.barcode || "").replace(/^0+/, ""));
+  if (!pack) return null;
+  if (p.brand && !/^red\s*bull$/i.test(p.brand.trim())) return null;
+  if (!/red\s*bull/i.test([p.name, p.brand].join(" "))) return null;
+  if (/zero|sugar\s*free|sukkerfri|sockerfri|edition|socker\s*fri|utan socker|uten sukker|\bsf\b|\bu\/sukker\b/i.test([p.name, p.variant_description].join(" "))) return null;
+  return { ...pack, kind: "Boks", variant: "Red Bull Original" };
+}
 const tray = "6b163deedafcbdf2cbc2162a";
 const odaTen = "6b1301d9b52c2dee241cdab8";
 export const colaFilter = {
@@ -61,12 +81,17 @@ export const pepsiFilter = {
   $or: [{ barcode: { $in: [...pepsiCodes.keys()] } }, { id: { $in: [...pepsiIds.keys()] } }],
 };
 
+export const redBullFilter = {
+  barcode: { $in: [...new Set([...redBullCodes.keys()].flatMap(code =>
+    [code, code.padStart(13, "0"), code.padStart(14, "0")]))] },
+};
+
 export function colaPack(p) {
   if (!p || p.is_demo || p.is_sample || p.package_uncertain) return null;
   const pack = p.id === tray && p.is_variant_group
     ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
     : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
-    : byCode.get(String(p.barcode)) || pepsiPack(p);
+    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p);
   if (!pack || (p.is_variant_group && !pack.shared)) return null;
   const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
   if (total !== pack.count * pack.ml) return null;
@@ -116,7 +141,7 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
         obs.currency !== (country === "SE" ? "SEK" : "NOK") ||
         (country === "SE" && !validRate)) continue;
     if (!obs.is_current || obs.is_sample || freshnessStatus(obs, now).key !== "fresh" ||
-        (variant === "Pepsi Max" && obs.conditions) ||
+        (!["Original", "Zero"].includes(variant) && obs.conditions) ||
         !["regular", "offer", "multiprice"].includes(obs.price_type) ||
         !["package", "bundle"].includes(obs.price_basis) || obs.membership_required ||
         (obs.price_type !== "regular" && !obs.valid_until)) continue;
