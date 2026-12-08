@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProductThumb from "@/components/ProductThumb";
+import { priceSourceLine } from "@/lib/priceLabels";
 import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, colaOptions, colaPack } from "@/lib/colaPacks";
 import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
@@ -31,7 +32,7 @@ function packName({ qty, count, ml, kind, shared }) {
 
 function PackCard({ row, winner, cheapest }) {
   const { product, country, obs, shared, group, volume, perLitre, nok, count, qty, kind } = row;
-  const place = country === "SE" ? "🇸🇪 " + (obs.store_name || "Sverige") : "🇳🇴 Norge";
+  const place = country === "SE" ? "🇸🇪 " + priceSourceLine(obs, country) : "🇳🇴 " + priceSourceLine(obs, country);
   return <article className={winner
     ? "mt-2 rounded-xl bg-emerald-900 p-2.5 text-white"
      : "mt-2 rounded-xl border border-slate-200 p-2.5"}>
@@ -48,7 +49,7 @@ function PackCard({ row, winner, cheapest }) {
       <strong className={winner ? "text-2xl" : "text-lg"}>{country === "SE" ? "ca. " : ""}{formatKr(nok)}</strong>
       <strong>{country === "SE" ? "ca. " : ""}{formatKr(perLitre)}/l</strong>
     </div>
-    <p className="text-sm">{litres(volume * 1000)} totalt · {formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : "flaske"}</p>
+    <p className="text-sm">{litres(volume * 1000)} totalt · {country === "SE" ? "ca. " : ""}{formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : "flaske"}</p>
     {cheapest && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900">Lavest totalpris</span>}
     {group > 1 && <p>Flerkjøp i grupper på {group} pakker</p>}
     {obs.valid_until && <p className="mt-2 text-xs">Til og med {fmtDate(obs.valid_until)}</p>}
@@ -96,7 +97,7 @@ function Results({ rows, target }) {
       {more.map(row => <PackCard key={row.key} row={row} />)}
     </details>}
     {unconfirmed && <p className="text-xs">Et fellestilbud mangler bekreftede vilkår og er utelatt.</p>}
-    <p className="mt-2 text-xs text-slate-600">Én pakningsstørrelse per kjøp. Vi viser laveste registrerte total per pakning og kjøpsvilkår. Prisene kan gjelde ulike butikker.</p>
+    <p className="mt-2 text-xs text-slate-600">Én pakningsstørrelse per kjøp. Laveste registrerte total for de kontrollerte pakningene. Prisene kan gjelde ulike butikker; pant kommer eventuelt i tillegg.</p>
   </>;
 }
 
