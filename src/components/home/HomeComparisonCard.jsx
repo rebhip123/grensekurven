@@ -162,13 +162,14 @@ export default function HomeComparisonCard({ card, onListChange }) {
 
       {/* Prisforskjellen står før de to prisfeltene */}
       <div
+        data-testid="home-price-difference"
         className={`mt-2 rounded-xl px-2.5 py-1.5 ${
           TONE_BOX[view.status.tone] || TONE_BOX.none
         }`}
       >
-        {view.diffText && view.status.tone !== "confirmed" && (
+        {view.diffText && (
           <p
-            className={`text-sm font-semibold uppercase tracking-wide ${
+            className={`${view.status.tone === "confirmed" ? "sr-only" : "text-sm font-semibold uppercase tracking-wide"} ${
               TONE_LABEL[view.status.tone] || TONE_LABEL.none
             }`}
           >
