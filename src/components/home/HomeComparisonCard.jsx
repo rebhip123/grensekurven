@@ -50,15 +50,15 @@ function Side({ country, view, emphasizeUnit }) {
       </p>
       <Link
         to={`/produkt/${view.product.id}`}
-        className="mt-2 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+        className="mt-1 flex items-start gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
       >
-        <ProductThumb product={view.product} alt={view.name} />
-        <span className="mt-2 block break-words text-[15px] font-semibold leading-snug text-slate-900">
+        <ProductThumb product={view.product} size={40} alt={view.name} />
+        <span className="min-w-0"><span className="block break-words text-sm font-semibold leading-snug text-slate-900">
           {view.name}
         </span>
         <span className="mt-0.5 block break-words text-sm leading-snug text-slate-500">
           {view.brand}
-        </span>
+        </span></span>
       </Link>
       <p className="mt-1 text-sm font-medium text-slate-700">
         {view.packageLabel}
@@ -130,7 +130,7 @@ function Side({ country, view, emphasizeUnit }) {
 export default function HomeComparisonCard({ card, onListChange }) {
   const { view, pair } = card;
   return (
-    <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4 sm:p-5">
+    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
       {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}
       <span
         className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
@@ -148,7 +148,7 @@ export default function HomeComparisonCard({ card, onListChange }) {
 
       {/* Dokumenterte vareforskjeller, så en besparelse ikke leses som lik vare */}
       {view.differences?.length > 0 && (
-        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+        <ul className="mt-1 flex flex-wrap gap-1">
           {view.differences.map((forskjell) => (
             <li
               key={forskjell.key}
@@ -162,11 +162,11 @@ export default function HomeComparisonCard({ card, onListChange }) {
 
       {/* Prisforskjellen står før de to prisfeltene */}
       <div
-        className={`mt-3 rounded-2xl px-3 py-2.5 ${
+        className={`mt-2 rounded-xl px-2.5 py-1.5 ${
           TONE_BOX[view.status.tone] || TONE_BOX.none
         }`}
       >
-        {view.diffText && (
+        {view.diffText && view.status.tone !== "confirmed" && (
           <p
             className={`text-sm font-semibold uppercase tracking-wide ${
               TONE_LABEL[view.status.tone] || TONE_LABEL.none
@@ -195,7 +195,7 @@ export default function HomeComparisonCard({ card, onListChange }) {
       </div>
 
       {/* De to prisene, med riktig bilde eller kategoriikon per vare */}
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
       </div>
