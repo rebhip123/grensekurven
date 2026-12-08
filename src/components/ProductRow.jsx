@@ -23,7 +23,7 @@ export default function ProductRow({ vm, onClick }) {
           ? `${vm.pair.no.name} mot ${vm.pair.se.name}`
           : `Åpne ${product.name}`
       }
-      className="block w-full rounded-3xl border border-[#E5E0D5] bg-white p-4 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      className="block w-full rounded-2xl border border-[#E5E0D5] bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
       {vm.pair ? (
         <>
@@ -33,7 +33,7 @@ export default function ProductRow({ vm, onClick }) {
             >
               {vm.pair.relationLabel}
             </span>
-            {vm.pair.unit && (
+            {vm.pair.unit && !vm.pair.diffText && (
               <span className="text-sm font-medium text-slate-500">
                 Sammenlignes per {vm.pair.unit}
               </span>
@@ -49,7 +49,7 @@ export default function ProductRow({ vm, onClick }) {
               {vm.pair.variantText}
             </span>
           )}
-          <span className="mt-3 grid grid-cols-2 gap-3">
+          <span className="mt-2 grid grid-cols-2 gap-2">
             <ProductRowSide country="Norge" view={vm.pair.no} />
             <ProductRowSide country="Sverige" view={vm.pair.se} />
           </span>
@@ -63,7 +63,7 @@ export default function ProductRow({ vm, onClick }) {
       ) : (
         <>
           <span className="flex items-start gap-3">
-            <ProductThumb product={product} alt={product.name} />
+            <ProductThumb product={product} size={44} alt={product.name} />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-base font-bold leading-snug text-slate-900">
                 {product.name}
@@ -76,9 +76,7 @@ export default function ProductRow({ vm, onClick }) {
               <span className="mt-1 block break-words text-sm leading-snug text-slate-600">
                 {vm.sourceLine}
               </span>
-              <span className="block break-words text-sm leading-snug text-slate-500">
-                {vm.dateText}
-              </span>
+              {!vm.dateText?.startsWith("Kontrollert ") && <span className="block break-words text-sm leading-snug text-slate-500">{vm.dateText}</span>}
             </span>
             <ChevronRight
               size={18}
