@@ -1,4 +1,4 @@
-import { colaPack, colaOptions, bestPerLitre } from "./colaPacks.js";
+import { colaPack, colaOptions, bestPerLitre, isSupportedDrinkVariant } from "./colaPacks.js";
 import { freshnessStatus, packageCost } from "./pricing.js";
 
 // Quick-add is deliberately limited to a documented Swedish sale package.
@@ -21,7 +21,7 @@ export function quickAddProduct(vm, now = Date.now()) {
 // Only the current, filtered and loaded search results are considered.
 // The exact validated shared tray may compete but is never silently quick-added.
 export function bestVisibleCola(rows, rate, variant, country, now = Date.now()) {
-  if (!["SE", "NO"].includes(country) || !["Original", "Zero", "Pepsi Max"].includes(variant)) return null;
+  if (!["SE", "NO"].includes(country) || !isSupportedDrinkVariant(variant)) return null;
   const candidates = rows.filter(vm => {
     const p = vm.product, o = vm.display, pack = colaPack(p);
     return pack && p.country === country && !p.is_sample && !vm.demo &&
