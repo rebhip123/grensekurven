@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankedColaRows, bestPerLitre, colaDifference, colaOptions, colaPack } from "../src/lib/colaPacks.js";
+import { colaGroups, colaLabel, rankedColaRows, bestPerLitre, colaDifference, colaOptions, colaPack } from "../src/lib/colaPacks.js";
 
 const now = Date.parse("2026-12-08T12:00:00Z");
 const rate = { rate: 95.66, rate_date: "2026-12-04" };
@@ -83,4 +83,18 @@ test("confirmed Nordby offer competes for both variants, never for bottles", () 
   }
   for (const raw of [null, "bad", { ...ad, name: "Coca-Cola Zero" }, { ...ad, description: "20x0,33 liter" }])
     assert.equal(rankedColaRows(run({ ...offer, raw }, 7920, tray)).length, 0);
+});
+
+test("compact results preserve every ID, separate Zero and exclude uncertain packs", () => {
+  const rows = [p, { ...p, id: "unknown", package_uncertain: true },
+    { id: "zero", barcode: "5000112637397", quantity: 330, unit: "ml" },
+    { ...p, id: "second" },
+    { id: "6b163deedafcbdf2cbc2162a", is_variant_group: true, quantity: 7920, unit: "ml" },
+  ].map(product => ({ product }));
+  const groups = colaGroups(rows);
+  assert.deepEqual(groups.map(g => g.variant), ["Original", null, "Zero", null]);
+  assert.deepEqual(groups.map(g => g.items.map(r => r.product.id)),
+    [["p", "second"], ["unknown"], ["zero"], ["6b163deedafcbdf2cbc2162a"]]);
+  assert.equal(colaLabel(colaPack(p)), "20 × 33 cl");
+  assert.equal(colaLabel(colaPack(rows[2].product)), "33 cl");
 });
