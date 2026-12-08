@@ -1,0 +1,494 @@
+{
+  "purpose": "READ_ONLY_REVIEW_QUEUE_NOT_IMPORT",
+  "as_of": "2026-12-07",
+  "source": "Grensekurven_kontroll_94_2026-12-07.csv",
+  "scope": "94 historical problem pairs, not live catalog",
+  "approved_missing": 38,
+  "unique_se_product_ids": 31,
+  "unique_no_product_ids": 35,
+  "queue": [
+    {
+      "se_product_id": "6b0d03b5ffa5c9afdef1e6c2",
+      "se_name": " Pepsi Max 12l",
+      "source_url": "https://www.maximatnordby.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b0d03c3829c48361c277762",
+          "no_product_id": "6addd4150af6d1b60f868fef",
+          "no_name": "Pepsi Pepsi Max 0.5l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/pepsi-max-7044610874661",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b0e54c877c468bd92f706af",
+          "no_product_id": "6addd4150af6d1b60f868ff2",
+          "no_name": "Pepsi Pepsi Max 1.5l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/pepsi-max-7044610874685",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b129148958b4b1b9686ed55",
+          "no_product_id": "6addd4150af6d1b60f868ff8",
+          "no_name": "Pepsi Pepsi Max 6l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/pepsi-max-7044618874687",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b12a25feca606118ac1c007",
+          "no_product_id": "6ae1829f5510754a93d43049",
+          "no_name": "Pepsi Pepsi Max 3.3l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/pepsi-max-7044614876173",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b12a25feca606118ac1c00c",
+          "no_product_id": "6addd4150af6d1b60f868ff9",
+          "no_name": "Pepsi Pepsi Max 0.33l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/pepsi-max-7044610876290",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b1301cd4150275963b5b7f1",
+          "no_product_id": "6b1301cd2a5d16d0b3f89c34",
+          "no_name": "Pepsi Pepsi Max 4 x 1,5 l 6l",
+          "no_source_url": "https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6ae819cfd381e556767a0ca0",
+      "se_name": "Coca-Cola Coca-Cola 500ml",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6ae819d15ed9509ca854560a",
+          "no_product_id": "6ade5f4368f17840d106c24f",
+          "no_name": "Coca-cola Coca-cola 3.3l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/coca-cola-5449000273536",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b1302fd903d8517ddf0d00c",
+          "no_product_id": "6addd63f08825ef58d5e5ed8",
+          "no_name": "Coca cola Coca Cola 0.5l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/coca-cola-5000112691719",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b49da4133af366818a",
+      "se_name": "Baconkompagniet Bacon 420g",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b12493d1d0641b1d9ce9555",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa57",
+          "no_name": "Jacobs utvalgte Bacon 100g",
+          "no_source_url": "https://meny.no/varer/palegg-frokost/bacon/bacon-7035620017605",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        },
+        {
+          "match_id": "6b129148b4d20aa3cdb26e35",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa56",
+          "no_name": "Gilde Stjernebacon 140g",
+          "no_source_url": "https://meny.no/varer/palegg-frokost/bacon/stjernebacon-7037204303258",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6adcd437a929146f5c8c4913",
+      "se_name": " Matbanan 300g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6adcd4d5fa47f3aefbfb24e8",
+          "no_product_id": "6adcd4d5d110bf71f72e0972",
+          "no_name": " Bananer 300 g 300g",
+          "no_source_url": null,
+          "review_action": "Kontroller ulik smak eller produkttype før prisarbeid"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbcf0a",
+      "se_name": "Grandiosa Pizzarulle Kebab 155g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6b130305fcf85819fc747145",
+          "no_product_id": "6b1302f93f8626c6adaf03ee",
+          "no_name": "Grandiosa Pizzarull med mozzarella og skinke 155g",
+          "no_source_url": "https://oda.com/no/products/65650-grandiosa-grandiosa-pizzarull-med-mozzarella-og-sk/",
+          "review_action": "Kontroller ulik smak eller produkttype før prisarbeid"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6adcd4563092d106ddfea543",
+      "se_name": "Coop Lättmjölk 1000ml",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6adcd4d5fa47f3aefbfb24e6",
+          "no_product_id": "6adcd4d5d110bf71f72e0970",
+          "no_name": "TINE TINE Lettmelk 1 L 1000ml",
+          "no_source_url": null,
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6adcd450600b58acff05e74c",
+      "se_name": "Coop Standardmjölk 1000ml",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6adcd4d5fa47f3aefbfb24e7",
+          "no_product_id": "6adcd4d5d110bf71f72e0971",
+          "no_name": "TINE TINE Helmelk 1 L 1l",
+          "no_source_url": "https://meny.no/varer/meieri-egg/melk/helmelk/helmelk-7038010000065",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbcebd",
+      "se_name": "GYLLENHAMARS Havregryn 500g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6add0580b9cc12db4db33ace",
+          "no_product_id": "6add03cda702c50eac13d647",
+          "no_name": " Havregryn 500 g 500g",
+          "no_source_url": null,
+          "review_action": "Kontroller begge lands priser og pakning"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbceff",
+      "se_name": "Garant Apelsinjuice med Fruktkött 1000ml",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6add0580dedcb5859e30e8bf",
+          "no_product_id": "6add03cda702c50eac13d645",
+          "no_name": " Appelsinjuice 1 l 1l",
+          "no_source_url": null,
+          "review_action": "Kontroller begge lands priser og pakning"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add04310d48451d913300af",
+      "se_name": "Coca-Cola Coca-Cola Zero 1500ml",
+      "source_url": "https://www.coop.se/handla/varor/dryck/lask/colasmak/coca-cola-zero-5000112689792",
+      "linked_pairs": [
+        {
+          "match_id": "6addd93cd947e42989b18f25",
+          "no_product_id": "6addd4150af6d1b60f868ff5",
+          "no_name": "Coca-cola Coca-cola Zero 1.5l",
+          "no_source_url": "https://meny.no/varer/drikke/brus/coca-cola-zero-5000112636871",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbced8",
+      "se_name": "Mutti Pastasås Bolognese 400g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6ae3416e0b261eff03ba6f79",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa5e",
+          "no_name": "Mutti Pastasaus 400g",
+          "no_source_url": "https://meny.no/varer/middagstilbehor/sauser/pastasaus/pastasaus-8005110004704",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add04183bc06e0c9aca4f1e",
+      "se_name": "Garant Kycklingfilé Bröstfilé Sverige 850g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6ae3420838179ffc3980ba75",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa54",
+          "no_name": "Prior Kyllingfilet 460g",
+          "no_source_url": "https://meny.no/varer/kylling-og-fjaerkre/kylling/kyllingfilet/kyllingfilet-7039610012823",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6adedebcee969ed94ad33063",
+      "se_name": "Tulip Bacon 625g",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6ae3420838179ffc3980ba77",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa56",
+          "no_name": "Gilde Stjernebacon 140g",
+          "no_source_url": "https://meny.no/varer/palegg-frokost/bacon/stjernebacon-7037204303258",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbcebe",
+      "se_name": "GARANT Havregryn 1500g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6ae3420838179ffc3980ba7d",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa5b",
+          "no_name": "Urkraft Havregryn 1.2kg",
+          "no_source_url": "https://meny.no/varer/palegg-frokost/frokostblandinger-og-musli/havregryn/havregryn-7020655841165",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbcebb",
+      "se_name": "AXA Havregryn Extra Fylliga 825g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6ae3420838179ffc3980ba7e",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa5c",
+          "no_name": "Axa Havregryn 1.1kg",
+          "no_source_url": "https://meny.no/varer/palegg-frokost/frokostblandinger-og-musli/havregryn/havregryn-7044416013172",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b77e79729d475b2f03",
+      "se_name": "Mon Ami Brie 200g",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b0fa70e78e62649aca9f40b",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa59",
+          "no_name": "Dovre ysteri Brie 150g",
+          "no_source_url": "https://meny.no/varer/ost/hvitmuggost/brie-7038010020698",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b49da4133af3668188",
+      "se_name": "Kronägg Egg ",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129cb6741a7f9f455bb70c",
+          "no_product_id": "6b129cb5db099757738796bc",
+          "no_name": "Vår Laveste Pris Egg fra frittgående norske høner 18stk",
+          "no_source_url": "https://oda.com/no/products/64921-var-laveste-pris-egg-fra-frittgaende-norske-honer/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b49da4133af3668187",
+      "se_name": "Lindströms Angusburger 1130g",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129cb6741a7f9f455bb70d",
+          "no_product_id": "6b129cb5db099757738796c0",
+          "no_name": "Vår Laveste Pris Frosne hamburgere 1000g",
+          "no_source_url": "https://oda.com/no/products/60258-var-laveste-pris-frosne-hamburgere-10x100g/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b03c9531e0c3518a474a8c4",
+      "se_name": "Majesty Baconterninger 500g",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129cb6741a7f9f455bb70e",
+          "no_product_id": "6b129cb5db099757738796c1",
+          "no_name": "Nordfjord Ternet bacon 250g",
+          "no_source_url": "https://oda.com/no/products/69071-nordfjord-ternet-bacon/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b49da4133af3668186",
+      "se_name": "Guldfågeln Kyllingbrystfilet 2kg",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129cc6cf9e4a99c9fa15d0",
+          "no_product_id": "6ae3416c92f7b4d0f7cffa55",
+          "no_name": "Kyllinggården Kyllingfilet 600g",
+          "no_source_url": "https://meny.no/varer/kylling-og-fjaerkre/kylling/kyllingfilet/kyllingfilet-7035620069598",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b77e79729d475b2eff",
+      "se_name": "Tine Jarlsberg 1kg",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de60",
+          "no_product_id": "6b129f4ebea9e04792c1a940",
+          "no_name": "TINE Jarlsberg 700g",
+          "no_source_url": "https://oda.com/no/products/435-tine-jarlsberg/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b5ffa5c9afdef1e6be",
+      "se_name": "Ingelsta Kalkon Hel kalkun 1kg",
+      "source_url": "https://www.maximatnordby.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de61",
+          "no_product_id": "6b129f4ebea9e04792c1a941",
+          "no_name": "Prior Frossen Hel Kalkun 5400g",
+          "no_source_url": "https://oda.com/no/products/38095-prior-frossen-hel-kalkun/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b77e79729d475b2f00",
+      "se_name": "Danish Crown Biffsnadder 1kg",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de62",
+          "no_product_id": "6b129f4ebea9e04792c1a942",
+          "no_name": "Vår Laveste Pris Biffstrimler 200g",
+          "no_source_url": "https://oda.com/no/products/59487-var-laveste-pris-biffstrimler/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b77e79729d475b2f01",
+      "se_name": "Dencon Andebryst 1kg",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de63",
+          "no_product_id": "6b129f4ebea9e04792c1a943",
+          "no_name": "Stange Andebryst fryst 300g",
+          "no_source_url": "https://oda.com/no/products/64052-stange-andebryst-fryst/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6ae819d936e32d785efb1fb1",
+      "se_name": "Granhøj Kalkunbrystfilet 1kg",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de65",
+          "no_product_id": "6b129f4ebea9e04792c1a945",
+          "no_name": "Stange Frossent kalkunfilet i form 700g",
+          "no_source_url": "https://oda.com/no/products/18178-stange-frossent-kalkunfilet-i-form/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6af15455262933aa958af54f",
+      "se_name": " Melange 500g",
+      "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b129f4f1428dad69942de66",
+          "no_product_id": "6b129f4ebea9e04792c1a946",
+          "no_name": "Melange Melange margarin 500g",
+          "no_source_url": "https://oda.com/no/products/1741-melange-melange-margarin/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6adedebcee969ed94ad33062",
+      "se_name": "Tulip Hamburgere 1800g",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b1301ce853491408014071d",
+          "no_product_id": "6b129cb5db099757738796c0",
+          "no_name": "Vår Laveste Pris Frosne hamburgere 1000g",
+          "no_source_url": "https://oda.com/no/products/60258-var-laveste-pris-frosne-hamburgere-10x100g/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6ae819d936e32d785efb1fb6",
+      "se_name": "Retro Coca-Cola 7.92l",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b1301da97954c15fffec183",
+          "no_product_id": "6b1301d9b52c2dee241cdab8",
+          "no_name": "Coca-cola Coca-cola 0,33 l × 10 3.3l",
+          "no_source_url": null,
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add04183bc06e0c9aca4f17",
+      "se_name": "Kronfågel Kycklingfilé Sverige 925g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6b1302f854620bf26d9a953b",
+          "no_product_id": "6b1301ebb0d71fdc6627c88f",
+          "no_name": "Ytterøy Kyllingfilet naturell, saktevoksende 1400g",
+          "no_source_url": "https://oda.com/no/products/69634-ytteroy-kyllingfilet-naturell-saktevoksende-kyllin/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6b0d03b77e79729d475b2f04",
+      "se_name": "Easy Menu Strimlet kylling 2kg",
+      "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+      "linked_pairs": [
+        {
+          "match_id": "6b1302f9a230e69cf9186557",
+          "no_product_id": "6b1301d50990aadd7e566442",
+          "no_name": "Ytterøy Kyllingfilet naturell strimlet 450g",
+          "no_source_url": "https://oda.com/no/products/64316-ytteroy-kyllingfilet-naturell-strimlet-saktevoksen/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    },
+    {
+      "se_product_id": "6add044aa1bbb99de4fbcf11",
+      "se_name": "Grandiosa Pizzarulle Mozzarella & Skinka 155g",
+      "source_url": null,
+      "linked_pairs": [
+        {
+          "match_id": "6b1302fa46ee35f245c027ab",
+          "no_product_id": "6b1302f93f8626c6adaf03ee",
+          "no_name": "Grandiosa Pizzarull med mozzarella og skinke 155g",
+          "no_source_url": "https://oda.com/no/products/65650-grandiosa-grandiosa-pizzarull-med-mozzarella-og-sk/",
+          "review_action": "Kontroller svensk pris og gyldighet"
+        }
+      ]
+    }
+  ]
+}
