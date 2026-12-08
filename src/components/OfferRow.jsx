@@ -12,7 +12,7 @@ export default function OfferRow({ view, product, onClick }) {
       onClick={onClick}
       className="flex w-full items-start gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
-      <ProductThumb product={product} size={44} alt={view.title} />
+      <ProductThumb product={product} size={64} alt={view.title} />
 
       <div className="min-w-0 flex-1">
         <p className="break-words text-[15px] font-bold leading-snug text-slate-900">
