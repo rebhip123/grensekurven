@@ -1,3 +1,4 @@
+import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 import { Link } from "react-router-dom";
 import ProductThumb from "@/components/ProductThumb";
 import { untilLabel } from "@/lib/comparisonPreview";
@@ -52,7 +53,7 @@ function Side({ country, view, emphasizeUnit }) {
         to={`/produkt/${view.product.id}`}
         className="mt-1 flex items-start gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
       >
-        <ProductThumb product={view.product} size={40} alt={view.name} />
+        <ProductThumb product={view.product} size={56} alt={view.name} />
         <span className="min-w-0"><span className="block break-words text-sm font-semibold leading-snug text-slate-900">
           {view.name}
         </span>
@@ -72,12 +73,7 @@ function Side({ country, view, emphasizeUnit }) {
               : "break-words text-sm font-semibold leading-snug text-slate-700"
           }
         >
-          {view.approximated ? "ca. " : ""}
-          {Number(view.unitValue).toLocaleString("nb-NO", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}{" "}
-          kr/{view.unit}
+          {compactUnitNok(view.unitValue, view.unit, view.approximated)}
         </p>
       )}
       <p
@@ -87,7 +83,7 @@ function Side({ country, view, emphasizeUnit }) {
             : "mt-0.5 break-words text-base font-bold leading-snug text-slate-900"
         }
       >
-        {view.amountText}
+        {compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}
         <span className="text-sm font-medium text-slate-500">
           {view.amountSuffix}
         </span>
@@ -208,6 +204,7 @@ export default function HomeComparisonCard({ card, onListChange }) {
           productId={card.seSide.product.id}
           productName={view.se.name}
           onAdded={onListChange}
+          compact
         />
       )}
     </article>
