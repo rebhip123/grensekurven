@@ -33,9 +33,9 @@ function PackCard({ row, winner, cheapest }) {
   const { product, country, obs, shared, group, volume, perLitre, nok, count, qty, kind } = row;
   const place = country === "SE" ? "🇸🇪 " + (obs.store_name || "Sverige") : "🇳🇴 Norge";
   return <article className={winner
-    ? "mt-3 rounded-2xl bg-emerald-900 p-4 text-white"
-    : "mt-2 rounded-xl border border-slate-200 p-3"}>
-    {winner && <p className="mb-2 text-sm font-bold text-emerald-100">Billigste valg per liter</p>}
+    ? "mt-2 rounded-xl bg-emerald-900 p-2.5 text-white"
+     : "mt-2 rounded-xl border border-slate-200 p-2.5"}>
+    {winner && <p className="mb-2 text-sm font-bold text-emerald-100">Laveste registrerte literpris for valget</p>}
     <div className="flex items-center gap-3">
       {product.image_url && !shared && <ProductThumb product={product} size={36} alt="" />}
       <div className="min-w-0 flex-1">
@@ -45,8 +45,8 @@ function PackCard({ row, winner, cheapest }) {
       </div>
     </div>
     <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
-      <strong className={winner ? "text-2xl" : "text-lg"}>{formatKr(nok)}</strong>
-      <strong>{formatKr(perLitre)}/l</strong>
+      <strong className={winner ? "text-2xl" : "text-lg"}>{country === "SE" ? "ca. " : ""}{formatKr(nok)}</strong>
+      <strong>{country === "SE" ? "ca. " : ""}{formatKr(perLitre)}/l</strong>
     </div>
     <p className="text-sm">{litres(volume * 1000)} totalt · {formatKr(nok / (qty * count))} per {kind === "Boks" ? "boks" : "flaske"}</p>
     {cheapest && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-900">Lavest totalpris</span>}
@@ -132,7 +132,7 @@ export default function ColaPacks({ product, rate }) {
   }, [open]);
   if (!pack) return null;
   const rows = data?.products ? colaOptions(data.products, data.prices, rate, variant, kind, target) : [];
-  return <div className="my-4 rounded-2xl border border-emerald-200 bg-white p-4 text-sm text-slate-900">
+  return <div className="my-2 rounded-xl border border-emerald-200 bg-white p-2.5 text-sm text-slate-900">
     <button type="button" aria-expanded={open} className="min-h-11 w-full text-left font-bold text-emerald-800"
       onClick={() => { setData(null); setOpen(!open); }}>
       {open ? "Lukk pakningsoversikten" : "Sammenlign Coca-Cola · bokser og flasker"}
