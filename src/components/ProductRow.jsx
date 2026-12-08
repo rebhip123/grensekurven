@@ -54,6 +54,7 @@ export default function ProductRow({ vm, onClick }) {
             <ProductRowSide country="Sverige" view={vm.pair.se} />
           </span>
           <PairDiffBox pair={vm.pair} />
+          <span className="mt-1 flex items-center justify-end gap-1 text-sm font-semibold text-[#165D39]">Se detaljer <ChevronRight size={15} aria-hidden="true" /></span>
           {vm.offerText && (
             <span className="mt-2 block break-words text-sm leading-snug text-amber-800">
               {vm.offerText}
