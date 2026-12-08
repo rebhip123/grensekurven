@@ -1,4 +1,6 @@
 import { ChevronRight } from "lucide-react";
+import AddToListButton from "@/components/home/AddToListButton";
+import { quickAddProduct } from "@/lib/mobileCards";
 import ProductThumb from "@/components/ProductThumb";
 import ProductRowSide from "@/components/search/ProductRowSide";
 import ProductRowPrice from "@/components/search/ProductRowPrice";
@@ -14,7 +16,9 @@ const BADGE = {
 // hva som mangler.
 export default function ProductRow({ vm, onClick }) {
   const product = vm.product;
+  const quick = quickAddProduct(vm);
   return (
+    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-2.5">
     <button
       type="button"
       onClick={onClick}
@@ -23,7 +27,7 @@ export default function ProductRow({ vm, onClick }) {
           ? `${vm.pair.no.name} mot ${vm.pair.se.name}`
           : `Åpne ${product.name}`
       }
-      className="block w-full rounded-2xl border border-[#E5E0D5] bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      className="block w-full rounded-xl text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
       {vm.pair ? (
         <>
@@ -89,5 +93,7 @@ export default function ProductRow({ vm, onClick }) {
         </>
       )}
     </button>
+    {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact />}
+    </article>
   );
 }
