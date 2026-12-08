@@ -21,8 +21,8 @@ export default function ProductHero({ product }) {
   const illustrated = productImageChoice(product).kind === "illustration";
   return (
     <>
-      <div className="mt-3 flex items-start gap-4">
-        <ProductThumb product={product} size={known ? 64 : 96} alt={product.name} />
+      <div className="mt-2 flex items-start gap-3">
+        <ProductThumb product={product} size={64} alt={product.name} />
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900">
             {known ? `Coca-Cola ${pack.variant}` : product.name}
@@ -33,7 +33,9 @@ export default function ProductHero({ product }) {
         </div>
       </div>
       {product.image_url && product.image_credit && (
-        <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
+        <details className="mt-1 text-sm text-slate-600">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-[#165D39]">Bildekreditering</summary>
+          <p className="break-words text-sm leading-snug">
           Bilde:{" "}
           {product.image_source_url ? (
             <a
@@ -50,6 +52,7 @@ export default function ProductHero({ product }) {
           {product.image_license ? ` · ${product.image_license}` : ""}
           {product.image_credit ? ` · ${product.image_credit}` : ""}
         </p>
+        </details>
       )}
       {illustrated && (
         <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
