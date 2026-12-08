@@ -269,10 +269,10 @@ export default function Home() {
               ))}
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {offers.expanded
-                  ? `Viser alle ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
+                  ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud – inntil ${offers.max} til sammen.`}
+                    ? `Viser ${Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud.`}
               </p>
               {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
                 <button
