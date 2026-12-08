@@ -1,4 +1,4 @@
-import { colaGroups, colaLabel, colaPack } from "@/lib/colaPacks";
+import { colaGroups, colaLabel, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { bestVisibleCola, quickAddProduct } from "@/lib/mobileCards";
 import AddToListButton from "@/components/home/AddToListButton";
 import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
@@ -291,7 +291,7 @@ export default function Search() {
               <summary className="min-h-[44px] cursor-pointer text-[#165D39]">
                 <span className="inline-flex max-w-full items-center gap-3 align-middle">
                   <ProductThumb product={winner?.shared ? first.product : winner?.product || first.product} size={44} alt="" />
-                  <span><strong className="block">Coca-Cola {variant}</strong>
+                  <span><strong className="block">{drinkTitle(variant)}</strong>
                     {winner && <span className="block text-sm text-slate-800">
                       <span className="block font-semibold text-[#165D39]">{winner.compared > 1 ? "Laveste viste literpris" : "Registrert literpris"}</span>
                       <strong>{country === "SE" ? "ca. " : ""}{formatKr(winner.perLitre)}/l</strong> · {colaLabel(winner)}
