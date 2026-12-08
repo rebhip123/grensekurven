@@ -17,7 +17,7 @@ export default function ProductRowPrice({ vm }) {
       {/* Er beløpet allerede per kg/l, er enhetsprisen den samme summen. */}
       {vm.unitText && !/^\s*\//.test(vm.amountSuffix || "") && (
         <span className="block break-words text-sm leading-snug text-slate-600">
-          {vm.unitText}
+          <span className="sr-only">Enhetspris </span>{vm.unitText}
         </span>
       )}
       {vm.priceTypeLine && (
