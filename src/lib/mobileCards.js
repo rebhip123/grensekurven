@@ -1,0 +1,40 @@
+import { colaPack, colaOptions, bestPerLitre } from "./colaPacks.js";
+import { freshnessStatus, packageCost } from "./pricing.js";
+
+// Quick-add is deliberately limited to a documented Swedish sale package.
+// A shared offer, loose weight or multi-buy must be opened to choose quantity.
+export function quickAddProduct(vm) {
+  const p = vm?.product, o = vm?.display;
+  if (!p?.id || p.country !== "SE" || p.is_demo || p.is_sample ||
+      vm.demo || p.package_uncertain || p.is_variant_group || p.sold_by_weight ||
+      !(Number(p.quantity) > 0) || !p.unit || !o ||
+      o.product_id !== p.id || o.store_country !== "SE" || o.currency !== "SEK" ||
+      o.is_demo || o.is_sample || o.is_current !== true ||
+      !["regular", "offer"].includes(o.price_type) || o.price_basis !== "package" ||
+      Number(o.min_packages ?? 1) !== 1 || o.membership_required ||
+      o.max_packages || o.conditions || freshnessStatus(o).key !== "fresh" ||
+      !(packageCost(o, 1) > 0)) return null;
+  return p;
+}
+
+// Only the current, filtered and loaded search results are considered.
+// The exact validated shared tray may compete but is never silently quick-added.
+export function bestVisibleCola(rows, rate, variant, country, now = Date.now()) {
+  if (!["SE", "NO"].includes(country) || !["Original", "Zero"].includes(variant)) return null;
+  const candidates = rows.filter(vm => {
+    const p = vm.product, o = vm.display, pack = colaPack(p);
+    return pack && p.country === country && !p.is_sample && !vm.demo &&
+      (pack.shared || pack.variant === variant) && !p.sold_by_weight &&
+      o?.product_id === p.id && o.store_country === country &&
+      o.is_current === true && !o.is_demo && !o.is_sample &&
+      ["regular", "offer"].includes(o.price_type) && o.price_basis === "package" &&
+      Number(o.min_packages ?? 1) === 1 && !o.membership_required &&
+      (pack.shared ? o.location_verified === true : !o.conditions && !o.max_packages);
+  });
+  const options = colaOptions(candidates.map(vm => vm.product),
+    candidates.map(vm => vm.display), rate, variant, "Alle", 1, now);
+  const winner = bestPerLitre(options);
+  if (!winner) return null;
+  const vm = candidates.find(v => v.product.id === winner.product.id && v.display.id === winner.obs.id);
+  return vm ? { ...winner, vm, compared: options.filter(r => !r.shared || r.confirmedTray).length } : null;
+}
