@@ -1,3 +1,4 @@
+import { colaPack, colaLabel } from "@/lib/colaPacks";
 import ProductThumb from "@/components/ProductThumb";
 import { productImageChoice } from "@/lib/productIllustration";
 import { packageText } from "@/lib/pricing";
@@ -15,17 +16,19 @@ const SOURCE_NAMES = {
 export default function ProductHero({ product }) {
   // Vises bare når varen mangler eget bilde og vi derfor bruker et generelt
   // varebilde i stedet. Ekte produktbilde gir ingen slik merknad.
+  const pack = colaPack(product);
+  const known = pack && !pack.shared;
   const illustrated = productImageChoice(product).kind === "illustration";
   return (
     <>
       <div className="mt-3 flex items-start gap-4">
-        <ProductThumb product={product} size={96} alt={product.name} />
+        <ProductThumb product={product} size={known ? 64 : 96} alt={product.name} />
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-slate-900">
-            {product.name}
+            {known ? `Coca-Cola ${pack.variant}` : product.name}
           </h1>
           <p className="mt-1 break-words text-[15px] leading-snug text-slate-600">
-            {[product.brand, packageText(product)].filter(Boolean).join(" · ")}
+            {known ? colaLabel(pack) : [product.brand, packageText(product)].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
