@@ -21,18 +21,47 @@ const byCode = new Map();
 for (const [variant, kind, ml, count, ...codes] of packs) {
   for (const code of codes) byCode.set(code, { variant, kind, ml, count });
 }
+// Pepsi Max records reviewed in the 4 and 7 December comparison exports.
+// Unknown container types remain unspecified; volume is never guessed from name.
+const pepsiCodes = new Map([
+  ["7044618874687", { ml: 1500, count: 4, kind: "Flaske" }],
+  ["7044614876173", { ml: 330, count: 10, kind: "Uspesifisert" }],
+  ["7044610876290", { ml: 330, count: 1, kind: "Uspesifisert" }],
+  ["7044610874661", { ml: 500, count: 1, kind: "Uspesifisert" }],
+  ["7044610874685", { ml: 1500, count: 1, kind: "Uspesifisert" }],
+]);
+const pepsiIds = new Map([
+  ["6b1301cd2a5d16d0b3f89c34", { ml: 1500, count: 4, kind: "Uspesifisert", country: "NO" }],
+  ["6b0d03b5ffa5c9afdef1e6c2", { ml: 1500, count: 8, kind: "Uspesifisert", country: "SE" }],
+]);
+export function drinkTitle(variant) {
+  return ["Original", "Zero"].includes(variant) ? "Coca-Cola " + variant : variant;
+}
+function pepsiPack(p) {
+  const name = String(p.name || "").trim().replace(/\s+/g, " ");
+  // Exact variant, not Lemon/Lime/Caffeine Free or any mixed promotion.
+  // Only the exact reviewed Oda pack may include the known size in the name.
+  if (!/^pepsi max$/i.test(name) &&
+      !(p.id === "6b1301cd2a5d16d0b3f89c34" && /^pepsi max 4 x 1[,.]5\s*l$/i.test(name))) return null;
+  if (p.brand && !/^pepsi(?: max)?$/i.test(p.brand.trim())) return null;
+  if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
+  const barcode = String(p.barcode || "");
+  const known = barcode ? pepsiCodes.get(barcode) : pepsiIds.get(p.id);
+  if (!known || (known.country && known.country !== p.country)) return null;
+  return { ...known, variant: "Pepsi Max" };
+}
 const tray = "6b163deedafcbdf2cbc2162a";
 const odaTen = "6b1301d9b52c2dee241cdab8";
 export const colaFilter = {
-  $or: [{ barcode: { $in: [...byCode.keys()] } }, { id: { $in: [tray, odaTen] } }],
+  $or: [{ barcode: { $in: [...byCode.keys(), ...pepsiCodes.keys()] } }, { id: { $in: [tray, odaTen, ...pepsiIds.keys()] } }],
 };
 
 export function colaPack(p) {
-  if (!p || p.is_demo || p.package_uncertain) return null;
+  if (!p || p.is_demo || p.is_sample || p.package_uncertain) return null;
   const pack = p.id === tray && p.is_variant_group
     ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
     : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
-    : byCode.get(String(p.barcode));
+    : byCode.get(String(p.barcode)) || pepsiPack(p);
   if (!pack || (p.is_variant_group && !pack.shared)) return null;
   const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
   if (total !== pack.count * pack.ml) return null;
@@ -75,13 +104,14 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
   for (const obs of prices) {
     const product = index.get(obs.product_id);
     const pack = colaPack(product);
-    if (!pack || (!pack.shared && pack.variant !== variant)) continue;
+    if (!pack || (pack.shared ? !["Original", "Zero"].includes(variant) : pack.variant !== variant)) continue;
     if (kind !== "Alle" && kind !== pack.kind) continue;
     const country = product.country;
     if (!["NO", "SE"].includes(country) || country !== obs.store_country ||
         obs.currency !== (country === "SE" ? "SEK" : "NOK") ||
         (country === "SE" && !validRate)) continue;
-    if (!obs.is_current || freshnessStatus(obs, now).key !== "fresh" ||
+    if (!obs.is_current || obs.is_sample || freshnessStatus(obs, now).key !== "fresh" ||
+        (variant === "Pepsi Max" && obs.conditions) ||
         !["regular", "offer", "multiprice"].includes(obs.price_type) ||
         !["package", "bundle"].includes(obs.price_basis) || obs.membership_required ||
         (obs.price_type !== "regular" && !obs.valid_until)) continue;
