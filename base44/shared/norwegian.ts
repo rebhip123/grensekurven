@@ -3,6 +3,7 @@ import { fetchAndStoreRate } from "./exchange.ts";
 import { resolveCapsuleAmount } from "./capsulePackage.ts";
 import { validateMenyUrls } from "./targetedMeny.ts";
 import { approvedMenyTargets } from "./approvedMenyTargets.js";
+import { ordinaryMenyObservation, verifiedReplacement } from "./menyObservationSafety.js";
 
 // Norsk prisinnhenting fra MENYs offentlige nettsider (sitemap + produktsider
 // med JSON-LD), uten innlogging eller omgåelse av sperrer. Tilgang til en
@@ -708,6 +709,7 @@ async function loadMenyCatalog(base44, log) {
       cursor = res.next_cursor;
       if (!cursor) break;
     }
+    if (cursor) throw new Error("Ufullstendig produktliste");
   } catch (e) {
     log.errors.push("Eksisterende varer: " + (e.message || String(e)));
     return { keys, lastChecked, products };
@@ -732,6 +734,7 @@ async function loadMenyCatalog(base44, log) {
         cursor = res.next_cursor;
         if (!cursor) break;
       }
+      if (cursor) throw new Error("Ufullstendig prisoversikt");
     }
   } catch (e) {
     log.errors.push("Kontrolltidspunkt: " + (e.message || String(e)));
@@ -1043,11 +1046,15 @@ export async function syncMenyPrices(
         100,
       )
     : [];
-  const currentObs = new Map(
-    existingObs
-      .filter((o) => o.is_current && o.store_id === store.id)
-      .map((o) => [o.product_id, o]),
-  );
+  const currentObs = new Map();
+  const ambiguousCurrent = new Set();
+  for (const o of existingObs) {
+    if (!o.is_current || o.store_id !== store.id) continue;
+    if (!ordinaryMenyObservation(o,store.id) || currentObs.has(o.product_id)) {
+      ambiguousCurrent.add(o.product_id);
+    }
+    currentObs.set(o.product_id,o);
+  }
   const obsToCreate = [];
   const obsToUpdate = [];
   const obsToArchive = [];
@@ -1061,6 +1068,10 @@ export async function syncMenyPrices(
           item.unit.toLowerCase()
         ] || null
       : null;
+    if (ambiguousCurrent.has(product.id)) {
+      log.errors.push("Flere eller avvikende gjeldende MENY-priser; beholdes til kontroll: "+product.id);
+      continue;
+    }
     const existing = currentObs.get(product.id);
     if (!existing) {
       obsToCreate.push({
@@ -1138,8 +1149,20 @@ export async function syncMenyPrices(
     log.observations_created = obsToCreate.length;
   }
   if (obsToArchive.length) {
-    await base44.entities.PriceObservations.updateMany(
-      { id: { $in: obsToArchive } },
+    const oldById = new Map(existingObs.map(o=>[o.id,o]));
+    const replacementByProduct = new Map(obsToCreate.map(o=>[o.product_id,o]));
+    // If the write failed or the read-back is incomplete, keep all old prices.
+    const persisted = await chunkedFilter(base44,"PriceObservations","product_id",
+      [...replacementByProduct.keys()],100);
+    const verifiedIds = obsToArchive.filter(id=>{
+      const old = oldById.get(id);
+      const expected = old && replacementByProduct.get(old.product_id);
+      const ok = verifiedReplacement(expected,persisted,id);
+      if (!ok) log.errors.push("Ny MENY-pris ikke bekreftet lagret; gammel beholdes: "+id);
+      return ok;
+    });
+    if (verifiedIds.length) await base44.entities.PriceObservations.updateMany(
+      { id: { $in: verifiedIds }, is_current:true, source:"meny", store_id:store.id },
       { $set: { is_current: false } },
     );
   }
