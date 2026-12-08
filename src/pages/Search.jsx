@@ -288,14 +288,14 @@ export default function Search() {
                 else active.delete(variant);
                 expanded.set(page, active);
               }}>
-              <summary className="cursor-pointer text-[#165D39]">
+              <summary className="min-h-[44px] cursor-pointer text-[#165D39]">
                 <span className="inline-flex max-w-full items-center gap-3 align-middle">
                   <ProductThumb product={winner?.shared ? first.product : winner?.product || first.product} size={44} alt="" />
                   <span><strong className="block">Coca-Cola {variant}</strong>
                     {winner && <span className="block text-sm text-slate-800">
                       <span className="block font-semibold text-[#165D39]">{winner.compared > 1 ? "Laveste viste literpris" : "Registrert literpris"}</span>
                       <strong>{country === "SE" ? "ca. " : ""}{formatKr(winner.perLitre)}/l</strong> · {colaLabel(winner)}
-                      <span className="block">{country === "SE" ? "ca. " : ""}{formatKr(winner.nok)} per pakke · {winner.vm.priceText}</span>
+                      <span className="block">{country === "SE" ? "ca. " : ""}{formatKr(winner.nok)} per pakke{country === "SE" ? ` · ${winner.vm.priceText}` : ""}</span>
                       <span className="block">{winner.vm.sourceLine}</span>
                       {winner.shared && <span className="block">Fellestilbud · Original eller Zero</span>}
                       {winner.obs.valid_until && <span className="block text-amber-800">Til og med {fmtDate(winner.obs.valid_until)}</span>}
