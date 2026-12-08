@@ -94,7 +94,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
 
 // Bare kortets egen prisforskjellblokk, slik at farger ikke leses fra sidene.
 function diffBlock(html) {
-  const start = html.indexOf('<div class="mt-3 rounded-2xl');
+  const start = html.indexOf('<div data-testid="home-price-difference"');
   assert.ok(start >= 0, "fant ikke prisforskjellblokken");
   const end = html.indexOf("</div>", start);
   assert.ok(end > start, "prisforskjellblokken ble ikke lukket");
