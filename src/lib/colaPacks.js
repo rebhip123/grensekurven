@@ -1,0 +1,90 @@
+import { freshnessStatus, packageCost, rateStatus, convertSekToNok } from "./pricing.js";
+
+// Reviewed packs only. Total quantity is already for the whole package.
+const packs = [
+  ["Original", "Boks", 330, 1, "5000112637380"],
+  ["Original", "Boks", 330, 4, "5000112664331"],
+  ["Original", "Boks", 330, 6, "5449000259110"],
+  ["Original", "Boks", 330, 10, "5449000273536"],
+  ["Original", "Boks", 330, 20, "5000112697667"],
+  ["Original", "Flaske", 500, 1, "5000112636833"],
+  ["Original", "Flaske", 1500, 1, "5000112636864", "5000112689808"],
+  ["Original", "Flaske", 1500, 4, "7090000248093", "5000112690552"],
+  ["Zero", "Boks", 330, 1, "5000112637397", "5000112696677", "5000112637939"],
+  ["Zero", "Boks", 330, 4, "5000112664379"],
+  ["Zero", "Boks", 330, 10, "5449000273543"],
+  ["Zero", "Flaske", 500, 1, "5000112636840"],
+  ["Zero", "Flaske", 1500, 1, "5000112636871", "5000112689792"],
+  ["Zero", "Flaske", 1500, 4, "7090000248123"],
+];
+const byCode = new Map();
+for (const [variant, kind, ml, count, ...codes] of packs) {
+  for (const code of codes) byCode.set(code, { variant, kind, ml, count });
+}
+const tray = "6b163deedafcbdf2cbc2162a";
+const odaTen = "6b1301d9b52c2dee241cdab8";
+export const colaFilter = {
+  $or: [{ barcode: { $in: [...byCode.keys()] } }, { id: { $in: [tray, odaTen] } }],
+};
+
+export function colaPack(p) {
+  if (!p || p.is_demo || p.package_uncertain) return null;
+  const pack = p.id === tray && p.is_variant_group
+    ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
+    : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
+    : byCode.get(String(p.barcode));
+  if (!pack || (p.is_variant_group && !pack.shared)) return null;
+  const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
+  if (total !== pack.count * pack.ml) return null;
+  if (p.pack_count != null && p.pack_count !== "" && Number(p.pack_count) !== pack.count &&
+      !(p.id === odaTen && Number(p.pack_count) === 1)) return null;
+  return { ...pack, total };
+}
+
+// Each option buys one pack size at a single store. No mixing across offers.
+export function colaOptions(products, prices, rate, variant, kind, target, now = Date.now()) {
+  if (!Number.isSafeInteger(target) || target <= 0) return [];
+  const index = new Map(products.map(p => [p.id, p]));
+  const best = new Map();
+  const validRate = rateStatus(rate, now).key === "valid";
+  for (const obs of prices) {
+    const product = index.get(obs.product_id);
+    const pack = colaPack(product);
+    if (!pack || (!pack.shared && pack.variant !== variant)) continue;
+    if (kind !== "Alle" && kind !== pack.kind) continue;
+    const country = product.country;
+    if (!["NO", "SE"].includes(country) || country !== obs.store_country ||
+        obs.currency !== (country === "SE" ? "SEK" : "NOK") ||
+        (country === "SE" && !validRate)) continue;
+    if (!obs.is_current || freshnessStatus(obs, now).key !== "fresh" ||
+        !["regular", "offer", "multiprice"].includes(obs.price_type) ||
+        !["package", "bundle"].includes(obs.price_basis) || obs.membership_required ||
+        (obs.price_type !== "regular" && !obs.valid_until)) continue;
+    const group = Number(obs.min_packages ?? 1);
+    if (!Number.isSafeInteger(group) || group < 1 ||
+        ((obs.price_type === "multiprice" || obs.price_basis === "bundle") && group < 2)) continue;
+    const qty = Math.ceil(target / (pack.total * group)) * group;
+    const cost = packageCost(obs, qty);
+    if (!(cost > 0)) continue;
+    const nok = country === "SE" ? convertSekToNok(cost, rate, now) : cost;
+    if (!Number.isFinite(nok) || nok <= 0) continue;
+    const volume = qty * pack.total / 1000;
+    const key = [country, pack.kind, pack.count, pack.ml, group, !!pack.shared].join("-");
+    const row = { ...pack, country, key, obs, qty, group, volume, nok, perLitre: nok / volume };
+    if (!best.has(key) || best.get(key).nok > nok) best.set(key, row);
+  }
+  return [...best.values()].sort((a, b) => a.nok - b.nok || a.perLitre - b.perLitre);
+}
+
+// Compare the cheapest whole-pack carts separately from equal-volume value.
+export function colaDifference(rows, target) {
+  const local = country => rows.filter(r => !r.shared && r.country === country);
+  const no = local("NO");
+  const se = local("SE");
+  if (!no.length || !se.length) return null;
+  const lowest = list => Math.min(...list.map(row => row.perLitre));
+  return {
+    basket: no[0].nok - se[0].nok,
+    sameVolume: (lowest(no) - lowest(se)) * target / 1000,
+  };
+}
