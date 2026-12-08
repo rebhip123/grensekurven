@@ -41,6 +41,31 @@ export function colaPack(p) {
   return { ...pack, total };
 }
 
+// Only rank a shared tray when the actual ad names both variants and
+// documents the reviewed pack and purchase limit. The source has a Cola-Cola typo.
+function confirmedTray(obs) {
+  if (obs.source !== "store_offers" || obs.store_name !== "Nordby Supermarket" ||
+      obs.price_type !== "offer" || obs.price_basis !== "package" ||
+      Number(obs.min_packages) !== 1 || Number(obs.max_packages) !== 5) return false;
+  try {
+    const ad = typeof obs.raw === "string" ? JSON.parse(obs.raw) : obs.raw;
+    return ad?.valid_until === obs.valid_until &&
+      /^Coca-Cola *\/ *Co[cl]a-Cola Zero Sugar$/i.test(ad.name) &&
+      /^24 *x *0,33 liter, Retro$/i.test(ad.description);
+  } catch {
+    return false;
+  }
+}
+
+export function rankedColaRows(rows) {
+  return rows.filter(row => !row.shared || row.confirmedTray);
+}
+
+export function bestPerLitre(rows) {
+  return rankedColaRows(rows).reduce((best, row) =>
+    !best || row.perLitre < best.perLitre ? row : best, null);
+}
+
 // Each option buys one pack size at a single store. No mixing across offers.
 export function colaOptions(products, prices, rate, variant, kind, target, now = Date.now()) {
   if (!Number.isSafeInteger(target) || target <= 0) return [];
@@ -70,7 +95,7 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
     if (!Number.isFinite(nok) || nok <= 0) continue;
     const volume = qty * pack.total / 1000;
     const key = [country, pack.kind, pack.count, pack.ml, group, !!pack.shared].join("-");
-    const row = { ...pack, country, key, obs, qty, group, volume, nok, perLitre: nok / volume };
+    const row = { ...pack, product, confirmedTray: !!pack.shared && confirmedTray(obs), country, key, obs, qty, group, volume, nok, perLitre: nok / volume };
     if (!best.has(key) || best.get(key).nok > nok) best.set(key, row);
   }
   return [...best.values()].sort((a, b) => a.nok - b.nok || a.perLitre - b.perLitre);
@@ -78,7 +103,7 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
 
 // Compare the cheapest whole-pack carts separately from equal-volume value.
 export function colaDifference(rows, target) {
-  const local = country => rows.filter(r => !r.shared && r.country === country);
+  const local = country => rankedColaRows(rows).filter(r => r.country === country);
   const no = local("NO");
   const se = local("SE");
   if (!no.length || !se.length) return null;
