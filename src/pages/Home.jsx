@@ -165,13 +165,13 @@ export default function Home() {
   };
 
   return (
-    <div className="px-4 pt-5">
+    <div className="px-3 pt-3 sm:px-4">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
         <Image
           src={PIG_URL}
           alt="Grensekurven-gris med kr-mynt og strikkelue"
-          className="h-14 w-14 shrink-0"
+          className="h-12 w-12 shrink-0"
           fittingType="fit"
         />
         <div className="min-w-0">
@@ -185,7 +185,7 @@ export default function Home() {
       </header>
 
       {/* 2. Søk høyt på siden – samme søkeflyt som før */}
-      <form onSubmit={submitSearch} role="search" className="mt-4">
+      <form onSubmit={submitSearch} role="search" className="mt-2">
         <div className="flex items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
           <Search size={20} className="shrink-0 text-[#165D39]" />
           <input
@@ -205,59 +205,8 @@ export default function Home() {
         </div>
       </form>
 
-      {/* 3. Kategorier fra det eksisterende utvalget */}
-      <section aria-label="Kategorier" className="mt-3">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORY_LINKS.map((category) => (
-            <Link
-              key={category.id}
-              to={`/sok?kategori=${category.id}`}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-            >
-              <CategoryIcon
-                category={category.id}
-                size={16}
-                className="text-[#165D39]"
-              />
-              {category.name}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
-      <HomeComparisons onListChange={refreshListSummary} />
-
-      {/* 5. Fire snarveier i to kolonner */}
-      <section className="mt-6 grid grid-cols-2 gap-3">
-        {shortcuts.map(({ label, icon: Icon, action }) => (
-          <button
-            key={label}
-            onClick={action}
-            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6]">
-              <Icon size={17} strokeWidth={1.8} className="text-[#165D39]" />
-            </span>
-            <span className="text-sm font-bold text-slate-900">{label}</span>
-          </button>
-        ))}
-      </section>
-
-      {/* 6. Din handleliste – samme tall og prisdekning som før */}
-      <section className="mt-6">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
-      </section>
-
       {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
-      <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
+      <section id="ukens-tilbud" className="mt-4 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">
           Gjeldende tilbud fra verifiserte lokale butikker.
@@ -299,7 +248,7 @@ export default function Home() {
           </div>
         )}
 
-        <div className="mt-3 space-y-3">
+        <div className="mt-2 space-y-2">
           {offers == null && (
             <p className="py-4 text-center text-xs text-slate-400" role="status">
               Henter tilbud …
@@ -308,7 +257,7 @@ export default function Home() {
 
           {offers && offers.items.length > 0 && (
             <>
-              {offers.items.map(({ obs, view, product }) => (
+              {(showAllOffers ? offers.items : offers.items.slice(0, 3)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
                   view={view}
@@ -320,21 +269,21 @@ export default function Home() {
               ))}
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {offers.expanded
-                  ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
+                  ? `Viser alle ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${offers.shown} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${offers.shown} av ${offers.total} gyldige tilbud – inntil ${offers.max} til sammen.`}
+                    ? `Viser ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${showAllOffers ? offers.shown : Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud – inntil ${offers.max} til sammen.`}
               </p>
-              {offers.hasMore && (
+              {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(true)}
                   className="inline-flex min-h-[44px] items-center rounded-full border border-[#E5E0D5] bg-white px-4 text-sm font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
                 >
-                  Vis alle {offers.total} gyldige tilbud
+                  Se alle {offers.total} tilbud
                 </button>
               )}
-              {offers.expanded && offers.total > offers.max && (
+              {offers.expanded && offers.total > 3 && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(false)}
@@ -378,6 +327,58 @@ export default function Home() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
+      <HomeComparisons onListChange={refreshListSummary} />
+
+      {/* 3. Kategorier fra det eksisterende utvalget */}
+      <section aria-label="Kategorier" className="mt-4">
+        <h2 className="mb-2 text-base font-bold text-slate-900">Varekategorier</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {[...CATEGORY_LINKS].sort((a, b) => { const order = ["drinks", "meat", "baby", "dairy", "sweets", "coffee", "pantry", "produce"]; return order.indexOf(a.id) - order.indexOf(b.id); }).map((category) => (
+            <Link
+              key={category.id}
+              to={`/sok?kategori=${category.id}`}
+              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+            >
+              <CategoryIcon
+                category={category.id}
+                size={16}
+                className="text-[#165D39]"
+              />
+              {category.id === "drinks" ? "Drikke og brett" : category.name}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Fire snarveier i to kolonner */}
+      <section className="mt-6 grid grid-cols-2 gap-3">
+        {shortcuts.map(({ label, icon: Icon, action }) => (
+          <button
+            key={label}
+            onClick={action}
+            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6]">
+              <Icon size={17} strokeWidth={1.8} className="text-[#165D39]" />
+            </span>
+            <span className="text-sm font-bold text-slate-900">{label}</span>
+          </button>
+        ))}
+      </section>
+
+      {/* 6. Din handleliste – samme tall og prisdekning som før */}
+      <section className="mt-6">
+        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+        {listSummary == null ? (
+          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
+            Henter handlelisten …
+          </p>
+        ) : (
+          <HomeListCard summary={listSummary} />
+        )}
       </section>
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
