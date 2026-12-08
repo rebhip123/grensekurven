@@ -113,3 +113,26 @@ export function colaDifference(rows, target) {
     sameVolume: (lowest(no) - lowest(se)) * target / 1000,
   };
 }
+
+export function colaLabel(pack) {
+  const size = pack.ml >= 1000 ? String(pack.ml / 1000).replace(".", ",") + " l" : pack.ml / 10 + " cl";
+  return pack.count > 1 ? pack.count + " × " + size : size;
+}
+
+// Group the visible results only. Each row keeps its own navigation ID.
+export function colaGroups(rows) {
+  const groups = [];
+  const variants = new Map();
+  for (const row of rows) {
+    const pack = colaPack(row.product);
+    const variant = pack && !pack.shared && !row.demo ? pack.variant : null;
+    if (variant && variants.has(variant)) {
+      variants.get(variant).items.push(row);
+    } else {
+      const group = { variant, items: [row] };
+      groups.push(group);
+      if (variant) variants.set(variant, group);
+    }
+  }
+  return groups;
+}
