@@ -42,7 +42,27 @@ test("quick-add blocks ambiguous products and conditioned prices", () => {
     { display: { min_packages: 2 } }, { display: { membership_required: true } },
     { display: { conditions: "Kun med kupong" } }, { display: { product_id: "different" } },
   ]) assert.equal(quickAddProduct({ product: { ...vm.product, ...extra.product },
-    display: { ...vm.display, ...extra.display } }), null);
-  const current = { ...vm, display: { ...vm.display, confirmed_at: new Date().toISOString() } };
-  assert.equal(quickAddProduct(current)?.id, "one");
+    display: { ...vm.display, ...extra.display } }, now), null);
+  assert.equal(quickAddProduct(vm, now)?.id, "one");
+  assert.equal(quickAddProduct({ ...vm, display: { ...vm.display, price_type: "offer" } }, now), null);
+  assert.equal(quickAddProduct(vm, Date.parse("2027-02-01")), null);
+});
+
+test("verified shared tray ranks for both variants but cannot be quick-added", () => {
+  const tray = make("6b163deedafcbdf2cbc2162a", "", 7920, 79.95, {
+    product: { is_variant_group: true },
+    display: { price_type: "offer", source: "store_offers", store_name: "Nordby Supermarket",
+      location_verified: true, min_packages: 1, max_packages: 5, valid_until: "2026-12-13",
+      raw: JSON.stringify({ name: "Coca-Cola / Cola-Cola Zero Sugar",
+        description: "24x0,33 liter, Retro", valid_until: "2026-12-13" }) }
+  });
+  const bottle = make("bottle", "5000112636833", 500, 12);
+  for (const variant of ["Original", "Zero"]) {
+    assert.equal(bestVisibleCola([bottle, tray], rate, variant, "SE", now)?.shared, true);
+  }
+  assert.equal(quickAddProduct(tray, now), null);
+  for (const patch of [{ location_verified: false }, { raw: "{}" }, { max_packages: 4 }]) {
+    assert.equal(bestVisibleCola([bottle, { ...tray, display: { ...tray.display, ...patch } }],
+      rate, "Original", "SE", now)?.product.id, "bottle");
+  }
 });
