@@ -7,14 +7,16 @@ import { fmtDate } from "@/lib/pricing";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
 function MiniSide({ view, flag }) {
+  const unitAmount = /^\s*\//.test(view.amountSuffix || "");
+  const exactAmount = view.priceLabel !== "Vanlig pris" || view.validUntil || view.conditions.length > 0;
   return <div className="min-w-0">
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-col items-start gap-1">
       <ProductThumb product={view.product} size={56} alt="" />
       <span className="min-w-0 break-words text-sm font-semibold">{flag} {view.name}</span>
     </div>
     <p className="break-words text-xs text-slate-600">{view.brand} · {view.packageLabel}</p>
-    <p className="break-words text-sm font-bold">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</p>
-    <p className="break-words text-xs">{compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.unit : null })}{view.amountSuffix}</p>
+    {!unitAmount && <p className="break-words text-sm font-bold">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</p>}
+    <p className="break-words text-xs">{exactAmount ? view.amountText : compactNokText(view.amountText, { unit: unitAmount ? view.amountSuffix.trim().slice(1) : null })}{view.amountSuffix}</p>
     {view.original && <p className="text-xs">{view.original}</p>}
     <p className="break-words text-xs text-slate-600">{view.storeLine || view.sourceLabel}</p>
     {(view.priceLabel !== "Vanlig pris" || view.validUntil) && <p className="break-words text-xs font-medium text-amber-800">{view.priceLabel}{view.validUntil ? " · Til " + fmtDate(view.validUntil) : ""}</p>}
