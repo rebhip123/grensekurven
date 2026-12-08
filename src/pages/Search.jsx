@@ -1,4 +1,7 @@
 import { colaGroups, colaLabel, colaPack } from "@/lib/colaPacks";
+import { bestVisibleCola, quickAddProduct } from "@/lib/mobileCards";
+import AddToListButton from "@/components/home/AddToListButton";
+import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -273,11 +276,11 @@ export default function Search() {
             <ProductRow key={first.product.id} vm={first} onClick={() => openProduct(first.product.id)} />
           );
           const page = pages[0];
-          const example = items.find(vm => vm.status === "ok" && vm.unitText &&
-            vm.display?.price_type === "regular" && !vm.priceNotice &&
-            !vm.conditions?.length && vm.display.price_basis === "package");
+          const winner = bestVisibleCola(rows, catalog?.rate, variant, country);
+          const quick = winner && !winner.shared ? quickAddProduct(winner.vm) : null;
           return (
-            <details key={filterKey + variant} className="rounded-xl border bg-white p-2.5"
+            <article key={filterKey + variant} className="rounded-xl border bg-white p-2.5">
+            <details
               open={expanded.get(page)?.has(variant) || false}
               onToggle={event => {
                 const active = expanded.get(page) || new Set();
@@ -287,15 +290,22 @@ export default function Search() {
               }}>
               <summary className="cursor-pointer text-[#165D39]">
                 <span className="inline-flex max-w-full items-center gap-3 align-middle">
-                  <ProductThumb product={first.product} size={44} alt="" />
+                  <ProductThumb product={winner?.shared ? first.product : winner?.product || first.product} size={44} alt="" />
                   <span><strong className="block">Coca-Cola {variant}</strong>
-                    {example && <span className="block text-sm text-slate-800">
-                      {colaLabel(colaPack(example.product))} · {example.unitText}
+                    {winner && <span className="block text-sm text-slate-800">
+                      <span className="block font-semibold text-[#165D39]">{winner.compared > 1 ? "Laveste viste literpris" : "Registrert literpris"}</span>
+                      <strong>{country === "SE" ? "ca. " : ""}{formatKr(winner.perLitre)}/l</strong> · {colaLabel(winner)}
+                      <span className="block">{country === "SE" ? "ca. " : ""}{formatKr(winner.nok)} per pakke · {winner.vm.priceText}</span>
+                      <span className="block">{winner.vm.sourceLine}</span>
+                      {winner.shared && <span className="block">Fellestilbud · Original eller Zero</span>}
+                      {winner.obs.valid_until && <span className="block text-amber-800">Til og med {fmtDate(winner.obs.valid_until)}</span>}
+                      {offerConditions(winner.obs).length > 0 && <span className="block text-amber-800">{offerConditions(winner.obs).join(" · ")}</span>}
                     </span>}
                     <span className="text-sm">{items.length} treff · Se pakninger</span>
                   </span>
                 </span>
               </summary>
+              {winner?.shared && <button type="button" className="mt-2 block min-h-[44px] w-full border-t text-left text-sm font-semibold text-[#165D39]" onClick={() => openProduct(winner.product.id)}>Se fellestilbudet · {colaLabel(winner)}</button>}
               {items.map(vm => (
                 <button type="button" key={vm.product.id} onClick={() => openProduct(vm.product.id)}
                   className="mt-2 block w-full border-t py-2 text-left text-sm">
@@ -311,6 +321,8 @@ export default function Search() {
                 </button>
               ))}
             </details>
+            {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact />}
+            </article>
           );
         })}
       </div>
