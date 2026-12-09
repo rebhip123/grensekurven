@@ -337,7 +337,7 @@ export default function ShoppingList() {
 
   if (!list) {
     return (
-      <div className="px-3 pt-3">
+      <div className="px-2 pt-2 sm:px-4">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
@@ -472,7 +472,7 @@ export default function ShoppingList() {
         </section>
       )}
 
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 space-y-1.5">
         {rows.map((r) => {
           const view = shoppingRowView(r, { obsByProduct, rate });
           return (
