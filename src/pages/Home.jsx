@@ -198,7 +198,7 @@ export default function Home() {
       <section id="ukens-tilbud" className="mt-4 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">
-          Gjeldende tilbud fra verifiserte lokale butikker.
+          Lokale svenske tilbud – også uten norsk sammenligningspris.
         </p>
 
         {offers && offers.stores.length > 0 && (
@@ -251,6 +251,8 @@ export default function Home() {
                   key={obs.id}
                   view={view}
                   product={product}
+                  obs={obs}
+                  onAdded={refreshListSummary}
                   onClick={() =>
                     product ? navigate(`/produkt/${product.id}`) : navigate("/sok")
                   }
