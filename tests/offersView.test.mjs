@@ -438,3 +438,17 @@ test("«vis alle» utvider utvalget til alle gyldige tilbud, medlem og flerkjøp
   const types = new Set(all.items.map((item) => item.obs.price_type));
   assert.deepEqual([...types].sort(), ["member", "multiprice", "offer"]);
 });
+
+test("standalone offers show kg/l prices only for documented fixed packs", () => {
+  const pack = { name: "Testkylling", quantity: 2, unit: "kg" };
+  assert.equal(offerCardView(obs({ price: 169.95 }), pack, RATE, NOW).unitPriceLine, "84,98 SEK/kg");
+  const drink = { name: "Testdrikke", quantity: 1500, unit: "ml" };
+  assert.equal(offerCardView(obs({ price: 22.5 }), drink, RATE, NOW).unitPriceLine, "15,00 SEK/l");
+  for (const flag of ["sold_by_weight", "package_uncertain", "is_variant_group", "is_demo", "is_sample"]) {
+    assert.equal(offerCardView(obs(), { ...pack, [flag]: true }, RATE, NOW).unitPriceLine, null);
+  }
+  for (const patch of [{ price_basis: "unit" }, { price_basis: "bundle", min_packages: 2 }, { min_packages: 2 }, { currency: "NOK" }]) {
+    assert.equal(offerCardView(obs(patch), pack, RATE, NOW).unitPriceLine, null);
+  }
+  assert.equal(offerCardView(obs(), { ...pack, quantity: 0 }, RATE, NOW).unitPriceLine, null);
+});
