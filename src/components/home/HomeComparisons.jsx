@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
 import { rankedPackageCards } from "@/lib/homePackageSavings";
+import { reviewedMeatDifference } from "@/lib/productDifferences";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import HomeCategorySections from "@/components/home/HomeCategorySections";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -50,9 +51,10 @@ export default function HomeComparisons({ onListChange, children }) {
 
   // Prefer documented equal-quantity purchases, not unrelated kg/l/stk savings.
   // Keep the full comparison list and category sections unchanged.
-  const ranked = rankedPackageCards(all);
+  const eligible = all.filter(card => !reviewedMeatDifference(card.noSide.product, card.seSide.product));
+  const ranked = rankedPackageCards(eligible);
   const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
-  const ordered = [...ranked.map(row => row.card), ...all.filter(card => !byMatch.has(card.match_id))];
+  const ordered = [...ranked.map(row => row.card), ...eligible.filter(card => !byMatch.has(card.match_id))];
   const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   const lead = ranked.length ? cards[0] : null;
   const rest = lead ? cards.slice(1) : cards;
@@ -118,7 +120,7 @@ export default function HomeComparisons({ onListChange, children }) {
       </details>
     </section>
     {children}
-    <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} onListChange={onListChange} />
+    <HomeCategorySections all={eligible} excluded={cards.map(card => card.match_id)} onListChange={onListChange} />
     </>
   );
 }
