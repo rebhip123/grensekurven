@@ -125,7 +125,7 @@ export function offerCardView(obs, product, rate, now = new Date()) {
   const packageValue = perPackagePrice(obs);
   const unitPriceLine = currency === "SEK" &&
     obs?.price_basis === "package" && min === 1 &&
-    !product?.sold_by_weight && !product?.package_uncertain &&
+    !product?.sold_by_weight && !product?.package_uncertain && !product?.is_variant_group &&
     !product?.is_demo && !product?.is_sample &&
     qty && ["kg", "l"].includes(qty.unit) && packageValue != null
       ? `${amount(packageValue / qty.qty)} SEK/${qty.unit}`
