@@ -1,0 +1,9 @@
+# AWS image pilot — 2026-12-09
+
+Owner-reported Base44 result (not an independent database read): both existing Ahlgrens Bilar Original 160 g records `6b17310bfd48f4950a991bcd` (NO) and `6b17310bfd48f4950a991bd1` (SE) were previously imageless and had image fields only updated. Image loaded and showed the correct product; existing attribution display worked without code change.
+
+GTIN 7310350109906; owner visually selected raw image ID 12. Owner supplied OFF API metadata: quantity 160 g, uploader `openfoodfacts-contributors`, 400 px derivative 321×400. Image: https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/731/035/010/9906/12.400.jpg . Source: https://world.openfoodfacts.org/product/7310350109906 . Archive license CC BY-SA 3.0; credit recorded as Open Food Facts contributors. No individual photographer established. The raw image ID is not the selected `front_en` derivative (ID 13), so retain the exact verified AWS URL.
+
+Last export baseline: 973 products, 400 with nonempty image_url. Expected 402 after the two updates assuming no intervening changes; verify by next export. No independent post-update price/match audit yet.
+
+Next candidates: Löfbergs Mellanrost 450 g (7310050001043), Kharisma 450 g (7310050001982), Philadelphia Original 200 g (4000339697908; retailer GTIN and variant equivalence not fully established). For each, check bucket list, actual front photo and quantity, exact raw image uploader from OFF API, license, receiver identity and missing image, then apply only image fields after successful load. No image ID guesses. No GTIN writes, price edits, matching edits, or new products. Keep Dabas/GS1 images on hold pending reuse permission. Batch owner browser checks where network access is unavailable to assistant. Do not publish or merge as part of image pilot.
