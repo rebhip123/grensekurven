@@ -240,7 +240,14 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(html, /kjedereferanse/);
     assert.match(html, /Legg til 1 pakke/);
     assert.doesNotMatch(render(same, false), /data-testid="home-compact-card"/);
-    assert.doesNotMatch(render(renderCard({ noPrice: 64.9, sePrice: 40 })), /data-testid="home-compact-card"/);
+    const unequal = render(renderCard({ noPrice: 64.9, sePrice: 40 }));
+    assert.match(unequal, /data-testid="home-compact-card"/);
+    assert.match(unequal, /Ulik pakning/);
+    assert.match(unequal, /400 g/);
+    assert.match(unequal, /500 g/);
+    assert.match(unequal, /Nötfärs 12%/);
+    assert.match(unequal, /Scan/);
+    assert.match(unequal, /Fettinnhold 14 % mot 12 %/);
     assert.doesNotMatch(render(renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true, noAge: 10 })), /data-testid="home-compact-card"/);
     const conditional = { ...same, view: { ...same.view, se: { ...same.view.se, alternative: "Medlemspris 30 SEK" } } };
     assert.doesNotMatch(render(conditional), /data-testid="home-compact-card"/);
