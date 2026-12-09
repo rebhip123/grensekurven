@@ -2,6 +2,8 @@
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  majesty: {id:"6af154576e8a94c2739bbe16",label:"Majesty baconterninger 500 g",url:"https://images.openfoodfacts.org/images/products/570/719/606/0515/front_sv.4.400.jpg",source:"https://world.openfoodfacts.org/product/5707196060515",credit:"Photo by macrofactor per Open Food Facts"},
+  melange: {id:"6af15455262933aa958af54f",label:"Melange Original 500 g, norsk emballasje",url:"https://images.openfoodfacts.org/images/products/703/611/000/9698/front_nb.25.400.jpg",source:"https://world.openfoodfacts.org/product/7036110009698",credit:"Photo by openfoodfacts-contributors per Open Food Facts"},
   pepsi: {id:"6b1301cd2a5d16d0b3f89c34",label:"Pepsi Max 4 × 1,5 l",url:"https://images.openfoodfacts.org/images/products/704/461/887/4687/front_en.6.400.jpg",source:"https://world.openfoodfacts.org/product/7044618874687",credit:"Photo by openfoodfacts-contributors per Open Food Facts"},
   jarlsberg: {id:"6b129f4ebea9e04792c1a940",label:"Jarlsberg hel bit 700 g",url:"https://images.openfoodfacts.org/images/products/703/801/005/3368/front_en.46.400.jpg",source:"https://world.openfoodfacts.org/product/7038010053368/jarlsberg-tine",credit:"Photo by macrofactor per Open Food Facts"},
   cola: {id:"6ae819cfd381e556767a0ca0",label:"Coca-Cola 500 ml",url:"https://images.openfoodfacts.org/images/products/000/007/351/3513/front_en.4.400.jpg",source:"https://world.openfoodfacts.org/product/0000073513513",credit:"© Open Food Facts-bidragsytere"},
@@ -9,6 +11,11 @@ const donors = {
   zeroCan: {id:"6add04310d48451d913300a7",label:"Coca-Cola Zero 330 ml",url:"https://images.openfoodfacts.org/images/products/500/011/263/7939/front_sv.4.400.jpg",source:"https://world.openfoodfacts.org/product/5000112637939",credit:"© Open Food Facts-bidragsytere"},
 };
 const recipients = new Map();
+// 2026-12-09 Products_export (18).csv: same named product and package
+// across store-specific rows. No GTIN verification; reference only.
+recipients.set("6af15458e97fffe652df51f6",["majesty","Baconterninger","Majesty",500,"g","500 g","Majesty, 500 g","",false]);
+for (const id of ["6af15458e97fffe652df5201","6af154576e8a94c2739bbe22"])
+  recipients.set(id,["melange","Melange","",500,"g","500 g","500 g","",false]);
 for (const id of ["6b163df272ae8f61a58947e6","6b0d03b5ffa5c9afdef1e6c2","6af15455262933aa958af544"])
   recipients.set(id,["pepsi","Pepsi Max","",12,"l","8x1,5 liter","8x1,5 liter","",false]);
 for (const [id,description] of [
