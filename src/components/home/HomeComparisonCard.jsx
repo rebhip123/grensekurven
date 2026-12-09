@@ -1,3 +1,4 @@
+import { compactPhotoSides } from "@/lib/referenceImages";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 import { Link } from "react-router-dom";
 import ProductThumb from "@/components/ProductThumb";
@@ -158,15 +159,10 @@ function CompactSide({ country, view, unitBasis }) {
 }
 
 function CardPhotos({ no, se }) {
-  // One picture is enough when only one product has a photo or when both
-  // records have the exact same URL. Always label which product is depicted.
-  const noPhoto = typeof no.product.image_url === "string" && no.product.image_url.trim();
-  const sePhoto = typeof se.product.image_url === "string" && se.product.image_url.trim();
-  const sides = noPhoto && sePhoto && noPhoto !== sePhoto
-    ? [no, se] : [sePhoto ? se : noPhoto ? no : se];
+  const sides = compactPhotoSides(no, se);
   return <div className="flex shrink-0 items-center gap-1">
     {sides.map(side => <Link key={side.product.id} to={`/produkt/${side.product.id}`}
-      aria-label={`Bilde av ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
+      aria-label={`Se ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
       className="flex flex-col items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
       <ProductThumb product={side.product} size={sides.length === 1 ? 72 : 56} alt={side.name} />
       <span className="text-[10px] text-slate-600">{side.product.country === "SE" ? "SE" : "NO"}</span>
