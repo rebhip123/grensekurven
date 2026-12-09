@@ -143,8 +143,7 @@ function simpleCompact(card) {
       !side.conditions.length && !side.alternative && side.unitValue != null);
 }
 
-function CompactSide({ country, view, sameAmount }) {
-  const unitBasis = !sameAmount || /^\s*\//.test(view.amountSuffix || "");
+function CompactSide({ country, view, unitBasis }) {
   return <Link to={`/produkt/${view.product.id}`}
     aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
     className="block min-h-[44px] min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
@@ -177,10 +176,11 @@ function CardPhotos({ no, se }) {
 function CompactCard({ card, onListChange }) {
   const { view, pair } = card;
   const saving = view.saving;
+  const unitBasis = !view.sameAmount || [view.no, view.se].some(side => /^\s*\//.test(side.amountSuffix || ""));
   const pct = Math.abs(saving?.pct);
   const headline = saving?.sameUnitPrice ? "Samme enhetspris"
-    : saving?.kr > 0 && pct > 0 ? `Spar ${pct} % i Sverige`
-    : saving?.kr < 0 && pct > 0 ? `Sverige ${pct} % dyrere` : view.diffText;
+    : saving?.kr > 0 && pct > 0 ? `Spar ca. ${pct} % i Sverige`
+    : saving?.kr < 0 && pct > 0 ? `Sverige ca. ${pct} % dyrere` : view.diffText;
   return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2">
     <div className="flex items-start gap-2">
       <CardPhotos no={view.no} se={view.se} />
@@ -189,11 +189,11 @@ function CompactCard({ card, onListChange }) {
         <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
           <span className="sr-only">{view.status.label}: </span>{headline}
-          {!view.sameAmount && <span className="font-medium"> · per {saving.unit}</span>}
+          {unitBasis && <span className="font-medium"> · per {saving.unit}</span>}
         </p>
         <div className="mt-1 grid grid-cols-2 gap-2">
-          <CompactSide country="Norge" view={view.no} sameAmount={view.sameAmount} />
-          <CompactSide country="Sverige" view={view.se} sameAmount={view.sameAmount} />
+          <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
+          <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
         </div>
       </div>
       <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
