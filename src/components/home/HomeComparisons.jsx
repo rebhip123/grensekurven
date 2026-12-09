@@ -10,7 +10,7 @@ import { useTabActiveTick } from "@/lib/useTabActiveTick";
 // Forsiden viser de godkjente, ikke-demo varekoblingene som har en beregnet
 // prisforskjell akkurat nå, og lenker til hele oversikten. Utvalget regnes ut fra
 // databasen, ikke fra en fast liste. Krever ingen innlogging.
-export default function HomeComparisons({ onListChange }) {
+export default function HomeComparisons({ onListChange, children }) {
   const [source, setSource] = useState(null);
   const tick = useTabActiveTick();
   // Kortene regnes ut på nytt når fanen blir aktiv, slik at et tilbud som er
@@ -44,8 +44,8 @@ export default function HomeComparisons({ onListChange }) {
     };
   }, []);
 
-  if (!all) return null;
-  if (all.length === 0) return <HomeCategorySections all={[]} excluded={[]} />;
+  if (!all) return <>{children}</>;
+  if (all.length === 0) return <>{children}<HomeCategorySections all={[]} excluded={[]} /></>;
 
   const cards = all.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
@@ -55,20 +55,21 @@ export default function HomeComparisons({ onListChange }) {
   const rest = lead ? cards.filter((_, index) => index !== leadIndex) : cards;
 
   return (
-    <section id="utvalgte-sammenligninger" className="mt-4 scroll-mt-4">
+    <>
+    <section id="utvalgte-sammenligninger" className="mt-3 scroll-mt-4">
       {lead && (
         <>
           <h2 className="text-base font-bold text-slate-900">Mest å spare</h2>
           <p className="sr-only">Dokumentert prisforskjell per sammenligningsmengde. Se Slik sammenligner vi.</p>
-          <div className="mt-3">
-            <HomeComparisonCard card={lead} onListChange={onListChange} />
+          <div className="mt-1.5">
+            <HomeComparisonCard card={lead} onListChange={onListChange} compact />
           </div>
         </>
       )}
 
       {rest.length > 0 && (
         <>
-          <h2 className="mt-3 text-base font-bold text-slate-900">
+          <h2 className={lead ? "sr-only" : "text-base font-bold text-slate-900"}>
             Utvalgte sammenligninger
           </h2>
           <div className="mt-2 grid gap-2 lg:grid-cols-2">
@@ -77,6 +78,7 @@ export default function HomeComparisons({ onListChange }) {
                 key={card.match_id}
                 card={card}
                 onListChange={onListChange}
+                compact
               />
             ))}
           </div>
@@ -104,7 +106,9 @@ export default function HomeComparisons({ onListChange }) {
           ingen beregning.
         </p>
       </details>
-      <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} />
     </section>
+    {children}
+    <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} />
+    </>
   );
 }
