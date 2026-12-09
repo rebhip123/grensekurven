@@ -39,3 +39,18 @@ export function bestVisibleCola(rows, rate, variant, country, now = Date.now()) 
   const vm = candidates.find(v => v.product.id === winner.product.id && v.display.id === winner.obs.id);
   return vm ? { ...winner, vm, compared: options.filter(r => !r.shared || r.confirmedTray).length } : null;
 }
+
+// Use the dense overview only when both sides have a usable, confirmed
+// ordinary price. All campaign, reserve and uncertain cases keep their
+// original detailed layout and purchase conditions.
+export function compactPair(vm) {
+  const p = vm.pair;
+  return p?.tone === "confirmed" && !vm.demo && !p.note && !vm.offerText &&
+    p.diffText && [p.no, p.se].every(v => v?.available &&
+      Number.isFinite(v.unitValue) && v.unit === p.unit && v.amountText &&
+      v.product && !v.product.is_demo && !v.product.is_sample &&
+      !v.product.sold_by_weight && !v.product.package_uncertain &&
+      !v.product.is_variant_group && !v.priceTypeLine && !v.priceNotice &&
+      !v.conditions?.length && !v.dateLine?.startsWith("Til og med"));
+}
+
