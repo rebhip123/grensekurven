@@ -10,18 +10,18 @@ export default function ProductRowSide({ country, view }) {
       <span className="block text-sm font-bold uppercase tracking-wide text-[#165D39]">
         {country}
       </span>
-      <span className="mt-1 flex items-start gap-1.5">
-        <ProductThumb product={view.product} size={56} alt="" />
-        <span className="min-w-0">
+      <span className="mt-1 flex flex-col items-start gap-1">
+        <ProductThumb product={view.product} size={64} alt="" />
+        <span className="min-w-0 w-full">
           <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
             {view.name}
           </span>
           {view.brand && (
-            <span className="block break-words text-sm leading-snug text-slate-500">
+            <span className="block break-words text-xs leading-snug text-slate-500">
               {view.brand}
             </span>
           )}
-          <span className="block break-words text-sm leading-snug text-slate-600">
+          <span className="block break-words text-xs leading-snug text-slate-600">
             {view.packageLabel}
           </span>
         </span>
@@ -40,15 +40,15 @@ export default function ProductRowSide({ country, view }) {
         </span>
       )}
       {view.original && (
-        <span className="block break-words text-sm leading-snug text-slate-500">
+        <span className="block break-words text-xs leading-snug text-slate-500">
           {view.original}
         </span>
       )}
-      <span className="mt-1 block break-words text-sm font-medium leading-snug text-slate-600">
+      <span className="mt-1 block break-words text-xs font-medium leading-snug text-slate-600">
         {view.sourceLine}
       </span>
       {view.dateLine && !view.dateLine.startsWith("Kontrollert ") && (
-        <span className="block break-words text-sm leading-snug text-slate-500">
+        <span className="block break-words text-xs leading-snug text-slate-500">
           {view.dateLine}
         </span>
       )}
