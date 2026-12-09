@@ -230,6 +230,10 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     const same = renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true });
     const html = render(same);
     assert.match(html, /data-testid="home-compact-card"/);
+    assert.match(html, /Spar ca\. \d+ % i Sverige/);
+    assert.match(html, /<details[^>]*>/);
+    assert.doesNotMatch(html, /<details[^>]* open/);
+    assert.equal((html.match(/aria-label="Bilde av /g) || []).length, 1);
     assert.match(html, /400 g/);
     assert.match(html, /Norge/);
     assert.match(html, /Sverige/);
@@ -239,6 +243,12 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(html, /Norsk referansepris/);
     assert.match(html, /kjedereferanse/);
     assert.match(html, /Legg til 1 pakke/);
+    const photos = { ...same, view: { ...same.view,
+      no: { ...same.view.no, product: { ...same.view.no.product, image_url: "https://example.invalid/no.png" } },
+      se: { ...same.view.se, product: { ...same.view.se.product, image_url: "https://example.invalid/se.png" } },
+    } };
+    assert.equal((render(photos).match(/aria-label="Bilde av /g) || []).length, 2);
+    assert.equal((render({ ...photos, view: { ...photos.view, se: { ...photos.view.se, product: { ...photos.view.se.product, image_url: "https://example.invalid/no.png" } } } }).match(/aria-label="Bilde av /g) || []).length, 1);
     assert.doesNotMatch(render(same, false), /data-testid="home-compact-card"/);
     const unequal = render(renderCard({ noPrice: 64.9, sePrice: 40 }));
     assert.match(unequal, /data-testid="home-compact-card"/);
