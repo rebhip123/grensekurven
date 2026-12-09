@@ -130,7 +130,7 @@ function Side({ country, view, emphasizeUnit }) {
 // visible. Conditional, uncertain and weight-based prices retain the full card.
 function simpleCompact(card) {
   const { view } = card;
-  return view.status.tone === "confirmed" && Boolean(view.diffText) &&
+  return card.pair.suitable !== false && view.status.tone === "confirmed" && Boolean(view.diffText) &&
     !view.status.note && view.no.available && view.se.available &&
     [card.noSide, card.seSide].every(side => {
       const obs = side.primary?.obs;
@@ -143,42 +143,75 @@ function simpleCompact(card) {
       !side.conditions.length && !side.alternative && side.unitValue != null);
 }
 
-function CompactSide({ country, view, sharedName }) {
-  const unitAmount = /^\s*\//.test(view.amountSuffix || "");
-  return <div className="min-w-0">
-    <Link to={`/produkt/${view.product.id}`}
-      aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
-      className="flex min-h-[44px] flex-col items-start gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-      <span className="text-xs font-bold text-[#165D39]">{country}</span>
-      <ProductThumb product={view.product} size={64} alt="" />
-      {!sharedName && <span className="min-w-0 break-words text-xs font-semibold leading-tight">{view.name} · {view.brand}</span>}
-      <span className="break-words text-xs font-medium text-slate-600">{view.packageLabel}</span>
-    </Link>
-    <p className="break-words text-base font-bold leading-snug">{compactNokText(view.amountText, { unit: unitAmount ? view.amountSuffix.trim().slice(1) : null })}<span className="text-xs font-medium">{view.amountSuffix}</span></p>
-    {!unitAmount && <p className="break-words text-xs font-semibold">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</p>}
-    {view.original && <p className="break-words text-xs text-slate-600">{view.original}</p>}
-    <p className="break-words text-xs leading-tight text-slate-600">{view.storeLine || view.sourceLabel}</p>
+function CompactSide({ country, view, sameAmount }) {
+  const unitBasis = !sameAmount || /^\s*\//.test(view.amountSuffix || "");
+  return <Link to={`/produkt/${view.product.id}`}
+    aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
+    className="block min-h-[44px] min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+    <span className="block text-xs font-medium text-slate-600">{country}</span>
+    <span className="block break-words text-base font-bold leading-tight text-slate-900">
+      {unitBasis ? compactUnitNok(view.unitValue, view.unit, view.approximated) : compactNokText(view.amountText)}
+    </span>
+    <span className="block break-words text-xs text-slate-600">{view.packageLabel}</span>
+    <span className="block break-words text-[10px] text-slate-500">{country === "Norge" ? "Referansepris" : view.storeLine || view.sourceLabel}</span>
+  </Link>;
+}
+
+function CardPhotos({ no, se }) {
+  // One picture is enough when only one product has a photo or when both
+  // records have the exact same URL. Always label which product is depicted.
+  const noPhoto = typeof no.product.image_url === "string" && no.product.image_url.trim();
+  const sePhoto = typeof se.product.image_url === "string" && se.product.image_url.trim();
+  const sides = noPhoto && sePhoto && noPhoto !== sePhoto
+    ? [no, se] : [sePhoto ? se : noPhoto ? no : se];
+  return <div className="flex shrink-0 items-center gap-1">
+    {sides.map(side => <Link key={side.product.id} to={`/produkt/${side.product.id}`}
+      aria-label={`Bilde av ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
+      className="flex flex-col items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+      <ProductThumb product={side.product} size={sides.length === 1 ? 64 : 44} alt={side.name} />
+      <span className="text-[10px] text-slate-600">{side.product.country === "SE" ? "SE" : "NO"}</span>
+    </Link>)}
   </div>;
 }
 
 function CompactCard({ card, onListChange }) {
   const { view, pair } = card;
-  const sharedName = view.no.name === view.se.name && view.no.brand === view.se.brand;
-  return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2.5">
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-slate-900">{card.title}</h3>
+  const saving = view.saving;
+  const pct = Math.abs(saving?.pct);
+  const headline = saving?.sameUnitPrice ? "Samme enhetspris"
+    : saving?.kr > 0 && pct > 0 ? `Spar ${pct} % i Sverige`
+    : saving?.kr < 0 && pct > 0 ? `Sverige ${pct} % dyrere` : view.diffText;
+  return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2">
+    <div className="flex items-start gap-2">
+      <CardPhotos no={view.no} se={view.se} />
+      <div className="min-w-0 flex-1">
+        <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
+        <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · ulik pakning" : ""}</p>
+        <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
+          <span className="sr-only">{view.status.label}: </span>{headline}
+          {!view.sameAmount && <span className="font-medium"> · per {saving.unit}</span>}
+        </p>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          <CompactSide country="Norge" view={view.no} sameAmount={view.sameAmount} />
+          <CompactSide country="Sverige" view={view.se} sameAmount={view.sameAmount} />
+        </div>
+      </div>
     </div>
-    <p className="text-xs leading-tight text-slate-600">{sharedName ? `${view.no.brand} · ` : ""}{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
-    <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-snug text-[#165D39]">
-      <span className="sr-only">{view.status.label}: </span>{view.diffText}
-    </p>
-    <div className="mt-1 grid grid-cols-2 gap-2">
-      <CompactSide country="Norge" view={view.no} sharedName={sharedName} />
-      <CompactSide country="Sverige" view={view.se} sharedName={sharedName} />
+    {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
+    <div className="grid grid-cols-1 gap-0">
+      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact />
+      <details className="min-w-0">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer</summary>
+        <p className="break-words text-xs font-semibold">{view.diffText}</p>
+        <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>
+        {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
+        {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
+        <div className="mt-1 space-y-2">
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
+          <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
+        </div>
+      </details>
     </div>
-    {view.pairText && <p className="mt-1 break-words text-xs text-slate-600">{view.pairText}</p>}
-    {view.differences?.length > 0 && <p className="mt-1 break-words text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
-    <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact />
   </article>;
 }
 
