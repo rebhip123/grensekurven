@@ -182,7 +182,7 @@ export default function Search() {
   };
 
   return (
-    <div className="px-3 pb-2 pt-3 sm:px-4">
+    <div className="px-2 pb-2 pt-2 sm:px-4">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
         {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
