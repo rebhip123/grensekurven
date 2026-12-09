@@ -18,7 +18,7 @@ export default function ProductRow({ vm, onClick }) {
   const product = vm.product;
   const quick = quickAddProduct(vm);
   return (
-    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-2.5">
+    <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
     <button
       type="button"
       onClick={onClick}
@@ -49,7 +49,7 @@ export default function ProductRow({ vm, onClick }) {
             )}
           </span>
           {vm.pair.variantText && (
-            <span className="mt-1 block break-words text-sm leading-snug text-slate-600">
+            <span className="mt-1 block break-words text-xs leading-snug text-slate-600">
               {vm.pair.variantText}
             </span>
           )}
