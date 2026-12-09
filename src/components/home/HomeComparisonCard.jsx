@@ -151,7 +151,8 @@ function CompactSide({ country, view, unitBasis }) {
     <span className="block break-words text-base font-bold leading-tight text-slate-900">
       {unitBasis ? compactUnitNok(view.unitValue, view.unit, view.approximated) : compactNokText(view.amountText)}
     </span>
-    <span className="block break-words text-xs text-slate-600">{view.packageLabel}</span>
+    <span className="block break-words text-xs font-medium text-slate-600">{view.packageLabel}</span>
+    <span className="block break-words text-xs text-slate-600">{unitBasis ? (/^\s*\//.test(view.amountSuffix || "") ? null : `${compactNokText(view.amountText)} per pakke`) : compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>
     <span className="block break-words text-[10px] text-slate-500">{country === "Norge" ? "Referansepris" : view.storeLine || view.sourceLabel}</span>
   </Link>;
 }
@@ -167,7 +168,7 @@ function CardPhotos({ no, se }) {
     {sides.map(side => <Link key={side.product.id} to={`/produkt/${side.product.id}`}
       aria-label={`Bilde av ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
       className="flex flex-col items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-      <ProductThumb product={side.product} size={sides.length === 1 ? 64 : 44} alt={side.name} />
+      <ProductThumb product={side.product} size={sides.length === 1 ? 72 : 56} alt={side.name} />
       <span className="text-[10px] text-slate-600">{side.product.country === "SE" ? "SE" : "NO"}</span>
     </Link>)}
   </div>;
@@ -182,26 +183,27 @@ function CompactCard({ card, onListChange }) {
     : saving?.kr > 0 && pct > 0 ? `Spar ca. ${pct} % i Sverige`
     : saving?.kr < 0 && pct > 0 ? `Sverige ca. ${pct} % dyrere` : view.diffText;
   return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2">
-    <div className="flex items-start gap-2">
-      <CardPhotos no={view.no} se={view.se} />
+    <div className="flex min-w-0 items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
-        <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
-          <span className="sr-only">{view.status.label}: </span>{headline}
-          {unitBasis && <span className="font-medium"> · per {saving.unit}</span>}
-        </p>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
-          <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
-        </div>
       </div>
-      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
+      <p data-testid="home-price-difference" className="max-w-[44%] shrink-0 break-words text-right text-sm font-bold leading-tight text-[#165D39]">
+        <span className="sr-only">{view.status.label}: </span>{headline}
+        {unitBasis && <span className="block text-xs font-medium">per {saving.unit}</span>}
+      </p>
+    </div>
+    <div className="mt-1.5 flex items-center gap-2">
+      <CardPhotos no={view.no} se={view.se} />
+      <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+        <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
+        <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
+      </div>
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
-    <div className="grid grid-cols-1 gap-0">
-      <details className="min-w-0">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer</summary>
+    <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 border-t border-[#F1EEE6]">
+      <details className="min-w-0 open:col-span-2">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer <span className="ml-2 font-normal text-slate-600">{view.diffText?.split(" · ")[0]}</span></summary>
         <p className="break-words text-xs font-semibold">{view.diffText}</p>
         <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
@@ -211,6 +213,7 @@ function CompactCard({ card, onListChange }) {
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
         </div>
       </details>
+      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
     </div>
   </article>;
 }
