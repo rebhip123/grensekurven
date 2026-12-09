@@ -14,6 +14,7 @@ import {
   storeOptionLabel,
 } from "@/lib/catalog";
 import { changeFilter } from "@/lib/catalogFilters";
+import { cancelSearchQuery, scheduleSearchQuery, shouldRestoreSearchDraft } from "@/lib/searchDraft";
 import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
@@ -50,16 +51,16 @@ export default function Search() {
   useEffect(() => {
     // Acknowledging our own URL update must not overwrite newer typing.
     // Browser Back/Forward and external links restore the URL query.
-    if (navigationType === "POP" || location.state?.queryOwner !== queryOwner) {
-      clearTimeout(queryTimer.current);
+    if (shouldRestoreSearchDraft(navigationType, location.state?.queryOwner, queryOwner)) {
+      cancelSearchQuery(queryTimer);
       draftRef.current = q;
       setDraft(q);
     }
   }, [location.key, location.state, navigationType, q, queryOwner]);
-  useEffect(() => () => clearTimeout(queryTimer.current), []);
+  useEffect(() => () => cancelSearchQuery(queryTimer), []);
 
   const commitQuery = (value) => {
-    clearTimeout(queryTimer.current);
+    cancelSearchQuery(queryTimer);
     if ((latestParams.current.get("q") || "") !== value) {
       setParams(changeFilter(latestParams.current, "q", value), { replace: true, state: { queryOwner } });
     }
@@ -67,8 +68,7 @@ export default function Search() {
   const typeQuery = (value) => {
     draftRef.current = value;
     setDraft(value);
-    clearTimeout(queryTimer.current);
-    queryTimer.current = setTimeout(() => commitQuery(value), 300);
+    scheduleSearchQuery(queryTimer, value, commitQuery);
   };
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
@@ -96,7 +96,7 @@ export default function Search() {
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
-    clearTimeout(queryTimer.current);
+    cancelSearchQuery(queryTimer);
     const next = changeFilter(latestParams.current, "q", draftRef.current);
     setParams(changeFilter(next, name, value), { state: { queryOwner } });
   };
@@ -383,7 +383,7 @@ export default function Search() {
           <button
             type="button"
             onClick={() => {
-              clearTimeout(queryTimer.current);
+              cancelSearchQuery(queryTimer);
               draftRef.current = "";
               setDraft("");
               setParams({ land: country }, { state: { queryOwner } });
