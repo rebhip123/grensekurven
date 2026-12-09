@@ -165,7 +165,7 @@ export default function Home() {
   };
 
   return (
-    <div className="px-3 pt-2 sm:px-4">
+    <div className="px-2 pt-2 sm:px-4">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
         <Image
@@ -179,7 +179,7 @@ export default function Home() {
             Grensekurven
           </h1>
           {/* Temporary preview identifier. Remove before release. */}
-          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-3</span>
+          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-4</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
@@ -188,7 +188,7 @@ export default function Home() {
 
       {/* 2. Søk høyt på siden – samme søkeflyt som før */}
       <form onSubmit={submitSearch} role="search" className="mt-2">
-        <div className="flex items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1 shadow-sm focus-within:border-[#165D39]">
           <Search size={20} className="shrink-0 text-[#165D39]" />
           <input
             value={query}
