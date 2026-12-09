@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Fuel, Tag, ListPlus } from "lucide-react";
+import { Search, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
@@ -143,20 +143,6 @@ export default function Home() {
     setListSummary(summarizeList(listRaw.current));
   }, [tabTick]);
 
-  const shortcuts = [
-    { label: "Matvarer", icon: Search, action: () => navigate("/sok") },
-    {
-      label: "Ukens tilbud",
-      icon: Tag,
-      action: () =>
-        document
-          .getElementById("ukens-tilbud")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    },
-    { label: "Handleliste", icon: ListPlus, action: () => navigate("/handleliste") },
-    { label: "Drivstoff", icon: Fuel, action: () => navigate("/drivstoff") },
-  ];
-
   const submitSearch = (e) => {
     e.preventDefault();
     navigate(
@@ -179,7 +165,7 @@ export default function Home() {
             Grensekurven
           </h1>
           {/* Temporary preview identifier. Remove before release. */}
-          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-4</span>
+          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-5</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
@@ -342,7 +328,7 @@ export default function Home() {
             <Link
               key={category.id}
               to={`/sok?kategori=${category.id}`}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
             >
               <CategoryIcon
                 category={category.id}
@@ -353,22 +339,6 @@ export default function Home() {
             </Link>
           ))}
         </div>
-      </section>
-
-      {/* 5. Fire snarveier i to kolonner */}
-      <section className="mt-6 grid grid-cols-2 gap-3">
-        {shortcuts.map(({ label, icon: Icon, action }) => (
-          <button
-            key={label}
-            onClick={action}
-            className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-3 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6]">
-              <Icon size={17} strokeWidth={1.8} className="text-[#165D39]" />
-            </span>
-            <span className="text-sm font-bold text-slate-900">{label}</span>
-          </button>
-        ))}
       </section>
 
       {/* 6. Din handleliste – samme tall og prisdekning som før */}
