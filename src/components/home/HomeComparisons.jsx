@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
+import { rankedPackageCards } from "@/lib/homePackageSavings";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import HomeCategorySections from "@/components/home/HomeCategorySections";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -47,12 +48,22 @@ export default function HomeComparisons({ onListChange, children }) {
   if (!all) return <>{children}</>;
   if (all.length === 0) return <>{children}<HomeCategorySections all={[]} excluded={[]} onListChange={onListChange} /></>;
 
-  const cards = all.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
-  // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
-  // alle, finnes ingen lederkampanje – da vises bare listen.
-  const leadIndex = cards.findIndex((card) => (card.price.saving?.kr ?? 0) > 0);
-  const lead = leadIndex >= 0 ? cards[leadIndex] : null;
-  const rest = lead ? cards.filter((_, index) => index !== leadIndex) : cards;
+  // Prefer documented equal-quantity purchases, not unrelated kg/l/stk savings.
+  // Keep the full comparison list and category sections unchanged.
+  const ranked = rankedPackageCards(all);
+  const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
+  const ordered = [...ranked.map(row => row.card), ...all.filter(card => !byMatch.has(card.match_id))];
+  const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
+  const lead = ranked.length ? cards[0] : null;
+  const rest = lead ? cards.slice(1) : cards;
+  const savingLabel = card => {
+    const s = byMatch.get(card.match_id);
+    if (!s) return null;
+    return <p className="mb-1 text-sm font-bold text-[#165D39]" data-testid="home-package-saving">
+      Spar ca. {Math.floor(s.kr).toLocaleString("nb-NO")} kr på {s.quantity.toLocaleString("nb-NO")} {s.unit}
+      <span className="block text-xs font-normal text-slate-600">{s.noPackages} norsk{ s.noPackages === 1 ? " pakke" : "e pakker"} mot 1 svensk pakke</span>
+    </p>;
+  };
 
   return (
     <>
@@ -60,8 +71,9 @@ export default function HomeComparisons({ onListChange, children }) {
       {lead && (
         <>
           <h2 className="text-base font-bold text-slate-900">Mest å spare</h2>
-          <p className="sr-only">Dokumentert prisforskjell per sammenligningsmengde. Se Slik sammenligner vi.</p>
+          <p className="sr-only">Dokumentert prisforskjell for samme mengde i hele pakninger. Se Slik sammenligner vi.</p>
           <div className="mt-1.5">
+            {savingLabel(lead)}
             <HomeComparisonCard card={lead} onListChange={onListChange} compact />
           </div>
         </>
@@ -74,12 +86,10 @@ export default function HomeComparisons({ onListChange, children }) {
           </h2>
           <div className="mt-2 grid gap-2 lg:grid-cols-2">
             {rest.map((card) => (
-              <HomeComparisonCard
-                key={card.match_id}
-                card={card}
-                onListChange={onListChange}
-                compact
-              />
+              <div key={card.match_id} className="min-w-0">
+                {savingLabel(card)}
+                <HomeComparisonCard card={card} onListChange={onListChange} compact />
+              </div>
             ))}
           </div>
         </>
@@ -103,7 +113,7 @@ export default function HomeComparisons({ onListChange, children }) {
           laveste pris i Norge. Svensk side er en navngitt butikkpris når stedet
           er dokumentert, ellers en kjedereferanse. Svenske beløp er omregnet med
           Norges Bank-kurs og derfor merket ca. Utløpte og utdaterte priser gir
-          ingen beregning.
+          ingen beregning. Mest å spare rangerer dokumenterte hele pakninger med samme totalmengde. Eventuell tilleggspant vises i prisvilkårene og er ikke med i sparebeløpet.
         </p>
       </details>
     </section>
