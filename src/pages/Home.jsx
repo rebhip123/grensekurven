@@ -165,13 +165,13 @@ export default function Home() {
   };
 
   return (
-    <div className="px-3 pt-3 sm:px-4">
+    <div className="px-3 pt-2 sm:px-4">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
         <Image
           src={PIG_URL}
           alt="Grensekurven-gris med kr-mynt og strikkelue"
-          className="h-12 w-12 shrink-0"
+          className="h-10 w-10 shrink-0"
           fittingType="fit"
         />
         <div className="min-w-0">
@@ -205,7 +205,8 @@ export default function Home() {
         </div>
       </form>
 
-      {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
+      <HomeComparisons onListChange={refreshListSummary}>
+      {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
       <section id="ukens-tilbud" className="mt-4 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">
@@ -329,8 +330,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
-      <HomeComparisons onListChange={refreshListSummary} />
+      </HomeComparisons>
 
       {/* 3. Kategorier fra det eksisterende utvalget */}
       <section aria-label="Kategorier" className="mt-4">
