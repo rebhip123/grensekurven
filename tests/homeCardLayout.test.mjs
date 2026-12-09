@@ -237,7 +237,10 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(visible, /ca\. 37 kr/);
 
     assert.match(html, /<details[^>]*>/);
-    assert.doesNotMatch(html, /<details[^>]* open/);
+    // Tailwind uses open:col-span-2 inside class, not the HTML open attribute.
+    const detailsTag = html.match(/<details\b[^>]*>/)?.[0];
+    assert.ok(detailsTag);
+    assert.doesNotMatch(detailsTag.replace(/"[^"]*"/g, '""'), /\sopen(?:\s|=|>)/);
     assert.equal((html.match(/aria-label="Bilde av /g) || []).length, 1);
     assert.match(html, /400 g/);
     assert.match(html, /Norge/);
