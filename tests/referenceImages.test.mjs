@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { referenceImageFor } from "../src/lib/referenceImages.js";
+import { referenceImageFor, compactPhotoSides } from "../src/lib/referenceImages.js";
 const pepsi = {id:"6b0d03b5ffa5c9afdef1e6c2",country:"SE",name:"Pepsi Max",brand:"",quantity:12,unit:"l",package_label:"8x1,5 liter",variant_description:"8x1,5 liter"};
 test("reviewed Pepsi recipient has a labeled 4-pack reference without mutation",()=>{
   const input = {...pepsi};
@@ -15,7 +15,7 @@ test("no substitution for own photo, changed identity, size, barcode, mixed offe
     {image_url:"https://example.org/actual.jpg"},{name:"Pepsi Max Lime"},{country:"NO"},
     {quantity:6},{unit:"ml"},{package_label:"4x1,5 liter"},{variant_description:"Lime"},
     {barcode:"123"},{brand:"Other"},{is_variant_group:true},{is_demo:true},{is_sample:true},
-    {package_uncertain:true},{sold_by_weight:true},{id:"unknown"},
+    {package_uncertain:true},{pack_count:4},{sold_by_weight:true},{id:"unknown"},
   ]) assert.equal(referenceImageFor({...pepsi,...patch}),null,JSON.stringify(patch));
 });
 test("Coca-Cola Zero and Original stay separate",()=>{
@@ -29,4 +29,19 @@ test("whole Jarlsberg reference never stands for sliced cheese",()=>{
   assert.equal(referenceImageFor(cheese).label,"Jarlsberg hel bit 700 g");
   assert.equal(referenceImageFor({...cheese,variant_description:"Skivet"}),null);
   assert.equal(referenceImageFor({...cheese,sold_by_weight:false}),null);
+});
+
+test("compact cards prioritize exact photos, use references before illustration, and avoid duplicate images",()=>{
+  const no={product:{id:"no",country:"NO"}};
+  const se={product:pepsi};
+  assert.deepEqual(compactPhotoSides(no,se),[se]);
+  const exact={product:{...no.product,image_url:"https://example.org/a.jpg"}};
+  assert.deepEqual(compactPhotoSides(exact,se),[exact]);
+  const second={product:{...pepsi,image_url:"https://example.org/b.jpg"}};
+  assert.deepEqual(compactPhotoSides(exact,second),[exact,second]);
+  const same={product:{...pepsi,image_url:exact.product.image_url}};
+  assert.deepEqual(compactPhotoSides(exact,same),[same]);
+  const absent={product:{id:"other",country:"SE"}};
+  assert.deepEqual(compactPhotoSides(no,absent),[absent]);
+  assert.deepEqual(compactPhotoSides(se,absent),[se]);
 });
