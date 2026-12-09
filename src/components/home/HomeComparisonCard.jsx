@@ -186,7 +186,7 @@ function CompactCard({ card, onListChange }) {
       <CardPhotos no={view.no} se={view.se} />
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
-        <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · ulik pakning" : ""}</p>
+        <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
           <span className="sr-only">{view.status.label}: </span>{headline}
           {!view.sameAmount && <span className="font-medium"> · per {saving.unit}</span>}
@@ -196,10 +196,10 @@ function CompactCard({ card, onListChange }) {
           <CompactSide country="Sverige" view={view.se} sameAmount={view.sameAmount} />
         </div>
       </div>
+      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
     <div className="grid grid-cols-1 gap-0">
-      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact />
       <details className="min-w-0">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer</summary>
         <p className="break-words text-xs font-semibold">{view.diffText}</p>
