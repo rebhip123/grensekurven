@@ -25,7 +25,7 @@ const product = (over) => ({
   ...over,
 });
 
-function renderCard({ noPrice, sePrice, noAge = 1 }) {
+function renderCard({ noPrice, sePrice, noAge = 1, sameProduct = false }) {
   const products = {
     no_kjott: product({
       id: "no_kjott",
@@ -45,6 +45,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
       category: "Kött",
     }),
   };
+  if (sameProduct) products.se_kjott = { ...products.no_kjott, id: "se_kjott", country: "SE", source: "primat" };
   const observations = [
     {
       id: "o1",
@@ -78,7 +79,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
   const card = buildFrontPageCards(
     [
       {
-        id: KJOTT,
+        id: sameProduct ? "compact-test-pair" : KJOTT,
         no_product_id: "no_kjott",
         se_product_id: "se_kjott",
         status: "approved",
@@ -211,6 +212,39 @@ test("grønn merking brukes bare når prisgrunnlaget er bekreftet", async () => 
     assert.doesNotMatch(guided, /text-\[#165D39\]/);
     // Tallet står fortsatt, men alltid med veiledende-merking.
     assert.match(guided, /lavere per kg i Sverige/);
+  } finally {
+    await server.close();
+  }
+});
+test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pakning", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule("/src/components/home/HomeComparisonCard.jsx");
+    const render = (card, compact = true) => renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card, compact })));
+    const same = renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true });
+    const html = render(same);
+    assert.match(html, /data-testid="home-compact-card"/);
+    assert.match(html, /400 g/);
+    assert.match(html, /Norge/);
+    assert.match(html, /Sverige/);
+    assert.match(html, /lavere per kg i Sverige/);
+    assert.match(html, /SEK/);
+    assert.match(html, /per pakke/);
+    assert.match(html, /Norsk referansepris/);
+    assert.match(html, /kjedereferanse/);
+    assert.match(html, /Legg til 1 pakke/);
+    assert.doesNotMatch(render(same, false), /data-testid="home-compact-card"/);
+    assert.doesNotMatch(render(renderCard({ noPrice: 64.9, sePrice: 40 })), /data-testid="home-compact-card"/);
+    assert.doesNotMatch(render(renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true, noAge: 10 })), /data-testid="home-compact-card"/);
+    const conditional = { ...same, view: { ...same.view, se: { ...same.view.se, alternative: "Medlemspris 30 SEK" } } };
+    assert.doesNotMatch(render(conditional), /data-testid="home-compact-card"/);
+    assert.match(render(conditional), /Medlemspris 30 SEK/);
   } finally {
     await server.close();
   }
