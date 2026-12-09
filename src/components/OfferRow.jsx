@@ -1,16 +1,20 @@
 import ProductThumb from "@/components/ProductThumb";
+import AddToListButton from "@/components/home/AddToListButton";
+import { quickAddProduct } from "@/lib/mobileCards";
 
 // Ett tilbudskort. All tekst og merking kommer ferdig vurdert fra offersView –
 // her bestemmes bare oppsettet: 64 px bilde eller kategoriikon, navn, pakning,
 // butikk, sluttdato og vilkår som bryter linjer, og beløpet i egen valuta.
-export default function OfferRow({ view, product, onClick }) {
+export default function OfferRow({ view, product, obs, onClick, onAdded }) {
   if (!view) return null;
   const details = [view.packageLabel, view.storeLabel].filter(Boolean);
+  const quick = quickAddProduct({ product, display: obs });
   return (
+    <div className="flex items-center gap-1 rounded-xl border border-[#E5E0D5] bg-white pr-1">
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-start gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+      className="flex min-w-0 flex-1 items-start gap-2 rounded-xl bg-white p-2.5 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
       <ProductThumb product={product} size={64} alt={view.title} />
 
@@ -46,6 +50,9 @@ export default function OfferRow({ view, product, onClick }) {
               {view.pricePerPackage}
             </p>
           )}
+          {view.unitPriceLine && (
+            <p className="mt-0.5 break-words text-[13px] leading-snug text-slate-600">{view.unitPriceLine}</p>
+          )}
           {view.nokLine && (
             <p className="mt-0.5 break-words text-[13px] leading-snug text-slate-500">
               {view.nokLine}
@@ -59,5 +66,7 @@ export default function OfferRow({ view, product, onClick }) {
         </div>
       </div>
     </button>
+    {quick && <AddToListButton productId={quick.id} productName={quick.name} onAdded={onAdded} compact iconOnly />}
+    </div>
   );
 }
