@@ -4,56 +4,45 @@ import ShoppingRowSide from "./ShoppingRowSide";
 import ShoppingRowDiff from "./ShoppingRowDiff";
 import ShoppingRowControls from "./ShoppingRowControls";
 
-// Ett kort per vare: varens eget bilde, navn, merke og pakning, Norge og
-// Sverige side ved side, én tydelig prisforskjell, mengdevalg og fjern-knapp.
+// Default is a small shopping row. Keep exact calculations and controls
+// available without a different save path or changing the stored list.
 export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice }) {
   return (
-    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-3">
-      <div className="flex items-start gap-3">
+    <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
+      <div className="flex items-start gap-2">
         <ShoppingItemThumb product={view.product} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-bold leading-snug text-slate-900">
-            {view.name}
-          </h3>
-          {view.brand && (
-            <p className="break-words text-sm leading-snug text-slate-600">
-              {view.brand}
-            </p>
-          )}
-          {view.packageLabel && (
-            <p className="break-words text-sm leading-snug text-slate-600">
-              {view.packageLabel}
-            </p>
-          )}
-          {view.selectedText && (
-            <p className="mt-1 break-words text-sm font-semibold leading-snug text-slate-700">
-              Valgt mengde: {view.selectedText}
-            </p>
-          )}
+          <h3 className="break-words text-sm font-bold leading-snug text-slate-900">{view.name}</h3>
+          <p className="break-words text-xs leading-snug text-slate-600">
+            {[view.brand, view.packageLabel].filter(Boolean).join(" · ")}
+          </p>
+          {view.selectedText && <p className="text-xs text-slate-600">Valgt mengde: {view.selectedText}</p>}
+          {view.se.outlayText ? (
+            <p className="mt-1 break-words text-sm font-bold text-[#165D39]">Sverige: {view.se.outlayText} <span className="text-xs font-normal text-slate-600">{view.se.outlayNote}</span></p>
+          ) : <p className="mt-1 text-xs font-semibold text-amber-800">Svensk prisoverslag mangler</p>}
+          {view.diff.tone !== "confirmed" && <p className="break-words text-xs font-medium text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ingen bekreftet prisforskjell"}</p>}
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Fjern ${view.name}`}
-          className="-mr-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-        >
+        <button type="button" onClick={onRemove} aria-label={`Fjern ${view.name}`}
+          disabled={saving}
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] disabled:opacity-50">
           <Trash2 size={18} />
         </button>
       </div>
 
-      <ShoppingRowControls {...controls} />
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <ShoppingRowSide country="🇳🇴 Norge" side={view.no} />
-        <ShoppingRowSide country="🇸🇪 Sverige" side={view.se} />
-      </div>
-
-      <ShoppingRowDiff diff={view.diff} />
-      {view.memberNote && (
-        <p className="mt-2 break-words text-[13px] leading-snug text-amber-800">
-          {view.memberNote}
-        </p>
+      <ShoppingRowControls {...controls} compact />
+      {(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative)) && (
+        <p className="mt-1 text-xs text-amber-800">Vilkår eller annen prisinformasjon – se detaljer</p>
       )}
-      {ownPrice}
+      <details className="mt-1 border-t border-[#F1EEE6]">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer</summary>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ShoppingRowSide country="🇳🇴 Norge" side={view.no} />
+          <ShoppingRowSide country="🇸🇪 Sverige" side={view.se} />
+        </div>
+        <ShoppingRowDiff diff={view.diff} />
+        {view.memberNote && <p className="mt-2 break-words text-[13px] text-amber-800">{view.memberNote}</p>}
+        {ownPrice}
+      </details>
     </article>
   );
 }
