@@ -231,6 +231,11 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     const html = render(same);
     assert.match(html, /data-testid="home-compact-card"/);
     assert.match(html, /Spar ca\. \d+ % i Sverige/);
+    const visible = html.slice(0, html.indexOf("<details"));
+    assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
+    assert.match(visible, /ca\. 65 kr/);
+    assert.match(visible, /ca\. 37 kr/);
+
     assert.match(html, /<details[^>]*>/);
     assert.doesNotMatch(html, /<details[^>]* open/);
     assert.equal((html.match(/aria-label="Bilde av /g) || []).length, 1);
@@ -253,6 +258,9 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     const unequal = render(renderCard({ noPrice: 64.9, sePrice: 40 }));
     assert.match(unequal, /data-testid="home-compact-card"/);
     assert.match(unequal, /Ulik pakning/);
+    const unequalVisible = unequal.slice(0, unequal.indexOf("<details"));
+    assert.equal((unequalVisible.match(/kr\/kg/g) || []).length, 2);
+    assert.equal((unequalVisible.match(/per pakke/g) || []).length, 2);
     assert.match(unequal, /400 g/);
     assert.match(unequal, /500 g/);
     assert.match(unequal, /Nötfärs 12%/);
