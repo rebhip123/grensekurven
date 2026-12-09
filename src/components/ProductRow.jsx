@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import AddToListButton from "@/components/home/AddToListButton";
+import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 import { quickAddProduct } from "@/lib/mobileCards";
 import ProductThumb from "@/components/ProductThumb";
 import ProductRowSide from "@/components/search/ProductRowSide";
@@ -11,12 +12,58 @@ const BADGE = {
   similar: "border-amber-300 bg-amber-50 text-amber-800",
 };
 
+// Use the dense overview only when both sides have a usable, confirmed
+// ordinary price. All campaign, reserve and uncertain cases keep their
+// original detailed layout and purchase conditions.
+function compactPair(vm) {
+  const p = vm.pair;
+  return p?.tone === "confirmed" && !vm.demo && !p.note && !vm.offerText &&
+    p.diffText && [p.no, p.se].every(v => v?.available &&
+      Number.isFinite(v.unitValue) && v.unit === p.unit && v.amountText &&
+      !v.product.sold_by_weight && !v.product.package_uncertain &&
+      !v.product.is_variant_group && !v.priceTypeLine && !v.priceNotice &&
+      !v.conditions?.length && !v.dateLine?.startsWith("Til og med"));
+}
+
+function CompactPairBody({ pair }) {
+  const { no, se } = pair;
+  const noPhoto = typeof no.product.image_url === "string" && no.product.image_url.trim();
+  const sePhoto = typeof se.product.image_url === "string" && se.product.image_url.trim();
+  const photos = noPhoto && sePhoto && noPhoto !== sePhoto ? [no,se] : [sePhoto ? se : noPhoto ? no : se];
+  return <>
+    <span className="block text-sm font-bold leading-snug text-slate-900">{no.name}</span>
+    <span className="block text-xs text-slate-600">{pair.relationLabel}{pair.variantText ? " · " + pair.variantText : ""}</span>
+    <span className="mt-1 flex items-center gap-2">
+      <span className="flex shrink-0 flex-col items-center gap-1">
+        {photos.map(v => <span key={v.product.id} className="flex flex-col items-center">
+          <ProductThumb product={v.product} size={photos.length === 1 ? 72 : 40} alt={v.name} />
+          <span className="text-[10px] text-slate-600">{v.product.country}</span>
+        </span>)}
+      </span>
+      <span className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+        {[[no,"🇳🇴 Norge"],[se,"🇸🇪 Sverige"]].map(([v,label]) => <span key={v.product.id} className="block min-w-0">
+          <span className="block text-xs font-semibold text-[#165D39]">{label}</span>
+          <span className="block break-words text-xs font-medium">{v.name}</span>
+          <span className="block break-words text-xs text-slate-600">{v.brand} · {v.packageLabel}</span>
+          <span className="block break-words text-sm font-bold">{compactUnitNok(v.unitValue,v.unit,v.approximated)}</span>
+          <span className="block break-words text-xs">{compactNokText(v.amountText)}{v.amountSuffix}</span>
+          {v.original && <span className="block text-xs text-slate-500">{v.original}</span>}
+          <span className="block break-words text-xs text-slate-600">{v.sourceLine}</span>
+        </span>)}
+      </span>
+    </span>
+    <PairDiffBox pair={pair} />
+    <span className="mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-[#165D39]">Se detaljer <ChevronRight size={15} aria-hidden="true" /></span>
+  </>;
+}
+
 // Ett varekort i Matvarer. Godkjente varepar vises som Norge og Sverige side ved
 // side med én fremhevet prisforskjell; varer uten motpart viser egen pris og
 // hva som mangler.
 export default function ProductRow({ vm, onClick }) {
   const product = vm.product;
   const quick = quickAddProduct(vm);
+  const dense = compactPair(vm);
   return (
     <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
     <button
@@ -29,7 +76,7 @@ export default function ProductRow({ vm, onClick }) {
       }
       className="block w-full rounded-xl text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
     >
-      {vm.pair ? (
+      {dense ? <CompactPairBody pair={vm.pair} /> : vm.pair ? (
         <>
           <span className="flex flex-wrap items-center gap-2">
             <span
@@ -93,7 +140,7 @@ export default function ProductRow({ vm, onClick }) {
         </>
       )}
     </button>
-    {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact />}
+    {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact iconOnly={Boolean(dense)} />}
     </article>
   );
 }
