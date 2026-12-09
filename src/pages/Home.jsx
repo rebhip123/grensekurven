@@ -178,6 +178,8 @@ export default function Home() {
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
           </h1>
+          {/* Temporary preview identifier. Remove before release. */}
+          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-2</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
