@@ -165,7 +165,7 @@ export default function Home() {
             Grensekurven
           </h1>
           {/* Temporary preview identifier. Remove before release. */}
-          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-5</span>
+          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-6</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
