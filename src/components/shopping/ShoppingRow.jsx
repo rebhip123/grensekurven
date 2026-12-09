@@ -8,7 +8,7 @@ import ShoppingRowControls from "./ShoppingRowControls";
 // Sverige side ved side, én tydelig prisforskjell, mengdevalg og fjern-knapp.
 export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice }) {
   return (
-    <article className="rounded-3xl border border-[#E5E0D5] bg-white p-4">
+    <article className="rounded-2xl border border-[#E5E0D5] bg-white p-3">
       <div className="flex items-start gap-3">
         <ShoppingItemThumb product={view.product} />
         <div className="min-w-0 flex-1">
@@ -41,6 +41,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </button>
       </div>
 
+      <ShoppingRowControls {...controls} />
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ShoppingRowSide country="🇳🇴 Norge" side={view.no} />
         <ShoppingRowSide country="🇸🇪 Sverige" side={view.se} />
@@ -52,7 +53,6 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           {view.memberNote}
         </p>
       )}
-      <ShoppingRowControls {...controls} />
       {ownPrice}
     </article>
   );
