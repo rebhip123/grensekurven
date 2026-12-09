@@ -4,7 +4,7 @@ import AddToListButton from "@/components/home/AddToListButton";
 import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
@@ -35,6 +35,43 @@ export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  // Input text is local and synchronous. Router navigation must not control
+  // individual keystrokes; only commit the settled query to the URL.
+  const [draft, setDraft] = useState(q);
+  const draftRef = useRef(q);
+  const queryTimer = useRef(null);
+  const submittedQuery = useRef(q);
+  const latestParams = useRef(params);
+  latestParams.current = params;
+  const queryPending = draft !== q;
+
+  useEffect(() => {
+    // Acknowledging our own URL update must not overwrite newer typing.
+    // Browser Back/Forward and external links restore the URL query.
+    if (navigationType === "POP" || q !== submittedQuery.current) {
+      clearTimeout(queryTimer.current);
+      draftRef.current = q;
+      submittedQuery.current = q;
+      setDraft(q);
+    }
+  }, [location.key, navigationType, q]);
+  useEffect(() => () => clearTimeout(queryTimer.current), []);
+
+  const commitQuery = (value) => {
+    clearTimeout(queryTimer.current);
+    submittedQuery.current = value;
+    if ((latestParams.current.get("q") || "") !== value) {
+      setParams(changeFilter(latestParams.current, "q", value), { replace: true });
+    }
+  };
+  const typeQuery = (value) => {
+    draftRef.current = value;
+    setDraft(value);
+    clearTimeout(queryTimer.current);
+    queryTimer.current = setTimeout(() => commitQuery(value), 300);
+  };
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
@@ -61,7 +98,10 @@ export default function Search() {
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
-    setParams(changeFilter(params, name, value), { replace: name === "q" });
+    clearTimeout(queryTimer.current);
+    submittedQuery.current = draftRef.current;
+    const next = changeFilter(latestParams.current, "q", draftRef.current);
+    setParams(changeFilter(next, name, value));
   };
 
   // Hvilket filter svarene som er underveis gjelder for. Et «Vis flere»-svar som
@@ -103,7 +143,7 @@ export default function Search() {
           if (!cancelled) setLoading(false);
         }
       },
-      q ? 300 : 0,
+      0,
     );
     return () => {
       cancelled = true;
@@ -156,12 +196,15 @@ export default function Search() {
           <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
           <input
             aria-label="Søk etter matvarer"
-            value={q}
-            onChange={(e) => change("q", e.target.value)}
+            value={draft}
+            onChange={(e) => typeQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) commitQuery(draftRef.current);
+            }}
             placeholder="Søk etter vare, merke eller strekkode"
             className="min-w-0 w-full rounded-lg bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#165D39]/40"
           />
-          {loading && (
+          {(loading || queryPending) && (
             <Loader2
               size={18}
               className="shrink-0 animate-spin text-[#165D39]"
@@ -260,17 +303,17 @@ export default function Search() {
           </button>
         </div>
       )}
-      {!loading && !error && outdatedBabySearch && (
+      {!queryPending && !loading && !error && outdatedBabySearch && (
         <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Vareoversikten er oppdatert i appen, men serverens varesøk må synkroniseres. Utvalget kan være ufullstendig.</p>
       )}
-      {!loading && !error && !outdatedBabySearch && (
+      {!queryPending && !loading && !error && !outdatedBabySearch && (
         <p className="mt-3 text-sm text-slate-600">
           {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>
       )}
       <div className="mt-2 space-y-2">
-        {colaGroups(rows).map(({ variant, items }) => {
+        {!queryPending && colaGroups(rows).map(({ variant, items }) => {
           const first = items[0];
           if (items.length === 1) return (
             <ProductRow key={first.product.id} vm={first} onClick={() => openProduct(first.product.id)} />
@@ -326,12 +369,12 @@ export default function Search() {
           );
         })}
       </div>
-      {loading && !rows.length && (
+      {(queryPending || (loading && !rows.length)) && (
         <p className="py-8 text-center text-sm text-slate-400" role="status">
           Henter vareoversikten …
         </p>
       )}
-      {!loading && !error && !outdatedBabySearch && !rows.length && (
+      {!queryPending && !loading && !error && !outdatedBabySearch && !rows.length && (
         <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-6 text-center">
           <p className="text-base font-semibold text-slate-900">
             Ingen varer i dette utvalget
@@ -341,14 +384,20 @@ export default function Search() {
           </p>
           <button
             type="button"
-            onClick={() => setParams({ land: country })}
+            onClick={() => {
+              clearTimeout(queryTimer.current);
+              draftRef.current = "";
+              submittedQuery.current = "";
+              setDraft("");
+              setParams({ land: country });
+            }}
             className="mt-4 inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
           >
             Vis alle varer i {country === "SE" ? "Sverige" : "Norge"}
           </button>
         </div>
       )}
-      {catalog?.has_more && !error && (
+      {!queryPending && catalog?.has_more && !error && (
         <button
           type="button"
           disabled={loading}
