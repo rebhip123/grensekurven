@@ -20,7 +20,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           </p>
           {view.selectedText && controls.mode !== "packages" && <p className="text-xs text-slate-600">Valgt mengde: {view.selectedText}</p>}
           {view.se.outlayText ? (
-            <p className="mt-1 break-words text-sm font-bold text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText)} <span className="text-xs font-normal text-slate-600">· hele pakker</span></p>
+            <p className="mt-1 break-words text-sm font-bold text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText)} <span className="text-xs font-normal text-slate-600">· {view.product?.sold_by_weight || controls.mode !== "packages" ? view.se.outlayNote || "valgt mengde" : "hele pakker"}</span></p>
           ) : <p className="mt-1 text-xs font-semibold text-amber-800">Svensk pris mangler</p>}
           {view.diff.tone === "confirmed" && view.diff.text && <p className="break-words text-xs font-medium text-[#165D39]">{view.diff.text}</p>}
           {view.diff.tone !== "confirmed" && <p className="break-words text-xs font-medium text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ikke sammenlignet"}</p>}
