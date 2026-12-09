@@ -1,5 +1,6 @@
 import { compactNokText } from "@/lib/compactPriceDisplay";
 import { Trash2 } from "lucide-react";
+import { referenceImageFor } from "@/lib/referenceImages";
 import ShoppingItemThumb from "./ShoppingItemThumb";
 import ShoppingRowSide from "./ShoppingRowSide";
 import ShoppingRowDiff from "./ShoppingRowDiff";
@@ -8,6 +9,7 @@ import ShoppingRowControls from "./ShoppingRowControls";
 // Default is a small shopping row. Keep exact calculations and controls
 // available without a different save path or changing the stored list.
 export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice }) {
+  const reference = referenceImageFor(view.product);
   const hasTerms = Boolean(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative));
   return (
     <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
@@ -42,6 +44,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </div>
         <ShoppingRowDiff diff={view.diff} />
         {view.memberNote && <p className="mt-2 break-words text-[13px] text-amber-800">{view.memberNote}</p>}
+        {reference && <p className="mt-2 break-words text-xs text-slate-600">Referansebilde: {reference.label} · <a href={reference.source} target="_blank" rel="noreferrer noopener" className="underline">Open Food Facts</a> · {reference.credit} · <a href={reference.licenseUrl} target="_blank" rel="noreferrer noopener" className="underline">{reference.license}</a></p>}
         {ownPrice}
         </details>
       </div>
