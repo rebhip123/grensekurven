@@ -19,6 +19,9 @@ import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
+import { comparisonView } from "@/lib/listSummaryView";
+import { compactNokText } from "@/lib/compactPriceDisplay";
+import { formatKr } from "@/lib/pricing";
 
 export default function ShoppingList() {
   const [lists, setLists] = useState([]);
@@ -334,7 +337,7 @@ export default function ShoppingList() {
 
   if (!list) {
     return (
-      <div className="px-4 pt-6">
+      <div className="px-3 pt-3">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
@@ -401,6 +404,18 @@ export default function ShoppingList() {
         </p>
       )}
 
+      {rows.length > 0 && (
+        <section className="mt-2 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
+          <p className="text-xs font-semibold text-[#17482E]">{rows.length} {rows.length === 1 ? "vare" : "varer"} i handlelisten</p>
+          {estimate.estimate != null ? <p className="break-words text-lg font-bold text-[#17482E]">
+            {compactNokText("ca. " + formatKr(estimate.estimate))} i Sverige
+          </p> : <p className="text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
+          <p className="text-xs text-[#45614C]">Hele pakker · {estimate.coverage} av {estimate.total} varer med pris · uten pant, medlemspriser og reise</p>
+          <p className="mt-1 break-words text-xs font-semibold text-slate-700">{comparisonView({ saving: okTotals.saving, count: okTotals.count, total: rows.length }).headline} for valgt mengde · {okTotals.count}/{rows.length} sammenlignet</p>
+          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende – ikke inkludert i bekreftet besparelse</p>}
+          {demoRows.length > 0 && <p className="text-xs text-amber-800">{demoRows.length} eksempelvarer – ikke ekte besparelse</p>}
+          <details className="mt-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se prisoppsummering og vilkår</summary>
       {/* Sammenligningen for valgt mengde står først; pakkeoverslaget er et
           utlegg for hele pakker og kommer etter. */}
       {rows.length > 0 && (
@@ -453,7 +468,11 @@ export default function ShoppingList() {
         </div>
       )}
 
-      <div className="mt-5 space-y-3">
+          </details>
+        </section>
+      )}
+
+      <div className="mt-2 space-y-2">
         {rows.map((r) => {
           const view = shoppingRowView(r, { obsByProduct, rate });
           return (
