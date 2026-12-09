@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import AddToListButton from "@/components/home/AddToListButton";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
-import { quickAddProduct } from "@/lib/mobileCards";
+import { quickAddProduct, compactPair } from "@/lib/mobileCards";
 import ProductThumb from "@/components/ProductThumb";
 import ProductRowSide from "@/components/search/ProductRowSide";
 import ProductRowPrice from "@/components/search/ProductRowPrice";
@@ -11,19 +11,6 @@ const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
   similar: "border-amber-300 bg-amber-50 text-amber-800",
 };
-
-// Use the dense overview only when both sides have a usable, confirmed
-// ordinary price. All campaign, reserve and uncertain cases keep their
-// original detailed layout and purchase conditions.
-function compactPair(vm) {
-  const p = vm.pair;
-  return p?.tone === "confirmed" && !vm.demo && !p.note && !vm.offerText &&
-    p.diffText && [p.no, p.se].every(v => v?.available &&
-      Number.isFinite(v.unitValue) && v.unit === p.unit && v.amountText &&
-      !v.product.sold_by_weight && !v.product.package_uncertain &&
-      !v.product.is_variant_group && !v.priceTypeLine && !v.priceNotice &&
-      !v.conditions?.length && !v.dateLine?.startsWith("Til og med"));
-}
 
 function CompactPairBody({ pair }) {
   const { no, se } = pair;
