@@ -1,3 +1,4 @@
+import { compactPhotoSides } from "@/lib/referenceImages";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import CategoryIcon from "@/components/CategoryIcon";
@@ -25,9 +26,7 @@ function MiniSide({ view, flag }) {
 function MiniCard({ card, onListChange }) {
   const { view } = card;
   const no = view.no.product, se = view.se.product;
-  const noPhoto = typeof no.image_url === "string" && no.image_url.trim();
-  const sePhoto = typeof se.image_url === "string" && se.image_url.trim();
-  const photos = noPhoto && sePhoto && noPhoto !== sePhoto ? [no,se] : [sePhoto ? se : noPhoto ? no : se];
+  const photos = compactPhotoSides(view.no, view.se).map(side => side.product);
   const quick = quickAddProduct({ product: se, display: card.seSide.primary?.obs });
   const pct = view.saving?.pct;
   return <article className="flex min-w-0 flex-col rounded-xl border border-[#E5E0D5] bg-white p-2 text-slate-900">
