@@ -126,8 +126,8 @@ function Side({ country, view, emphasizeUnit }) {
 }
 
 // Shorter presentation only for uncomplicated, confirmed comparisons.
- // All conditional, differing-package and uncertain comparisons retain the
- // complete card, including their conditions and explanations.
+// All conditional, differing-package and uncertain comparisons retain the
+// complete card, including their conditions and explanations.
 function simpleCompact(card) {
   const { view } = card;
   return view.status.tone === "confirmed" && view.sameAmount &&
@@ -136,6 +136,12 @@ function simpleCompact(card) {
     view.no.name === view.se.name &&
     view.no.brand === view.se.brand &&
     view.no.packageLabel === view.se.packageLabel &&
+    [card.noSide, card.seSide].every(side => {
+      const obs = side.primary?.obs;
+      return obs && !obs.deposit_extra && !obs.membership_required &&
+        !obs.conditions?.trim() && !(Number(obs.max_packages) > 0) &&
+        !(Number(obs.min_packages) > 1) && !side.product.sold_by_weight;
+    }) &&
     [view.no, view.se].every(side => side.hasRegular &&
       side.priceLabel === "Vanlig pris" && !side.validUntil &&
       !side.conditions.length && !side.alternative && side.unitValue != null);
