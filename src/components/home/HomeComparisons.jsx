@@ -45,7 +45,7 @@ export default function HomeComparisons({ onListChange, children }) {
   }, []);
 
   if (!all) return <>{children}</>;
-  if (all.length === 0) return <>{children}<HomeCategorySections all={[]} excluded={[]} /></>;
+  if (all.length === 0) return <>{children}<HomeCategorySections all={[]} excluded={[]} onListChange={onListChange} /></>;
 
   const cards = all.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   // «Mest å spare» krever en positiv svensk besparelse. Er Norge billigst på
@@ -108,7 +108,7 @@ export default function HomeComparisons({ onListChange, children }) {
       </details>
     </section>
     {children}
-    <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} />
+    <HomeCategorySections all={all} excluded={cards.map(card => card.match_id)} onListChange={onListChange} />
     </>
   );
 }
