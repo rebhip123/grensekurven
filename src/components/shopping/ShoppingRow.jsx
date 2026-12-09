@@ -1,3 +1,4 @@
+import { compactNokText } from "@/lib/compactPriceDisplay";
 import { Trash2 } from "lucide-react";
 import ShoppingItemThumb from "./ShoppingItemThumb";
 import ShoppingRowSide from "./ShoppingRowSide";
@@ -7,6 +8,7 @@ import ShoppingRowControls from "./ShoppingRowControls";
 // Default is a small shopping row. Keep exact calculations and controls
 // available without a different save path or changing the stored list.
 export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice }) {
+  const hasTerms = Boolean(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative));
   return (
     <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
       <div className="flex items-start gap-2">
@@ -18,10 +20,10 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           </p>
           {view.selectedText && controls.mode !== "packages" && <p className="text-xs text-slate-600">Valgt mengde: {view.selectedText}</p>}
           {view.se.outlayText ? (
-            <p className="mt-1 break-words text-sm font-bold text-[#165D39]">Sverige: {view.se.outlayText} <span className="text-xs font-normal text-slate-600">{view.se.outlayNote}</span></p>
-          ) : <p className="mt-1 text-xs font-semibold text-amber-800">Svensk prisoverslag mangler</p>}
+            <p className="mt-1 break-words text-sm font-bold text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText)} <span className="text-xs font-normal text-slate-600">· hele pakker</span></p>
+          ) : <p className="mt-1 text-xs font-semibold text-amber-800">Svensk pris mangler</p>}
           {view.diff.tone === "confirmed" && view.diff.text && <p className="break-words text-xs font-medium text-[#165D39]">{view.diff.text}</p>}
-          {view.diff.tone !== "confirmed" && <p className="break-words text-xs font-medium text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ingen bekreftet prisforskjell"}</p>}
+          {view.diff.tone !== "confirmed" && <p className="break-words text-xs font-medium text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ikke sammenlignet"}</p>}
         </div>
         <button type="button" onClick={onRemove} aria-label={`Fjern ${view.name}`}
           disabled={saving}
@@ -30,13 +32,10 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </button>
       </div>
 
-      {(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative)) && (
-        <p className="mt-1 text-xs text-amber-800">Vilkår eller annen prisinformasjon – se detaljer</p>
-      )}
       <div className="mt-1 flex flex-wrap items-start justify-between gap-x-2 border-t border-[#F1EEE6]">
         <ShoppingRowControls {...controls} compact />
         <details className="min-w-0 flex-1 open:basis-full">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer</summary>
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{hasTerms ? "Pris / vilkår" : "Prisdetaljer"}</summary>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <ShoppingRowSide country="🇳🇴 Norge" side={view.no} />
           <ShoppingRowSide country="🇸🇪 Sverige" side={view.se} />
