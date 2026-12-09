@@ -45,3 +45,18 @@ test("valid unconditional offer and refundable deposit flag retain their origina
   const c=card();c.seSide.base.obs.price_type="offer";c.seSide.base.validUntil="2026-12-20";
   c.seSide.base.obs.deposit_extra=true;assert.equal(packageSaving(c).kr,114);
 });
+
+test("reviewed materially different meat pairs never rank as package savings",()=>{
+  for (const [no,se] of [
+    ["6b129f85b287aeae9caaf91b","6af154576e8a94c2739bbe1a"],
+    ["6b129f85b287aeae9caaf91b","6af15455262933aa958af545"],
+    ["6b129f4ebea9e04792c1a944","6af15455262933aa958af546"]
+  ]) {
+    const c=card();
+    c.noSide.product.id=no;
+    c.noSide.base.obs.product_id=no;
+    c.seSide.product.id=se;
+    c.seSide.base.obs.product_id=se;
+    assert.equal(packageSaving(c),null);
+  }
+});
