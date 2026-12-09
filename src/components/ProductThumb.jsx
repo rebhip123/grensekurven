@@ -5,6 +5,7 @@ import GroceryIllustration from "@/components/GroceryIllustration";
 import { productIconGroup } from "@/lib/productIcon";
 import { productImageChoice } from "@/lib/productIllustration";
 import { illustrationImage } from "@/lib/illustrationImages";
+import { referenceImageFor } from "@/lib/referenceImages";
 
 // Ekte produktbilde er alltid førstevalg. Mangler varen bilde, vises et eget,
 // merkevarefritt varebilde av typen som fyller hele flaten. Finnes ikke det,
@@ -38,19 +39,23 @@ export default function ProductThumb({
     alt ??
     `${product?.brand || ""} ${product?.name || ""}`.trim()
   ).trim();
-  const choice = productImageChoice(product, failedSource);
+  const reference = referenceImageFor(product);
+  const showingReference = Boolean(reference && reference.url !== failedSource);
+  const choice = showingReference ? { kind: "photo", url: reference.url } : productImageChoice(product, failedSource);
+  const referenceLabel = showingReference ? `Referansebilde: ${reference.label}. Annen emballasje eller størrelse. ${reference.credit} · ${reference.license}` : null;
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;
   return (
     <span
+      title={referenceLabel || undefined}
       className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
     >
       {choice.kind === "photo" ? (
         <Image
           key={choice.url}
           src={choice.url}
-          alt={label}
+          alt={referenceLabel || label}
           width={size}
           height={size}
           loading="lazy"
@@ -79,6 +84,11 @@ export default function ProductThumb({
           size={icon}
           className="text-[#165D39]"
         />
+      )}
+      {showingReference && (
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/95 px-0.5 text-center text-[9px] font-bold leading-tight text-slate-700" aria-hidden="true">
+          {size >= 56 ? "Ref.bilde" : "Ref."}
+        </span>
       )}
       {choice.kind === "illustration" && (
         <span
