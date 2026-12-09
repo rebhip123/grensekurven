@@ -45,3 +45,17 @@ test("compact cards prioritize exact photos, use references before illustration,
   assert.deepEqual(compactPhotoSides(no,absent),[absent]);
   assert.deepEqual(compactPhotoSides(se,absent),[se]);
 });
+
+test("reviewed store-specific bacon and Melange references require the exact recorded package",()=>{
+  const bacon={id:"6af15458e97fffe652df51f6",country:"SE",name:"Baconterninger",brand:"Majesty",quantity:500,unit:"g",package_label:"500 g",variant_description:"Majesty, 500 g"};
+  assert.equal(referenceImageFor(bacon)?.label,"Majesty baconterninger 500 g");
+  for (const patch of [{quantity:250},{name:"Bacon i skiver"},{barcode:"5707196060515"},{brand:"Other"},{image_url:"https://example.org/actual.jpg"},{is_variant_group:true}]) {
+    assert.equal(referenceImageFor({...bacon,...patch}),null);
+  }
+  for (const id of ["6af15458e97fffe652df5201","6af154576e8a94c2739bbe22"]) {
+    const melange={id,country:"SE",name:"Melange",brand:"",quantity:500,unit:"g",package_label:"500 g",variant_description:"500 g"};
+    assert.match(referenceImageFor(melange)?.label,/norsk emballasje/);
+    assert.equal(referenceImageFor({...melange,variant_description:"Lett"}),null);
+    assert.equal(referenceImageFor({...melange,quantity:1000}),null);
+  }
+});
