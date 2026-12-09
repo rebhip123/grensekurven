@@ -100,5 +100,20 @@ export function productDifferences(noProduct, seProduct) {
     });
   }
 
+  // Reviewed production pairs, not inferred from generic names. These are
+  // materially different products and should not be promoted as like-for-like.
+  const reviewed = reviewedMeatDifference(noProduct, seProduct);
+  if (reviewed) ut.push({ key: "reviewed-meat-difference", tekst: reviewed });
   return ut;
+}
+
+export function reviewedMeatDifference(noProduct, seProduct) {
+  const no = noProduct?.id;
+  const se = seProduct?.id;
+  if (no === "6b129f85b287aeae9caaf91b" &&
+      ["6af154576e8a94c2739bbe1a", "6af15455262933aa958af545"].includes(se))
+    return "Ulik stykningsdel: norsk familieribbe med kotelettkam, svensk ribbeside uten kam.";
+  if (no === "6b129f4ebea9e04792c1a944" && se === "6af15455262933aa958af546")
+    return "Begge er kokt juleskinke, men svensk kjøttandel og ingredienser er ikke dokumentert.";
+  return null;
 }
