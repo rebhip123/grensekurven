@@ -20,7 +20,10 @@ export function campaignStatus(obs, now = new Date()) {
     if (direction === "start" && current < boundary) return "upcoming";
     if (direction === "end" && current > boundary) return "expired";
   }
-  if (obs.source === "store_offers" && !obs.valid_until) return "invalid";
+  // Ordinary prices need no campaign end date. An advertised offer does:
+  // a recent observation does not establish how long the campaign lasts.
+  if ((obs.source === "store_offers" || obs.price_type === "offer") &&
+      !obs.valid_until) return "invalid";
   return "active";
 }
 
