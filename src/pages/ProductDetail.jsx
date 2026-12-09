@@ -34,6 +34,7 @@ import {
   withoutBrandDifference,
 } from "@/lib/comparisonPreview";
 import { pairAssessment } from "@/lib/pairAssessments";
+import { reviewedMeatDifference } from "@/lib/productDifferences";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
@@ -156,7 +157,7 @@ export default function ProductDetail() {
       ? resolveRelation(pairAssessment(match.id), noProduct, seProduct)
       : null;
   const pairDifferences = relation
-    ? withoutBrandDifference(differences(noProduct, seProduct))
+    ? [...withoutBrandDifference(differences(noProduct, seProduct)), reviewedMeatDifference(noProduct, seProduct)].filter(Boolean)
     : [];
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
