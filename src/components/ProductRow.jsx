@@ -1,3 +1,4 @@
+import { compactPhotoSides } from "@/lib/referenceImages";
 import { ChevronRight } from "lucide-react";
 import AddToListButton from "@/components/home/AddToListButton";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
@@ -14,9 +15,7 @@ const BADGE = {
 
 function CompactPairBody({ pair }) {
   const { no, se } = pair;
-  const noPhoto = typeof no.product.image_url === "string" && no.product.image_url.trim();
-  const sePhoto = typeof se.product.image_url === "string" && se.product.image_url.trim();
-  const photos = noPhoto && sePhoto && noPhoto !== sePhoto ? [no,se] : [sePhoto ? se : noPhoto ? no : se];
+  const photos = compactPhotoSides(no, se);
   return <>
     <span className="block text-sm font-bold leading-snug text-slate-900">{no.name}</span>
     <span className="block text-xs text-slate-600">{pair.relationLabel}{pair.variantText ? " · " + pair.variantText : ""}</span>
