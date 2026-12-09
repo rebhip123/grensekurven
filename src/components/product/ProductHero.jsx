@@ -2,6 +2,7 @@ import { colaPack, colaLabel, drinkTitle } from "@/lib/colaPacks";
 import ProductThumb from "@/components/ProductThumb";
 import { productImageChoice } from "@/lib/productIllustration";
 import { packageText } from "@/lib/pricing";
+import { referenceImageFor } from "@/lib/referenceImages";
 
 const SOURCE_NAMES = {
   openfoodfacts: "Open Food Facts",
@@ -18,7 +19,8 @@ export default function ProductHero({ product }) {
   // varebilde i stedet. Ekte produktbilde gir ingen slik merknad.
   const pack = colaPack(product);
   const known = pack && !pack.shared;
-  const illustrated = productImageChoice(product).kind === "illustration";
+  const reference = referenceImageFor(product);
+  const illustrated = !reference && productImageChoice(product).kind === "illustration";
   return (
     <>
       <div className="mt-2 flex items-start gap-3">
@@ -53,6 +55,15 @@ export default function ProductHero({ product }) {
           {product.image_credit ? ` · ${product.image_credit}` : ""}
         </p>
         </details>
+      )}
+      {reference && (
+        <div className="mt-1 text-xs leading-snug text-slate-600">
+          <p>Referansebilde: {reference.label}. Faktisk pakning kan avvike.</p>
+          <details>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-[#165D39]">Bildekreditering</summary>
+            <p className="break-words"><a href={reference.source} target="_blank" rel="noreferrer noopener" className="underline">Open Food Facts</a> · {reference.credit} · <a href={reference.licenseUrl} target="_blank" rel="noreferrer noopener" className="underline">{reference.license}</a></p>
+          </details>
+        </div>
       )}
       {illustrated && (
         <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
