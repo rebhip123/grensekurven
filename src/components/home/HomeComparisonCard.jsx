@@ -125,8 +125,62 @@ function Side({ country, view, emphasizeUnit }) {
   );
 }
 
-export default function HomeComparisonCard({ card, onListChange }) {
+// Shorter presentation only for uncomplicated, confirmed comparisons.
+ // All conditional, differing-package and uncertain comparisons retain the
+ // complete card, including their conditions and explanations.
+function simpleCompact(card) {
+  const { view } = card;
+  return view.status.tone === "confirmed" && view.sameAmount &&
+    !view.pairText && !view.differences?.length && !view.status.note &&
+    view.no.available && view.se.available &&
+    view.no.name === view.se.name &&
+    view.no.brand === view.se.brand &&
+    view.no.packageLabel === view.se.packageLabel &&
+    [view.no, view.se].every(side => side.hasRegular &&
+      side.priceLabel === "Vanlig pris" && !side.validUntil &&
+      !side.conditions.length && !side.alternative && side.unitValue != null);
+}
+
+function CompactSide({ country, view }) {
+  const unitAmount = /^\s*\//.test(view.amountSuffix || "");
+  return <div className="min-w-0">
+    <Link to={`/produkt/${view.product.id}`}
+      aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
+      className="flex min-h-[44px] items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+      <ProductThumb product={view.product} size={56} alt="" />
+      <span className="min-w-0">
+        <span className="block text-xs font-bold text-[#165D39]">{country}</span>
+        <span className="block break-words text-sm font-bold leading-snug">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>
+      </span>
+    </Link>
+    {!unitAmount && <p className="break-words text-xs font-semibold">{compactNokText(view.amountText)}{view.amountSuffix}</p>}
+    {view.original && <p className="break-words text-xs text-slate-600">{view.original}</p>}
+    <p className="break-words text-xs leading-tight text-slate-600">{view.storeLine || view.sourceLabel}</p>
+  </div>;
+}
+
+function CompactCard({ card, onListChange }) {
   const { view, pair } = card;
+  return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2.5">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-slate-900">{card.title}</h3>
+      <span className="text-xs font-medium text-slate-600">{view.no.packageLabel}</span>
+    </div>
+    <p className="text-xs leading-tight text-slate-600">{view.no.brand} · {pair.label}</p>
+    <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-snug text-[#165D39]">
+      <span className="sr-only">{view.status.label}: </span>{view.diffText}
+    </p>
+    <div className="mt-1 grid grid-cols-2 gap-2">
+      <CompactSide country="Norge" view={view.no} />
+      <CompactSide country="Sverige" view={view.se} />
+    </div>
+    <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact />
+  </article>;
+}
+
+export default function HomeComparisonCard({ card, onListChange, compact = false }) {
+  const { view, pair } = card;
+  if (compact && simpleCompact(card)) return <CompactCard card={card} onListChange={onListChange} />;
   return (
     <article className="rounded-2xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
       {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}
