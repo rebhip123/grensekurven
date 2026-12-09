@@ -21,14 +21,15 @@ export default function ShoppingRowControls({
   onAmountChange,
   onCommitAmount,
   onUnitChange,
+  compact = false,
 }) {
   const tab = (value) =>
     mode === value
       ? "min-h-[44px] min-w-[44px] rounded-full bg-white px-3 text-sm font-bold text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
       : "min-h-[44px] min-w-[44px] rounded-full px-3 text-sm font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]";
   return (
-    <div className="mt-3 border-t border-[#F1EEE6] pt-3">
-      <div className="inline-flex rounded-full bg-[#F1EEE6] p-0.5" role="group" aria-label="Mengdevalg">
+    <div className={compact ? "mt-1 flex flex-wrap items-center gap-1" : "mt-3 border-t border-[#F1EEE6] pt-3"}>
+      {compact ? null : <div className="inline-flex rounded-full bg-[#F1EEE6] p-0.5" role="group" aria-label="Mengdevalg">
         <button
           type="button"
           onClick={() => onMode("packages")}
@@ -45,10 +46,10 @@ export default function ShoppingRowControls({
         >
           Mengde
         </button>
-      </div>
+      </div>}
 
       {mode === "packages" ? (
-        <div className="mt-2 flex items-center gap-1 rounded-full border border-[#E5E0D5] px-2 py-1">
+        <div className={compact ? "flex items-center rounded-full border border-[#E5E0D5]" : "mt-2 flex items-center gap-1 rounded-full border border-[#E5E0D5] px-2 py-1"}>
           <button type="button" onClick={() => onQty(-1)} className={TAP} aria-label="Færre pakker">
             <Minus size={16} />
           </button>
@@ -61,7 +62,7 @@ export default function ShoppingRowControls({
           <span className="pr-2 text-sm font-medium text-slate-600">pakker</span>
         </div>
       ) : (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className={compact ? "flex flex-wrap items-center gap-1" : "mt-2 flex flex-wrap items-center gap-2"}>
           <input
             type="number"
             inputMode="decimal"
@@ -88,6 +89,8 @@ export default function ShoppingRowControls({
         </div>
       )}
 
+      {compact && <button type="button" onClick={() => onMode(mode === "packages" ? "amount" : "packages")}
+        className="min-h-[44px] rounded-lg px-1 text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{mode === "packages" ? "Mengde" : "Pakker"}</button>}
       {saving && (
         <p className="mt-1 text-[13px] font-medium text-slate-500" role="status">
           Lagrer …
