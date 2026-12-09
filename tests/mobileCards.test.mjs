@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { quickAddProduct, bestVisibleCola } from "../src/lib/mobileCards.js";
+import { quickAddProduct, bestVisibleCola, compactPair } from "../src/lib/mobileCards.js";
 
 const now = Date.parse("2026-12-08T12:00:00Z");
 const rate = { rate: 95.66, rate_date: "2026-12-04" };
@@ -65,4 +65,19 @@ test("verified shared tray ranks for both variants but cannot be quick-added", (
     assert.equal(bestVisibleCola([bottle, { ...tray, display: { ...tray.display, ...patch } }],
       rate, "Original", "SE", now)?.product.id, "bottle");
   }
+});
+
+test("dense search cards require confirmed comparable ordinary prices on both sides", () => {
+  const side = { available: true, product: { id: "one" }, unitValue: 25,
+    unit: "kg", amountText: "10,00 kr", conditions: [], dateLine: "Kontrollert 9. des." };
+  const pair = { tone: "confirmed", unit: "kg", diffText: "Lavere per kg", no: side, se: { ...side, product: { id: "two" } } };
+  assert.equal(Boolean(compactPair({ pair })), true);
+  for (const patch of [
+    { priceTypeLine: "Kampanjepris" }, { priceNotice: "Veiledende" },
+    { conditions: ["Pant kommer i tillegg"] }, { dateLine: "Til og med 13. des." },
+    { product: { sold_by_weight: true } }, { product: { is_variant_group: true } },
+    { product: { is_sample: true } }, { amountText: null }, { unit: "l" }
+  ]) assert.equal(Boolean(compactPair({ pair: { ...pair, se: { ...pair.se, ...patch } } })), false);
+  assert.equal(Boolean(compactPair({ pair, offerText: "Flerkjøp" })), false);
+  assert.equal(Boolean(compactPair({ pair: { ...pair, tone: "guided" } })), false);
 });
