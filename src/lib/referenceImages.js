@@ -34,6 +34,21 @@ export function referenceImageFor(product) {
   if (norm(product.name) !== norm(name) || norm(product.brand) !== norm(brand) ||
       Number(product.quantity) !== qty || norm(product.unit) !== unit ||
       norm(product.package_label) !== norm(pack) || norm(product.variant_description) !== norm(description) ||
-      norm(product.barcode) !== barcode || Boolean(product.sold_by_weight) !== weight) return null;
+      norm(product.barcode) !== barcode || norm(product.pack_count) !== "" || Boolean(product.sold_by_weight) !== weight) return null;
   return { ...donors[donor], license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/" };
+}
+
+// In compact comparisons an exact product photo outranks any reference.
+// If neither side has a photo, prefer a labeled reference over an illustration.
+// Never show the same URL twice, and keep links associated with the real side.
+export function compactPhotoSides(no, se) {
+  const own = side => typeof side?.product?.image_url === "string" ? side.product.image_url.trim() : "";
+  const a = own(no), b = own(se);
+  if (a && b && a !== b) return [no, se];
+  if (b) return [se];
+  if (a) return [no];
+  const ar = referenceImageFor(no?.product), br = referenceImageFor(se?.product);
+  if (br) return [se];
+  if (ar) return [no];
+  return [se];
 }
