@@ -21,6 +21,7 @@ import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
+import { shoppingStoreGroups } from "@/lib/shoppingStoreGroups";
 import { comparisonView } from "@/lib/listSummaryView";
 import { compactNokText } from "@/lib/compactPriceDisplay";
 import { formatKr } from "@/lib/pricing";
@@ -38,6 +39,7 @@ export default function ShoppingList() {
   const [message, setMessage] = useState(null);
   const [savingIds, setSavingIds] = useState({});
   const [creating, setCreating] = useState(false);
+  const [groupByStore, setGroupByStore] = useState(false);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -396,8 +398,21 @@ export default function ShoppingList() {
         </section>
       )}
 
+      {rows.length > 0 && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-700">Varer</span>
+          <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
+            className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+            {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
+          </button>
+        </div>
+      )}
+      {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
       <div className="mt-2 space-y-1.5">
-        {rows.map((r) => {
+        {(groupByStore ? shoppingStoreGroups(rows) : [{key:"all", rows}]).map(group => (
+          <section key={group.key} className="space-y-1.5">
+            {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
+        {group.rows.map((r) => {
           const view = shoppingRowView(r, { obsByProduct, rate });
           return (
             <ShoppingRow
@@ -446,6 +461,8 @@ export default function ShoppingList() {
             />
           );
         })}
+          </section>
+        ))}
 
         {rows.length === 0 && (
           <div className="rounded-3xl border border-dashed border-[#D8D2C4] bg-white p-8 text-center">
