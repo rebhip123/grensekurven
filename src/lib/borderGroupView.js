@@ -10,7 +10,7 @@ const BORDER_STORES=new Map([
 export function isBorderGroupPrice(row){
  const o=row?.obs;
  return !!o&&o.store_country==="SE"&&o.location_verified===true&&o.channel==="store"&&
- o.source==="store_offers"&&BORDER_STORES.get(o.store_id)===o.store_name;
+ o.source==="store_offers"&&BORDER_STORES.has(o.store_id)&&BORDER_STORES.get(o.store_id)===o.store_name;
 }
 // Restrict already eligible Swedish alternatives; never re-admit a rejected
 // price. Keep the same Norwegian reference and recalculate the percentage.
