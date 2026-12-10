@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Scale, ShoppingBasket } from "lucide-react";
 import { createWriteQueue } from "@/lib/saveQueue";
+import { loadShoppingData } from "@/lib/homeListSummary";
+import { loadAll } from "@/lib/comparisonPagination";
 import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
@@ -79,13 +81,7 @@ export default function ShoppingList() {
     if (!current) return;
     const token = ++reloadToken.current;
     const startedAt = localSeq.current;
-    const rows =
-      (
-        await base44.entities.ShoppingListItems.filter(
-          { list_id: current.id },
-          { limit: 200 },
-        )
-      ).items || [];
+    const rows = await loadAll(base44.entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
     // En nyere gjeninnlasting har allerede tatt over svaret.
     if (token !== reloadToken.current) return;
     setLoadedItems(
@@ -150,79 +146,13 @@ export default function ShoppingList() {
     }
     let cancelled = false;
     (async () => {
-      const its =
-        (
-          await base44.entities.ShoppingListItems.filter(
-            { list_id: list.id },
-            { limit: 200 },
-          )
-        ).items || [];
-      const ids = its.map((i) => i.product_id);
-      const prods = ids.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: ids } },
-              { limit: 200 },
-            )
-          ).items || []
-        : [];
-      const allIds = prods.map((p) => p.id);
-      const matches = allIds.length
-        ? (
-            await base44.entities.ProductMatches.filter(
-              {
-                $or: [
-                  { no_product_id: { $in: allIds } },
-                  { se_product_id: { $in: allIds } },
-                ],
-                status: "approved",
-              },
-              { limit: 100 },
-            )
-          ).items || []
-        : [];
-      const relatedIds = [
-        ...new Set(
-          matches
-            .map((m) =>
-              allIds.includes(m.no_product_id)
-                ? m.se_product_id
-                : m.no_product_id,
-            )
-            .filter(Boolean),
-        ),
-      ];
-      const related = relatedIds.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: relatedIds } },
-              { limit: 100 },
-            )
-          ).items || []
-        : [];
-      const allProductIds = [...allIds, ...relatedIds];
-      const obs = allProductIds.length
-        ? (
-            await base44.entities.PriceObservations.filter(
-              { product_id: { $in: allProductIds }, is_current: true },
-              { limit: 400 },
-            )
-          ).items || []
-        : [];
+      const raw = await loadShoppingData(base44.entities, list.id);
       if (cancelled) return;
-      const grouped = {};
-      for (const o of obs) (grouped[o.product_id] ||= []).push(o);
-      const matchByProduct = {};
-      for (const m of matches) {
-        matchByProduct[m.no_product_id] = m;
-        matchByProduct[m.se_product_id] = m;
-      }
-      setLoadedItems(its);
-      setProductsById(
-        Object.fromEntries([...prods, ...related].map((p) => [p.id, p])),
-      );
-      setObsByProduct(grouped);
-      setMatchByProduct(matchByProduct);
+      setLoadedItems(raw.items);
+      setProductsById(raw.productsById);
+      setObsByProduct(raw.obsByProduct);
+      setMatchByProduct(raw.matchByProduct);
+      setRate(raw.rateRow);
     })().catch(() => {
       if (!cancelled)
         setMessage(
@@ -233,12 +163,6 @@ export default function ShoppingList() {
       cancelled = true;
     };
   }, [list]);
-
-  useEffect(() => {
-    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
-      .then((r) => setRate(r.items?.[0] || null))
-      .catch(() => {});
-  }, []);
 
   const createList = async () => {
     // Et dobbeltklikk skal aldri gi to lister.
