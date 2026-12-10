@@ -17,7 +17,7 @@ function minceDescription(row){
 }
 const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS])];
 const aliases={
- mince:["nötfärs","storfe","kjøttdeig","karbonadedeig"],
+ mince:["nötfärs","storfe","kjøttdeig"],
  diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],
  chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
  oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
