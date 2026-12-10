@@ -72,3 +72,13 @@ test("drink cards show liter prices and deposit basis, not kilo prices or unsafe
  assert.match(card,/før pant/);
  assert.match(card,/group\.missingReason/);
 });
+
+test("multi-buy campaign is displayed separately with quantity, total, pant and expiry",()=>{
+ assert.match(card,/bundleOffers\.map/);
+ assert.match(card,/offer\.packages/);
+ assert.match(card,/offer\.total/);
+ assert.match(card,/offer\.pant/);
+ assert.match(card,/money\(offer\.unitPrice,"SEK","l"\)/);
+ assert.match(card,/fmtDate\(offer\.obs\.valid_until\)/);
+ assert.match(card,/Velg og bland/);
+});
