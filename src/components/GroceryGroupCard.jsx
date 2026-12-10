@@ -30,18 +30,18 @@ export default function GroceryGroupCard({group,title,illustration,description,d
    <div className="min-w-0 flex-1">
     <h2 className="break-words text-base font-bold leading-tight">{title}</h2>
     <p className="text-xs text-slate-600">Illustrasjonsbilde · tilsvarende varer</p>
-    {percent!=null && <p className={`text-sm font-bold ${percent>0?"text-[#165D39]":"text-slate-700"}`}>{percent===0?"Omtrent samme "+(unit==="l"?"literpris":"kilopris"):percent>0?"Spar ca. "+percent+" % i Sverige"+(unit==="l"?" før pant":""):"Ca. "+Math.abs(percent)+" % dyrere i Sverige"}</p>}
+    {percent!=null && <p className={`text-sm font-bold ${percent>0?"text-[#165D39]":"text-slate-700"}`}>{percent===0?"Omtrent samme "+(unit==="l"?"literpris":"kilopris"):percent>0?"Spar ca. "+percent+" % i Sverige"+(unit==="l"?" før pant":""):"Ca. "+Math.abs(percent)+" % dyrere i Sverige"+(unit==="l"?" før pant":"")}</p>}
     {percent==null && <p className="text-xs text-slate-600">{group.missingReason||"Mangler grunnlag for besparelse"}</p>}
    </div>
   </div>
   <div className="mt-1.5 grid grid-cols-2 gap-2">
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
     <p className="text-xs font-semibold">🇳🇴 Norge · referanse</p>
-    {no?<><p className="break-words text-base font-bold leading-tight">{unit==="kg"?money(no.kg,"NOK"):money(no.unitPrice,"NOK",unit)}</p><p className="text-xs break-words">{description(no)}</p>{no.depositLabel&&<p className="text-xs text-slate-600">{no.depositLabel}</p>}{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
+    {no?<><p className="break-words text-base font-bold leading-tight">{unit==="kg"?money(no.kg,"NOK"):money(no.unitPrice,"NOK",unit)}</p><p className="text-xs break-words">{description(no)}</p>{unit==="l"&&<p className="text-xs">{formatKr(no.obs.price)} NOK/pakke</p>}{no.depositLabel&&<p className="text-xs text-slate-600">{no.depositLabel}</p>}{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
     <p className="text-xs font-semibold">🇸🇪 Sverige · lavest registrert</p>
-    {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
+    {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{formatKr(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
   </div>
   <p className="mt-1 text-xs leading-snug text-slate-600">{differenceNote}</p>
