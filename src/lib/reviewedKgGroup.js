@@ -16,6 +16,8 @@ export function reviewedKgGroup(products,observations,rate,reviewIdentity,now=ne
  for(const p of Object.values(products||{})){
   if (!p || !["NO","SE"].includes(p.country)) continue;
   const identity=reviewIdentity(p); if(!identity) continue;
+  // Only explicitly reviewed loose-weight identities can enter; their price must be per kg.
+  if(p.sold_by_weight && (p.sold_by_weight!==true || identity.variableWeight!==true)) continue;
   const buckets=new Map();
   for(const o of observations||[]){
    if(o.product_id!==p.id || !o.store_id || !o.is_current || o.is_demo || o.is_sample ||
@@ -26,7 +28,7 @@ export function reviewedKgGroup(products,observations,rate,reviewIdentity,now=ne
   for(const bucket of buckets.values()){
    bucket.sort((a,b)=>Date.parse(b.confirmed_at||"")-Date.parse(a.confirmed_at||""));
    const o=bucket[0];
-   if(!usable(o,p,now) || bucket.some(v=>!Number.isFinite(Date.parse(v.confirmed_at))) ||
+   if((p.sold_by_weight && o.price_basis!=="unit") || !usable(o,p,now) || bucket.some(v=>!Number.isFinite(Date.parse(v.confirmed_at))) ||
       bucket.some(v=>v!==o && Date.parse(v.confirmed_at)===Date.parse(o.confirmed_at) &&
        (Number(v.price)!==Number(o.price)||v.price_basis!==o.price_basis||v.unit_price_unit!==o.unit_price_unit||!usable(v,p,now))))continue;
    const unit=sideUnitPrice(Number(o.price),o,{qty:p.quantity,unit:p.unit});
