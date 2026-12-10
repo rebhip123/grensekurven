@@ -4,6 +4,9 @@ import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pr
 // caffeine-free and flavoured cola, ambiguous counts, and bundle-only rows
 // are deliberately not assigned to a single-flavour group.
 const rows={
+ tonicZero:[["6b171cb0e717a1a288447814","NO","Schweppes Tonic Zero","Schweppes","1","l","","1 l, Schweppes – sukkerfri tonic med kinin","1"],["6b17178c80b9185499566f34","SE","Schweppes Indian Tonic Zero","Schweppes","1.5","l","","Sockerfri tonic med kinin, 1,5 l flaske","1"]],
+ monsterOriginal:[["6b1336dddc1eefa8470fb089","NO","Monster Energy","Monster","0.5","l","","","1"],["6b17077191d9941196faf017","SE","Monster Energy","Monster","0.5","l","","Energidryck Green, 500 ml – Mathem","1"]],
+ monsterWhite:[["6b1336e0cbf9dd2f7dad6885","NO","Monster Ultra White","Monster","2","l","","","4"],["6b1336dff161886384397076","NO","Monster Ultra White","Monster","0.5","l","","","1"],["6b17077191d9941196faf018","SE","Monster Ultra White","Monster","2","l","","Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem","4"],["6b17077191d9941196faf016","SE","Monster Ultra White","Monster","0.5","l","","Energidryck Ultra Zero, 500 ml – Mathem","1"]],
  sprite:[["6b171bf02881bfb1f4ba6529","NO","Sprite","Sprite","1.5","l","","1,5 l, Sprite – sitrusbrus","1"],["6b17178c80b9185499566f32","SE","Sprite","Sprite","1.5","l","","Kolsyrad läsk med sitron og lime, 1,5 l flaske","1"]],
  exoticZero:[["6b171f45da6fee35093112f2","NO","Fanta Exotic Zero Sugar","Fanta","0.5","l","","0,5 l, Fanta – sukkerfri Exotic med tropisk fruktsmak","1"],["6b17178c80b9185499566f31","SE","Fanta Zero Sugar Exotic","Fanta","1.5","l","","Sockerfri kolsyrad läsk med tropisk fruktsmak, 1,5 l flaska","1"]],
  pepsi:[
@@ -56,7 +59,10 @@ export const DRINK_GROUPS=[
  {key:"original",title:"Coca-Cola Original",imageName:"Coca-Cola Original",category:"Drikke"},
  {key:"zero",title:"Coca-Cola Zero",imageName:"Coca-Cola Zero",category:"Drikke"},
  {key:"sprite",title:"Sprite",imageName:"Sprite",category:"Drikke"},
- {key:"exoticZero",title:"Fanta Exotic Zero",imageName:"Fanta Exotic Zero",category:"Drikke"}
+ {key:"exoticZero",title:"Fanta Exotic Zero",imageName:"Fanta Exotic Zero",category:"Drikke"},
+ {key:"tonicZero",title:"Schweppes Tonic Zero",imageName:"Schweppes Tonic Zero",category:"Drikke"},
+ {key:"monsterOriginal",title:"Monster Energy Original",imageName:"Monster Energy",category:"Drikke"},
+ {key:"monsterWhite",title:"Monster Ultra White",imageName:"Monster Energy Ultra White",category:"Drikke"}
 ].map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp er separate tilbud og påvirker ikke ordinær sammenligning."}));
 const norm=x=>String(x??"").trim().toLowerCase();
 const variant=x=>norm(x).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
@@ -70,6 +76,11 @@ export function reviewedDrink(key,p){
 }
 // Exact, already reviewed source notes, not purchase requirements.
 const notes=[
+ ["6b171cb02cd3fd248ccfcc24","6b171cb0e717a1a288447814","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T20:53:04.010Z",44.5,"NOK","https://oda.com/no/products/25361-schweppes-tonic-zero/","Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",3],
+ ["6b17178c93cb62e51fac6012","6b17178c80b9185499566f34","6b12c90ced0dfd03307d522e","mathem","2026-12-07T20:31:06.856Z",26.5,"SEK","https://www.mathem.se/se/products/64129-schweppes-indian-tonic-zero/","Pant 3,00 SEK per enhet – kommer i tillegg",3],
+ ["6b1707716b1e6097c1e8363f","6b17077191d9941196faf017","6b12c90ced0dfd03307d522e","mathem","2026-12-07T19:22:25.316Z",21.5,"SEK","https://www.mathem.se/se/products/5171-monster-energy-energidryck-green/","Pant 2,00 SEK per burk – kommer i tillegg",2],
+ ["6b1707716b1e6097c1e83640","6b17077191d9941196faf018","6b12c90ced0dfd03307d522e","mathem","2026-12-07T19:22:25.316Z",64.5,"SEK","https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/","Pant 4,00 SEK for firepakningen – kommer i tillegg",4],
+ ["6b1707716b1e6097c1e8363e","6b17077191d9941196faf016","6b12c90ced0dfd03307d522e","mathem","2026-12-07T19:22:25.316Z",21.5,"SEK","https://www.mathem.se/se/products/5176-monster-energy-energidryck-ultra-zero/","Pant 1,00 SEK per burk – kommer i tillegg",1],
  ["6b171bf0f4b88c1cb34a05cb","6b171bf02881bfb1f4ba6529","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T20:49:52.448Z",41.5,"NOK","https://oda.com/no/products/484-sprite-sprite/","Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",3],
  ["6b17178c93cb62e51fac6010","6b17178c80b9185499566f32","6b12c90ced0dfd03307d522e","mathem","2026-12-07T20:31:06.856Z",22.5,"SEK","https://www.mathem.se/se/products/4954-sprite-sprite/","Pant 3,00 SEK per enhet – kommer i tillegg",3],
  ["6b171f458a7c2032e3ef87cd","6b171f45da6fee35093112f2","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T21:04:04.541Z",30.5,"NOK","https://oda.com/no/products/66569-fanta-fanta-exotic-zero-sugar/","Nettpris hos Oda. Pant 2,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",2],
