@@ -3,6 +3,12 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ jarlsberg:[
+  ["6b129f4ebea9e04792c1a940","NO","Jarlsberg","TINE",700,"g","","Hel bit, 700 g","1","Hel bit",false],
+  ["6b0d03b77e79729d475b2eff","SE","Jarlsberg","Tine",1,"kg","","Tine, hel bit","","Hel bit · veievare",true],
+  ["6b03c95443a0f2fbf0762c34","SE","Jarlsberg","Tine",1,"kg","","Tine, hel bit (ca. 830 g)","","Hel bit · veievare (ca. 830 g)",true],
+  ["6adedeb8fdd13aa8acf4243a","SE","Jarlsberg","Tine",1,"kg","","Tine, hel bit","","Hel bit · veievare",true],
+ ],
  coffee:[
   ["6b129cb5db099757738796be","NO","Mellanrost filtermalt","Löfbergs",450,"g","","","","Mellombrent · filtermalt"],
   ["6b17310bfd48f4950a991bcf","SE","Bryggkaffe Mellanrost","Löfbergs",450,"g","","450 g, mellanrost, bryggkaffe","","Mellom-/mediumbrent · filtermalt"],
@@ -17,6 +23,7 @@ const rows={
  ],
 };
 export const PANTRY_GROUPS=[
+ {key:"jarlsberg",title:"Jarlsberg – hel bit",imageName:"Jarlsberg",category:"Meieri",note:"Fast pakning og veievare sammenlignes per kg. Faktisk pris for veievare avhenger av vekten. Skivet ost holdes utenfor."},
  {key:"coffee",title:"Filterkaffe",imageName:"Filterkaffe",category:"Kaffe",note:"Ulike brenningsgrader og merker. Kapsler, hele bønner og variantgruppetilbud holdes utenfor."},
  {key:"feta",title:"Fetaost",imageName:"Fetaost",category:"Meieri",note:"Ulike merker og pakningsstørrelser. Salatost holdes utenfor."},
 ];
@@ -25,11 +32,12 @@ const norm=x=>String(x??"").trim().toLowerCase();
 const variant=x=>norm(x).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
 export function reviewedPantry(key,p){
  const r=rows[key]?.find(row=>row[0]===p?.id);
- if(!r||p.is_demo||p.is_sample||p.package_uncertain||p.is_variant_group||p.sold_by_weight||
+ if(!r||p.is_demo||p.is_sample||p.package_uncertain||p.is_variant_group||
+ (r[10]===true ? p.sold_by_weight!==true : Boolean(p.sold_by_weight))||
  p.country!==r[1]||norm(p.name)!==norm(r[2])||norm(p.brand)!==norm(r[3])||
  Number(p.quantity)!==r[4]||norm(p.unit)!==r[5]||norm(p.barcode)!==r[6]||
  variant(p.variant_description)!==variant(r[7])||norm(p.pack_count)!==r[8])return null;
- return {detail:r[9]};
+ return {detail:r[9],variableWeight:r[10]===true};
 }
 export function pantryGroup(key,products,observations,rate,now=new Date()){
  return reviewedKgGroup(products,observations,rate,p=>reviewedPantry(key,p),now);
