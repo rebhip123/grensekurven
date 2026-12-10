@@ -11,7 +11,7 @@ const cases = [
   ["Barilla Pastasås Classico","sauce"], ["Spaghetti","pasta"],
   ["Libero Blöja Touch (5)","diaper"], ["Buksebleier str. 5","diaper"],
   ["NAN Pro 2","formula"], ["Fruktmums jordbær fra 6 mnd","babyfood"],
-  ["Filterkaffe","coffee"], ["Apelsinjuice","juice"],
+  ["Filterkaffe","coffee"], ["Havregryn","oats"], ["Apelsinjuice","juice"],
   ["Espresso kaffekapslar","capsule"], ["Kaffekapsler 10 stk","capsule"],
 ];
 test("Norwegian and Swedish product names select specific illustrations", () => {
@@ -19,7 +19,7 @@ test("Norwegian and Swedish product names select specific illustrations", () => 
 });
 test("ambiguous, nonfood, fixtures and accessories stay with neutral icon", () => {
   for (const product of [
-    {name:"Kaffefilter"}, {name:"Kaffemaskin"}, {name:"Pizza deg",category:"Djur"},
+    {name:"Havregryn Fiber"}, {name:"Kaffefilter"}, {name:"Kaffemaskin"}, {name:"Pizza deg",category:"Djur"},
     {name:"Kattgodis Lax"}, {name:"Ostkrokar"}, {name:"Kokosmjölk"},
     {name:"Vegansk bacon"}, {name:"Utvalgte pølser"}, {name:"Bacon",is_demo:true},
     {name:"Coca-Cola",is_variant_group:true}, {name:"Ukjent vare",category:"meat"}, null,
@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,31);
+  assert.equal(keys.length,32);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -128,7 +128,7 @@ test("additional Nordic sodas reuse the existing image only with beverage eviden
 
 test("reviewed ICA oats conflict is hidden without deleting the saved image; replacement wins",()=>{
  const row=Object.freeze({id:"6add044aa1bbb99de4fbcebc",name:"Havregryn",barcode:"7318690056577",image_url:"https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg"});
- assert.equal(productImageChoice(row).kind,"icon");
+ assert.deepEqual(productImageChoice(row),{kind:"illustration",type:"oats"});
  assert.equal(row.image_url,"https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg");
  const newUrl="https://example.org/reviewed-photo.jpg";
  assert.deepEqual(productImageChoice({...row,image_url:newUrl}),{kind:"photo",url:newUrl});
