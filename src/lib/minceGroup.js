@@ -20,6 +20,8 @@ const rows = [
  ["6add04183bc06e0c9aca4f03","SE","Nötfärs 12%","Scan",500,"7300206530008",12],
  ["6add04183bc06e0c9aca4f02","SE","Nötfärs 12%","Coop",500,"7300156577245",12],
  ["6add04183bc06e0c9aca4f01","SE","Nötfärs 12%","Coop",2000,"2317228900004",12],
+ ["6add04183bc06e0c9aca4efb","SE","Nötfärs","Coop",500,"7300156594037",null],
+ ["6add04183bc06e0c9aca4efa","SE","Nötfärs","Coop",800,"7300156573728",null],
 ];
 export const MINCE_IDS = rows.map(r => r[0]);
 const byId = new Map(rows.map(r=>[r[0],r]));
@@ -41,6 +43,7 @@ function usable(o,p,now) {
  ["regular","offer"].includes(o.price_type) && ["package","unit"].includes(o.price_basis) &&
  !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && !o.conditions && !o.deposit_extra &&
  (o.price_basis!=="unit" || o.unit_price_unit==="kg") &&
+ Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)<=new Date(now).getTime() &&
  freshnessStatus(o,now).key==="fresh";
 }
 export function minceGroup(products,observations,rate,now=new Date()) {
