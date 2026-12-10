@@ -1,6 +1,6 @@
 import { colaPack, colaLabel, drinkTitle } from "@/lib/colaPacks";
 import ProductThumb from "@/components/ProductThumb";
-import { productImageChoice } from "@/lib/productIllustration";
+import { productImageChoice, isReviewedImageConflict } from "@/lib/productIllustration";
 import { packageText } from "@/lib/pricing";
 import { referenceImageFor } from "@/lib/referenceImages";
 
@@ -34,7 +34,7 @@ export default function ProductHero({ product }) {
           </p>
         </div>
       </div>
-      {product.image_url && product.image_credit && (
+      {product.image_url && product.image_credit && !isReviewedImageConflict(product) && (
         <details className="mt-1 text-sm text-slate-600">
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-[#165D39]">Bildekreditering</summary>
           <p className="break-words text-sm leading-snug">
