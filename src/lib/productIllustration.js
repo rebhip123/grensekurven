@@ -85,7 +85,14 @@ export function illustrationFor(product) {
 
 export function productImageChoice(product, failedSource = null) {
   const url = typeof product?.image_url === "string" && product.image_url.trim() ? product.image_url : null;
-  if (url && url !== failedSource) return { kind: "photo", url };
+  if (url && url !== failedSource && !isReviewedImageConflict(product)) return { kind: "photo", url };
   const type = illustrationFor(product);
   return type ? { kind: "illustration", type } : { kind: "icon" };
+}
+ // Reversible presentation-only hold on the specific reviewed barcode conflict.
+ // The database URL and provenance are preserved; a corrected photo can win.
+export function isReviewedImageConflict(product) {
+  return product?.id === "6add044aa1bbb99de4fbcebc" &&
+    String(product.barcode || "").replace(/^0+/, "") === "7318690056577" &&
+    product.image_url === "https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg";
 }
