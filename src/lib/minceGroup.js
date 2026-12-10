@@ -44,7 +44,7 @@ function usable(o,p,now) {
  !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && !o.conditions && !o.deposit_extra &&
  (o.price_basis!=="unit" || o.unit_price_unit==="kg") &&
  Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)<=new Date(now).getTime() &&
- freshnessStatus(o,now).key==="fresh";
+ freshnessStatus(o,new Date(now).getTime()).key==="fresh";
 }
 export function minceGroup(products,observations,rate,now=new Date()) {
  const alternatives={NO:[],SE:[]};
