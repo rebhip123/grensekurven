@@ -11,7 +11,7 @@ test("group selects the lowest kg price rather than lowest package price, compar
  const products=Object.freeze([Object.freeze(no),Object.freeze(se),Object.freeze(lean)]);
  const obs=[row(no,64.8),row(se,119),row(lean,78.9)];
  const g=minceGroup(products,obs,rate,now);
- assert.equal(g.no.kg,162);
+ assert.ok(Math.abs(g.no.kg-162)<1e-9);
  assert.equal(g.se.kg,119);
  assert.equal(g.se.fat,20);
  assert.equal(g.no.fat,14);
@@ -47,4 +47,12 @@ test("missing or older exchange rate leaves SEK price but suppresses percentage"
   assert.equal(g.se.kg,119);
   assert.equal(g.percent,null);
  }
+});
+
+test("Coop unknown-fat products remain comparable without fabricated fat values",()=>{
+ const p={id:"6add04183bc06e0c9aca4efa",country:"SE",name:"Nötfärs",brand:"Coop",quantity:800,unit:"g",barcode:"7300156573728"};
+ const g=minceGroup([no,p],[row(no,64.8),row(p,124)],rate,now);
+ assert.equal(g.se.kg,155);
+ assert.equal(g.se.fat,null);
+ assert.equal(g.percent,8);
 });
