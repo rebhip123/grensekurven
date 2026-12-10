@@ -9,8 +9,8 @@ const orig={id:"6ade5f4368f17840d106c251",country:"NO",name:"Coca-cola",brand:"C
 const obs=(p,price,patch={})=>({id:"price-"+p.id,product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_type:"regular",price_basis:"package",is_current:true,confirmed_at:"2026-12-10T05:00:00Z",deposit_extra:true,...patch});
 const noObs=obs(no,94.9,{id:"6b19c298ae52078ba52503ea",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",channel:"online",confirmed_at:"2026-12-09T21:05:28.305Z",source_url:"https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/",conditions:"Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen."});
 const seObs=obs(se,79.95,{price_type:"offer",valid_until:"2026-12-20"});
-test("41 distinct identities keep original, zero and other flavours separate",()=>{
- assert.equal(DRINK_IDS.length,41);assert.equal(new Set(DRINK_IDS).size,41);
+test("49 distinct identities keep original, zero and other flavours separate",()=>{
+ assert.equal(DRINK_IDS.length,49);assert.equal(new Set(DRINK_IDS).size,49);
  assert.ok(reviewedDrink("zero",z));assert.equal(reviewedDrink("original",z),null);
  assert.ok(reviewedDrink("original",orig));
  for(const patch of [{name:"Pepsi Max Lime"},{quantity:1.5},{is_variant_group:true},{variant_description:"Pepsi Max/Zingo"},{package_uncertain:true}])assert.equal(reviewedDrink("pepsi",{...se,...patch}),null);
@@ -59,4 +59,32 @@ test("Fanta Exotic Zero is separate from ordinary Fanta Exotic and different pac
  assert.equal(g.no.unitPrice,61);assert.equal(g.se.unitPrice,15);assert.equal(g.percent,76);
  assert.equal(reviewedDrink("exoticZero",{...s,name:"Fanta Exotic"}),null);
  assert.equal(reviewedDrink("sprite",s),null);
+});
+
+const tonicNO={id:"6b171cb0e717a1a288447814",country:"NO",name:"Schweppes Tonic Zero",brand:"Schweppes",quantity:1,unit:"l",pack_count:1,variant_description:"1 l, Schweppes – sukkerfri tonic med kinin"};
+const tonicSE={id:"6b17178c80b9185499566f34",country:"SE",name:"Schweppes Indian Tonic Zero",brand:"Schweppes",quantity:1.5,unit:"l",pack_count:1,variant_description:"Sockerfri tonic med kinin, 1,5 l flaske"};
+const tonicNoObs=obs(tonicNO,44.5,{id:"6b171cb02cd3fd248ccfcc24",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",channel:"online",confirmed_at:"2026-12-07T20:53:04.010Z",source_url:"https://oda.com/no/products/25361-schweppes-tonic-zero/",conditions:"Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert."});
+const tonicSeObs=obs(tonicSE,26.5,{id:"6b17178c93cb62e51fac6012",store_id:"6b12c90ced0dfd03307d522e",source:"mathem",channel:"online",confirmed_at:"2026-12-07T20:31:06.856Z",source_url:"https://www.mathem.se/se/products/64129-schweppes-indian-tonic-zero/",conditions:"Pant 3,00 SEK per enhet – kommer i tillegg"});
+test("Tonic Zero uses exact source notes, different volumes and known separate pant",()=>{
+ const g=drinkGroup("tonicZero",[tonicNO,tonicSE],[tonicNoObs,tonicSeObs],rate,now);
+ assert.equal(g.no.unitPrice,44.5);assert.ok(Math.abs(g.se.unitPrice-26.5/1.5)<1e-9);assert.equal(g.percent,62);
+ assert.match(g.no.depositLabel,/3 NOK/);assert.match(g.se.depositLabel,/3 SEK/);
+ assert.equal(reviewedDrink("tonicZero",{...tonicSE,name:"Schweppes Ginger Ale"}),null);
+});
+test("Monster Ultra White selects four-pack by volume but suppresses savings with unknown Norwegian pant",()=>{
+ const n={id:"6b1336e0cbf9dd2f7dad6885",country:"NO",name:"Monster Ultra White",brand:"Monster",quantity:2,unit:"l",pack_count:4};
+ const s={id:"6b17077191d9941196faf018",country:"SE",name:"Monster Ultra White",brand:"Monster",quantity:2,unit:"l",pack_count:4,variant_description:"Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem"};
+ const single={...s,id:"6b17077191d9941196faf016",quantity:0.5,pack_count:1,variant_description:"Energidryck Ultra Zero, 500 ml – Mathem"};
+ const sePrice=obs(s,64.5,{id:"6b1707716b1e6097c1e83640",store_id:"6b12c90ced0dfd03307d522e",source:"mathem",channel:"online",confirmed_at:"2026-12-07T19:22:25.316Z",source_url:"https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/",conditions:"Pant 4,00 SEK for firepakningen – kommer i tillegg"});
+ const g=drinkGroup("monsterWhite",[n,s,single],[obs(n,79.9,{deposit_extra:null}),sePrice,obs(single,21.5)],rate,now);
+ assert.equal(g.no.unitPrice,39.95);assert.equal(g.se.unitPrice,32.25);assert.equal(g.percent,null);assert.match(g.se.depositLabel,/4 SEK/);
+ assert.equal(reviewedDrink("monsterOriginal",s),null);
+ assert.equal(reviewedDrink("monsterWhite",{...s,name:"Monster Energy Zero Sugar"}),null);
+});
+test("Monster Original has independent exact identity and unclear NO pant",()=>{
+ const n={id:"6b1336dddc1eefa8470fb089",country:"NO",name:"Monster Energy",brand:"Monster",quantity:0.5,unit:"l",pack_count:1};
+ const s={id:"6b17077191d9941196faf017",country:"SE",name:"Monster Energy",brand:"Monster",quantity:0.5,unit:"l",pack_count:1,variant_description:"Energidryck Green, 500 ml – Mathem"};
+ const g=drinkGroup("monsterOriginal",[n,s],[obs(n,30.5,{deposit_extra:null}),obs(s,21.5)],rate,now);
+ assert.equal(g.no.unitPrice,61);assert.equal(g.se.unitPrice,43);assert.equal(g.percent,null);
+ assert.equal(reviewedDrink("monsterWhite",s),null);
 });
