@@ -665,6 +665,7 @@ async function fetchMenyProduct(url) {
       description: prod.description || "",
       category: prod.category || "",
       url,
+      gtin,
     });
     return {
       url,
