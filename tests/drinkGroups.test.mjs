@@ -9,8 +9,8 @@ const orig={id:"6ade5f4368f17840d106c251",country:"NO",name:"Coca-cola",brand:"C
 const obs=(p,price,patch={})=>({id:"price-"+p.id,product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_type:"regular",price_basis:"package",is_current:true,confirmed_at:"2026-12-10T05:00:00Z",deposit_extra:true,...patch});
 const noObs=obs(no,94.9,{id:"6b19c298ae52078ba52503ea",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",channel:"online",confirmed_at:"2026-12-09T21:05:28.305Z",source_url:"https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/",conditions:"Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen."});
 const seObs=obs(se,79.95,{price_type:"offer",valid_until:"2026-12-20"});
-test("37 distinct identities keep original, zero and other flavours separate",()=>{
- assert.equal(DRINK_IDS.length,37);assert.equal(new Set(DRINK_IDS).size,37);
+test("41 distinct identities keep original, zero and other flavours separate",()=>{
+ assert.equal(DRINK_IDS.length,41);assert.equal(new Set(DRINK_IDS).size,41);
  assert.ok(reviewedDrink("zero",z));assert.equal(reviewedDrink("original",z),null);
  assert.ok(reviewedDrink("original",orig));
  for(const patch of [{name:"Pepsi Max Lime"},{quantity:1.5},{is_variant_group:true},{variant_description:"Pepsi Max/Zingo"},{package_uncertain:true}])assert.equal(reviewedDrink("pepsi",{...se,...patch}),null);
@@ -32,4 +32,31 @@ test("expired or conditional prices and altered informational notes never win",(
 });
 test("ml is converted to litres and missing exchange rate suppresses savings",()=>{
  const g=drinkGroup("zero",[z],[obs(z,22.5)],null,now);assert.equal(g.se.unitPrice,15);assert.equal(g.seNok,null);assert.equal(g.percent,null);
+});
+
+const spriteNO={id:"6b171bf02881bfb1f4ba6529",country:"NO",name:"Sprite",brand:"Sprite",quantity:1.5,unit:"l",pack_count:1,variant_description:"1,5 l, Sprite – sitrusbrus"};
+const spriteSE={id:"6b17178c80b9185499566f32",country:"SE",name:"Sprite",brand:"Sprite",quantity:1.5,unit:"l",pack_count:1,variant_description:"Kolsyrad läsk med sitron og lime, 1,5 l flaske"};
+const spriteNoPrice=obs(spriteNO,41.5,{id:"6b171bf0f4b88c1cb34a05cb",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",channel:"online",confirmed_at:"2026-12-07T20:49:52.448Z",source_url:"https://oda.com/no/products/484-sprite-sprite/",conditions:"Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert."});
+const spriteSePrice=obs(spriteSE,22.5,{id:"6b17178c93cb62e51fac6010",store_id:"6b12c90ced0dfd03307d522e",source:"mathem",channel:"online",confirmed_at:"2026-12-07T20:31:06.856Z",source_url:"https://www.mathem.se/se/products/4954-sprite-sprite/",conditions:"Pant 3,00 SEK per enhet – kommer i tillegg"});
+const spriteBundle={...spriteSePrice,id:"6b17178cc2055c4fcd53787f",price:35,price_type:"multiprice",price_basis:"bundle",min_packages:2,valid_until:"2026-12-12",conditions:"Välj & blanda – gäller flera varianter. 2 för 35 kr t.o.m. 12.12.2026 eller så länge lagret räcker. Pant 3,00 SEK per flaska kommer i tillegg. Gäller ikke som ubetinget stykkpris."};
+test("Sprite retains ordinary price and 48 percent saving when separate mixed offer exists",()=>{
+ const g=drinkGroup("sprite",[spriteNO,spriteSE],[spriteNoPrice,spriteSePrice,spriteBundle],rate,now);
+ assert.equal(g.se.unitPrice,15);assert.equal(g.percent,48);
+ assert.equal(g.bundleOffers.length,1);assert.equal(g.bundleOffers[0].total,35);assert.equal(g.bundleOffers[0].pant,6);assert.equal(g.bundleOffers[0].litres,3);
+ assert.ok(Math.abs(g.bundleOffers[0].unitPrice-35/3)<1e-9);
+});
+test("mixed campaign is excluded after expiry, any source change or competing current bundle",()=>{
+ for(const patch of [{valid_until:"2026-12-11"},{min_packages:1},{membership_required:true},{max_packages:1},{price:34},{conditions:"Medlem"},{deposit_extra:false},{product_id:"other"},{source_url:"other"},{channel:"store"},{is_current:false}])
+  assert.equal(drinkGroup("sprite",[spriteSE],[{...spriteBundle,...patch}],rate,now).bundleOffers.length,0);
+ assert.equal(drinkGroup("sprite",[spriteSE],[spriteBundle],rate,new Date("2026-12-13T12:00:00Z")).bundleOffers.length,0);
+ assert.equal(drinkGroup("sprite",[spriteSE],[spriteBundle,{...spriteBundle,id:"other"}],rate,now).bundleOffers.length,0);
+ assert.equal(drinkGroup("sprite",[spriteSE],[spriteBundle],rate,now).se,null);
+});
+test("Fanta Exotic Zero is separate from ordinary Fanta Exotic and different package volumes",()=>{
+ const n={id:"6b171f45da6fee35093112f2",country:"NO",name:"Fanta Exotic Zero Sugar",brand:"Fanta",quantity:0.5,unit:"l",pack_count:1,variant_description:"0,5 l, Fanta – sukkerfri Exotic med tropisk fruktsmak"};
+ const s={id:"6b17178c80b9185499566f31",country:"SE",name:"Fanta Zero Sugar Exotic",brand:"Fanta",quantity:1.5,unit:"l",pack_count:1,variant_description:"Sockerfri kolsyrad läsk med tropisk fruktsmak, 1,5 l flaska"};
+ const g=drinkGroup("exoticZero",[n,s],[obs(n,30.5),obs(s,22.5)],rate,now);
+ assert.equal(g.no.unitPrice,61);assert.equal(g.se.unitPrice,15);assert.equal(g.percent,76);
+ assert.equal(reviewedDrink("exoticZero",{...s,name:"Fanta Exotic"}),null);
+ assert.equal(reviewedDrink("sprite",s),null);
 });
