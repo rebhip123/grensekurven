@@ -1,0 +1,8 @@
+# Starbucks pack correction — 10 December 2026
+Base44 owner report: three existing MENY prices reconfirmed, same rows: Coca-Cola Original 119 NOK, Zero 115 NOK, First Price Cola 18.40 NOK. Counts unchanged (973 products, 405 images, 1617 observations, 215 matches). Earlier conservative coverage estimate 65 -> 71 after these refreshes, subject to existing Swedish validity and exchange rate. Oda earlier lower-price candidate not confirmed by owner; don't overwrite.
+ 
+Two existing products use 10 st as quantity, not mass, per Products_export (19).csv:
+- 6ae12280932c499d94845877 GTIN 7613036959001 Verona, ten capsules, 55g total; source https://www.bell-italia.com/it/starbucks-nespresso-caffe-verona-10-capsule-000038687 (explicit GTIN and net package weight).
+- 6ade5f5d0dd372777cb21ef4 GTIN 7613036961721 Colombia, ten capsules, 57g total; source https://germanfoodcorner.de/en/starbucks-colombia-by-nespresso-10-capsules-57g-5244-7123 (explicit GTIN, count, total net weight). Same supplier's table confirms Verona too.
+ 
+Draft parser rule recognizes these two exact structured GTINs only with MENY URL suffix, matching Starbucks variant and 10x55g/10x57g wording, and no conflicting net weight. Output quantity 10 stk, pack_count 1 (one retail box), documented label. General ambiguity checks unchanged. Existing old quantity family and package count retained; regression tests added. No live code deployed or prices changed. Confirm current MENY price/terms again before updating existing ordinary observations, retain timestamps and history until validated. Do not change comparison basis to weight or add duplicates. Potential two additional eligible pairs after refresh. No sync activation, fuel changes, merge or publication.
