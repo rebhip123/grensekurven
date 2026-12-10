@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("twelve pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,12);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,34);
+test("twenty-three pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,23);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,45);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -49,4 +49,23 @@ test("loose-weight price must explicitly be per kg and current; sliced is exclud
  for(const patch of [{sold_by_weight:false},{variant_description:"Skivet, 600 g"},{brand:"Skivet"},{quantity:0.83},{package_uncertain:true}]){
   assert.equal(reviewedPantry("jarlsberg",{...jarSE,...patch}),null);
  }
+});
+
+const oatsNO={id:"6ae3416c92f7b4d0f7cffa5b",country:"NO",name:"Havregryn",brand:"Urkraft",quantity:1.2,unit:"kg",barcode:"7020655841165",pack_count:1,variant_description:"Kjøp Havregryn. Lettkokte 1,2kg Urkraft hos MENY - 29,90 kr | MENY"};
+const oatsSE={id:"6add044aa1bbb99de4fbcebe",country:"SE",name:"Havregryn",brand:"GARANT",quantity:1500,unit:"g",barcode:"7311043026838"};
+const oatsPrice={"id":"6b19c3cb94552536f907376e","product_id":"6add044aa1bbb99de4fbcebe","store_id":"6b12c90ced0dfd03307d522e","store_country":"SE","source":"mathem","channel":"online","source_url":"https://www.mathem.se/se/products/47859-garant-havregryn/","price_type":"regular","price_basis":"package","confirmed_at":"2026-12-09T21:10:32.089Z","price":20.77,"currency":"SEK","conditions":"Ordinær nettpris hos Mathem, 1,5 kg. Ikke en fysisk grensebutikkpris.","is_current":true};
+test("oats accepts only the reviewed informational source note, computes same kg basis",()=>{
+ const g=pantryGroup("oats",[oatsNO,oatsSE],[obs(oatsNO,24.9),oatsPrice],rate,now);
+ assert.ok(Math.abs(g.no.kg-20.75)<1e-8);
+ assert.ok(Math.abs(g.se.kg-20.77/1.5)<1e-8);
+ assert.equal(g.percent,36);
+ assert.match(reviewedPantry("oats",oatsNO).detail,/Lettkokte/);
+});
+test("informational-note exception cannot authorize changed source or purchase requirements",()=>{
+ for(const patch of [{id:"other"},{conditions:oatsPrice.conditions+" Maks 2"},{source:"store_offers"},{store_id:"other"},{channel:"physical"},{source_url:"https://example.invalid"},{price:1},{confirmed_at:"2026-12-10T19:00:00Z"},{membership_required:true},{max_packages:3},{min_packages:2},{price_type:"offer",valid_until:"2026-12-13"}]){
+  const g=pantryGroup("oats",[oatsSE],[{...oatsPrice,...patch}],rate,now);
+  assert.equal(g.se,null,JSON.stringify(patch));
+ }
+ assert.equal(reviewedPantry("oats",{...oatsSE,name:"Havregryn Fiber"}),null);
+ assert.equal(reviewedPantry("oats",{...oatsSE,name:"Havregryn Eko"}),null);
 });
