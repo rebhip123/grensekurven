@@ -2,6 +2,7 @@
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  colaTen: {id:"6b1301d9b52c2dee241cdab8",label:"Coca-Cola Original 10 × 330 ml (ikke sekspakningen)",url:"https://images.openfoodfacts.org/images/products/544/900/027/3536/front_nb.18.400.jpg",source:"https://world.openfoodfacts.org/product/5449000273536",credit:"Photo by openfoodfacts-contributors per Open Food Facts"},
   majesty: {id:"6af154576e8a94c2739bbe16",label:"Majesty baconterninger 500 g",url:"https://images.openfoodfacts.org/images/products/570/719/606/0515/front_sv.4.400.jpg",source:"https://world.openfoodfacts.org/product/5707196060515",credit:"Photo by macrofactor per Open Food Facts"},
   melange: {id:"6af15455262933aa958af54f",label:"Melange Original 500 g, norsk emballasje",url:"https://images.openfoodfacts.org/images/products/703/611/000/9698/front_nb.25.400.jpg",source:"https://world.openfoodfacts.org/product/7036110009698",credit:"Photo by openfoodfacts-contributors per Open Food Facts"},
   pepsi: {id:"6b1301cd2a5d16d0b3f89c34",label:"Pepsi Max 4 × 1,5 l",url:"https://images.openfoodfacts.org/images/products/704/461/887/4687/front_en.6.400.jpg",source:"https://world.openfoodfacts.org/product/7044618874687",credit:"Photo by openfoodfacts-contributors per Open Food Facts"},
@@ -31,17 +32,22 @@ for (const [id,donor,name,brand,qty,barcode] of [
   ["6add04310d48451d913300aa","zeroCan","Coca-Cola Zero","COCA-COLA ZERO",330,"5000112696677"],
 ]) recipients.set(id,[donor,name,brand,qty,"ml",qty+" ml","",barcode,false]);
 
+// Both Swedish EANs are explicitly listed as Original 6 x 33 cl by ICA.
+ // Source photograph is the already reviewed Norwegian ten-pack, NOT either six-pack.
+recipients.set("6ae96ab9a2a212db20f07458",["colaTen","Coca-Cola Original","COCA-COLA",1980,"ml","6 × 330 ml","","5000112697674",false,6]);
+recipients.set("6add04310d48451d913300b1",["colaTen","6-pack","Coca-Cola",1980,"ml","1980 ml","","5449000259110",false,6]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.country !== "SE" || product.is_demo || product.is_sample ||
       product.is_variant_group || product.package_uncertain || norm(product.image_url)) return null;
   const row = recipients.get(product.id);
   if (!row) return null;
-  const [donor,name,brand,qty,unit,pack,description,barcode,weight] = row;
+  const [donor,name,brand,qty,unit,pack,description,barcode,weight,packCount = ""] = row;
   if (norm(product.name) !== norm(name) || norm(product.brand) !== norm(brand) ||
       Number(product.quantity) !== qty || norm(product.unit) !== unit ||
       norm(product.package_label) !== norm(pack) || norm(product.variant_description) !== norm(description) ||
-      norm(product.barcode) !== barcode || norm(product.pack_count) !== "" || Boolean(product.sold_by_weight) !== weight) return null;
+      norm(product.barcode) !== barcode || norm(product.pack_count) !== norm(packCount) || Boolean(product.sold_by_weight) !== weight) return null;
   return { ...donors[donor], license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/" };
 }
 
