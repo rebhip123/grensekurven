@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("eight pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,8);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,30);
+test("twelve pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,12);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,34);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -30,4 +30,23 @@ test("feta excludes salad cheese and compares package sizes correctly",()=>{
  assert.equal(g.percent,65);
  assert.equal(reviewedPantry("feta",{...fetaSE,name:"Salladsost"}),null);
  assert.ok(reviewedPantry("feta",{...fetaNO,variant_description:fetaNO.variant_description.replace("65,50","69,90")}));
+});
+
+const jarNO={id:"6b129f4ebea9e04792c1a940",country:"NO",name:"Jarlsberg",brand:"TINE",quantity:700,unit:"g",pack_count:1,sold_by_weight:false,variant_description:"Hel bit, 700 g"};
+const jarSE={id:"6b03c95443a0f2fbf0762c34",country:"SE",name:"Jarlsberg",brand:"Tine",quantity:1,unit:"kg",sold_by_weight:true,variant_description:"Tine, hel bit (ca. 830 g)"};
+const jarOffer={price_basis:"unit",unit_price_unit:"kg",price_type:"offer",valid_until:"2026-12-13",confirmed_at:"2026-12-10T05:01:25.745Z"};
+test("Jarlsberg compares actual package price and explicit loose-weight kg price",()=>{
+ const g=pantryGroup("jarlsberg",[jarNO,jarSE],[obs(jarNO,133.5),obs(jarSE,89.95,jarOffer)],rate,now);
+ assert.ok(Math.abs(g.no.kg-190.71428571428572)<1e-8);
+ assert.equal(g.se.kg,89.95);
+ assert.equal(g.percent,55);
+ assert.equal(g.se.variableWeight,true);
+});
+test("loose-weight price must explicitly be per kg and current; sliced is excluded",()=>{
+ for(const patch of [{price_basis:"package"},{unit_price_unit:"g"},{unit_price_unit:null},{valid_until:"2026-12-06"},{conditions:"Medlem"},{confirmed_at:"2026-12-11T00:00:00Z"}]){
+  assert.equal(pantryGroup("jarlsberg",[jarSE],[obs(jarSE,1,{...jarOffer,...patch})],rate,now).se,null);
+ }
+ for(const patch of [{sold_by_weight:false},{variant_description:"Skivet, 600 g"},{brand:"Skivet"},{quantity:0.83},{package_uncertain:true}]){
+  assert.equal(reviewedPantry("jarlsberg",{...jarSE,...patch}),null);
+ }
 });
