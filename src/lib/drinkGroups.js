@@ -4,6 +4,8 @@ import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pr
 // caffeine-free and flavoured cola, ambiguous counts, and bundle-only rows
 // are deliberately not assigned to a single-flavour group.
 const rows={
+ sprite:[["6b171bf02881bfb1f4ba6529","NO","Sprite","Sprite","1.5","l","","1,5 l, Sprite – sitrusbrus","1"],["6b17178c80b9185499566f32","SE","Sprite","Sprite","1.5","l","","Kolsyrad läsk med sitron og lime, 1,5 l flaske","1"]],
+ exoticZero:[["6b171f45da6fee35093112f2","NO","Fanta Exotic Zero Sugar","Fanta","0.5","l","","0,5 l, Fanta – sukkerfri Exotic med tropisk fruktsmak","1"],["6b17178c80b9185499566f31","SE","Fanta Zero Sugar Exotic","Fanta","1.5","l","","Sockerfri kolsyrad läsk med tropisk fruktsmak, 1,5 l flaska","1"]],
  pepsi:[
  ["6b163df272ae8f61a58947e6","SE","Pepsi Max","","12","l","","8x1,5 liter",""],
  ["6b0d03b5ffa5c9afdef1e6c2","SE","Pepsi Max","","12","l","","8x1,5 liter",""],
@@ -52,8 +54,10 @@ export const DRINK_IDS=Object.values(rows).flat().map(r=>r[0]);
 export const DRINK_GROUPS=[
  {key:"pepsi",title:"Pepsi Max",imageName:"Pepsi Max",category:"Drikke"},
  {key:"original",title:"Coca-Cola Original",imageName:"Coca-Cola Original",category:"Drikke"},
- {key:"zero",title:"Coca-Cola Zero",imageName:"Coca-Cola Zero",category:"Drikke"}
-].map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp og blandede varianter vises fortsatt i enkeltvareoversikten."}));
+ {key:"zero",title:"Coca-Cola Zero",imageName:"Coca-Cola Zero",category:"Drikke"},
+ {key:"sprite",title:"Sprite",imageName:"Sprite",category:"Drikke"},
+ {key:"exoticZero",title:"Fanta Exotic Zero",imageName:"Fanta Exotic Zero",category:"Drikke"}
+].map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp er separate tilbud og påvirker ikke ordinær sammenligning."}));
 const norm=x=>String(x??"").trim().toLowerCase();
 const variant=x=>norm(x).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
 export function reviewedDrink(key,p){
@@ -66,6 +70,10 @@ export function reviewedDrink(key,p){
 }
 // Exact, already reviewed source notes, not purchase requirements.
 const notes=[
+ ["6b171bf0f4b88c1cb34a05cb","6b171bf02881bfb1f4ba6529","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T20:49:52.448Z",41.5,"NOK","https://oda.com/no/products/484-sprite-sprite/","Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",3],
+ ["6b17178c93cb62e51fac6010","6b17178c80b9185499566f32","6b12c90ced0dfd03307d522e","mathem","2026-12-07T20:31:06.856Z",22.5,"SEK","https://www.mathem.se/se/products/4954-sprite-sprite/","Pant 3,00 SEK per enhet – kommer i tillegg",3],
+ ["6b171f458a7c2032e3ef87cd","6b171f45da6fee35093112f2","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T21:04:04.541Z",30.5,"NOK","https://oda.com/no/products/66569-fanta-fanta-exotic-zero-sugar/","Nettpris hos Oda. Pant 2,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",2],
+ ["6b17178c93cb62e51fac600f","6b17178c80b9185499566f31","6b12c90ced0dfd03307d522e","mathem","2026-12-07T20:31:06.856Z",22.5,"SEK","https://www.mathem.se/se/products/4961-fanta-fanta-zero-sugar-exotic/","Pant 3,00 SEK per enhet – kommer i tillegg",3],
  ["6b19c298ae52078ba52503ea","6b1301cd2a5d16d0b3f89c34","6adcd4d57ea641c2daf52b2c","oda","2026-12-09T21:05:28.305Z",94.9,"NOK","https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/","Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen.",12],
  ["6b19c3cb694198869c9ccd70","6ae819cfd381e556767a0ca0","6b12c90ced0dfd03307d522e","mathem","2026-12-09T21:10:32.089Z",16.5,"SEK","https://www.mathem.se/se/products/4496-coca-cola-coca-cola/","Nettpris hos Mathem, 500 ml. Pant 2,00 kr kommer i tillegg. Ikke en fysisk grensebutikkpris.",2],
  ["6b19c3cacb1b81fd68ee7a80","6add04310d48451d913300af","6b12c90ced0dfd03307d522e","mathem","2026-12-09T21:10:32.089Z",22.5,"SEK","https://www.mathem.se/se/products/4955-coca-cola-coca-cola-zero-sugar/","Nettpris hos Mathem, 1,5 l. Pant 3,00 kr kommer i tillegg. Mathem har også «2 för 35 kr» t.o.m. 12. desember. Ikke en fysisk grensebutikkpris.",3]
@@ -78,10 +86,31 @@ function eligible(o,p,now){
  ["regular","offer"].includes(o.price_type)&&o.price_basis==="package"&&!o.membership_required&&Number(o.min_packages??1)===1&&!o.max_packages&&(!o.conditions||noteFor(o))&&
  Number.isFinite(Date.parse(o.confirmed_at))&&Date.parse(o.confirmed_at)<=new Date(now).getTime()&&freshnessStatus(o,new Date(now).getTime()).key==="fresh";
 }
+
+// Only exact reviewed mixed-variant campaign snapshots; displayed separately,
+// never used to choose the cheapest single package or calculate savings.
+const bundles=[["6b17178cc2055c4fcd53787f","6b17178c80b9185499566f32","https://www.mathem.se/se/products/4954-sprite-sprite/"],["6b17178cc2055c4fcd53787e","6b17178c80b9185499566f31","https://www.mathem.se/se/products/4961-fanta-fanta-zero-sugar-exotic/"]];
+const bundleNote="Välj & blanda – gäller flera varianter. 2 för 35 kr t.o.m. 12.12.2026 eller så länge lagret räcker. Pant 3,00 SEK per flaska kommer i tillegg. Gäller ikke som ubetinget stykkpris.";
+function reviewedBundle(o,p,now){
+ if(!bundles.some(r=>o.id===r[0]&&o.product_id===r[1]&&o.source_url===r[2])||
+ p.country!=="SE"||p.quantity!=1.5||p.unit!=="l"||
+ o.product_id!==p.id||o.store_id!=="6b12c90ced0dfd03307d522e"||o.store_country!=="SE"||
+ o.source!=="mathem"||o.channel!=="online"||o.currency!=="SEK"||
+ o.price_type!=="multiprice"||o.price_basis!=="bundle"||o.price!==35||
+ Number(o.min_packages)!==2||o.max_packages||o.membership_required||
+ o.is_current!==true||o.is_demo||o.is_sample||o.deposit_extra!==true||
+ o.conditions!==bundleNote||o.confirmed_at!=="2026-12-07T20:31:06.856Z"||
+ o.valid_until!=="2026-12-12"||o.valid_from||
+ Date.parse(o.confirmed_at)>new Date(now).getTime()||freshnessStatus(o,new Date(now).getTime()).key!=="fresh")return null;
+ return {product:p,obs:o,packages:2,total:35,litres:3,unitPrice:35/3,pant:6};
+}
 export function drinkGroup(key,products,observations,rate,now=new Date()){
- const alternatives={NO:[],SE:[]};
+ const alternatives={NO:[],SE:[]},bundleOffers=[];
  for(const p of Object.values(products||{})){
   const identity=reviewedDrink(key,p);if(!identity)continue;
+  const candidates=(observations||[]).filter(o=>o.product_id===p.id&&o.store_id==="6b12c90ced0dfd03307d522e"&&o.price_type==="multiprice"&&o.is_current===true&&!o.is_demo&&!o.is_sample);
+  // Do not show an exact reviewed campaign if a different current bundle exists for the same store/product.
+  if(candidates.length===1){const offer=reviewedBundle(candidates[0],p,now);if(offer)bundleOffers.push(offer);}
   const buckets=new Map();
   for(const o of observations||[]){
    if(o.product_id!==p.id||!o.store_id||!o.is_current||o.is_demo||o.is_sample||!["regular","offer"].includes(o.price_type))continue;
@@ -101,5 +130,5 @@ export function drinkGroup(key,products,observations,rate,now=new Date()){
  const no=alternatives.NO[0]||null,se=alternatives.SE[0]||null,guard=rateGuard(rate,now);
  const seNok=se&&guard.key==="valid"?convertSekToNok(se.unitPrice,guard,now):null;
  const percent=no?.depositKnown&&se?.depositKnown&&seNok!=null?Math.round((no.unitPrice-seNok)/no.unitPrice*100):null;
- return {no,se,seNok,percent,alternatives,rate:guard,unit:"l",missingReason:no&&se&&(!no.depositKnown||!se.depositKnown)?"Ingen spareprosent: pantgrunnlag uavklart.":null};
+ return {no,se,seNok,percent,alternatives,bundleOffers,rate:guard,unit:"l",missingReason:no&&se&&(!no.depositKnown||!se.depositKnown)?"Ingen spareprosent: pantgrunnlag uavklart.":null};
 }
