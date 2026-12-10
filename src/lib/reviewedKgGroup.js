@@ -2,11 +2,17 @@ import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pr
 
 // Shared price calculation for curated comparable grocery groups. No catalogue writes.
 // Each group supplies a strict reviewed identity validator; never match by keywords alone.
-function usable(o,p,now) {
+// A reviewed informational note can qualify only for its exact source snapshot.
+function nonConditional(o,identity) {
+ if(!o.conditions) return true;
+ const note=identity?.reviewedInfoNote;
+ return Boolean(note && Object.entries(note).every(([key,value])=>o[key]===value));
+}
+function usable(o,p,now,identity) {
  return o?.id && o.product_id===p.id && o.is_current===true && !o.is_demo && !o.is_sample &&
  o.store_country===p.country && o.currency===(p.country==="NO"?"NOK":"SEK") &&
  ["regular","offer"].includes(o.price_type) && ["package","unit"].includes(o.price_basis) &&
- !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && !o.conditions && !o.deposit_extra &&
+ !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && nonConditional(o,identity) && !o.deposit_extra &&
  (o.price_basis!=="unit" || o.unit_price_unit==="kg") &&
  Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)<=new Date(now).getTime() &&
  freshnessStatus(o,new Date(now).getTime()).key==="fresh";
@@ -28,9 +34,9 @@ export function reviewedKgGroup(products,observations,rate,reviewIdentity,now=ne
   for(const bucket of buckets.values()){
    bucket.sort((a,b)=>Date.parse(b.confirmed_at||"")-Date.parse(a.confirmed_at||""));
    const o=bucket[0];
-   if((p.sold_by_weight && o.price_basis!=="unit") || !usable(o,p,now) || bucket.some(v=>!Number.isFinite(Date.parse(v.confirmed_at))) ||
+   if((p.sold_by_weight && o.price_basis!=="unit") || !usable(o,p,now,identity) || bucket.some(v=>!Number.isFinite(Date.parse(v.confirmed_at))) ||
       bucket.some(v=>v!==o && Date.parse(v.confirmed_at)===Date.parse(o.confirmed_at) &&
-       (Number(v.price)!==Number(o.price)||v.price_basis!==o.price_basis||v.unit_price_unit!==o.unit_price_unit||!usable(v,p,now))))continue;
+       (Number(v.price)!==Number(o.price)||v.price_basis!==o.price_basis||v.unit_price_unit!==o.unit_price_unit||!usable(v,p,now,identity))))continue;
    const unit=sideUnitPrice(Number(o.price),o,{qty:p.quantity,unit:p.unit});
    if(unit?.unit!=="kg" || !Number.isFinite(unit.value)||unit.value<=0)continue;
    alternatives[p.country].push({product:p,obs:o,kg:unit.value,...identity});
