@@ -32,10 +32,10 @@ function Chip({ active, onClick, children }) {
 // butikkfilter. Samme kort, samme prisvakter og samme beregning som forsiden –
 // bare uten de seks kortene forsiden har plass til.
 export default function Comparisons() {
-  const [groupView, setGroupView] = useState(false);
   const [source, setSource] = useState(null);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useSearchParams();
+  const groupView = params.get("visning") === "grupper";
   const tick = useTabActiveTick();
   const category = params.get("kategori") || "";
   const store = params.get("butikk") || "";
@@ -98,18 +98,17 @@ export default function Comparisons() {
       </Link>
 
       <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
-        Alle sammenligninger
+        {groupView ? "Varegrupper" : "Alle sammenligninger"}
       </h1>
       <p className="mt-1 text-sm leading-relaxed text-slate-600">
-        Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk
-        side er en norsk referansepris, svensk side en butikk- eller kjedepris.
+        {groupView ? "Sammenlign tilsvarende varer per kg. Laveste registrerte pris, ikke hele markedet." : "Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk side er en norsk referansepris, svensk side en butikk- eller kjedepris."}
       </p>
 
       <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
-        <Chip active={!groupView} onClick={() => setGroupView(false)}>Enkeltvarer</Chip>
-        <Chip active={groupView} onClick={() => setGroupView(true)}>Varegrupper (pilot)</Chip>
+        <Chip active={!groupView} onClick={() => choose("visning", null)}>Enkeltvarer</Chip>
+        <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper (pilot)</Chip>
       </div>
-      {groupView ? <><MinceGroupPilot /><MeatGroupsPilot /></> : <>
+      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<MinceGroupPilot /><MeatGroupsPilot /></> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
