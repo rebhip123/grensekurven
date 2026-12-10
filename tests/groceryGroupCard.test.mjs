@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const card=readFileSync(new URL("../src/components/GroceryGroupCard.jsx",import.meta.url),"utf8");
+const pilot=readFileSync(new URL("../src/components/MinceGroupPilot.jsx",import.meta.url),"utf8");
+test("shared group card has exactly one neutral thumbnail and both unit prices",()=>{
+ assert.equal((card.match(/<ProductThumb\b/g)||[]).length,1);
+ assert.match(card,/money\(no\.kg,"NOK"\)/);
+ assert.match(card,/money\(se\.kg,"SEK"\)/);
+ assert.match(card,/Illustrasjonsbilde · tilsvarende varer/);
+ assert.match(card,/Laveste registrerte pris, ikke hele markedet/);
+});
+test("group details retain source labels, date, conditions and both alternative lists",()=>{
+ assert.match(card,/priceSourceLine\(se\.obs,"SE"\)/);
+ assert.match(card,/fmtDate\(se\.obs\.confirmed_at\)/);
+ assert.match(card,/row\.obs\.valid_until/);
+ assert.match(card,/alternatives\.SE\.map/);
+ assert.match(card,/alternatives\.NO\.map/);
+ assert.match(card,/percent!=null/);
+ assert.match(card,/percent>0\?"text-\[#165D39\]":"text-slate-700"/);
+});
+test("existing pilot retains reviewed IDs and delegates only the presentation",()=>{
+ assert.match(pilot,/loadAll\(base44\.entities\.Products,\{id:\{\$in:MINCE_IDS\}/);
+ assert.match(pilot,/minceGroup\(data\.products,data\.observations,data\.rate\)/);
+ assert.match(pilot,/<GroceryGroupCard/);
+ assert.match(pilot,/Fett ikke oppgitt/);
+ assert.match(pilot,/Ikke identiske varer/);
+ assert.doesNotMatch(pilot,/\.entities\.\w+\.(?:create|update|delete|bulkCreate)\(/);
+});
