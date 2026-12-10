@@ -58,6 +58,7 @@ export default function Comparisons() {
 
   useEffect(() => {
     if (groupView) return;
+    setFailed(false);
     let cancelled = false;
     (async () => {
       try {
