@@ -3,6 +3,19 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ oats:[
+  ["6ae3416c92f7b4d0f7cffa5c","NO","Havregryn","Axa",1.1,"kg","7044416013172","Kjøp Havregryn. Store 1,1kg Bjørn hos MENY - 34,90 kr | MENY","1","Store gryn"],
+  ["6ae3416c92f7b4d0f7cffa5b","NO","Havregryn","Urkraft",1.2,"kg","7020655841165","Kjøp Havregryn. Lettkokte 1,2kg Urkraft hos MENY - 29,90 kr | MENY","1","Lettkokte gryn"],
+  ["6add044aa1bbb99de4fbcec2","SE","Havregryn","ICA",1500,"g","7318690034308","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbcebe","SE","Havregryn","GARANT",1500,"g","7311043026838","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbcebd","SE","Havregryn","GYLLENHAMARS",500,"g","7310130007453","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbcebc","SE","Havregryn","ICA",750,"g","7318690056577","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbceba","SE","Havregryn","Coop",750,"g","7300156599445","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbceb9","SE","Havregryn","AXA",1500,"g","7310130321085","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbceb8","SE","Havregryn","Gyllenhammars",1000,"g","7310130321283","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbceb7","SE","Havregryn","Coop",1500,"g","7300156599452","","","Flakstørrelse ikke oppgitt"],
+  ["6add044aa1bbb99de4fbceb6","SE","Havregryn","AXA",750,"g","7310130321122","","","Flakstørrelse ikke oppgitt"],
+ ],
  jarlsberg:[
   ["6b129f4ebea9e04792c1a940","NO","Jarlsberg","TINE",700,"g","","Hel bit, 700 g","1","Hel bit",false],
   ["6b0d03b77e79729d475b2eff","SE","Jarlsberg","Tine",1,"kg","","Tine, hel bit","","Hel bit · veievare",true],
@@ -22,7 +35,23 @@ const rows={
   ["6add04183bc06e0c9aca4f31","SE","Fetaost","Kassos",150,"g","5202277806124","","","Feta · fettinnhold ikke oppgitt"],
  ],
 };
+// The export stores this non-purchase source note in the conditions field.
+const OATS_NOTE=Object.freeze({
+  "id": "6b19c3cb94552536f907376e",
+  "product_id": "6add044aa1bbb99de4fbcebe",
+  "store_id": "6b12c90ced0dfd03307d522e",
+  "source": "mathem",
+  "channel": "online",
+  "source_url": "https://www.mathem.se/se/products/47859-garant-havregryn/",
+  "price_type": "regular",
+  "price_basis": "package",
+  "confirmed_at": "2026-12-09T21:10:32.089Z",
+  "price": 20.77,
+  "currency": "SEK",
+  "conditions": "Ordinær nettpris hos Mathem, 1,5 kg. Ikke en fysisk grensebutikkpris."
+});
 export const PANTRY_GROUPS=[
+ {key:"oats",title:"Havregryn",imageName:"Havregryn",category:"Tørrvarer",note:"Vanlige havregryn, ulike flakstørrelser og pakninger. Spesialvarianter, økologiske og glutenfrie gryn holdes utenfor."},
  {key:"jarlsberg",title:"Jarlsberg – hel bit",imageName:"Jarlsberg",category:"Meieri",note:"Fast pakning og veievare sammenlignes per kg. Faktisk pris for veievare avhenger av vekten. Skivet ost holdes utenfor."},
  {key:"coffee",title:"Filterkaffe",imageName:"Filterkaffe",category:"Kaffe",note:"Ulike brenningsgrader og merker. Kapsler, hele bønner og variantgruppetilbud holdes utenfor."},
  {key:"feta",title:"Fetaost",imageName:"Fetaost",category:"Meieri",note:"Ulike merker og pakningsstørrelser. Salatost holdes utenfor."},
@@ -37,7 +66,7 @@ export function reviewedPantry(key,p){
  p.country!==r[1]||norm(p.name)!==norm(r[2])||norm(p.brand)!==norm(r[3])||
  Number(p.quantity)!==r[4]||norm(p.unit)!==r[5]||norm(p.barcode)!==r[6]||
  variant(p.variant_description)!==variant(r[7])||norm(p.pack_count)!==r[8])return null;
- return {detail:r[9],variableWeight:r[10]===true};
+ return {detail:r[9],variableWeight:r[10]===true,...(p.id===OATS_NOTE.product_id ? {reviewedInfoNote:OATS_NOTE} : {})};
 }
 export function pantryGroup(key,products,observations,rate,now=new Date()){
  return reviewedKgGroup(products,observations,rate,p=>reviewedPantry(key,p),now);
