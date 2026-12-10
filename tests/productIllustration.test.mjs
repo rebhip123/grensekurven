@@ -125,3 +125,12 @@ test("additional Nordic sodas reuse the existing image only with beverage eviden
   assert.equal(illustrationFor({name:"Monster Ultra White",category:"Drikke",brand:"Monster"}),"energy");
   assert.equal(illustrationFor({name:"Appelsinjuice",category:"Drikke"}),"juice");
 });
+
+test("reviewed ICA oats conflict is hidden without deleting the saved image; replacement wins",()=>{
+ const row=Object.freeze({id:"6add044aa1bbb99de4fbcebc",name:"Havregryn",barcode:"7318690056577",image_url:"https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg"});
+ assert.equal(productImageChoice(row).kind,"icon");
+ assert.equal(row.image_url,"https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg");
+ const newUrl="https://example.org/reviewed-photo.jpg";
+ assert.deepEqual(productImageChoice({...row,image_url:newUrl}),{kind:"photo",url:newUrl});
+ assert.equal(productImageChoice({...row,id:"other"}).kind,"photo");
+});
