@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { minceGroup, reviewedMince } from "../src/lib/minceGroup.js";
+const now=new Date("2026-12-10T19:00:00Z");
+const rate={rate:95.81,rate_date:"2026-12-07"};
+const no={id:"6ae3416c92f7b4d0f7cffa52",country:"NO",name:"Kjøttdeig 14% Fett",brand:"First price",quantity:400,unit:"g",barcode:"7035620041709",variant_description:"Kjøp Kjøttdeig 14% Fett. 400g First Price hos MENY - 64,90 kr | MENY"};
+const se={id:"6af002e4938fc5b93f2134dc",country:"SE",name:"Nötfärs 20% Irland",brand:"",quantity:1000,unit:"g",barcode:"2355022600003"};
+const lean={id:"6af002e4938fc5b93f2134df",country:"SE",name:"Nötfärs 12% Sverige",brand:"Garant",quantity:500,unit:"g",barcode:"7340045504167"};
+const row=(p,price,patch={})=>({id:p.id+"-price",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-08T09:00:00Z",...patch});
+test("group selects the lowest kg price rather than lowest package price, compares approximate products",()=>{
+ const products=Object.freeze([Object.freeze(no),Object.freeze(se),Object.freeze(lean)]);
+ const obs=[row(no,64.8),row(se,119),row(lean,78.9)];
+ const g=minceGroup(products,obs,rate,now);
+ assert.equal(g.no.kg,162);
+ assert.equal(g.se.kg,119);
+ assert.equal(g.se.fat,20);
+ assert.equal(g.no.fat,14);
+ assert.equal(g.percent,30);
+ assert.equal(g.alternatives.SE.length,2);
+});
+test("different store offers are retained, unit prices not divided twice",()=>{
+ const g=minceGroup([no,lean],[row(no,64.8),row(lean,78.9),row(lean,150,{id:"unit",store_id:"other",price_basis:"unit",unit_price_unit:"kg"})],rate,now);
+ assert.equal(g.se.kg,150);
+ assert.equal(g.alternatives.SE.length,2);
+});
+test("reject mixed meat, changed quantity, demo, variant, unknown identities",()=>{
+ for(const patch of [{name:"Blandfärs"},{name:"Köttfärspaj"},{quantity:2000},{barcode:"wrong"},{is_demo:true},{is_sample:true},{package_uncertain:true},{sold_by_weight:true},{is_variant_group:true},{variant_description:"Kryddad med svin"},{id:"unknown"}])
+  assert.equal(reviewedMince({...se,...patch}),null);
+});
+test("expired, stale, future, conditional and incorrectly denominated observations never win",()=>{
+ const patches=[{confirmed_at:"2026-11-30T10:00:00Z"},{confirmed_at:"2026-12-11T10:00:00Z"},{confirmed_at:null},{price_type:"offer",valid_until:"2026-12-09"},{price_type:"offer"},{price_type:"member"},{membership_required:true},{min_packages:2},{max_packages:3},{conditions:"member"},{currency:"NOK"},{price_basis:"bundle"},{is_current:false},{is_sample:true},{store_country:"NO"},{price_basis:"unit",unit_price_unit:"l"}];
+ for(const patch of patches){
+  const g=minceGroup([no,se],[row(no,64.8),row(se,1,patch)],rate,now);
+  assert.equal(g.se,null,JSON.stringify(patch));
+  assert.equal(g.percent,null);
+ }
+});
+test("newest observation per store wins, conflicting timestamps fail closed",()=>{
+ const old=row(se,1,{id:"old",confirmed_at:"2026-12-05T09:00:00Z"});
+ const current=row(se,119);
+ assert.equal(minceGroup([se],[old,current],rate,now).se.kg,119);
+ assert.equal(minceGroup([se],[current,{...current,id:"conflict",price:1}],rate,now).se,null);
+});
+test("missing or older exchange rate leaves SEK price but suppresses percentage",()=>{
+ for(const r of [null,{rate:95.81,rate_date:"2026-11-20"},{rate:95.81,rate_date:"2026-12-11"}]){
+  const g=minceGroup([no,se],[row(no,64.8),row(se,119)],r,now);
+  assert.equal(g.se.kg,119);
+  assert.equal(g.percent,null);
+ }
+});
