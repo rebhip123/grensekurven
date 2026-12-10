@@ -1,0 +1,14 @@
+# Targeted Norwegian price refresh — 10 December 2026
+
+Recomputed from actual uploaded Products_export (19).csv, ProductMatches_export (15).csv, PriceObservations_export (15).csv, applying only three owner-reported approvals after export: 6b18e11ad10f5bc1b8003400, 6b18e11ad10f5bc1b80033ff, 6aed5f8dbe326bdfa704f412. 105 approved non-demo pairs: 65 both fresh, 26 NO only, 9 SE only, 5 neither. Prior conservative screen unchanged; not live database or FX verification.
+
+Five Norwegian products cover eight of nine SE-only pairs. Verify exact currently visible product/pack price and terms via existing permitted source workflow; no date refresh from stale snippets or inaccessible product bodies.
+- 6ade5f4368f17840d106c24f Coca-Cola Original 10x330ml EAN 5449000273536, old observation 6ade5f43ccc6f795d348526a 119 NOK Dec2. Four existing matches. MENY URL https://meny.no/varer/drikke/brus/coca-cola-5449000273536 title 119 NOK crawled today, body missing product data.
+- 6ade5f4368f17840d106c24e Coca-Cola Zero 10x330ml EAN 5449000273543 old observation 6ade5f43ccc6f795d3485269 115 NOK Nov30. One pair. https://meny.no/varer/drikke/brus/coca-cola-zero-5449000273543 title 115 NOK, crawled last week, body unavailable.
+- 6addd63f08825ef58d5e5edd First Price Cola 1.5L EAN 7035620037184 old 6b0fa70d929adb129e8f104d 18.40 NOK Dec2. One pair. No exact recent verified page. Do not confuse Cola Free EAN 7035620037290.
+- 6ae12280932c499d94845877 Starbucks Verona 10 capsules EAN 7613036959001 old 6b0fa70d929adb129e8f104b 63.90 NOK Dec2. One pair.
+- 6ade5f5d0dd372777cb21ef4 Starbucks Colombia 10 capsules EAN 7613036961721 old 6b0fa70d929adb129e8f104a 63.90 NOK Dec2. One pair.
+MENY capsule category https://meny.no/varer/drikke/kaffe/kaffekapsler lists both 63.90 (last week); exact product search results 62.90 older, so neither price newly confirmed.
+Oda https://oda.com/no/categories/60-drikke/ page lists 99.50 NOK Original and 87.90 NOK Zero 10x330ml; Oda source may be cheaper, but not evidence for MENY price. Verify EAN and existing source-specific product/observation before any change; no duplicate catalogue entries.
+Maarud 240g Oda https://oda.com/no/products/10037-maarud-potetgull-classic-salt/ 25.50 NOK max 3, no dated campaign end; previously archived. Do not reactivate or treat crossed-out 41.90 as unconditional current. 
+No price writes, no new functions, no fuel, no paid sources, no contacts, no merge/publish. Eight-pair improvement potential only while Swedish observations and exchange rate remain usable. Recheck data source rights and exact source evidence before updating.
