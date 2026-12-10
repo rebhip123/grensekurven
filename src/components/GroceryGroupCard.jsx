@@ -6,40 +6,42 @@ import { groupQuickAdd } from "@/lib/groupQuickAdd";
 import { Link } from "react-router-dom";
 
 // Presentational only: group membership and prices are reviewed upstream.
-const money=(n,c)=>Number(n).toLocaleString("nb-NO",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c+"/kg";
-function PriceRow({row,country,description}){
+const money=(n,c,unit="kg")=>Number(n).toLocaleString("nb-NO",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c+"/"+unit;
+function PriceRow({row,country,description,unit}){
  return <li className="flex items-start justify-between gap-2 border-t border-[#E5E0D5] py-2">
    <div className="min-w-0">
      <p className="text-sm font-semibold break-words">{row.product.name}</p>
      <p className="text-xs text-slate-600">{description(row)}</p>
      <p className="text-xs text-slate-600">{priceSourceLine(row.obs,country)} · {fmtDate(row.obs.confirmed_at)}</p>
      {row.obs.valid_until && <p className="text-xs text-slate-600">Til og med {fmtDate(row.obs.valid_until)}</p>}
-     <p className="text-xs text-slate-600">{Number(row.obs.price).toLocaleString("nb-NO")} {row.obs.currency}{row.obs.price_basis==="unit"?"/kg":" per pakke"}</p>
+     <p className="text-xs text-slate-600">{Number(row.obs.price).toLocaleString("nb-NO")} {row.obs.currency}{row.obs.price_basis==="unit"?"/"+unit:" per pakke"}</p>
+     {row.depositLabel && <p className="text-xs text-slate-600">{row.depositLabel}</p>}
    </div>
-   <strong className="shrink-0 text-sm">{money(row.kg,row.obs.currency)}</strong>
+   <strong className="shrink-0 text-sm">{money(row.unitPrice??row.kg,row.obs.currency,unit)}</strong>
  </li>;
 }
 export default function GroceryGroupCard({group,title,illustration,description,differenceNote}) {
  const {no,se,seNok,percent,alternatives,rate}=group;
- const quick=groupQuickAdd(se);
+ const unit=group.unit||"kg";
+ const quick=unit==="kg"?groupQuickAdd(se):null;
  return <article data-testid="grocery-group-card" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2 text-slate-900">
   <div className="flex min-w-0 items-center gap-2">
    <ProductThumb product={illustration} size={56} alt={`Illustrasjon av ${title.toLowerCase()}`}/>
    <div className="min-w-0 flex-1">
     <h2 className="break-words text-base font-bold leading-tight">{title}</h2>
     <p className="text-xs text-slate-600">Illustrasjonsbilde · tilsvarende varer</p>
-    {percent!=null && <p className={`text-sm font-bold ${percent>0?"text-[#165D39]":"text-slate-700"}`}>{percent===0?"Omtrent samme kilopris":percent>0?"Spar ca. "+percent+" % i Sverige":"Ca. "+Math.abs(percent)+" % dyrere i Sverige"}</p>}
-    {percent==null && <p className="text-xs text-slate-600">Mangler grunnlag for besparelse</p>}
+    {percent!=null && <p className={`text-sm font-bold ${percent>0?"text-[#165D39]":"text-slate-700"}`}>{percent===0?"Omtrent samme "+(unit==="l"?"literpris":"kilopris"):percent>0?"Spar ca. "+percent+" % i Sverige"+(unit==="l"?" før pant":""):"Ca. "+Math.abs(percent)+" % dyrere i Sverige"}</p>}
+    {percent==null && <p className="text-xs text-slate-600">{group.missingReason||"Mangler grunnlag for besparelse"}</p>}
    </div>
   </div>
   <div className="mt-1.5 grid grid-cols-2 gap-2">
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
     <p className="text-xs font-semibold">🇳🇴 Norge · referanse</p>
-    {no?<><p className="break-words text-base font-bold leading-tight">{money(no.kg,"NOK")}</p><p className="text-xs break-words">{description(no)}</p>{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
+    {no?<><p className="break-words text-base font-bold leading-tight">{unit==="kg"?money(no.kg,"NOK"):money(no.unitPrice,"NOK",unit)}</p><p className="text-xs break-words">{description(no)}</p>{no.depositLabel&&<p className="text-xs text-slate-600">{no.depositLabel}</p>}{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
     <p className="text-xs font-semibold">🇸🇪 Sverige · lavest registrert</p>
-    {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{money(se.kg,"SEK")}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/kg</p>}<p className="text-xs break-words">{description(se)}</p><p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
+    {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
   </div>
   <p className="mt-1 text-xs leading-snug text-slate-600">{differenceNote}</p>
@@ -49,11 +51,11 @@ export default function GroceryGroupCard({group,title,illustration,description,d
     <p className="text-xs text-slate-600">Laveste registrerte pris, ikke hele markedet.</p>
     {no&&<p className="text-xs text-slate-600">{priceSourceLine(no.obs,"NO")} · {fmtDate(no.obs.confirmed_at)}</p>}
     {se&&<p className="text-xs text-slate-600">{priceSourceLine(se.obs,"SE")} · {fmtDate(se.obs.confirmed_at)}</p>}
-    {percent==null?<p className="text-xs text-slate-600">Ingen prosentberegning uten nyere priser og gyldig valutakurs.</p>:<p className="text-xs text-slate-600">Kurs {rate.date}: {formatKr(rate.value)} per 100 SEK. Norsk kilopris er prosentgrunnlaget.</p>}
+    {percent==null?<p className="text-xs text-slate-600">{group.missingReason||"Ingen prosentberegning uten nyere priser og gyldig valutakurs."}</p>:<p className="text-xs text-slate-600">Kurs {rate.date}: {formatKr(rate.value)} per 100 SEK. Norsk {unit==="l"?"literpris":"kilopris"} er prosentgrunnlaget.</p>}
     <h3 className="mt-2 text-sm font-bold">Svenske alternativer ({alternatives.SE.length})</h3>
-    <ul>{alternatives.SE.map(row=><PriceRow key={row.obs.id} row={row} country="SE" description={description}/>)}</ul>
+    <ul>{alternatives.SE.map(row=><PriceRow key={row.obs.id} row={row} country="SE" description={description} unit={unit}/>)}</ul>
     <h3 className="mt-2 text-sm font-bold">Norske referanser ({alternatives.NO.length})</h3>
-    <ul>{alternatives.NO.map(row=><PriceRow key={row.obs.id} row={row} country="NO" description={description}/>)}</ul>
+    <ul>{alternatives.NO.map(row=><PriceRow key={row.obs.id} row={row} country="NO" description={description} unit={unit}/>)}</ul>
     <p className="mt-1 text-xs text-slate-600">Handlelisten lagrer varen, ikke valgt butikk eller tilbudspris.</p>
    </details>
    {quick ? <AddToListButton key={quick.productId} productId={quick.productId} productName={quick.productName} compact /> :
