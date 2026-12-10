@@ -27,3 +27,25 @@ test("existing pilot retains reviewed IDs and delegates only the presentation",(
  assert.match(pilot,/Ikke identiske varer/);
  assert.doesNotMatch(pilot,/\.entities\.\w+\.(?:create|update|delete|bulkCreate)\(/);
 });
+
+test("compact card uses one details panel, visible offer dates and guarded list action",()=>{
+ assert.match(card,/size=\{56\}/);
+ assert.equal((card.match(/<details\b/g)||[]).length,1);
+ assert.match(card,/Se flere priser/);
+ assert.match(card,/se\.obs\.valid_until/);
+ assert.match(card,/description\(no\)/);
+ assert.match(card,/description\(se\)/);
+ assert.match(card,/const quick=groupQuickAdd\(se\)/);
+ assert.match(card,/quick \? <AddToListButton key=\{quick\.productId\}/);
+ assert.match(card,/Handlelisten lagrer varen, ikke valgt butikk eller tilbudspris/);
+});
+test("home links to the optional groups without replacing ordinary comparisons",()=>{
+ const home=readFileSync(new URL("../src/pages/Home.jsx",import.meta.url),"utf8");
+ const page=readFileSync(new URL("../src/pages/Comparisons.jsx",import.meta.url),"utf8");
+ assert.match(home,/to="\/sammenligninger\?visning=grupper"/);
+ assert.match(home,/<HomeComparisons/);
+ assert.match(page,/params\.get\("visning"\) === "grupper"/);
+ assert.match(page,/choose\("visning", null\)/);
+ assert.match(page,/Filtre gjelder enkeltvarer, ikke varegruppene/);
+ assert.match(page,/<HomeComparisonCard/);
+});
