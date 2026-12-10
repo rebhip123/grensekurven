@@ -23,6 +23,7 @@ function PriceRow({row,country,description,unit}){
 export default function GroceryGroupCard({group,title,illustration,description,differenceNote}) {
  const {no,se,seNok,percent,alternatives,rate}=group;
  const unit=group.unit||"kg";
+ const bundleOffers=group.bundleOffers||[];
  const quick=unit==="kg"?groupQuickAdd(se):null;
  return <article data-testid="grocery-group-card" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2 text-slate-900">
   <div className="flex min-w-0 items-center gap-2">
@@ -44,6 +45,12 @@ export default function GroceryGroupCard({group,title,illustration,description,d
     {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{formatKr(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
   </div>
+  {bundleOffers.map(offer=><div key={offer.obs.id} className="mt-1.5 rounded-lg border border-[#E5E0D5] bg-[#F9F7F2] p-2 text-xs">
+   <p className="font-bold text-[#165D39]">Flerkjøp · {offer.packages} for {offer.total} SEK + {offer.pant} SEK pant</p>
+   <p>{money(offer.unitPrice,"SEK","l")} før pant · {offer.litres} liter totalt</p>
+   <p className="text-slate-600">{priceSourceLine(offer.obs,"SE")} · til {fmtDate(offer.obs.valid_until)}</p>
+   <p className="text-slate-600">Velg og bland · gjelder ved kjøp av {offer.packages} flasker, så langt lageret rekker.</p>
+  </div>)}
   <p className="mt-1 text-xs leading-snug text-slate-600">{differenceNote}</p>
   <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 border-t border-[#F1EEE6]">
    <details className="min-w-0 flex-1 basis-[130px] open:basis-full">
