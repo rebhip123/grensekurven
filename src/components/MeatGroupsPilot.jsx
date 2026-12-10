@@ -1,19 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { loadAll } from "@/lib/comparisonPagination";
+import { MINCE_IDS, minceGroup } from "@/lib/minceGroup";
 import { MEAT_GROUPS, MEAT_IDS, meatGroup } from "@/lib/meatGroups";
 import { PANTRY_GROUPS, PANTRY_IDS, pantryGroup } from "@/lib/pantryGroups";
-const groupIds=[...MEAT_IDS,...PANTRY_IDS];
-const definitions=[...MEAT_GROUPS.map(g=>({...g,calculate:meatGroup,category:"Kjøtt"})),...PANTRY_GROUPS.map(g=>({...g,calculate:pantryGroup}))];
+import { visibleGroceryGroups } from "@/lib/groceryGroupView";
 import { packageText } from "@/lib/pricing";
 import GroceryGroupCard from "@/components/GroceryGroupCard";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
+
 function description(row){
  return [row.product.brand,row.detail,row.variableWeight ? null : packageText(row.product)].filter(Boolean).join(" · ");
 }
+function minceDescription(row){
+ return [row.product.brand,row.fat==null?"Fett ikke oppgitt":row.fat+" % fett",row.organic?"Økologisk":null,packageText(row.product)].filter(Boolean).join(" · ");
+}
+const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS])];
+const aliases={
+ mince:["nötfärs","storfe","kjøttdeig","karbonadedeig"],
+ diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],
+ chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
+ oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
+ coffee:["bryggkaffe","kaffe"],feta:["ost","feta"]
+};
+const definitions=[
+ {key:"mince",title:"Kjøttdeig av storfe",imageName:"Kjøttdeig",category:"Kjøtt",calculate:(_key,p,o,r,n)=>minceGroup(p,o,r,n),describe:minceDescription,note:"Ulike fettprosenter, merker og pakninger. Ikke identiske varer."},
+ ...MEAT_GROUPS.map(g=>({...g,calculate:meatGroup,category:"Kjøtt",describe:description})),
+ ...PANTRY_GROUPS.map(g=>({...g,calculate:pantryGroup,describe:description}))
+].map(g=>({...g,aliases:aliases[g.key]||[]}));
+const categories=["Kjøtt","Meieri","Kaffe","Tørrvarer"];
 export default function MeatGroupsPilot(){
  const [data,setData]=useState(null);
  const [failed,setFailed]=useState(false);
+ const [query,setQuery]=useState("");
+ const [category,setCategory]=useState("");
+ const [sort,setSort]=useState("saving");
  const tick=useTabActiveTick();
  useEffect(()=>{
   let cancelled=false;
@@ -29,8 +50,29 @@ export default function MeatGroupsPilot(){
   })();
   return ()=>{cancelled=true;};
  },[]);
- const cards=useMemo(()=>data?definitions.map(g=>({...g,result:g.calculate(g.key,data.products,data.observations,data.rate)})):null,[data,tick]);
+ const cards=useMemo(()=>{
+  if(!data)return null;
+  const now=new Date();
+  return definitions.map(g=>({...g,result:g.calculate(g.key,data.products,data.observations,data.rate,now)}));
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[data,tick]);
+ const shown=useMemo(()=>visibleGroceryGroups(cards,{query,category,sort}),[cards,query,category,sort]);
  if(failed)return <p role="status" className="mt-4 text-sm text-slate-600">Kunne ikke hente varegruppene. Enkeltvarene er fortsatt tilgjengelige.</p>;
- if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter flere varegrupper …</p>;
- return <>{cards.map(g=><GroceryGroupCard key={g.key} group={g.result} title={g.title} illustration={{name:g.imageName,category:g.category}} description={description} differenceNote={g.note}/>)}</>;
+ if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter varegrupper …</p>;
+ return <section aria-label="Samlede varegrupper" className="mt-2">
+  <input type="search" aria-label="Søk i varegrupper" placeholder="Søk etter varegruppe" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-[#E5E0D5] bg-white px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"/>
+  <div role="group" aria-label="Varegruppekategori" className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+   {["",...categories].map(cat=><button key={cat} type="button" aria-pressed={cat===category} onClick={()=>setCategory(cat)} className={`min-h-[44px] shrink-0 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${cat===category?"border-[#165D39] bg-[#EBF1E6] text-[#165D39]":"border-[#E5E0D5] bg-white text-slate-700"}`}>{cat||"Alle"}</button>)}
+  </div>
+  <div className="flex flex-wrap items-center justify-between gap-2">
+   <p role="status" className="text-xs text-slate-600">{shown.length} av {cards.length} varegrupper</p>
+   <select aria-label="Sorter varegrupper" value={sort} onChange={e=>setSort(e.target.value)} className="min-h-[44px] max-w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+    <option value="saving">Størst besparelse (%)</option><option value="name">Navn A–Å</option>
+   </select>
+  </div>
+  {shown.length===0&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
+  <div className="grid min-w-0 gap-1 lg:grid-cols-2">
+   {shown.map(g=><GroceryGroupCard key={g.key} group={g.result} title={g.title} illustration={{name:g.imageName,category:g.category}} description={g.describe} differenceNote={g.note}/>)}
+  </div>
+ </section>;
 }
