@@ -51,7 +51,16 @@ export default function ProductHero({ product }) {
           ) : (
             SOURCE_NAMES[product.image_source] || "åpen kilde"
           )}
-          {product.image_license ? ` · ${product.image_license}` : ""}
+          {product.image_license && (
+            <>
+              {" · "}
+              {product.image_license.trim().toUpperCase() === "CC BY-SA 3.0" ? (
+                <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer noopener" className="underline decoration-slate-300 underline-offset-2 hover:text-[#165D39]">
+                  {product.image_license}
+                </a>
+              ) : product.image_license}
+            </>
+          )}
           {product.image_credit ? ` · ${product.image_credit}` : ""}
         </p>
         </details>
