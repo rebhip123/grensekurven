@@ -1,4 +1,4 @@
-import { freshnessStatus, rateGuard, convertSekToNok, toBaseUnit, sideUnitPrice } from "./pricing.js";
+import { reviewedKgGroup } from "./reviewedKgGroup.js";
 
 // Reviewed pilot only. Exact product snapshots prevent a pizza, mixed mince,
 // or a changed variant from silently entering the group. No ProductMatches writes.
@@ -37,42 +37,6 @@ export function reviewedMince(p) {
     !(p.id==="6ae3416c92f7b4d0f7cffa52" && /^Kjøp Kjøttdeig 14% Fett\. 400g First Price hos MENY - [\d,]+ kr \| MENY$/.test(desc))) return null;
  return {fat:r[6],organic:p.id==="6ae3416c92f7b4d0f7cffa53"};
 }
-function usable(o,p,now) {
- return o?.id && o.product_id===p.id && o.is_current===true && !o.is_demo && !o.is_sample &&
- o.store_country===p.country && o.currency===(p.country==="NO"?"NOK":"SEK") &&
- ["regular","offer"].includes(o.price_type) && ["package","unit"].includes(o.price_basis) &&
- !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && !o.conditions && !o.deposit_extra &&
- (o.price_basis!=="unit" || o.unit_price_unit==="kg") &&
- Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)<=new Date(now).getTime() &&
- freshnessStatus(o,new Date(now).getTime()).key==="fresh";
-}
-export function minceGroup(products,observations,rate,now=new Date()) {
- const alternatives={NO:[],SE:[]};
- for(const p of Object.values(products||{})){
-  const identity=reviewedMince(p); if(!identity) continue;
-  const buckets=new Map();
-  for(const o of observations||[]){
-   if(o.product_id!==p.id || !o.store_id || !o.is_current || o.is_demo || o.is_sample ||
-      !["regular","offer"].includes(o.price_type))continue;
-   const key=o.store_id+"|"+o.price_type;
-   const bucket=buckets.get(key)||[]; bucket.push(o); buckets.set(key,bucket);
-  }
-  for(const bucket of buckets.values()){
-   bucket.sort((a,b)=>Date.parse(b.confirmed_at||"")-Date.parse(a.confirmed_at||""));
-   const o=bucket[0];
-   if(!usable(o,p,now) || bucket.some(v=>!Number.isFinite(Date.parse(v.confirmed_at))) ||
-      bucket.some(v=>v!==o && Date.parse(v.confirmed_at)===Date.parse(o.confirmed_at) &&
-       (Number(v.price)!==Number(o.price)||!usable(v,p,now))))continue;
-   const unit=sideUnitPrice(Number(o.price),o,{qty:p.quantity,unit:p.unit});
-   if(unit?.unit!=="kg" || !Number.isFinite(unit.value)||unit.value<=0)continue;
-   alternatives[p.country].push({product:p,obs:o,kg:unit.value,...identity});
-  }
- }
- for(const list of Object.values(alternatives))list.sort((a,b)=>a.kg-b.kg||a.obs.id.localeCompare(b.obs.id));
- // Cheapest eligible Norwegian reference, not a selected expensive comparator.
- const no=alternatives.NO[0]||null,se=alternatives.SE[0]||null;
- const guard=rateGuard(rate,now);
- const seNok=se&&guard.key==="valid"?convertSekToNok(se.kg,guard,now):null;
- const percent=no&&seNok!=null?Math.round((no.kg-seNok)/no.kg*100):null;
- return {no,se,seNok,percent,alternatives,rate:guard};
+export function minceGroup(products, observations, rate, now = new Date()) {
+ return reviewedKgGroup(products, observations, rate, reviewedMince, now);
 }
