@@ -59,3 +59,20 @@ test("reviewed store-specific bacon and Melange references require the exact rec
     assert.equal(referenceImageFor({...melange,quantity:1000}),null);
   }
 });
+
+test("reviewed Original six-packs have an explicitly different ten-pack reference, never an exact photo",()=>{
+  for(const [id,name,brand,barcode,package_label] of [
+    ["6ae96ab9a2a212db20f07458","Coca-Cola Original","COCA-COLA","5000112697674","6 × 330 ml"],
+    ["6add04310d48451d913300b1","6-pack","Coca-Cola","5449000259110","1980 ml"]
+  ]){
+    const p={id,country:"SE",name,brand,barcode,quantity:1980,unit:"ml",pack_count:6,package_label};
+    const before=JSON.stringify(p);
+    const ref=referenceImageFor(p);
+    assert.match(ref.label,/10 × 330 ml \(ikke sekspakningen\)/);
+    assert.equal(ref.license,"CC BY-SA 3.0");
+    assert.equal(JSON.stringify(p),before);
+    for(const patch of [{pack_count:10},{pack_count:null},{quantity:3300},{name:"Coca-Cola Zero"},{barcode:"5000112697643"},{image_url:"https://example.org/exact.jpg"},{is_variant_group:true},{package_uncertain:true}]){
+      assert.equal(referenceImageFor({...p,...patch}),null);
+    }
+  }
+});
