@@ -49,3 +49,18 @@ test("home links to the optional groups without replacing ordinary comparisons",
  assert.match(page,/Filtre gjelder enkeltvarer, ikke varegruppene/);
  assert.match(page,/<HomeComparisonCard/);
 });
+
+test("unified group view loads all reviewed IDs with one rate request and independent filters",()=>{
+ const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
+ const page=readFileSync(new URL("../src/pages/Comparisons.jsx",import.meta.url),"utf8");
+ assert.match(groups,/new Set\(\[\.\.\.MINCE_IDS,\.\.\.MEAT_IDS,\.\.\.PANTRY_IDS\]\)/);
+ assert.equal((groups.match(/ExchangeRates\.filter\(/g)||[]).length,1);
+ assert.match(groups,/minceGroup\(p,o,r,n\)/);
+ assert.match(groups,/Fett ikke oppgitt/);
+ assert.match(groups,/visibleGroceryGroups\(cards,\{query,category,sort\}\)/);
+ assert.match(groups,/shown\.map\(g=>\<GroceryGroupCard/);
+ assert.match(groups,/Ingen varegrupper passer søket/);
+ assert.match(page,/if \(groupView\) return;/);
+ assert.doesNotMatch(page,/<MinceGroupPilot/);
+ assert.doesNotMatch(groups,/\.entities\.\w+\.(?:create|update|delete|bulkCreate)\(/);
+});
