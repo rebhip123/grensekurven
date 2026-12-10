@@ -6,6 +6,7 @@ import { loadComparisonData } from "@/lib/comparisonData";
 import { filterCards, filterOptions } from "@/lib/comparisonFilters";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import MinceGroupPilot from "@/components/MinceGroupPilot";
+import MeatGroupsPilot from "@/components/MeatGroupsPilot";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const ALLE = "Alle";
@@ -106,9 +107,9 @@ export default function Comparisons() {
 
       <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
         <Chip active={!groupView} onClick={() => setGroupView(false)}>Enkeltvarer</Chip>
-        <Chip active={groupView} onClick={() => setGroupView(true)}>Kjøttdeig samlet (pilot)</Chip>
+        <Chip active={groupView} onClick={() => setGroupView(true)}>Varegrupper (pilot)</Chip>
       </div>
-      {groupView ? <MinceGroupPilot /> : <>
+      {groupView ? <><MinceGroupPilot /><MeatGroupsPilot /></> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
