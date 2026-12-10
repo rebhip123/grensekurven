@@ -5,7 +5,6 @@ import { buildAllCards } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
 import { filterCards, filterOptions } from "@/lib/comparisonFilters";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
-import MinceGroupPilot from "@/components/MinceGroupPilot";
 import MeatGroupsPilot from "@/components/MeatGroupsPilot";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
@@ -58,6 +57,7 @@ export default function Comparisons() {
   );
 
   useEffect(() => {
+    if (groupView) return;
     let cancelled = false;
     (async () => {
       try {
@@ -73,7 +73,7 @@ export default function Comparisons() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [groupView]);
 
   const options = useMemo(() => filterOptions(all || []), [all]);
   const shown = useMemo(
@@ -108,7 +108,7 @@ export default function Comparisons() {
         <Chip active={!groupView} onClick={() => choose("visning", null)}>Enkeltvarer</Chip>
         <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper (pilot)</Chip>
       </div>
-      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<MinceGroupPilot /><MeatGroupsPilot /></> : <>
+      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<MeatGroupsPilot /></> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
