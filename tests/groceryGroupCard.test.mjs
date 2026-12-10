@@ -82,3 +82,13 @@ test("multi-buy campaign is displayed separately with quantity, total, pant and 
  assert.match(card,/fmtDate\(offer\.obs\.valid_until\)/);
  assert.match(card,/Velg og bland/);
 });
+
+test("local filter uses recalculated results and preserves all-price mode",()=>{
+ const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
+ assert.match(groups,/borderGroupResult\(g\.result,now\)/);
+ assert.match(groups,/filter\(g=>g\.result\.se\):all/);
+ assert.match(groups,/Alle svenske priser/);
+ assert.match(groups,/Nordby og Svinesund/);
+ assert.match(groups,/Nettpriser og kjedereferanser er utelatt/);
+ assert.match(groups,/setLocalOnly\(false\)/);
+});
