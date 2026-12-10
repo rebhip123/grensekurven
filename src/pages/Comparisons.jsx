@@ -102,7 +102,7 @@ export default function Comparisons() {
         {groupView ? "Varegrupper" : "Alle sammenligninger"}
       </h1>
       <p className="mt-1 text-sm leading-relaxed text-slate-600">
-        {groupView ? "Sammenlign tilsvarende varer per kg. Laveste registrerte pris, ikke hele markedet." : "Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk side er en norsk referansepris, svensk side en butikk- eller kjedepris."}
+        {groupView ? "Sammenlign tilsvarende varer per kg eller liter. Laveste registrerte pris, ikke hele markedet." : "Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk side er en norsk referansepris, svensk side en butikk- eller kjedepris."}
       </p>
 
       <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
