@@ -35,7 +35,7 @@ test("compact card uses one details panel, visible offer dates and guarded list 
  assert.match(card,/se\.obs\.valid_until/);
  assert.match(card,/description\(no\)/);
  assert.match(card,/description\(se\)/);
- assert.match(card,/const quick=groupQuickAdd\(se\)/);
+ assert.match(card,/const quick=unit==="kg"\?groupQuickAdd\(se\):null/);
  assert.match(card,/quick \? <AddToListButton key=\{quick\.productId\}/);
  assert.match(card,/Handlelisten lagrer varen, ikke valgt butikk eller tilbudspris/);
 });
@@ -53,7 +53,7 @@ test("home links to the optional groups without replacing ordinary comparisons",
 test("unified group view loads all reviewed IDs with one rate request and independent filters",()=>{
  const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
  const page=readFileSync(new URL("../src/pages/Comparisons.jsx",import.meta.url),"utf8");
- assert.match(groups,/new Set\(\[\.\.\.MINCE_IDS,\.\.\.MEAT_IDS,\.\.\.PANTRY_IDS\]\)/);
+ assert.match(groups,/new Set\(\[\.\.\.MINCE_IDS,\.\.\.MEAT_IDS,\.\.\.PANTRY_IDS,\.\.\.DRINK_IDS\]\)/);
  assert.equal((groups.match(/ExchangeRates\.filter\(/g)||[]).length,1);
  assert.match(groups,/minceGroup\(p,o,r,n\)/);
  assert.match(groups,/Fett ikke oppgitt/);
@@ -63,4 +63,12 @@ test("unified group view loads all reviewed IDs with one rate request and indepe
  assert.match(page,/if \(groupView\) return;/);
  assert.doesNotMatch(page,/<MinceGroupPilot/);
  assert.doesNotMatch(groups,/\.entities\.\w+\.(?:create|update|delete|bulkCreate)\(/);
+});
+
+test("drink cards show liter prices and deposit basis, not kilo prices or unsafe quick-add",()=>{
+ assert.match(card,/money\(se\.unitPrice,"SEK",unit\)/);
+ assert.match(card,/se\.depositLabel/);
+ assert.match(card,/no\.depositLabel/);
+ assert.match(card,/før pant/);
+ assert.match(card,/group\.missingReason/);
 });
