@@ -9,7 +9,7 @@ import { packageText } from "@/lib/pricing";
 import GroceryGroupCard from "@/components/GroceryGroupCard";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 function description(row){
- return [row.product.brand,row.detail,packageText(row.product)].filter(Boolean).join(" · ");
+ return [row.product.brand,row.detail,row.variableWeight ? null : packageText(row.product)].filter(Boolean).join(" · ");
 }
 export default function MeatGroupsPilot(){
  const [data,setData]=useState(null);
