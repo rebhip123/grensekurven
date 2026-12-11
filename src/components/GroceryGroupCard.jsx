@@ -2,6 +2,7 @@ import { priceSourceLine } from "@/lib/priceLabels";
 import { formatKr, fmtDate } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
 import AddToListButton from "@/components/home/AddToListButton";
+import { equivalentPackageSaving } from "@/lib/groceryGroupView";
 import { groupQuickAdd } from "@/lib/groupQuickAdd";
 import { Link } from "react-router-dom";
 
@@ -24,6 +25,7 @@ export default function GroceryGroupCard({group,title,illustration,description,d
  const {no,se,seNok,percent,alternatives,rate}=group;
  const unit=group.unit||"kg";
  const bundleOffers=group.bundleOffers||[];
+ const equivalent=equivalentPackageSaving(group);
  const quick=unit==="kg"?groupQuickAdd(se):null;
  return <article data-testid="grocery-group-card" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2 text-slate-900">
   <div className="flex min-w-0 items-center gap-2">
@@ -45,6 +47,7 @@ export default function GroceryGroupCard({group,title,illustration,description,d
     {se?<><p className="break-words text-base font-bold leading-tight text-[#165D39]">{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{formatKr(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
   </div>
+  {equivalent&&equivalent.kr>=1&&percent>0&&<p className="mt-1 text-xs font-semibold text-[#165D39]">Ca. {Math.floor(equivalent.kr).toLocaleString("nb-NO")} kr spart for {equivalent.quantity.toLocaleString("nb-NO")} {equivalent.unit} (lik mengde{unit==="l"?", før pant":""})</p>}
   {bundleOffers.map(offer=><div key={offer.obs.id} className="mt-1.5 rounded-lg border border-[#E5E0D5] bg-[#F9F7F2] p-2 text-xs">
    <p className="font-bold text-[#165D39]">Flerkjøp · {offer.packages} for {offer.total} SEK + {offer.pant} SEK pant</p>
    <p>{money(offer.unitPrice,"SEK","l")} før pant · {offer.litres} liter totalt</p>
@@ -56,6 +59,7 @@ export default function GroceryGroupCard({group,title,illustration,description,d
    <details className="min-w-0 flex-1 basis-[130px] open:basis-full">
     <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se flere priser ({alternatives.SE.length+alternatives.NO.length})</summary>
     <p className="text-xs text-slate-600">Laveste registrerte pris, ikke hele markedet.</p>
+    {equivalent&&<p className="text-xs text-slate-600">Kroneanslaget bruker samme mengde som én svensk pakke. Norsk pakningsstørrelse kan avvike; anslaget er ikke en garanti for faktisk kassabesparelse.</p>}
     {no&&<p className="text-xs text-slate-600">{priceSourceLine(no.obs,"NO")} · {fmtDate(no.obs.confirmed_at)}</p>}
     {se&&<p className="text-xs text-slate-600">{priceSourceLine(se.obs,"SE")} · {fmtDate(se.obs.confirmed_at)}</p>}
     {percent==null?<p className="text-xs text-slate-600">{group.missingReason||"Ingen prosentberegning uten nyere priser og gyldig valutakurs."}</p>:<p className="text-xs text-slate-600">Kurs {rate.date}: {formatKr(rate.value)} per 100 SEK. Norsk {unit==="l"?"literpris":"kilopris"} er prosentgrunnlaget.</p>}
