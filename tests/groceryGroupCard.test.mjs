@@ -57,7 +57,7 @@ test("unified group view loads all reviewed IDs with one rate request and indepe
  assert.equal((groups.match(/ExchangeRates\.filter\(/g)||[]).length,1);
  assert.match(groups,/minceGroup\(p,o,r,n\)/);
  assert.match(groups,/Fett ikke oppgitt/);
- assert.match(groups,/visibleGroceryGroups\(cards,\{query,category,sort\}\)/);
+ assert.match(groups,/visibleGroceryGroups\(cards,\{query,category,sort,direction\}\)/);
  assert.match(groups,/shown\.map\(g=>\<GroceryGroupCard/);
  assert.match(groups,/Ingen varegrupper passer søket/);
  assert.match(page,/if \(groupView\) return;/);
@@ -91,4 +91,15 @@ test("local filter uses recalculated results and preserves all-price mode",()=>{
  assert.match(groups,/Nordby og Svinesund/);
  assert.match(groups,/Nettpriser og kjedereferanser er utelatt/);
  assert.match(groups,/setLocalOnly\(false\)/);
+});
+
+test("price-direction and kroner view distinguish estimates from checkout savings",()=>{
+ const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
+ assert.match(groups,/Norsk referanse billigst/);
+ assert.match(groups,/Størst besparelse \(kr, lik mengde\)/);
+ assert.match(groups,/Veievarer uten fast pakning rangeres sist/);
+ assert.match(groups,/setDirection\(""\)/);
+ assert.match(card,/equivalentPackageSaving\(group\)/);
+ assert.match(card,/ikke en garanti for faktisk kassabesparelse/);
+ assert.match(card,/lik mengde/);
 });
