@@ -38,6 +38,7 @@ export default function MeatGroupsPilot(){
  const [query,setQuery]=useState("");
  const [category,setCategory]=useState("");
  const [sort,setSort]=useState("saving");
+ const [direction,setDirection]=useState("");
  const [localOnly,setLocalOnly]=useState(false);
  const tick=useTabActiveTick();
  useEffect(()=>{
@@ -61,7 +62,7 @@ export default function MeatGroupsPilot(){
   return localOnly?all.map(g=>({...g,result:borderGroupResult(g.result,now)})).filter(g=>g.result.se):all;
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[data,tick,localOnly]);
- const shown=useMemo(()=>visibleGroceryGroups(cards,{query,category,sort}),[cards,query,category,sort]);
+ const shown=useMemo(()=>visibleGroceryGroups(cards,{query,category,sort,direction}),[cards,query,category,sort,direction]);
  if(failed)return <p role="status" className="mt-4 text-sm text-slate-600">Kunne ikke hente varegruppene. Enkeltvarene er fortsatt tilgjengelige.</p>;
  if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter varegrupper …</p>;
  return <section aria-label="Samlede varegrupper" className="mt-2">
@@ -75,11 +76,15 @@ export default function MeatGroupsPilot(){
   {localOnly&&<p className="mt-1 text-xs text-slate-600">Kun dokumenterte lokale priser. Nettpriser og kjedereferanser er utelatt.</p>}
   <div className="flex flex-wrap items-center justify-between gap-2">
    <p role="status" className="text-xs text-slate-600">{shown.length} av {cards.length} varegrupper</p>
+   <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] max-w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
+    <option value="">Alle prisforskjeller</option><option value="sweden">Sverige billigst</option><option value="norway">Norsk referanse billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler prisgrunnlag</option>
+   </select>
    <select aria-label="Sorter varegrupper" value={sort} onChange={e=>setSort(e.target.value)} className="min-h-[44px] max-w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-    <option value="saving">Størst besparelse (%)</option><option value="name">Navn A–Å</option>
+    <option value="saving">Størst besparelse (%)</option><option value="package">Størst besparelse (kr, lik mengde)</option><option value="name">Navn A–Å</option>
    </select>
   </div>
-  {shown.length===0&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
+  {sort==="package"&&<p className="text-xs text-slate-600">Anslag for samme mengde som én svensk pakke, før eventuell pant. Veievarer uten fast pakning rangeres sist.</p>}
+  {shown.length===0&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
   <div className="grid min-w-0 gap-1 lg:grid-cols-2">
    {shown.map(g=><GroceryGroupCard key={g.key} group={g.result} title={g.title} illustration={{name:g.imageName,category:g.category}} description={g.describe} differenceNote={g.note}/>)}
   </div>
