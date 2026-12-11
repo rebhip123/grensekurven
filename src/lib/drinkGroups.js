@@ -72,7 +72,11 @@ export function reviewedDrink(key,p){
  p.country!==r[1]||norm(p.name)!==norm(r[2])||norm(p.brand)!==norm(r[3])||
  Number(p.quantity)!==Number(r[4])||norm(p.unit)!==r[5]||norm(p.barcode)!==r[6]||
  variant(p.variant_description)!==variant(r[7])||norm(p.pack_count)!==r[8])return null;
- return {detail:p.variant_description?.startsWith("8x1,5")?"8 × 1,5 l":null};
+ // Display verified physical bottle counts without changing the stored sale-package
+ // count (legacy rows use 1 or null) or treating one bottle as a purchasable unit.
+ const packageDisplay=key==="pepsi"&&p.id==="6b1301cd2a5d16d0b3f89c34"?"4 × 1,5 l (6 l)":
+ key==="pepsi"&&p.id==="6b163df272ae8f61a58947e6"?"8 × 1,5 l (12 l)":null;
+ return {detail:!packageDisplay&&p.variant_description?.startsWith("8x1,5")?"8 × 1,5 l":null,packageDisplay};
 }
 // Exact, already reviewed source notes, not purchase requirements.
 const notes=[
