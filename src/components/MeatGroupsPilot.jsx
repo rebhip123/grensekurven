@@ -5,6 +5,7 @@ import { MINCE_IDS, minceGroup } from "@/lib/minceGroup";
 import { MEAT_GROUPS, MEAT_IDS, meatGroup } from "@/lib/meatGroups";
 import { DRINK_GROUPS, DRINK_IDS, drinkGroup } from "@/lib/drinkGroups";
 import { PANTRY_GROUPS, PANTRY_IDS, pantryGroup } from "@/lib/pantryGroups";
+import { COFFEE_CAMPAIGN_ID, reviewedCoffeeCampaign } from "@/lib/coffeeCampaign";
 import { borderGroupResult } from "@/lib/borderGroupView";
 import { visibleGroceryGroups } from "@/lib/groceryGroupView";
 import { packageText } from "@/lib/pricing";
@@ -18,6 +19,7 @@ function minceDescription(row){
  return [row.product.brand,row.fat==null?"Fett ikke oppgitt":row.fat+" % fett",row.organic?"Økologisk":null,packageText(row.product)].filter(Boolean).join(" · ");
 }
 const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS])];
+const loadedIds=[...groupIds,COFFEE_CAMPAIGN_ID];
 const aliases={
  mince:["nötfärs","storfe","kjøttdeig"],
  diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],
@@ -46,8 +48,8 @@ export default function MeatGroupsPilot(){
   (async()=>{
    try{
     const [products,observations,rates]=await Promise.all([
-     loadAll(base44.entities.Products,{id:{$in:groupIds}},{limit:100}),
-     loadAll(base44.entities.PriceObservations,{product_id:{$in:groupIds}},{limit:200}),
+     loadAll(base44.entities.Products,{id:{$in:loadedIds}},{limit:100}),
+     loadAll(base44.entities.PriceObservations,{product_id:{$in:loadedIds}},{limit:200}),
      base44.entities.ExchangeRates.filter({currency:"SEK"},{sort:"-rate_date",limit:1})
     ]);
     if(!cancelled)setData({products,observations,rate:rates.items?.[0]||null});
@@ -58,8 +60,9 @@ export default function MeatGroupsPilot(){
  const cards=useMemo(()=>{
   if(!data)return null;
   const now=new Date();
-  const all=definitions.map(g=>({...g,result:g.calculate(g.key,data.products,data.observations,data.rate,now)}));
-  return localOnly?all.map(g=>({...g,result:borderGroupResult(g.result,now)})).filter(g=>g.result.se):all;
+  const coffeeCampaign=reviewedCoffeeCampaign(data.products,data.observations,data.rate,now);
+  const all=definitions.map(g=>({...g,result:{...g.calculate(g.key,data.products,data.observations,data.rate,now),coffeeCampaign:g.key==="coffee"?coffeeCampaign:null}}));
+  return localOnly?all.map(g=>({...g,result:borderGroupResult(g.result,now)})).filter(g=>g.result.se||g.result.coffeeCampaign):all;
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[data,tick,localOnly]);
  const shown=useMemo(()=>visibleGroceryGroups(cards,{query,category,sort,direction}),[cards,query,category,sort,direction]);
