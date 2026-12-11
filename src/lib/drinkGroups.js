@@ -97,7 +97,7 @@ const notes=[
 // No schema change: an admin-reviewed source snapshot is stored in existing raw.
 // Never interpret arbitrary conditions as an informational note.
 function reviewedPepsiSuccessor(o){
- if(!o?.id||o.id==="6b19c298ae52078ba52503ea"||
+ if(o?.id!=="6b1bfe0139d44db71cf27b45"||
  o.product_id!=="6b1301cd2a5d16d0b3f89c34"||o.store_id!=="6adcd4d57ea641c2daf52b2c"||
  o.source!=="oda"||o.store_country!=="NO"||o.channel!=="online"||o.currency!=="NOK"||
  o.price_type!=="regular"||o.price_basis!=="package"||o.price!==95.9||o.deposit_extra!==true||
@@ -105,9 +105,11 @@ function reviewedPepsiSuccessor(o){
  o.conditions!=="Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen."||
  o.membership_required||o.max_packages||Number(o.min_packages??1)!==1||
  o.valid_from||o.valid_until||typeof o.confirmed_at!=="string"||
- !o.confirmed_at.startsWith("2026-12-11T")||typeof o.raw!=="string")return null;
+ o.confirmed_at!=="2026-12-11T13:43:26.828Z"||typeof o.raw!=="string")return null;
  try{
-  const proof=JSON.parse(o.raw)?.reviewed_deposit_v1;
+  const wrapper=JSON.parse(o.raw);
+  if(!wrapper||Object.keys(wrapper).length!==1)return null;
+  const proof=wrapper.reviewed_deposit_v1;
   const expected={product_id:o.product_id,store_id:o.store_id,source_url:o.source_url,confirmed_at:o.confirmed_at,price:o.price,currency:o.currency,deposit_amount:12,deposit_extra:true,package_litres:6};
   if(!proof||Object.keys(proof).length!==Object.keys(expected).length||
     !Object.entries(expected).every(([key,value])=>proof[key]===value))return null;
