@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("twenty-three pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,23);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,45);
+test("twenty-six pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,26);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,48);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -68,4 +68,19 @@ test("informational-note exception cannot authorize changed source or purchase r
  }
  assert.equal(reviewedPantry("oats",{...oatsSE,name:"Havregryn Fiber"}),null);
  assert.equal(reviewedPantry("oats",{...oatsSE,name:"Havregryn Eko"}),null);
+});
+
+test("Philadelphia Original compares the same 200 g product, excludes light or flavoured variants",()=>{
+ const n={id:"6b17310bfd48f4950a991bcc",country:"NO",name:"Philadelphia Original",brand:"Philadelphia",quantity:200,unit:"g",variant_description:"Original, 200 g, Philadelphia"};
+ const s={id:"6b17310bfd48f4950a991bd0",country:"SE",name:"Färskost Original 21%",brand:"Philadelphia",quantity:200,unit:"g",variant_description:"200 g, färskost 21 %, Philadelphia"};
+ const g=pantryGroup("philadelphia",[n,s],[obs(n,36.5),obs(s,20.95)],rate,now);
+ assert.equal(g.no.kg,182.5);assert.ok(Math.abs(g.se.kg-104.75)<1e-9);assert.equal(g.percent,45);
+ assert.equal(reviewedPantry("philadelphia",{...s,name:"Färskost Light"}),null);
+ assert.equal(reviewedPantry("philadelphia",{...n,variant_description:"Vitløk, 200 g, Philadelphia"}),null);
+});
+test("Norwegian Kharisma is included without admitting different coffee variants",()=>{
+ const n={id:"6b129cb5db099757738796bf",country:"NO",name:"Kharisma filtermalt",brand:"Löfbergs",quantity:450,unit:"g"};
+ const g=pantryGroup("coffee",[n,dark],[obs(n,124),obs(dark,73.95)],rate,now);
+ assert.equal(g.percent,43);assert.match(reviewedPantry("coffee",n).detail,/Mørkbrent/);
+ assert.equal(reviewedPantry("coffee",{...n,name:"Kharisma hele bønner"}),null);
 });
