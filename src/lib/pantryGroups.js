@@ -3,6 +3,10 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ mozzarella:[
+  ["6b1c20e577d87aa7c2e7b08a","NO","Revet Mozzarella","Delivida",500,"g","","","1","Revet mozzarella · 20,6 % fett"],
+  ["6b1c20e6e3ffa2eec376ca7e","SE","Mozzarella Riven Ost","Delivida",500,"g","","","1","Revet mozzarella · 20,6 % fett"],
+ ],
  philadelphia:[
   ["6b17310bfd48f4950a991bcc","NO","Philadelphia Original","Philadelphia",200,"g","","Original, 200 g, Philadelphia","","Original · naturell kremost"],
   ["6b17310bfd48f4950a991bd0","SE","Färskost Original 21%","Philadelphia",200,"g","","200 g, färskost 21 %, Philadelphia","","Original · 21 % fett"],
@@ -55,7 +59,13 @@ const OATS_NOTE=Object.freeze({
   "currency": "SEK",
   "conditions": "Ordinær nettpris hos Mathem, 1,5 kg. Ikke en fysisk grensebutikkpris."
 });
+// Verified store listings and owner-relayed import receipt, 2026-12-11.
+const MOZZARELLA_SOURCE={
+ "6b1c20e577d87aa7c2e7b08a":["oda","69650","https://oda.com/no/products/69650-delivida-revet-mozzarella/"],
+ "6b1c20e6e3ffa2eec376ca7e":["mathem","69744","https://www.mathem.se/se/products/69744-delivida-mozzarella-riven-ost/"],
+};
 export const PANTRY_GROUPS=[
+ {key:"mozzarella",title:"Revet mozzarella",imageName:"Revet mozzarella",category:"Meieri",note:"Revet mozzarella. Fersk mozzarella i lake og osteblandinger holdes utenfor. Delivida har samsvarende deklarasjon, GTIN ikke bekreftet."},
  {key:"philadelphia",title:"Philadelphia Original",imageName:"Kremost",category:"Meieri",note:"Naturell Philadelphia Original. Samme merke og pakningsvekt; andre smaker og Light holdes utenfor."},
  {key:"oats",title:"Havregryn",imageName:"Havregryn",category:"Tørrvarer",note:"Vanlige havregryn, ulike flakstørrelser og pakninger. Spesialvarianter, økologiske og glutenfrie gryn holdes utenfor."},
  {key:"jarlsberg",title:"Jarlsberg – hel bit",imageName:"Jarlsberg",category:"Meieri",note:"Fast pakning og veievare sammenlignes per kg. Faktisk pris for veievare avhenger av vekten. Skivet ost holdes utenfor."},
@@ -72,6 +82,10 @@ export function reviewedPantry(key,p){
  p.country!==r[1]||norm(p.name)!==norm(r[2])||norm(p.brand)!==norm(r[3])||
  Number(p.quantity)!==r[4]||norm(p.unit)!==r[5]||norm(p.barcode)!==r[6]||
  variant(p.variant_description)!==variant(r[7])||norm(p.pack_count)!==r[8])return null;
+ if(key==="mozzarella"){
+  const source=MOZZARELLA_SOURCE[p.id];
+  if(!source||p.source!==source[0]||p.source_product_id!==source[1]||p.source_url!==source[2]||p.dedup_key!==source[0]+":"+source[1]||p.package_label!=="500 g")return null;
+ }
  return {detail:r[9],variableWeight:r[10]===true,...(p.id===OATS_NOTE.product_id ? {reviewedInfoNote:OATS_NOTE} : {})};
 }
 export function pantryGroup(key,products,observations,rate,now=new Date()){
