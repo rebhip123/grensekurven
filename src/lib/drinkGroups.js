@@ -54,6 +54,11 @@ const rows={
  ]
 };
 export const DRINK_IDS=Object.values(rows).flat().map(r=>r[0]);
+// Review hold 2026-12-11: Mattilsynet recall 2026-12-10 and Mathem
+// ingredient declarations for Green and Ultra White list L-carnitine L-tartrate.
+// Keep identities for later review, but never promote these comparisons.
+// https://www.mattilsynet.no/tilbakekallinger/tilbakekalling-av-monster-med-innhold-av-stoffet-l-karnitin-l-tartrat
+export const HELD_DRINK_GROUPS=Object.freeze(["monsterOriginal","monsterWhite"]);
 export const DRINK_GROUPS=[
  {key:"pepsi",title:"Pepsi Max",imageName:"Pepsi Max",category:"Drikke"},
  {key:"original",title:"Coca-Cola Original",imageName:"Coca-Cola Original",category:"Drikke"},
@@ -63,7 +68,7 @@ export const DRINK_GROUPS=[
  {key:"tonicZero",title:"Schweppes Tonic Zero",imageName:"Schweppes Tonic Zero",category:"Drikke"},
  {key:"monsterOriginal",title:"Monster Energy Original",imageName:"Monster Energy",category:"Drikke"},
  {key:"monsterWhite",title:"Monster Ultra White",imageName:"Monster Energy Ultra White",category:"Drikke"}
-].map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp er separate tilbud og påvirker ikke ordinær sammenligning."}));
+].filter(g=>!HELD_DRINK_GROUPS.includes(g.key)).map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp er separate tilbud og påvirker ikke ordinær sammenligning."}));
 const norm=x=>String(x??"").trim().toLowerCase();
 const variant=x=>norm(x).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
 export function reviewedDrink(key,p){
@@ -156,6 +161,7 @@ export function reviewedDrinkCheckout(row){
 }
 export function drinkGroup(key,products,observations,rate,now=new Date()){
  const alternatives={NO:[],SE:[]},bundleOffers=[];
+ if(HELD_DRINK_GROUPS.includes(key))return {no:null,se:null,seNok:null,percent:null,alternatives,bundleOffers,rate:rateGuard(rate,now),unit:"l",missingReason:"Avventer ny ingrediens- og tilbakekallingskontroll."};
  for(const p of Object.values(products||{})){
   const identity=reviewedDrink(key,p);if(!identity)continue;
   const candidates=(observations||[]).filter(o=>o.product_id===p.id&&o.store_id==="6b12c90ced0dfd03307d522e"&&o.price_type==="multiprice"&&o.is_current===true&&!o.is_demo&&!o.is_sample);
