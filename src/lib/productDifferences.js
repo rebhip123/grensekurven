@@ -104,6 +104,8 @@ export function productDifferences(noProduct, seProduct) {
   // materially different products and should not be promoted as like-for-like.
   const reviewed = reviewedMeatDifference(noProduct, seProduct);
   if (reviewed) ut.push({ key: "reviewed-meat-difference", tekst: reviewed });
+  const quality = reviewedQualityDifference(noProduct, seProduct);
+  if (quality && !ut.some(d => d.key === quality.key)) ut.push(quality);
   return ut;
 }
 
@@ -117,3 +119,67 @@ export function reviewedMeatDifference(noProduct, seProduct) {
     return "Begge er kokt juleskinke, men svensk kjøttandel og ingredienser er ikke dokumentert.";
   return null;
 }
+ // Reviewed against 2026-12-11 export and the owner's live quality correction
+ // receipt. Do not infer a flavour or storage state from brand/name alone.
+ const QUALITY_ROWS = [
+  [
+    "6b1301d1946859b37afcd73b",
+    "NO",
+    "Potetgull Rifla salt",
+    "Maarud",
+    370,
+    "g",
+    "7050122106152"
+  ],
+  [
+    "6add04310d48451d913300d2",
+    "SE",
+    "Grillchips",
+    "GARANT",
+    250,
+    "g",
+    "7311043008216"
+  ],
+  [
+    "6b1301d63863486ed422eb8d",
+    "NO",
+    "Saktevoksende kyllingfilet",
+    "Eng Fugl",
+    1100,
+    "g",
+    ""
+  ],
+  [
+    "6add04183bc06e0c9aca4f19",
+    "SE",
+    "Kycklingfile",
+    "Lindströms",
+    900,
+    "g",
+    "7350004661824"
+  ],
+  [
+    "6ae0305b1fc35792e80085c2",
+    "SE",
+    "Kycklingfilé 100%",
+    "Lindströms",
+    1800,
+    "g",
+    "7350004662647"
+  ]
+];
+ function qualityIdentity(p, index) {
+   const r = QUALITY_ROWS[index];
+   return p?.id === r[0] && p.country === r[1] &&
+     p.name === r[2] && p.brand === r[3] && Number(p.quantity) === r[4] &&
+     p.unit === r[5] && String(p.barcode ?? "").trim() === r[6] &&
+     !String(p.variant_description ?? "").trim() &&
+     !p.is_demo && !p.is_sample && !p.package_uncertain && !p.is_variant_group;
+ }
+ export function reviewedQualityDifference(no, se) {
+   if (qualityIdentity(no, 0) && qualityIdentity(se, 1))
+     return { key: "smak", tekst: "Ulik smak: salt mot grillkrydder" };
+   if (qualityIdentity(no, 2) && (qualityIdentity(se, 3) || qualityIdentity(se, 4)))
+     return { key: "tilstand", tekst: "Norsk er fersk, svensk er fryst" };
+   return null;
+ }
