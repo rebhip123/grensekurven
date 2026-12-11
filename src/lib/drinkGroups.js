@@ -139,6 +139,15 @@ function reviewedBundle(o,p,now){
  Date.parse(o.confirmed_at)>new Date(now).getTime()||freshnessStatus(o,new Date(now).getTime()).key!=="fresh")return null;
  return {product:p,obs:o,packages:2,total:35,litres:3,unitPrice:35/3,pant:6};
 }
+// A checkout total is separate from the beverage-only ranking. Never guess a
+// deposit from country, container count or a bare deposit_extra flag.
+export function reviewedDrinkCheckout(row){
+ const o=row?.obs;
+ const deposit=o?.deposit_extra===true?noteFor(o)?.[9]:null;
+ if(!o||o.price_basis!=="package"||!Number.isFinite(deposit)||deposit<0||
+ !Number.isFinite(Number(o.price))||Number(o.price)<=0)return null;
+ return {deposit,total:Math.round((Number(o.price)+deposit)*100)/100,currency:o.currency};
+}
 export function drinkGroup(key,products,observations,rate,now=new Date()){
  const alternatives={NO:[],SE:[]},bundleOffers=[];
  for(const p of Object.values(products||{})){
@@ -157,8 +166,9 @@ export function drinkGroup(key,products,observations,rate,now=new Date()){
     b.some(v=>v!==o&&Date.parse(v.confirmed_at)===Date.parse(o.confirmed_at)&&(!eligible(v,p,now)||Number(v.price)!==Number(o.price)||v.deposit_extra!==o.deposit_extra||v.conditions!==o.conditions)))continue;
    const unit=sideUnitPrice(Number(o.price),o,{qty:p.quantity,unit:p.unit});
    if(unit?.unit!=="l"||!Number.isFinite(unit.value)||unit.value<=0)continue;
-   const deposit=noteFor(o)?.[9];
-   alternatives[p.country].push({product:p,obs:o,unitPrice:unit.value,depositKnown:o.deposit_extra===true,depositLabel:o.deposit_extra===true?(deposit!=null?"+"+deposit.toLocaleString("nb-NO")+" "+o.currency+" pant/pakke":"Pant i tillegg · beløp ikke oppgitt"):"Pantgrunnlag uavklart",...identity});
+   const checkout=reviewedDrinkCheckout({obs:o});
+   const deposit=checkout?.deposit;
+   alternatives[p.country].push({product:p,obs:o,unitPrice:unit.value,depositKnown:o.deposit_extra===true,checkout,depositLabel:o.deposit_extra===true?(deposit!=null?"+"+deposit.toLocaleString("nb-NO")+" "+o.currency+" pant/pakke":"Pant i tillegg · beløp ikke oppgitt"):"Pantgrunnlag uavklart",...identity});
   }
  }
  for(const list of Object.values(alternatives))list.sort((a,b)=>a.unitPrice-b.unitPrice||a.obs.id.localeCompare(b.obs.id));
