@@ -56,3 +56,12 @@ test("Coop unknown-fat products remain comparable without fabricated fat values"
  assert.equal(g.se.fat,null);
  assert.equal(g.percent,8);
 });
+
+ test("Grilstad 600 g shows documented fat and meat content, not pure beef",()=>{
+ const g={id:"6b1301cfd2bdc624f21895d5",country:"NO",name:"Kjøttdeig av storfe",brand:"Grilstad",quantity:600,unit:"g",pack_count:1};
+ const info=reviewedMince(g);assert.equal(info.fat,14);assert.equal(info.detail,"94 % storfekjøtt, tilsatt vann og salt");
+ assert.equal(reviewedMince({...g,quantity:400}),null);
+ const result=minceGroup([g,lean],[row(g,124.9),row(lean,78.9)],rate,now);
+ assert.ok(Math.abs(result.no.kg-124.9/.6)<1e-8);assert.equal(result.no.detail,info.detail);
+ assert.equal(reviewedMince(lean).detail,undefined);
+ });
