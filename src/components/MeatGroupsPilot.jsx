@@ -57,6 +57,7 @@ export default function MeatGroupsPilot(){
     ]);
     if(!cancelled)setData({products,observations,rate:rates.items?.[0]||null});
     // Optional reviewed offers must not block the existing catalogue.
+    if(cancelled)return;
     try{
      const [sp,so]=await Promise.all([loadReviewedRows(base44.entities.Products,"id",SIMILAR_IDS,{limit:100}),loadReviewedRows(base44.entities.PriceObservations,"product_id",SIMILAR_IDS,{limit:200})]);
      if(!cancelled)setSimilarData({products:sp,observations:so});
@@ -83,30 +84,31 @@ export default function MeatGroupsPilot(){
  },[data,similarData,query,category,direction,tick]);
  if(failed)return <p role="status" className="mt-4 text-sm text-slate-600">Kunne ikke hente varegruppene. Enkeltvarene er fortsatt tilgjengelige.</p>;
  if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter varegrupper …</p>;
- return <section aria-label="Samlede varegrupper" className="mt-2">
+ return <section aria-label="Samlede varegrupper" className="mt-2 min-w-0">
   <input type="search" aria-label="Søk i varegrupper" placeholder="Søk etter varegruppe" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-[#E5E0D5] bg-white px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"/>
-  <div role="group" aria-label="Varegruppekategori" className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+  <div role="group" aria-label="Varegruppekategori" className="mt-2 flex min-w-0 gap-1.5 overflow-x-auto pb-1">
    {["",...categories].map(cat=><button key={cat} type="button" aria-pressed={cat===category} onClick={()=>setCategory(cat)} className={`min-h-[44px] shrink-0 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${cat===category?"border-[#165D39] bg-[#EBF1E6] text-[#165D39]":"border-[#E5E0D5] bg-white text-slate-700"}`}>{cat||"Alle"}</button>)}
   </div>
   <div role="group" aria-label="Svensk prisdekning" className="mt-1 grid grid-cols-2 gap-1.5">
    {[[false,"Alle svenske priser"],[true,"Nordby og Svinesund"]].map(([value,label])=><button key={label} type="button" aria-pressed={localOnly===value} onClick={()=>setLocalOnly(value)} className={`min-h-[44px] rounded-lg border px-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${localOnly===value?"border-[#165D39] bg-[#EBF1E6] text-[#165D39]":"border-[#E5E0D5] bg-white text-slate-700"}`}>{label}</button>)}
   </div>
   {localOnly&&<p className="mt-1 text-xs text-slate-600">Kun dokumenterte lokale priser. Nettpriser og kjedereferanser er utelatt.</p>}
-  <div className="flex flex-wrap items-center justify-between gap-2">
-   <p role="status" className="text-xs text-slate-600">{shown.length} av {cards.length} varegrupper</p>
-   <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] max-w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
-    <option value="">Alle prisforskjeller</option><option value="sweden">Sverige billigst</option><option value="norway">Norsk referanse billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler prisgrunnlag</option>
+  <p role="status" className="mt-1 text-xs text-slate-600">{shown.length} av {cards.length} ordinære varegrupper{similarShown.length>0?` · ${similarShown.length} lignende varer og tilbud`:""}</p>
+  <div className="mt-1 grid min-w-0 grid-cols-2 gap-1.5">
+   <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
+    <option value="">Alle priser</option><option value="sweden">Sverige billigst</option><option value="norway">Norge billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler grunnlag</option>
    </select>
-   <select aria-label="Sorter varegrupper" value={sort} onChange={e=>setSort(e.target.value)} className="min-h-[44px] max-w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-    <option value="saving">Størst besparelse (%)</option><option value="package">Størst besparelse (kr, lik mengde)</option><option value="name">Navn A–Å</option>
+   <select aria-label="Sorter varegrupper" value={sort} onChange={e=>setSort(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+    <option value="saving">Spar mest (%)</option><option value="package">Spar mest (kr)</option><option value="name">Navn A–Å</option>
    </select>
   </div>
   {sort==="package"&&<p className="text-xs text-slate-600">Anslag for samme mengde som én svensk pakke, før eventuell pant. Veievarer uten fast pakning rangeres sist.</p>}
-  {shown.length===0&&similarShown.length===0&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
+  {shown.length===0&&similarShown.length===0&&!similarData&&!direction&&<p role="status" className="mt-2 text-xs text-slate-600">Henter separate tilbud …</p>}
+  {shown.length===0&&similarShown.length===0&&(similarData||direction)&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
   <div className="grid min-w-0 gap-1 lg:grid-cols-2">
    {shown.map(g=><GroceryGroupCard key={g.key} group={g.result} title={g.title} illustration={{name:g.imageName,category:g.category}} description={g.describe} differenceNote={g.note}/>)}
   </div>
   {similarData?.failed&&!direction&&<p role="status" className="text-xs text-slate-600">Kunne ikke hente de separate tilbudssammenligningene.</p>}
-  {similarShown.length>0&&<section aria-label="Separate tilbudssammenligninger" className="mt-3"><h2 className="text-sm font-bold">Lignende varer og tilbud ({similarShown.length})</h2><p className="text-xs text-slate-600">Ikke med i ordinær spareliste.</p><div className="grid gap-1 lg:grid-cols-2">{similarShown.map(g=><SimilarUseCard key={g.key} definition={g} result={g.result}/>)}</div></section>}
+  {similarShown.length>0&&<section aria-label="Separate tilbudssammenligninger" className="mt-3"><h2 className="text-sm font-bold">Lignende varer og tilbud ({similarShown.length})</h2><p className="text-xs text-slate-600">Ikke med i ordinær spareliste.</p><div className="grid min-w-0 gap-1 lg:grid-cols-2">{similarShown.map(g=><SimilarUseCard key={g.key} definition={g} result={g.result}/>)}</div></section>}
  </section>;
 }
