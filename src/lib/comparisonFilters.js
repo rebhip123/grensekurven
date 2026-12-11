@@ -1,4 +1,5 @@
 import { CATEGORIES, categoryFor } from "../../base44/shared/catalogPolicy.js";
+import { isOnlinePrice } from "./priceLabels.js";
 
 // Samme kategoriregel som katalogen og forsiden, uten å endre lagrede kategorier.
 const KATEGORI_NAVN = Object.fromEntries(CATEGORIES.map(({ id, name }) => [id, name]));
@@ -23,7 +24,7 @@ export function storeLabel(card) {
   const price = card?.seSide?.primary;
   if (!price) return "Ukjent butikk";
   const navn = String(price.store || price.sourceLabel || "Ukjent butikk").trim();
-  if (price.channel === "online" && !/nettbutikk/i.test(navn))
+  if (isOnlinePrice({ channel: price.channel, source: price.sourceLabel }) && !/nettbutikk/i.test(navn))
     return `${navn} (nettbutikk)`;
   return navn;
 }
@@ -50,7 +51,7 @@ export function filterOptions(cards) {
 export function priceScope(card) {
   const price = card?.seSide?.primary;
   if (!price) return "reference";
-  if (price.channel === "online") return "online";
+  if (isOnlinePrice({ channel: price.channel, source: price.sourceLabel })) return "online";
   if (price.locationVerified === true && price.channel === "store") return "local";
   return "reference";
 }
