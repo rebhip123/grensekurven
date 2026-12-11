@@ -86,7 +86,7 @@ test("multi-buy campaign is displayed separately with quantity, total, pant and 
 test("local filter uses recalculated results and preserves all-price mode",()=>{
  const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
  assert.match(groups,/borderGroupResult\(g\.result,now\)/);
- assert.match(groups,/filter\(g=>g\.result\.se\):all/);
+ assert.match(groups,/filter\(g=>g\.result\.se\|\|g\.result\.coffeeCampaign\):all/);
  assert.match(groups,/Alle svenske priser/);
  assert.match(groups,/Nordby og Svinesund/);
  assert.match(groups,/Nettpriser og kjedereferanser er utelatt/);
@@ -102,4 +102,14 @@ test("price-direction and kroner view distinguish estimates from checkout saving
  assert.match(card,/equivalentPackageSaving\(group\)/);
  assert.match(card,/ikke en garanti for faktisk kassabesparelse/);
  assert.match(card,/lik mengde/);
+});
+
+test("coffee campaign stays separate and does not change ordinary savings",()=>{
+ const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
+ assert.match(groups,/loadedIds=\[\.\.\.groupIds,COFFEE_CAMPAIGN_ID\]/);
+ assert.match(groups,/coffeeCampaign:g\.key==="coffee"\?coffeeCampaign:null/);
+ assert.match(card,/Maks \{campaign\.obs\.max_packages\} pakker per husholdning/);
+ assert.match(card,/Ingen bestemt smak garanteres/);
+ assert.match(card,/Ikke med i ordinær spareprosent eller sortering/);
+ assert.doesNotMatch(card,/formatKr\((no|se)\.obs\.price\)\} (NOK|SEK)/);
 });
