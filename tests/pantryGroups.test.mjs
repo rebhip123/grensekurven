@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("twenty-six pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,26);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,52);
+test("twenty-eight pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,28);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,54);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -113,4 +113,19 @@ test("December 11 reported Mathem oats prices rank existing alternatives correct
  assert.equal(withoutGarant.percent,31);
  assert.equal(pantryGroup("oats",[oatsNO,gyll],[n,g],rate,time).percent,-16);
  assert.equal(pantryGroup("oats",[oatsNO,axa],[n,{...a,conditions:"Medlemspris"}],rate,time).se,null);
+});
+
+test("imported Delivida mozzarella compares reviewed 500 g products and excludes fresh or blended cheese",()=>{
+ const n={id:"6b1c20e577d87aa7c2e7b08a",country:"NO",name:"Revet Mozzarella",brand:"Delivida",quantity:500,unit:"g",package_label:"500 g",pack_count:1,source:"oda",source_product_id:"69650",source_url:"https://oda.com/no/products/69650-delivida-revet-mozzarella/",dedup_key:"oda:69650",sold_by_weight:false,is_demo:false};
+ const s={...n,id:"6b1c20e6e3ffa2eec376ca7e",country:"SE",name:"Mozzarella Riven Ost",source:"mathem",source_product_id:"69744",source_url:"https://www.mathem.se/se/products/69744-delivida-mozzarella-riven-ost/",dedup_key:"mathem:69744"};
+ const clock=new Date("2026-12-11T18:30:00Z");
+ const common={confirmed_at:"2026-12-11T15:53:32Z",channel:"online",location_verified:false,is_demo:false,deposit_extra:false,membership_required:false};
+ const noObs=obs(n,89.9,{...common,id:"6b1c20e6341d79a9b08e5c71",source:"oda",store_id:"6adcd4d57ea641c2daf52b2c"});
+ const seObs=obs(s,47.95,{...common,id:"6b1c20e6dd5dc9627ce966a4",source:"mathem",store_id:"6b12c90ced0dfd03307d522e"});
+ const g=pantryGroup("mozzarella",[n,s],[noObs,seObs],rate,clock);
+ assert.equal(g.no.kg,179.8);assert.equal(g.se.kg,95.9);
+ assert.ok(Math.abs(g.seNok-91.88179)<1e-8);assert.equal(g.percent,49);
+ for(const patch of [{name:"Mozzarella i lake"},{name:"Pizzaost 4 oster"},{quantity:250},{package_label:"250 g"},{source_product_id:"other"},{source_url:"https://example.invalid"},{dedup_key:"other"},{source:"manual"},{id:"other"},{is_variant_group:true},{is_demo:true}])assert.equal(reviewedPantry("mozzarella",{...s,...patch}),null);
+ assert.equal(reviewedPantry("mozzarella",{...s,id:"6adedeba2012d3943144a03d"}),null);
+ assert.equal(pantryGroup("mozzarella",[n,s],[noObs,{...seObs,membership_required:true}],rate,clock).se,null);
 });
