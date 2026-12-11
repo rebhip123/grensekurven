@@ -12,7 +12,7 @@ const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"O
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
 test("twenty-six pantry identities are unique, separate from meat, and roast is visible",()=>{
  assert.equal(PANTRY_IDS.length,26);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,48);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,52);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
