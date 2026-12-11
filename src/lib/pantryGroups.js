@@ -3,6 +3,10 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ philadelphia:[
+  ["6b17310bfd48f4950a991bcc","NO","Philadelphia Original","Philadelphia",200,"g","","Original, 200 g, Philadelphia","","Original · naturell kremost"],
+  ["6b17310bfd48f4950a991bd0","SE","Färskost Original 21%","Philadelphia",200,"g","","200 g, färskost 21 %, Philadelphia","","Original · 21 % fett"],
+ ],
  oats:[
   ["6ae3416c92f7b4d0f7cffa5c","NO","Havregryn","Axa",1.1,"kg","7044416013172","Kjøp Havregryn. Store 1,1kg Bjørn hos MENY - 34,90 kr | MENY","1","Store gryn"],
   ["6ae3416c92f7b4d0f7cffa5b","NO","Havregryn","Urkraft",1.2,"kg","7020655841165","Kjøp Havregryn. Lettkokte 1,2kg Urkraft hos MENY - 29,90 kr | MENY","1","Lettkokte gryn"],
@@ -23,6 +27,7 @@ const rows={
   ["6adedeb8fdd13aa8acf4243a","SE","Jarlsberg","Tine",1,"kg","","Tine, hel bit","","Hel bit · veievare",true],
  ],
  coffee:[
+  ["6b129cb5db099757738796bf","NO","Kharisma filtermalt","Löfbergs",450,"g","","","","Mørkbrent · filtermalt"],
   ["6b129cb5db099757738796be","NO","Mellanrost filtermalt","Löfbergs",450,"g","","","","Mellombrent · filtermalt"],
   ["6b17310bfd48f4950a991bcf","SE","Bryggkaffe Mellanrost","Löfbergs",450,"g","","450 g, mellanrost, bryggkaffe","","Mellom-/mediumbrent · filtermalt"],
   ["6b17310bfd48f4950a991bce","SE","Bryggkaffe Kharisma","Löfbergs",450,"g","","450 g, mörkrost, bryggkaffe","","Mørkbrent · filtermalt"],
@@ -51,6 +56,7 @@ const OATS_NOTE=Object.freeze({
   "conditions": "Ordinær nettpris hos Mathem, 1,5 kg. Ikke en fysisk grensebutikkpris."
 });
 export const PANTRY_GROUPS=[
+ {key:"philadelphia",title:"Philadelphia Original",imageName:"Kremost",category:"Meieri",note:"Naturell Philadelphia Original. Samme merke og pakningsvekt; andre smaker og Light holdes utenfor."},
  {key:"oats",title:"Havregryn",imageName:"Havregryn",category:"Tørrvarer",note:"Vanlige havregryn, ulike flakstørrelser og pakninger. Spesialvarianter, økologiske og glutenfrie gryn holdes utenfor."},
  {key:"jarlsberg",title:"Jarlsberg – hel bit",imageName:"Jarlsberg",category:"Meieri",note:"Fast pakning og veievare sammenlignes per kg. Faktisk pris for veievare avhenger av vekten. Skivet ost holdes utenfor."},
  {key:"coffee",title:"Filterkaffe",imageName:"Filterkaffe",category:"Kaffe",note:"Ulike brenningsgrader og merker. Kapsler, hele bønner og variantgruppetilbud holdes utenfor."},
