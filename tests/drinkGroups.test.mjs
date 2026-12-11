@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DRINK_IDS, reviewedDrink, drinkGroup } from "../src/lib/drinkGroups.js";
+import { DRINK_IDS, DRINK_GROUPS, HELD_DRINK_GROUPS, reviewedDrink, drinkGroup } from "../src/lib/drinkGroups.js";
 const now=new Date("2026-12-10T20:00:00Z"), rate={rate:95.81,rate_date:"2026-12-07"};
 const no={id:"6b1301cd2a5d16d0b3f89c34",country:"NO",name:"Pepsi Max 4 x 1,5 l",brand:"Pepsi",quantity:6,unit:"l",pack_count:1};
 const se={id:"6b163df272ae8f61a58947e6",country:"SE",name:"Pepsi Max",brand:"",quantity:12,unit:"l",variant_description:"8x1,5 liter"};
@@ -71,21 +71,21 @@ test("Tonic Zero uses exact source notes, different volumes and known separate p
  assert.match(g.no.depositLabel,/3 NOK/);assert.match(g.se.depositLabel,/3 SEK/);
  assert.equal(reviewedDrink("tonicZero",{...tonicSE,name:"Schweppes Ginger Ale"}),null);
 });
-test("Monster Ultra White selects four-pack by volume but suppresses savings with unknown Norwegian pant",()=>{
+test("Monster Ultra White review hold prevents ranking but preserves identity",()=>{
  const n={id:"6b1336e0cbf9dd2f7dad6885",country:"NO",name:"Monster Ultra White",brand:"Monster",quantity:2,unit:"l",pack_count:4};
  const s={id:"6b17077191d9941196faf018",country:"SE",name:"Monster Ultra White",brand:"Monster",quantity:2,unit:"l",pack_count:4,variant_description:"Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem"};
  const single={...s,id:"6b17077191d9941196faf016",quantity:0.5,pack_count:1,variant_description:"Energidryck Ultra Zero, 500 ml – Mathem"};
  const sePrice=obs(s,64.5,{id:"6b1707716b1e6097c1e83640",store_id:"6b12c90ced0dfd03307d522e",source:"mathem",channel:"online",confirmed_at:"2026-12-07T19:22:25.316Z",source_url:"https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/",conditions:"Pant 4,00 SEK for firepakningen – kommer i tillegg"});
  const g=drinkGroup("monsterWhite",[n,s,single],[obs(n,79.9,{deposit_extra:null}),sePrice,obs(single,21.5)],rate,now);
- assert.equal(g.no.unitPrice,39.95);assert.equal(g.se.unitPrice,32.25);assert.equal(g.percent,null);assert.match(g.se.depositLabel,/4 SEK/);
+ assert.equal(g.no,null);assert.equal(g.se,null);assert.equal(g.percent,null);assert.deepEqual(g.alternatives,{NO:[],SE:[]});assert.match(g.missingReason,/tilbakekallingskontroll/);assert.ok(reviewedDrink("monsterWhite",s));
  assert.equal(reviewedDrink("monsterOriginal",s),null);
  assert.equal(reviewedDrink("monsterWhite",{...s,name:"Monster Energy Zero Sugar"}),null);
 });
-test("Monster Original has independent exact identity and unclear NO pant",()=>{
+test("Monster Original review hold prevents ranking despite valid price",()=>{
  const n={id:"6b1336dddc1eefa8470fb089",country:"NO",name:"Monster Energy",brand:"Monster",quantity:0.5,unit:"l",pack_count:1};
  const s={id:"6b17077191d9941196faf017",country:"SE",name:"Monster Energy",brand:"Monster",quantity:0.5,unit:"l",pack_count:1,variant_description:"Energidryck Green, 500 ml – Mathem"};
  const g=drinkGroup("monsterOriginal",[n,s],[obs(n,30.5,{deposit_extra:null}),obs(s,21.5)],rate,now);
- assert.equal(g.no.unitPrice,61);assert.equal(g.se.unitPrice,43);assert.equal(g.percent,null);
+ assert.equal(g.no,null);assert.equal(g.se,null);assert.equal(g.percent,null);assert.ok(reviewedDrink("monsterOriginal",s));assert.ok(DRINK_IDS.includes(s.id));
  assert.equal(reviewedDrink("monsterWhite",s),null);
 });
 
@@ -126,4 +126,10 @@ test("reviewed Pepsi labels show bottle count and total volume without changing 
  assert.equal(g.no.product.pack_count,1);assert.equal(g.se.product.pack_count,undefined);
  assert.equal(reviewedDrink("pepsi",{...no,quantity:1.5}),null);
  assert.equal(reviewedDrink("pepsi",{...se,variant_description:"4x1,5 liter"}),null);
+});
+
+test("held energy drink groups cannot appear in public group definitions",()=>{
+ assert.equal(DRINK_GROUPS.length,6);assert.deepEqual(HELD_DRINK_GROUPS,["monsterOriginal","monsterWhite"]);
+ assert.ok(DRINK_GROUPS.every(g=>!HELD_DRINK_GROUPS.includes(g.key)));
+ assert.equal(DRINK_IDS.length,49);
 });
