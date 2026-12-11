@@ -12,6 +12,8 @@ import { packageText } from "@/lib/pricing";
 import GroceryGroupCard from "@/components/GroceryGroupCard";
 import SimilarUseCard from "@/components/SimilarUseCard";
 import { SIMILAR_IDS, SIMILAR_GROUPS, similarUseGroup } from "@/lib/similarUseGroups";
+import ColaLocalOfferCard from "@/components/ColaLocalOfferCard";
+import { COLA_OFFER_ID, COLA_OFFER_DEFINITION, reviewedColaOffer } from "@/lib/colaLocalOffer";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 function description(row){
@@ -40,6 +42,7 @@ export default function MeatGroupsPilot(){
  const [data,setData]=useState(null);
  const [failed,setFailed]=useState(false);
  const [similarData,setSimilarData]=useState(null);
+ const [colaData,setColaData]=useState(null);
  const [query,setQuery]=useState("");
  const [category,setCategory]=useState("");
  const [sort,setSort]=useState("saving");
@@ -56,12 +59,14 @@ export default function MeatGroupsPilot(){
      base44.entities.ExchangeRates.filter({currency:"SEK"},{sort:"-rate_date",limit:1})
     ]);
     if(!cancelled)setData({products,observations,rate:rates.items?.[0]||null});
-    // Optional reviewed offers must not block the existing catalogue.
+    // Optional reviewed offers must not block the existing catalogue or each other.
     if(cancelled)return;
+    const colaRead=Promise.all([loadReviewedRows(base44.entities.Products,"id",[COLA_OFFER_ID],{limit:100}),loadReviewedRows(base44.entities.PriceObservations,"product_id",[COLA_OFFER_ID],{limit:200})]).then(([products,observations])=>{if(!cancelled)setColaData({products,observations});}).catch(()=>{if(!cancelled)setColaData({failed:true});});
     try{
      const [sp,so]=await Promise.all([loadReviewedRows(base44.entities.Products,"id",SIMILAR_IDS,{limit:100}),loadReviewedRows(base44.entities.PriceObservations,"product_id",SIMILAR_IDS,{limit:200})]);
      if(!cancelled)setSimilarData({products:sp,observations:so});
     }catch{if(!cancelled)setSimilarData({failed:true});}
+    await colaRead;
    }catch{if(!cancelled)setFailed(true);}
   })();
   return ()=>{cancelled=true;};
@@ -82,6 +87,11 @@ export default function MeatGroupsPilot(){
   return visibleGroceryGroups(list,{query,category,sort:"name"});
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[data,similarData,query,category,direction,tick]);
+ const colaShown=useMemo(()=>{
+  if(!colaData||colaData.failed||direction)return null;
+  const offer=reviewedColaOffer(colaData.products,colaData.observations,new Date());
+  return offer&&visibleGroceryGroups([{...COLA_OFFER_DEFINITION,result:offer}],{query,category,sort:"name"}).length?offer:null;
+ },[colaData,query,category,direction,tick]);
  if(failed)return <p role="status" className="mt-4 text-sm text-slate-600">Kunne ikke hente varegruppene. Enkeltvarene er fortsatt tilgjengelige.</p>;
  if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter varegrupper …</p>;
  return <section aria-label="Samlede varegrupper" className="mt-2 min-w-0">
@@ -93,7 +103,7 @@ export default function MeatGroupsPilot(){
    {[[false,"Alle svenske priser"],[true,"Nordby og Svinesund"]].map(([value,label])=><button key={label} type="button" aria-pressed={localOnly===value} onClick={()=>setLocalOnly(value)} className={`min-h-[44px] rounded-lg border px-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${localOnly===value?"border-[#165D39] bg-[#EBF1E6] text-[#165D39]":"border-[#E5E0D5] bg-white text-slate-700"}`}>{label}</button>)}
   </div>
   {localOnly&&<p className="mt-1 text-xs text-slate-600">Kun dokumenterte lokale priser. Nettpriser og kjedereferanser er utelatt.</p>}
-  <p role="status" className="mt-1 text-xs text-slate-600">{shown.length} av {cards.length} ordinære varegrupper{similarShown.length>0?` · ${similarShown.length} lignende varer og tilbud`:""}</p>
+  <p role="status" className="mt-1 text-xs text-slate-600">{shown.length} av {cards.length} ordinære varegrupper{similarShown.length+(colaShown?1:0)>0?` · ${similarShown.length+(colaShown?1:0)} lignende varer og tilbud`:""}</p>
   <div className="mt-1 grid min-w-0 grid-cols-2 gap-1.5">
    <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
     <option value="">Alle priser</option><option value="sweden">Sverige billigst</option><option value="norway">Norsk ref. billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler grunnlag</option>
@@ -103,12 +113,14 @@ export default function MeatGroupsPilot(){
    </select>
   </div>
   {sort==="package"&&<p className="text-xs text-slate-600">Anslag for samme mengde som én svensk pakke, før eventuell pant. Veievarer uten fast pakning rangeres sist.</p>}
-  {shown.length===0&&similarShown.length===0&&!similarData&&!direction&&<p role="status" className="mt-2 text-xs text-slate-600">Henter separate tilbud …</p>}
-  {shown.length===0&&similarShown.length===0&&(similarData||direction)&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
+  {shown.length===0&&similarShown.length===0&&!colaShown&&(!similarData||!colaData)&&!direction&&<p role="status" className="mt-2 text-xs text-slate-600">Henter separate tilbud …</p>}
+  {shown.length===0&&similarShown.length===0&&!colaShown&&((similarData&&colaData)||direction)&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
   <div className="grid min-w-0 gap-1 lg:grid-cols-2">
    {shown.map(g=><GroceryGroupCard key={g.key} group={g.result} title={g.title} illustration={{name:g.imageName,category:g.category}} description={g.describe} differenceNote={g.note}/>)}
   </div>
   {similarData?.failed&&!direction&&<p role="status" className="text-xs text-slate-600">Kunne ikke hente de separate tilbudssammenligningene.</p>}
+  {colaData?.failed&&!direction&&<p role="status" className="text-xs text-slate-600">Kunne ikke hente det lokale brettilbudet.</p>}
+  {colaShown&&<section aria-label="Lokalt brettilbud" className="mt-3"><h2 className="text-sm font-bold">Lokalt tilbud</h2><ColaLocalOfferCard offer={colaShown}/></section>}
   {similarShown.length>0&&<section aria-label="Separate tilbudssammenligninger" className="mt-3"><h2 className="text-sm font-bold">Lignende varer og tilbud ({similarShown.length})</h2><p className="text-xs text-slate-600">Ikke med i ordinær spareliste.</p><div className="grid min-w-0 gap-1 lg:grid-cols-2">{similarShown.map(g=><SimilarUseCard key={g.key} definition={g} result={g.result}/>)}</div></section>}
  </section>;
 }
