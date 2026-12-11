@@ -23,7 +23,7 @@ function minceDescription(row){
 const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS])];
 const loadedIds=[...groupIds,COFFEE_CAMPAIGN_ID];
 const aliases={
- mince:["nötfärs","storfe","kjøttdeig"],
+ mince:["nötfärs","storfe","kjøttdeig"],turkey:["kalkunstek","kalkonbröst","kalkunfilet","kalkun"],
  diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],
  chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
  oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
@@ -69,7 +69,7 @@ export default function MeatGroupsPilot(){
   if(!data)return null;
   const now=new Date();
   const coffeeCampaign=reviewedCoffeeCampaign(data.products,data.observations,data.rate,now);
-  const all=definitions.map(g=>({...g,result:{...g.calculate(g.key,data.products,data.observations,data.rate,now),coffeeCampaign:g.key==="coffee"?coffeeCampaign:null}}));
+  const all=definitions.map(g=>({...g,result:{...g.calculate(g.key,data.products,data.observations,data.rate,now),coffeeCampaign:g.key==="coffee"?coffeeCampaign:null}})).filter(g=>g.key!=="turkey"||(g.result.no&&g.result.se));
   return localOnly?all.map(g=>({...g,result:borderGroupResult(g.result,now)})).filter(g=>g.result.se||g.result.coffeeCampaign):all;
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[data,tick,localOnly]);
