@@ -18,6 +18,7 @@ function PriceRow({row,country,description,unit}){
      {row.obs.valid_until && <p className="text-xs text-slate-600">Til og med {fmtDate(row.obs.valid_until)}</p>}
      <p className="text-xs text-slate-600">{Number(row.obs.price).toLocaleString("nb-NO")} {row.obs.currency}{row.obs.price_basis==="unit"?"/"+unit:" per pakke"}</p>
      {row.depositLabel && <p className="text-xs text-slate-600">{row.depositLabel}</p>}
+     {unit==="l"&&row.checkout&&<p className="text-xs font-semibold">Totalt inkl. pant: {amount(row.checkout.total)} {row.checkout.currency}/pakke</p>}
    </div>
    <strong className="shrink-0 text-sm">{money(row.unitPrice??row.kg,row.obs.currency,unit)}</strong>
  </li>;
@@ -62,6 +63,7 @@ export default function GroceryGroupCard({group,title,illustration,description,d
   {bundleOffers.map(offer=><div key={offer.obs.id} className="mt-1.5 rounded-lg border border-[#E5E0D5] bg-[#F9F7F2] p-2 text-xs">
    <p className="font-bold text-[#165D39]">Flerkjøp · {offer.packages} for {offer.total} SEK + {offer.pant} SEK pant</p>
    <p>{money(offer.unitPrice,"SEK","l")} før pant · {offer.litres} liter totalt</p>
+   <p>Totalt inkl. pant: {amount(offer.total+offer.pant)} SEK</p>
    <p className="text-slate-600">{priceSourceLine(offer.obs,"SE")} · til {fmtDate(offer.obs.valid_until)}</p>
    <p className="text-slate-600">Velg og bland · gjelder ved kjøp av {offer.packages} flasker, så langt lageret rekker.</p>
   </div>)}
