@@ -29,7 +29,7 @@ const aliases={
  diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],turkeyBacon:["kalkonbacon","kalkunbacon","bacon"],
  chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
  oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
- coffee:["bryggkaffe","kaffe","löfbergs","kharisma","mellanrost"],philadelphia:["ost","kremost","ferskost","färskost"],feta:["ost","feta"],pepsi:["brus","cola","pepsi"],original:["brus","cola","coca cola"],zero:["brus","cola","coca cola","sukkerfri"],sprite:["brus","sitrus","sitron lime"],exoticZero:["brus","fanta","exotic","sukkerfri"],tonicZero:["schweppes","tonic","sukkerfri"],monsterOriginal:["monster","energidrikk","green"],monsterWhite:["monster","energidrikk","ultra","sukkerfri"]
+ coffee:["bryggkaffe","kaffe","löfbergs","kharisma","mellanrost"],philadelphia:["ost","kremost","ferskost","färskost"],feta:["ost","feta"],mozzarella:["ost","mozzarella","revet ost","riven ost","pizzaost"],pepsi:["brus","cola","pepsi"],original:["brus","cola","coca cola"],zero:["brus","cola","coca cola","sukkerfri"],sprite:["brus","sitrus","sitron lime"],exoticZero:["brus","fanta","exotic","sukkerfri"],tonicZero:["schweppes","tonic","sukkerfri"],monsterOriginal:["monster","energidrikk","green"],monsterWhite:["monster","energidrikk","ultra","sukkerfri"]
 };
 const definitions=[
  {key:"mince",title:"Kjøttdeig av storfe",imageName:"Kjøttdeig",category:"Kjøtt",calculate:(_key,p,o,r,n)=>minceGroup(p,o,r,n),describe:minceDescription,note:"Ulike fettprosenter, kjøttandel, merker og pakninger. Pris per kg av varen, ikke rent kjøtt."},
