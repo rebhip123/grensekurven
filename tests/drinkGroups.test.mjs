@@ -103,3 +103,15 @@ test("reviewed Pepsi successor preserves old note rules and binds new evidence t
   assert.equal(drinkGroup("pepsi",[no],[{...newer,...patch}],rate,clock).no,null,JSON.stringify(patch));
  }
 });
+
+test("documented deposit yields checkout total, unknown amount remains unknown",()=>{
+ const g=drinkGroup("pepsi",[no,se],[noObs,seObs],rate,now);
+ assert.deepEqual(g.no.checkout,{deposit:12,total:106.9,currency:"NOK"});
+ assert.equal(g.se.checkout,null);assert.equal(g.percent,60);
+ const s=drinkGroup("sprite",[spriteNO,spriteSE],[spriteNoPrice,spriteSePrice,spriteBundle],rate,now);
+ assert.deepEqual(s.no.checkout,{deposit:3,total:44.5,currency:"NOK"});
+ assert.deepEqual(s.se.checkout,{deposit:3,total:25.5,currency:"SEK"});
+ assert.equal(s.bundleOffers[0].total+s.bundleOffers[0].pant,41);
+ const unknown=drinkGroup("pepsi",[se],[{...seObs,deposit_extra:false}],rate,now);
+ assert.equal(unknown.se.checkout,null);
+});
