@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { loadAll } from "@/lib/comparisonPagination";
+import { loadReviewedRows } from "@/lib/comparisonPagination";
 import { MINCE_IDS, minceGroup } from "@/lib/minceGroup";
 import { MEAT_GROUPS, MEAT_IDS, meatGroup } from "@/lib/meatGroups";
 import { DRINK_GROUPS, DRINK_IDS, drinkGroup } from "@/lib/drinkGroups";
@@ -48,8 +48,8 @@ export default function MeatGroupsPilot(){
   (async()=>{
    try{
     const [products,observations,rates]=await Promise.all([
-     loadAll(base44.entities.Products,{id:{$in:loadedIds}},{limit:100}),
-     loadAll(base44.entities.PriceObservations,{product_id:{$in:loadedIds}},{limit:200}),
+     loadReviewedRows(base44.entities.Products,"id",loadedIds,{limit:100}),
+     loadReviewedRows(base44.entities.PriceObservations,"product_id",loadedIds,{limit:200}),
      base44.entities.ExchangeRates.filter({currency:"SEK"},{sort:"-rate_date",limit:1})
     ]);
     if(!cancelled)setData({products,observations,rate:rates.items?.[0]||null});
