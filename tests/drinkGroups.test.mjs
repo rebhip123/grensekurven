@@ -88,3 +88,18 @@ test("Monster Original has independent exact identity and unclear NO pant",()=>{
  assert.equal(g.no.unitPrice,61);assert.equal(g.se.unitPrice,43);assert.equal(g.percent,null);
  assert.equal(reviewedDrink("monsterWhite",s),null);
 });
+
+test("reviewed Pepsi successor preserves old note rules and binds new evidence to exact price and timestamp",()=>{
+ const clock=new Date("2026-12-11T12:00:00Z");
+ const newer={...noObs,id:"new-fixture-not-live",price:95.9,confirmed_at:"2026-12-11T09:00:00Z"};
+ const proof={product_id:newer.product_id,store_id:newer.store_id,source_url:newer.source_url,confirmed_at:newer.confirmed_at,price:95.9,currency:"NOK",deposit_amount:12,deposit_extra:true,package_litres:6};
+ newer.raw=JSON.stringify({reviewed_deposit_v1:proof});
+ const g=drinkGroup("pepsi",[no,se],[{...noObs,is_current:false},newer,seObs],rate,clock);
+ assert.equal(g.no.obs.id,newer.id);
+ assert.ok(Math.abs(g.no.unitPrice-95.9/6)<1e-9);
+ assert.match(g.no.depositLabel,/12 NOK/);
+ assert.equal(g.percent,60);
+ for(const patch of [{raw:null},{raw:"bad"},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,deposit_amount:1}})},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,price:94.9}})},{confirmed_at:"2026-12-11T09:01:00Z"},{source:"manual"},{source_url:"other"},{id:noObs.id},{price:1},{conditions:newer.conditions+" Maks 3"},{membership_required:true},{max_packages:3},{valid_until:"2026-12-12"},{deposit_extra:false}]){
+  assert.equal(drinkGroup("pepsi",[no],[{...newer,...patch}],rate,clock).no,null,JSON.stringify(patch));
+ }
+});
