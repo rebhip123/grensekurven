@@ -95,8 +95,8 @@ test("local filter uses recalculated results and preserves all-price mode",()=>{
 
 test("price-direction and kroner view distinguish estimates from checkout savings",()=>{
  const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
- assert.match(groups,/Norsk referanse billigst/);
- assert.match(groups,/Størst besparelse \(kr, lik mengde\)/);
+ assert.match(groups,/Norsk ref\. billigst/);
+ assert.match(groups,/Spar mest \(kr\)/);
  assert.match(groups,/Veievarer uten fast pakning rangeres sist/);
  assert.match(groups,/setDirection\(""\)/);
  assert.match(card,/equivalentPackageSaving\(group\)/);
@@ -112,4 +112,24 @@ test("coffee campaign stays separate and does not change ordinary savings",()=>{
  assert.match(card,/Ingen bestemt smak garanteres/);
  assert.match(card,/Ikke med i ordinær spareprosent eller sortering/);
  assert.doesNotMatch(card,/formatKr\((no|se)\.obs\.price\)\} (NOK|SEK)/);
+});
+
+test("group chunk is deferred and errors retain single-item mode",()=>{
+ const page=readFileSync(new URL("../src/pages/Comparisons.jsx",import.meta.url),"utf8");
+ assert.match(page,/const MeatGroupsPilot = lazy\(\(\) => import\("@\/components\/MeatGroupsPilot"\)\)/);
+ assert.doesNotMatch(page,/import MeatGroupsPilot from/);
+ assert.match(page,/<GroupViewBoundary onExit=\{\(\) => choose\("visning", null\)\}>/);
+ assert.match(page,/<Suspense fallback=/);
+ assert.match(page,/static getDerivedStateFromError\(\)/);
+ assert.match(page,/Vis enkeltvarer/);
+});
+test("mobile group filters fit their columns and optional offers have distinct loading status",()=>{
+ const groups=readFileSync(new URL("../src/components/MeatGroupsPilot.jsx",import.meta.url),"utf8");
+ assert.match(groups,/grid min-w-0 grid-cols-2 gap-1\.5/);
+ assert.equal((groups.match(/min-h-\[44px\] min-w-0 w-full rounded-lg/g)||[]).length,2);
+ assert.match(groups,/Spar mest \(%\)/);
+ assert.match(groups,/Spar mest \(kr\)/);
+ assert.match(groups,/ordinære varegrupper/);
+ assert.match(groups,/Henter separate tilbud/);
+ assert.match(groups,/if\(cancelled\)return;/);
 });
