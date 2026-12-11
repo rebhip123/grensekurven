@@ -16,6 +16,12 @@ const groups = {
  ["6ae3416c92f7b4d0f7cffa56","NO","Stjernebacon","Gilde",140,"g","7037204303258","Kjøp Stjernebacon. skivet 140g Gilde hos MENY - 43,90 kr | MENY","1",null],
  ["6ae576df15f349849f7c656c","SE","Bacon Skivat","GARANT",420,"g","7340083497353","","",null],
  ],
+ turkeyBacon: [
+ ["6ae2d397cf27009fc7bf960c","NO","Kalkunbacon","Prior",140,"g","7039610026233","Kjøp Kalkunbacon. skivet 140g Prior hos MENY - 46,90 kr | MENY","1","92 % kalkunkjøtt"],
+ ["6add04183bc06e0c9aca4f08","SE","Kalkonbacon","INGELSTAKALKON",100,"g","7331044002839","","","Kalkunbacon i skiver"],
+ ["6add04183bc06e0c9aca4f0c","SE","Kalkonbacon","TULIP",110,"g","5707196171938","","","Røkt kalkunbacon"],
+ ["6b1249256797ebdaaf746305","SE","Kalkonbacon 3-pack","Ingelsta Kalkon",300,"g","7331044080394","","3","86 % kalkunkjøtt · 3 × 100 g"],
+ ],
  chicken: [
  ["6b1301ebb0d71fdc6627c88f","NO","Kyllingfilet naturell, saktevoksende","Ytterøy",1400,"g","","","1","Naturell · kyllingfilet uten lake (tidligere kildekontroll)"],
  ["6b1301d781eda406cbdc5d1d","NO","Kyllingfilet naturell, saktevoksende","Ytterøy",750,"g","","","1","Naturell · kjøttinnhold ikke oppgitt"],
@@ -35,6 +41,7 @@ const groups = {
 export const MEAT_GROUPS = [
  {key:"diced",title:"Baconterninger",imageName:"Baconterninger",note:"Ulike merker, kjøttinnhold og pakninger. Ikke identiske varer."},
  {key:"sliced",title:"Bacon i skiver",imageName:"Bacon i skiver",note:"Ulike merker og pakninger. Kjøttinnhold kan variere."},
+ {key:"turkeyBacon",title:"Kalkunbacon",imageName:"Kalkunbacon",note:"Ulike merker, kjøttandel og pakninger. Kun kalkunbacon, ikke svine- eller kyllingbacon."},
  {key:"chicken",title:"Kyllingfilet",imageName:"Kyllingfilet",note:"Fersk/fryst og kjøttinnhold kan variere. Pris per kg av varen, ikke rent kjøtt. Ikke identiske varer."},
 ];
 export const MEAT_IDS = Object.values(groups).flat().map(r=>r[0]);
