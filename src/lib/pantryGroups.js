@@ -3,10 +3,6 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
- turkey:[
-  ["6b129f4ebea9e04792c1a945","NO","Frossent kalkunfilet i form","Stange",700,"g","","Kalkunbryst uten ben og med skinn, fryst, ca. 700 g, variabel vekt","1","Fryst · benfri · med skinn · veievare",true],
-  ["6b0d03b49da4133af3668189","SE","Kalkunstek med skinn","Granhøj",1,"kg","","Granhøj, benfri, fryst","","Fryst · benfri · med skinn · veievare",true],
- ],
  philadelphia:[
   ["6b17310bfd48f4950a991bcc","NO","Philadelphia Original","Philadelphia",200,"g","","Original, 200 g, Philadelphia","","Original · naturell kremost"],
   ["6b17310bfd48f4950a991bd0","SE","Färskost Original 21%","Philadelphia",200,"g","","200 g, färskost 21 %, Philadelphia","","Original · 21 % fett"],
@@ -60,7 +56,6 @@ const OATS_NOTE=Object.freeze({
   "conditions": "Ordinær nettpris hos Mathem, 1,5 kg. Ikke en fysisk grensebutikkpris."
 });
 export const PANTRY_GROUPS=[
- {key:"turkey",title:"Kalkunbryst – fryst med skinn",imageName:"Kalkunbryst",category:"Kjøtt",note:"Benfritt kalkunbryst med skinn, fryst. Ulike merker; svensk ingrediensliste ikke verifisert. Marinert kalkun, hel kalkun og pålegg holdes utenfor."},
  {key:"philadelphia",title:"Philadelphia Original",imageName:"Kremost",category:"Meieri",note:"Naturell Philadelphia Original. Samme merke og pakningsvekt; andre smaker og Light holdes utenfor."},
  {key:"oats",title:"Havregryn",imageName:"Havregryn",category:"Tørrvarer",note:"Vanlige havregryn, ulike flakstørrelser og pakninger. Spesialvarianter, økologiske og glutenfrie gryn holdes utenfor."},
  {key:"jarlsberg",title:"Jarlsberg – hel bit",imageName:"Jarlsberg",category:"Meieri",note:"Fast pakning og veievare sammenlignes per kg. Faktisk pris for veievare avhenger av vekten. Skivet ost holdes utenfor."},
