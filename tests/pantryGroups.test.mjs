@@ -92,3 +92,25 @@ test("unverified turkey cut cannot enter pantry comparison even with corrected p
  assert.equal(g.no,null);assert.equal(g.se,null);assert.equal(g.percent,null);
  assert.ok(!PANTRY_IDS.includes(n.id)&&!PANTRY_IDS.includes(s.id));
 });
+
+test("December 11 reported Mathem oats prices rank existing alternatives correctly",()=>{
+ const axa={id:"6add044aa1bbb99de4fbceb9",country:"SE",name:"Havregryn",brand:"AXA",quantity:1500,unit:"g",barcode:"7310130321085"};
+ const gyll={id:"6add044aa1bbb99de4fbceb8",country:"SE",name:"Havregryn",brand:"Gyllenhammars",quantity:1000,unit:"g",barcode:"7310130321283"};
+ const confirmed_at="2026-12-11T17:06:49Z";
+ const common={store_id:"6b12c90ced0dfd03307d522e",source:"mathem",channel:"online",location_verified:false,confirmed_at,is_demo:false,membership_required:false,deposit_extra:false};
+ const n=obs(oatsNO,24.9,{id:"6b12f9b079bf77e545cd6379",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",confirmed_at});
+ const a=obs(axa,22.5,{...common,id:"6b1c383748471f0253d0bebf"});
+ const g=obs(gyll,25.08,{...common,id:"6b1c383748471f0253d0bec0"});
+ const time=new Date("2026-12-11T18:00:00Z");
+ const result=pantryGroup("oats",[oatsNO,oatsSE,axa,gyll],[n,oatsPrice,a,g],rate,time);
+ assert.deepEqual(result.alternatives.SE.map(x=>x.product.id),[oatsSE.id,axa.id,gyll.id]);
+ assert.equal(result.percent,36);
+ assert.ok(Math.abs(result.seNok-20.77/1.5*.9581)<1e-8);
+ assert.ok(g.price*.9581>result.no.kg);
+ assert.ok(result.alternatives.SE.every(x=>x.obs.channel==="online"));
+ const withoutGarant=pantryGroup("oats",[oatsNO,axa,gyll],[n,a,g],rate,time);
+ assert.equal(withoutGarant.se.product.id,axa.id);
+ assert.equal(withoutGarant.percent,31);
+ assert.equal(pantryGroup("oats",[oatsNO,gyll],[n,g],rate,time).percent,-16);
+ assert.equal(pantryGroup("oats",[oatsNO,axa],[n,{...a,conditions:"Medlemspris"}],rate,time).se,null);
+});
