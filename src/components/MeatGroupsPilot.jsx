@@ -26,7 +26,7 @@ const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS]
 const loadedIds=[...groupIds,COFFEE_CAMPAIGN_ID];
 const aliases={
  mince:["nötfärs","storfe","kjøttdeig"],
- diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],
+ diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],turkeyBacon:["kalkonbacon","kalkunbacon","bacon"],
  chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
  oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
  coffee:["bryggkaffe","kaffe","löfbergs","kharisma","mellanrost"],philadelphia:["ost","kremost","ferskost","färskost"],feta:["ost","feta"],pepsi:["brus","cola","pepsi"],original:["brus","cola","coca cola"],zero:["brus","cola","coca cola","sukkerfri"],sprite:["brus","sitrus","sitron lime"],exoticZero:["brus","fanta","exotic","sukkerfri"],tonicZero:["schweppes","tonic","sukkerfri"],monsterOriginal:["monster","energidrikk","green"],monsterWhite:["monster","energidrikk","ultra","sukkerfri"]
