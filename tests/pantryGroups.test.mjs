@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("twenty-six pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,26);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,48);
+test("twenty-eight pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,28);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,50);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -83,4 +83,21 @@ test("Norwegian Kharisma is included without admitting different coffee variants
  const g=pantryGroup("coffee",[n,dark],[obs(n,124),obs(dark,73.95)],rate,now);
  assert.equal(g.percent,43);assert.match(reviewedPantry("coffee",n).detail,/Mørkbrent/);
  assert.equal(reviewedPantry("coffee",{...n,name:"Kharisma hele bønner"}),null);
+});
+
+const turkeyNO={id:"6b129f4ebea9e04792c1a945",country:"NO",name:"Frossent kalkunfilet i form",brand:"Stange",quantity:700,unit:"g",pack_count:1,sold_by_weight:true,variant_description:"Kalkunbryst uten ben og med skinn, fryst, ca. 700 g, variabel vekt"};
+const turkeySE={id:"6b0d03b49da4133af3668189",country:"SE",name:"Kalkunstek med skinn",brand:"Granhøj",quantity:1,unit:"kg",sold_by_weight:true,is_variant_group:false,variant_description:"Granhøj, benfri, fryst"};
+const turkeyNow=new Date("2026-12-11T12:00:00Z");
+const turkeyOffer=obs(turkeySE,99.95,{id:"6b163deeb379e39c78c7e525",price_basis:"unit",unit_price_unit:"kg",price_type:"offer",valid_until:"2026-12-13",confirmed_at:"2026-12-11T05:01:16.561Z",store_id:"6addf2a324ba790c4ed98a82"});
+const turkeyOld=obs(turkeyNO,303.5,{id:"6b129f4f979cebe4348f0756",store_id:"6adcd4d57ea641c2daf52b2c",price_basis:"package",unit_price:433.57,unit_price_unit:"kg",confirmed_at:"2026-12-04T09:57:39.343Z"});
+test("turkey export has explicit Swedish kg price but estimated Norwegian package must not qualify",()=>{
+ const g=pantryGroup("turkey",[turkeyNO,turkeySE],[turkeyOld,turkeyOffer],rate,turkeyNow);
+ assert.equal(g.no,null);assert.equal(g.se.kg,99.95);assert.equal(g.percent,null);
+});
+test("only a corrected explicit kg price activates comparison, and no marinades or uncertain packages",()=>{
+ const corrected={...turkeyOld,id:"fixture-new-unit-not-live",price:433.57,price_basis:"unit",confirmed_at:"2026-12-11T11:00:00Z"};
+ const g=pantryGroup("turkey",[turkeyNO,turkeySE],[{...turkeyOld,is_current:false},corrected,turkeyOffer],rate,turkeyNow);
+ assert.equal(g.no.kg,433.57);assert.equal(g.percent,78);
+ for(const patch of [{variant_description:"Granhøj, smørmarinert"},{sold_by_weight:false},{package_uncertain:true},{is_variant_group:true},{quantity:0}])assert.equal(reviewedPantry("turkey",{...turkeySE,...patch}),null);
+ assert.equal(pantryGroup("turkey",[turkeyNO,turkeySE],[corrected,turkeyOffer],rate,new Date("2026-12-14T01:00:00Z")).se,null);
 });
