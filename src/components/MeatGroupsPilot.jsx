@@ -96,7 +96,7 @@ export default function MeatGroupsPilot(){
   <p role="status" className="mt-1 text-xs text-slate-600">{shown.length} av {cards.length} ordinære varegrupper{similarShown.length>0?` · ${similarShown.length} lignende varer og tilbud`:""}</p>
   <div className="mt-1 grid min-w-0 grid-cols-2 gap-1.5">
    <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
-    <option value="">Alle priser</option><option value="sweden">Sverige billigst</option><option value="norway">Norge billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler grunnlag</option>
+    <option value="">Alle priser</option><option value="sweden">Sverige billigst</option><option value="norway">Norsk ref. billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler grunnlag</option>
    </select>
    <select aria-label="Sorter varegrupper" value={sort} onChange={e=>setSort(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
     <option value="saving">Spar mest (%)</option><option value="package">Spar mest (kr)</option><option value="name">Navn A–Å</option>
