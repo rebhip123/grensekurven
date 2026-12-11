@@ -89,8 +89,32 @@ const notes=[
  ["6b19c3cb694198869c9ccd70","6ae819cfd381e556767a0ca0","6b12c90ced0dfd03307d522e","mathem","2026-12-09T21:10:32.089Z",16.5,"SEK","https://www.mathem.se/se/products/4496-coca-cola-coca-cola/","Nettpris hos Mathem, 500 ml. Pant 2,00 kr kommer i tillegg. Ikke en fysisk grensebutikkpris.",2],
  ["6b19c3cacb1b81fd68ee7a80","6add04310d48451d913300af","6b12c90ced0dfd03307d522e","mathem","2026-12-09T21:10:32.089Z",22.5,"SEK","https://www.mathem.se/se/products/4955-coca-cola-coca-cola-zero-sugar/","Nettpris hos Mathem, 1,5 l. Pant 3,00 kr kommer i tillegg. Mathem har også «2 för 35 kr» t.o.m. 12. desember. Ikke en fysisk grensebutikkpris.",3]
 ];
+// Narrow reviewed successor of the December 9 Pepsi observation.
+// No schema change: an admin-reviewed source snapshot is stored in existing raw.
+// Never interpret arbitrary conditions as an informational note.
+function reviewedPepsiSuccessor(o){
+ if(!o?.id||o.id==="6b19c298ae52078ba52503ea"||
+ o.product_id!=="6b1301cd2a5d16d0b3f89c34"||o.store_id!=="6adcd4d57ea641c2daf52b2c"||
+ o.source!=="oda"||o.store_country!=="NO"||o.channel!=="online"||o.currency!=="NOK"||
+ o.price_type!=="regular"||o.price_basis!=="package"||o.price!==95.9||o.deposit_extra!==true||
+ o.source_url!=="https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/"||
+ o.conditions!=="Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen."||
+ o.membership_required||o.max_packages||Number(o.min_packages??1)!==1||
+ o.valid_from||o.valid_until||typeof o.confirmed_at!=="string"||
+ !o.confirmed_at.startsWith("2026-12-11T")||typeof o.raw!=="string")return null;
+ try{
+  const proof=JSON.parse(o.raw)?.reviewed_deposit_v1;
+  const expected={product_id:o.product_id,store_id:o.store_id,source_url:o.source_url,confirmed_at:o.confirmed_at,price:o.price,currency:o.currency,deposit_amount:12,deposit_extra:true,package_litres:6};
+  if(!proof||Object.keys(proof).length!==Object.keys(expected).length||
+    !Object.entries(expected).every(([key,value])=>proof[key]===value))return null;
+  return 12;
+ }catch{return null;}
+}
 function noteFor(o){
- return notes.find(r=>["id","product_id","store_id","source","confirmed_at","price","currency","source_url","conditions"].every((k,i)=>o[k]===r[i])&&o.channel==="online"&&o.price_type==="regular"&&o.price_basis==="package"&&o.deposit_extra===true);
+ const existing=notes.find(r=>["id","product_id","store_id","source","confirmed_at","price","currency","source_url","conditions"].every((k,i)=>o[k]===r[i])&&o.channel==="online"&&o.price_type==="regular"&&o.price_basis==="package"&&o.deposit_extra===true);
+ if(existing)return existing;
+ const deposit=reviewedPepsiSuccessor(o);
+ return deposit==null?null:[null,null,null,null,null,null,null,null,null,deposit];
 }
 function eligible(o,p,now){
  return o?.id&&o.product_id===p.id&&o.store_id&&o.store_country===p.country&&o.currency===(p.country==="NO"?"NOK":"SEK")&&o.is_current===true&&!o.is_demo&&!o.is_sample&&
