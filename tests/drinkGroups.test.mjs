@@ -115,3 +115,12 @@ test("documented deposit yields checkout total, unknown amount remains unknown",
  const unknown=drinkGroup("pepsi",[se],[{...seObs,deposit_extra:false}],rate,now);
  assert.equal(unknown.se.checkout,null);
 });
+
+test("reviewed Pepsi labels show bottle count and total volume without changing product pack metadata",()=>{
+ const g=drinkGroup("pepsi",[no,se],[noObs,seObs],rate,now);
+ assert.equal(g.no.packageDisplay,"4 × 1,5 l (6 l)");
+ assert.equal(g.se.packageDisplay,"8 × 1,5 l (12 l)");
+ assert.equal(g.no.product.pack_count,1);assert.equal(g.se.product.pack_count,undefined);
+ assert.equal(reviewedDrink("pepsi",{...no,quantity:1.5}),null);
+ assert.equal(reviewedDrink("pepsi",{...se,variant_description:"4x1,5 liter"}),null);
+});
