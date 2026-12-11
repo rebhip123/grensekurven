@@ -90,16 +90,19 @@ test("Monster Original has independent exact identity and unclear NO pant",()=>{
 });
 
 test("reviewed Pepsi successor preserves old note rules and binds new evidence to exact price and timestamp",()=>{
- const clock=new Date("2026-12-11T12:00:00Z");
- const newer={...noObs,id:"new-fixture-not-live",price:95.9,confirmed_at:"2026-12-11T09:00:00Z"};
+ const clock=new Date("2026-12-11T14:00:00Z");
+ // Source fields are from the owner-relayed Base44 write receipt, not a direct live connection.
+ const newer={...noObs,id:"6b1bfe0139d44db71cf27b45",price:95.9,confirmed_at:"2026-12-11T13:43:26.828Z",price_date:"2026-12-11T13:43:26.828Z",fetched_at:"2026-12-11T13:43:26.828Z",store_name:"Oda",store_chain:"oda",unit_price:15.98,unit_price_unit:"l",min_packages:null,max_packages:null,membership_required:null,valid_from:null,valid_until:null,location_verified:null,is_demo:false};
  const proof={product_id:newer.product_id,store_id:newer.store_id,source_url:newer.source_url,confirmed_at:newer.confirmed_at,price:95.9,currency:"NOK",deposit_amount:12,deposit_extra:true,package_litres:6};
  newer.raw=JSON.stringify({reviewed_deposit_v1:proof});
  const g=drinkGroup("pepsi",[no,se],[{...noObs,is_current:false},newer,seObs],rate,clock);
  assert.equal(g.no.obs.id,newer.id);
+ assert.deepEqual(g.no.checkout,{deposit:12,total:107.9,currency:"NOK"});
+ assert.equal(drinkGroup("pepsi",[no],[newer],rate,new Date("2026-12-11T13:43:26.827Z")).no,null);
  assert.ok(Math.abs(g.no.unitPrice-95.9/6)<1e-9);
  assert.match(g.no.depositLabel,/12 NOK/);
  assert.equal(g.percent,60);
- for(const patch of [{raw:null},{raw:"bad"},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,deposit_amount:1}})},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,price:94.9}})},{confirmed_at:"2026-12-11T09:01:00Z"},{source:"manual"},{source_url:"other"},{id:noObs.id},{price:1},{conditions:newer.conditions+" Maks 3"},{membership_required:true},{max_packages:3},{valid_until:"2026-12-12"},{deposit_extra:false}]){
+ for(const patch of [{id:"unreviewed-successor"},{raw:JSON.stringify({reviewed_deposit_v1:proof,other:true})},{raw:null},{raw:"bad"},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,deposit_amount:1}})},{raw:JSON.stringify({reviewed_deposit_v1:{...proof,price:94.9}})},{confirmed_at:"2026-12-11T09:01:00Z"},{source:"manual"},{source_url:"other"},{id:noObs.id},{price:1},{conditions:newer.conditions+" Maks 3"},{membership_required:true},{max_packages:3},{valid_until:"2026-12-12"},{deposit_extra:false}]){
   assert.equal(drinkGroup("pepsi",[no],[{...newer,...patch}],rate,clock).no,null,JSON.stringify(patch));
  }
 });
