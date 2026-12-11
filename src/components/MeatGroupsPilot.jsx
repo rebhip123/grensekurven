@@ -15,7 +15,7 @@ import { SIMILAR_IDS, SIMILAR_GROUPS, similarUseGroup } from "@/lib/similarUseGr
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 function description(row){
- return [row.product.brand,row.detail,row.variableWeight ? null : packageText(row.product)].filter(Boolean).join(" · ");
+ return [row.product.brand,row.detail,row.variableWeight ? null : (row.packageDisplay || packageText(row.product))].filter(Boolean).join(" · ");
 }
 function minceDescription(row){
  return [row.product.brand,row.fat==null?"Fett ikke oppgitt":row.fat+" % fett",row.organic?"Økologisk":null,packageText(row.product)].filter(Boolean).join(" · ");
