@@ -1,14 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { buildAllCards } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
 import { filterCards, filterOptions } from "@/lib/comparisonFilters";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
-import MeatGroupsPilot from "@/components/MeatGroupsPilot";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
+// Keep the optional group engine out of the initial comparison bundle.
+const MeatGroupsPilot = lazy(() => import("@/components/MeatGroupsPilot"));
 const ALLE = "Alle";
+
+class GroupViewBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3 text-sm">
+        <p>Kunne ikke åpne varegruppene. Prøv å laste siden på nytt, eller fortsett med enkeltvarer.</p>
+        <button type="button" onClick={this.props.onExit} className="min-h-[44px] font-semibold text-[#165D39] underline">Vis enkeltvarer</button>
+      </div>
+    );
+  }
+}
 
 function Chip({ active, onClick, children }) {
   return (
@@ -109,7 +126,11 @@ export default function Comparisons() {
         <Chip active={!groupView} onClick={() => choose("visning", null)}>Enkeltvarer</Chip>
         <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper (pilot)</Chip>
       </div>
-      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<MeatGroupsPilot /></> : <>
+      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<GroupViewBoundary onExit={() => choose("visning", null)}>
+        <Suspense fallback={<p role="status" className="mt-4 text-sm text-slate-600">Henter varegruppevisningen …</p>}>
+          <MeatGroupsPilot />
+        </Suspense>
+      </GroupViewBoundary></> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
