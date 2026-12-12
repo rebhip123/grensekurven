@@ -1,9 +1,11 @@
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../shared/fuelReportFeature.js";
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { COUNTRIES, validateReport, normalizeStation, recentOwnDuplicate } from "../../shared/fuelReportValidation.ts";
 
 // Tar imot brukerrapporterte drivstoffpriser. Klienten kan aldri sette status:
 // rapporten lagres alltid som "pending" og godkjennes kun av administrator.
 export default async function(req) {
+  if (!LOCAL_FUEL_REPORTS_ENABLED) return Response.json({ error: "Lokale drivstoffrapporter er midlertidig satt på pause." }, { status: 503 });
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();

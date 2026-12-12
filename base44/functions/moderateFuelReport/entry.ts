@@ -1,3 +1,4 @@
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../shared/fuelReportFeature.js";
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { COUNTRIES, PRICE_LIMITS, PUBLIC_SOURCE, fuelLabel, normalizeStation, validateReport } from "../../shared/fuelReportValidation.ts";
 
@@ -5,6 +6,7 @@ import { COUNTRIES, PRICE_LIMITS, PUBLIC_SOURCE, fuelLabel, normalizeStation, va
 // approve = godkjenn og publiser i FuelPrices, reject = avvis (og fjern ev. publisert rad),
 // update = rediger feil (synkroniserer publisert rad hvis rapporten allerede er godkjent).
 export default async function(req) {
+  if (!LOCAL_FUEL_REPORTS_ENABLED) return Response.json({ error: "Lokale drivstoffrapporter er midlertidig satt på pause." }, { status: 503 });
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();

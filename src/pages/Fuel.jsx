@@ -8,6 +8,7 @@ import { formatKr, rateStatusLine } from "@/lib/pricing";
 import { nationalPrice, averageUsable, nationalEstimate, priceInNok, localPrices, orderLocal, observedLabel, sourceInfo, fuelPeriodLabel } from "@/lib/fuelView";
 import { rateGuard } from "../../base44/shared/pricePolicy.js";
 import FuelReportForm from "@/components/FuelReportForm";
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../base44/shared/fuelReportFeature.js";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const TYPES = [{ key: "bensin95", label: "Bensin 95" }, { key: "diesel", label: "Diesel" }];
@@ -54,8 +55,8 @@ export default function Fuel() {
     Promise.all([
       ...["NO","SE"].flatMap(c => TYPES.map(t => base44.entities.FuelPrices.filter(
         { is_average: true, country: c, fuel: t.key }, { sort: "-price_date", limit: 10 }))),
-      ...["NO","SE"].flatMap(c => TYPES.map(t => base44.entities.FuelPrices.filter(
-        { is_average: false, country: c, fuel: t.key }, { sort: "-price_date", limit: 100 }))),
+      ...(LOCAL_FUEL_REPORTS_ENABLED ? ["NO","SE"].flatMap(c => TYPES.map(t => base44.entities.FuelPrices.filter(
+        { is_average: false, country: c, fuel: t.key }, { sort: "-price_date", limit: 100 }))) : []),
     ]).then(result => { if (active) setRows(result.flatMap(r => r.items || [])); })
       .catch(() => { if (active) { setError(true); setRows([]); } });
     base44.entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 })
@@ -118,7 +119,7 @@ export default function Fuel() {
             <p>Statistikkperioder kan være ulike. Grensekurven beregner estimatet i NOK, ikke en bekreftet pumpepris.</p>
           </div>
         </details>
-        <section className="space-y-2">
+        {LOCAL_FUEL_REPORTS_ENABLED && <section className="space-y-2">
           <h2 className="text-base font-bold text-slate-900">Lokale pumpepriser</h2>
           <div className="flex gap-2">
             <select aria-label="Land" value={country} onChange={e => setCountry(e.target.value)} className="min-w-0 rounded-lg border border-[#E5E0D5] bg-white px-2 py-2 text-xs"><option value="all">Alle land</option><option value="NO">Norge</option><option value="SE">Sverige</option></select>
@@ -138,10 +139,10 @@ export default function Fuel() {
               </div></div>;
             })}
           </div> : <p className="rounded-xl border border-dashed border-[#E5E0D5] p-3 text-xs text-slate-600">Ingen rapporterte priser siste 7 dager.</p>}
-        </section>
+        </section>}
       </>}
-      <button onClick={()=>report()} className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#165D39] px-3 py-3 text-xs font-bold text-white"><Plus size={15} />{isAuthenticated ? "Rapporter lokal pris" : "Logg inn for å rapportere pris"}</button>
-      {isAuthenticated && reportDraft && <FuelReportForm initialFuel={fuelSel} initialCountry={country === "NO" ? "NO" : "SE"} observation={reportDraft.observation} onClose={() => setReportDraft(null)} />}
+      {LOCAL_FUEL_REPORTS_ENABLED && <button onClick={()=>report()} className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#165D39] px-3 py-3 text-xs font-bold text-white"><Plus size={15} />{isAuthenticated ? "Rapporter lokal pris" : "Logg inn for å rapportere pris"}</button>}
+      {LOCAL_FUEL_REPORTS_ENABLED && isAuthenticated && reportDraft && <FuelReportForm initialFuel={fuelSel} initialCountry={country === "NO" ? "NO" : "SE"} observation={reportDraft.observation} onClose={() => setReportDraft(null)} />}
     </div>
   );
 }
