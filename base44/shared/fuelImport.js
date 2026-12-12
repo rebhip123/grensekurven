@@ -68,7 +68,7 @@ export function swedishRows(input, now=Date.now()) {
 }
 // Compare with existing national rows only. Revisions and conflicts are held
 // for review, and local user reports are never updated or deleted.
-export function planImport(incoming, existing) {
+export function planImport(incoming, existing, now = Date.now()) {
   requireThat(Array.isArray(existing) && Array.isArray(incoming) && incoming.length>0,"Prisgrunnlag mangler");
   const seen=new Set();
   return incoming.map(row=>{
@@ -77,7 +77,7 @@ export function planImport(incoming, existing) {
     requireThat(row.is_average===true && ((row.country==="NO" && row.currency==="NOK" && row.source==="ssb") ||
       (row.country==="SE" && row.currency==="SEK" && row.source==="eu_weekly_oil_bulletin")) &&
       ["bensin95","diesel"].includes(row.fuel) && typeof row.price==="number" && Number.isFinite(row.price) &&
-      row.price>=5 && row.price<=60 && dateValid(row.price_date,Date.now()),"Ugyldig importpost");
+      row.price>=5 && row.price<=60 && dateValid(row.price_date,now),"Ugyldig importpost");
     const same=existing.filter(r=>r.is_average===true && r.country===row.country && r.fuel===row.fuel && r.source===row.source);
     const matches=same.filter(r=>String(r.price_date).slice(0,10)===row.price_date);
     const newer=same.some(r=>String(r.price_date).slice(0,10)>row.price_date);
