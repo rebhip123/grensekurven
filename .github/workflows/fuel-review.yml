@@ -53,6 +53,10 @@ jobs:
           node-version: '22'
       - name: Read SSB live API, no database
         run: node scripts/fuel-import-preview.mjs
-      - name: Inspect official EU tax-inclusive workbook, no database
+      - name: Read official EU workbook and ECB, no database
         if: always()
-        run: python3 scripts/probe-eu-fuel-workbook.py
+        run: |
+          python3 scripts/probe-eu-fuel-workbook.py > /tmp/sweden-fuel-review.json
+          cat /tmp/sweden-fuel-review.json
+      - name: Validate both countries together, no database
+        run: node scripts/fuel-import-preview.mjs --sweden /tmp/sweden-fuel-review.json
