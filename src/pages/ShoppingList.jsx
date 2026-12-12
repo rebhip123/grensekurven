@@ -339,6 +339,7 @@ export default function ShoppingList() {
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
+        <ShoppingTripEstimate groceries={null} totalRows={0} rate={rate} />
         {message && (
           <p
             role="alert"
@@ -348,7 +349,6 @@ export default function ShoppingList() {
           </p>
         )}
         <NoListCard creating={creating} onCreate={createList} />
-        <ShoppingTripEstimate groceries={null} totalRows={0} rate={rate} />
       </div>
     );
   }
@@ -393,6 +393,7 @@ export default function ShoppingList() {
           <Plus size={16} /> Legg til varer
         </Link>
       </div>
+      <ShoppingTripEstimate key={list.id} groceries={okTotals} totalRows={rows.length} rate={rate} />
 
       {message && (
         <p
@@ -420,8 +421,6 @@ export default function ShoppingList() {
           rate={rate}
         />
       )}
-
-      <ShoppingTripEstimate key={list.id} groceries={okTotals} totalRows={rows.length} rate={rate} />
 
       {estimate.estimate != null && (
         <SwedishEstimate
