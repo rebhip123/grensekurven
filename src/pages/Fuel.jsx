@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { fuelSelection, fuelSelectionFromSearch, fuelSelectionPath } from "@/lib/fuelSelection";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Fuel as FuelIcon, Plus } from "lucide-react";
@@ -35,11 +36,13 @@ function NationalCard({ country, row, rate, now }) {
 export default function Fuel() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initial = fuelSelectionFromSearch(location.search);
   const [rows, setRows] = useState(null);
   const [rate, setRate] = useState(null);
   const [error, setError] = useState(false);
-  const [liters, setLiters] = useState("40");
-  const [fuelSel, setFuelSel] = useState("bensin95");
+  const [liters, setLiters] = useState(()=>String(initial?.liters ?? 40));
+  const [fuelSel, setFuelSel] = useState(()=>initial?.fuel ?? "bensin95");
   const [country, setCountry] = useState("all");
   const [search, setSearch] = useState("");
   const [reportDraft, setReportDraft] = useState(null);
@@ -63,7 +66,8 @@ export default function Fuel() {
   const now = Date.now();
   const no = nationalPrice(rows, "NO", fuelSel, now);
   const se = nationalPrice(rows, "SE", fuelSel, now);
-  const estimate = nationalEstimate(no, se, rate, liters, now);
+  const selected = fuelSelection(fuelSel,liters);
+  const estimate = selected ? nationalEstimate(no, se, rate, selected.liters, now) : null;
   const local = orderLocal(localPrices(rows, fuelSel, country, now)
     .filter(r => r.station_or_area.toLowerCase().includes(search.trim().toLowerCase())), rate, now);
   const validRate = rateGuard(rate, new Date(now)).key === "valid";
@@ -101,6 +105,7 @@ export default function Fuel() {
             <div className="flex justify-between text-xs text-slate-600"><span>Sverige</span><b>{formatKr(estimate.seCost)}</b></div>
             {!validRate && <p className="mt-1 text-[11px] text-amber-800">Veiledende valutakurs</p>}
           </div> : <p className="mt-2 text-xs text-slate-600">Estimert besparelse krever gyldige priser, valutakurs og 1–200 liter.</p>}
+          <button type="button" disabled={!selected} onClick={()=>navigate(fuelSelectionPath("/handleliste",selected))} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#165D39] px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus size={16}/> Legg {selected ? selected.liters.toLocaleString("nb-NO") + " L" : "drivstoff"} i handlelisten</button>
         </section>
         <details className="rounded-xl border border-[#E5E0D5] bg-white p-3 text-xs text-slate-600">
           <summary className="cursor-pointer font-semibold text-slate-800">Priskilder og prisdatoer</summary>
