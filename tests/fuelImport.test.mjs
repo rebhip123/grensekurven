@@ -69,3 +69,12 @@ test("D1 CSV fails closed for conflicting, future, incomplete, stale or inconsis
   ];
   for(const lines of invalid)assert.throws(()=>parseSwedishD1Csv(lines.join("\n"),now));
 });
+
+test("preflight rejects stale and wrong-period rows and same-period incoming cross-source duplicates",()=>{
+  const no=parseSsb(fixture,now)[0];
+  const se=swedishRows(input,now)[0];
+  for(const row of [{...no,price_date:"2026-10-30"},{...no,price_date:"2026-08-31"},{...se,price_date:"2026-12-08"},{...se,price_date:"2026-11-02"}])
+    assert.throws(()=>planImport([row],[],now));
+  assert.throws(()=>planImport([se,{...se,source:"eu_bulletin_via_fuel_prices_eu"}],[],now));
+  assert.equal(planImport([se],[{...se,source:"other_verified_source",price_date:"2026-12-14"}],now)[0].action,"skip_older");
+});
