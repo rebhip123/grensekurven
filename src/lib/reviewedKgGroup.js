@@ -12,6 +12,8 @@ function usable(o,p,now,identity) {
  return o?.id && o.product_id===p.id && o.is_current===true && !o.is_demo && !o.is_sample &&
  o.store_country===p.country && o.currency===(p.country==="NO"?"NOK":"SEK") &&
  ["regular","offer"].includes(o.price_type) && ["package","unit"].includes(o.price_basis) &&
+ // An advertised offer needs a documented end date before it can win a group.
+ (o.price_type!=="offer" || (typeof o.valid_until==="string" && Number.isFinite(Date.parse(o.valid_until)))) &&
  !o.membership_required && Number(o.min_packages??1)===1 && !o.max_packages && nonConditional(o,identity) && !o.deposit_extra &&
  (o.price_basis!=="unit" || o.unit_price_unit==="kg") &&
  Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)<=new Date(now).getTime() &&
