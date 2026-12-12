@@ -161,12 +161,12 @@ export default function ProductDetail() {
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
     "NO",
-    { packages: qty, rate },
+    { packages: product.country === "NO" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const seInfo = priceInfo(
     product.country === "SE" ? obs : counterpartPrices,
     "SE",
-    { packages: qty, rate },
+    { packages: product.country === "SE" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const comparison = comparePair(noInfo, seInfo, {
     rate,
