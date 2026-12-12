@@ -6,11 +6,13 @@ const DAY = 86400000;
 export const AVERAGE_MAX_DAYS = { NO: 75, SE: 21 };
 export const FUEL_SOURCES = {
   ssb: { label: "SSB", url: "https://www.ssb.no/statbank/table/09654/", period: "Månedspris" },
+  eu_bulletin_via_fuel_prices_eu: { label: "EU / fuel-prices.eu", url: "https://www.fuel-prices.eu/research/#d1", period: "Ukespris" },
   eu_weekly_oil_bulletin: { label: "EU-kommisjonen", url: "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en", period: "Ukespris" },
 };
 export function sourceInfo(row) {
   if (row?.country === "NO" && row.source === "ssb") return FUEL_SOURCES.ssb;
   if (row?.country === "SE" && row.source === "eu_weekly_oil_bulletin") return FUEL_SOURCES.eu_weekly_oil_bulletin;
+  if (row?.country === "SE" && row.source === "eu_bulletin_via_fuel_prices_eu") return FUEL_SOURCES.eu_bulletin_via_fuel_prices_eu;
   return { label: String(row?.source || "Kilde ikke oppgitt"), period: "Landsgjennomsnitt" };
 }
 export function ageMs(row, now = Date.now()) {
