@@ -10,6 +10,8 @@ on:
       - 'tests/productIllustration.test.mjs'
       - 'src/pages/ProductDetail.jsx'
       - 'src/lib/productCounterparts.js'
+      - 'src/lib/productPackOptions.js'
+      - 'src/components/product/ProductPackOptions.jsx'
       - 'tests/productCounterparts.test.mjs'
       - 'src/lib/shopping.js'
       - 'src/lib/homeListSummary.js'
