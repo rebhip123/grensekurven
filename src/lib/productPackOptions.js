@@ -2,6 +2,7 @@ import { priceInfo, reservePrice, packageText, formatKr } from "./pricing.js";
 import { sidePriceView } from "./productSideView.js";
 import { differences, resolveRelation, withoutBrandDifference } from "./comparisonPreview.js";
 import { pairAssessment } from "./pairAssessments.js";
+import { reviewedMeatDifference, reviewedQualityDifference } from "./productDifferences.js";
 
 // Reuse the same price selection, comparison status and SKU identity as the
 // main panel. Alternatives are informational; opening a SKU is explicit.
@@ -33,7 +34,7 @@ export function productPackOptions(product, ranked, rate) {
     return {
       id: other.id, title, pack: packageText(other) || "Pakning ikke dokumentert",
       view, status, comparable: Boolean(comparable), total,
-      relation: relation.label, differences: withoutBrandDifference(differences(no, se)),
+      relation: relation.label, differences: [...withoutBrandDifference(differences(no, se)), reviewedMeatDifference(no, se), reviewedQualityDifference(no, se)?.tekst].filter(Boolean),
     };
   });
 }
