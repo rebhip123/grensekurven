@@ -25,7 +25,7 @@ const product = (over) => ({
   ...over,
 });
 
-function renderCard({ noPrice, sePrice, noAge = 1 }) {
+function renderCard({ noPrice, sePrice, noAge = 1, sameProduct = false }) {
   const products = {
     no_kjott: product({
       id: "no_kjott",
@@ -45,6 +45,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
       category: "Kött",
     }),
   };
+  if (sameProduct) products.se_kjott = { ...products.no_kjott, id: "se_kjott", country: "SE", source: "primat" };
   const observations = [
     {
       id: "o1",
@@ -78,7 +79,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
   const card = buildFrontPageCards(
     [
       {
-        id: KJOTT,
+        id: sameProduct ? "compact-test-pair" : KJOTT,
         no_product_id: "no_kjott",
         se_product_id: "se_kjott",
         status: "approved",
@@ -94,7 +95,7 @@ function renderCard({ noPrice, sePrice, noAge = 1 }) {
 
 // Bare kortets egen prisforskjellblokk, slik at farger ikke leses fra sidene.
 function diffBlock(html) {
-  const start = html.indexOf('<div class="mt-3 rounded-2xl');
+  const start = html.indexOf('<div data-testid="home-price-difference"');
   assert.ok(start >= 0, "fant ikke prisforskjellblokken");
   const end = html.indexOf("</div>", start);
   assert.ok(end > start, "prisforskjellblokken ble ikke lukket");
@@ -211,6 +212,67 @@ test("grønn merking brukes bare når prisgrunnlaget er bekreftet", async () => 
     assert.doesNotMatch(guided, /text-\[#165D39\]/);
     // Tallet står fortsatt, men alltid med veiledende-merking.
     assert.match(guided, /lavere per kg i Sverige/);
+  } finally {
+    await server.close();
+  }
+});
+test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pakning", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule("/src/components/home/HomeComparisonCard.jsx");
+    const render = (card, compact = true) => renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card, compact })));
+    const same = renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true });
+    const html = render(same);
+    assert.match(html, /data-testid="home-compact-card"/);
+    assert.match(html, /Spar ca\. \d+ % i Sverige/);
+    const visible = html.slice(0, html.indexOf("<details"));
+    assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
+    assert.match(visible, /ca\. 65 kr/);
+    assert.match(visible, /ca\. 37 kr/);
+
+    assert.match(html, /<details[^>]*>/);
+    // Tailwind uses open:col-span-2 inside class, not the HTML open attribute.
+    const detailsTag = html.match(/<details\b[^>]*>/)?.[0];
+    assert.ok(detailsTag);
+    assert.doesNotMatch(detailsTag.replace(/"[^"]*"/g, '""'), /\sopen(?:\s|=|>)/);
+    assert.equal((html.match(/data-testid="compact-product-photo"/g) || []).length, 1);
+    assert.match(html, /400 g/);
+    assert.match(html, /Norge/);
+    assert.match(html, /Sverige/);
+    assert.match(html, /lavere per kg i Sverige/);
+    assert.match(html, /SEK/);
+    assert.match(html, /per pakke/);
+    assert.match(html, /Norsk referansepris/);
+    assert.match(html, /kjedereferanse/);
+    assert.match(html, /Legg til 1 pakke/);
+    const photos = { ...same, view: { ...same.view,
+      no: { ...same.view.no, product: { ...same.view.no.product, image_url: "https://example.invalid/no.png" } },
+      se: { ...same.view.se, product: { ...same.view.se.product, image_url: "https://example.invalid/se.png" } },
+    } };
+    assert.equal((render(photos).match(/data-testid="compact-product-photo"/g) || []).length, 2);
+    assert.equal((render({ ...photos, view: { ...photos.view, se: { ...photos.view.se, product: { ...photos.view.se.product, image_url: "https://example.invalid/no.png" } } } }).match(/data-testid="compact-product-photo"/g) || []).length, 1);
+    assert.doesNotMatch(render(same, false), /data-testid="home-compact-card"/);
+    const unequal = render(renderCard({ noPrice: 64.9, sePrice: 40 }));
+    assert.match(unequal, /data-testid="home-compact-card"/);
+    assert.match(unequal, /Ulik pakning/);
+    const unequalVisible = unequal.slice(0, unequal.indexOf("<details"));
+    assert.equal((unequalVisible.match(/kr\/kg/g) || []).length, 2);
+    assert.equal((unequalVisible.match(/per pakke/g) || []).length, 2);
+    assert.match(unequal, /400 g/);
+    assert.match(unequal, /500 g/);
+    assert.match(unequal, /Nötfärs 12%/);
+    assert.match(unequal, /Scan/);
+    assert.match(unequal, /Fettinnhold 14 % mot 12 %/);
+    assert.doesNotMatch(render(renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true, noAge: 10 })), /data-testid="home-compact-card"/);
+    const conditional = { ...same, view: { ...same.view, se: { ...same.view.se, alternative: "Medlemspris 30 SEK" } } };
+    assert.doesNotMatch(render(conditional), /data-testid="home-compact-card"/);
+    assert.match(render(conditional), /Medlemspris 30 SEK/);
   } finally {
     await server.close();
   }

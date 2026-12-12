@@ -206,8 +206,9 @@ test("det faktiske kortet merker kg, liter, pakkepris og flerkjøp riktig", asyn
 
     // kg: 75 kr/kg må aldri bli «75,00 kr per pakke».
     const kg = render(KG);
-    assert.match(kg, /75,00 kr \/kg/);
-    assert.doesNotMatch(kg, /75,00 kr per pakke/);
+    assert.match(kg, /ca\. 75 kr \/kg/);
+    assert.equal((kg.match(/75 kr\s*\/kg/g)||[]).length,1, "ikke gjenta samme enhetsbeløp");
+    assert.doesNotMatch(kg, /75 kr per pakke/);
     assert.doesNotMatch(kg, /per pakke/);
 
     // liter: støtter l, og merkes aldri per pakke.
@@ -217,8 +218,8 @@ test("det faktiske kortet merker kg, liter, pakkepris og flerkjøp riktig", asyn
 
     // Vanlig pakkepris: per pakke, selv når observasjonen har enhetsenhet kg.
     const packagePrice = render(PACKAGE);
-    assert.match(packagePrice, /30,00 kr per pakke/);
-    assert.doesNotMatch(packagePrice, /30,00 kr \/kg/);
+    assert.match(packagePrice, /ca\. 30 kr per pakke/);
+    assert.doesNotMatch(packagePrice, /30 kr \/kg/);
 
     // Flerkjøp: beløpet er per pakke, og vilkåret står fortsatt på kortet.
     const bundle = render(BUNDLE);

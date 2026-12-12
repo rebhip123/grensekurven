@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Scale, ShoppingBasket } from "lucide-react";
 import { createWriteQueue } from "@/lib/saveQueue";
+import { loadShoppingData } from "@/lib/homeListSummary";
+import { loadAll } from "@/lib/comparisonPagination";
 import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
@@ -19,6 +21,10 @@ import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
+import { shoppingStoreGroups } from "@/lib/shoppingStoreGroups";
+import { comparisonView } from "@/lib/listSummaryView";
+import { compactNokText } from "@/lib/compactPriceDisplay";
+import { formatKr } from "@/lib/pricing";
 
 export default function ShoppingList() {
   const [lists, setLists] = useState([]);
@@ -33,6 +39,7 @@ export default function ShoppingList() {
   const [message, setMessage] = useState(null);
   const [savingIds, setSavingIds] = useState({});
   const [creating, setCreating] = useState(false);
+  const [groupByStore, setGroupByStore] = useState(false);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -76,13 +83,7 @@ export default function ShoppingList() {
     if (!current) return;
     const token = ++reloadToken.current;
     const startedAt = localSeq.current;
-    const rows =
-      (
-        await base44.entities.ShoppingListItems.filter(
-          { list_id: current.id },
-          { limit: 200 },
-        )
-      ).items || [];
+    const rows = await loadAll(base44.entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
     // En nyere gjeninnlasting har allerede tatt over svaret.
     if (token !== reloadToken.current) return;
     setLoadedItems(
@@ -147,79 +148,13 @@ export default function ShoppingList() {
     }
     let cancelled = false;
     (async () => {
-      const its =
-        (
-          await base44.entities.ShoppingListItems.filter(
-            { list_id: list.id },
-            { limit: 200 },
-          )
-        ).items || [];
-      const ids = its.map((i) => i.product_id);
-      const prods = ids.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: ids } },
-              { limit: 200 },
-            )
-          ).items || []
-        : [];
-      const allIds = prods.map((p) => p.id);
-      const matches = allIds.length
-        ? (
-            await base44.entities.ProductMatches.filter(
-              {
-                $or: [
-                  { no_product_id: { $in: allIds } },
-                  { se_product_id: { $in: allIds } },
-                ],
-                status: "approved",
-              },
-              { limit: 100 },
-            )
-          ).items || []
-        : [];
-      const relatedIds = [
-        ...new Set(
-          matches
-            .map((m) =>
-              allIds.includes(m.no_product_id)
-                ? m.se_product_id
-                : m.no_product_id,
-            )
-            .filter(Boolean),
-        ),
-      ];
-      const related = relatedIds.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: relatedIds } },
-              { limit: 100 },
-            )
-          ).items || []
-        : [];
-      const allProductIds = [...allIds, ...relatedIds];
-      const obs = allProductIds.length
-        ? (
-            await base44.entities.PriceObservations.filter(
-              { product_id: { $in: allProductIds }, is_current: true },
-              { limit: 400 },
-            )
-          ).items || []
-        : [];
+      const raw = await loadShoppingData(base44.entities, list.id);
       if (cancelled) return;
-      const grouped = {};
-      for (const o of obs) (grouped[o.product_id] ||= []).push(o);
-      const matchByProduct = {};
-      for (const m of matches) {
-        matchByProduct[m.no_product_id] = m;
-        matchByProduct[m.se_product_id] = m;
-      }
-      setLoadedItems(its);
-      setProductsById(
-        Object.fromEntries([...prods, ...related].map((p) => [p.id, p])),
-      );
-      setObsByProduct(grouped);
-      setMatchByProduct(matchByProduct);
+      setLoadedItems(raw.items);
+      setProductsById(raw.productsById);
+      setObsByProduct(raw.obsByProduct);
+      setMatchByProduct(raw.matchByProduct);
+      setRate(raw.rateRow);
     })().catch(() => {
       if (!cancelled)
         setMessage(
@@ -230,12 +165,6 @@ export default function ShoppingList() {
       cancelled = true;
     };
   }, [list]);
-
-  useEffect(() => {
-    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
-      .then((r) => setRate(r.items?.[0] || null))
-      .catch(() => {});
-  }, []);
 
   const createList = async () => {
     // Et dobbeltklikk skal aldri gi to lister.
@@ -334,7 +263,7 @@ export default function ShoppingList() {
 
   if (!list) {
     return (
-      <div className="px-4 pt-6">
+      <div className="px-2 pt-2 sm:px-4">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
@@ -401,6 +330,18 @@ export default function ShoppingList() {
         </p>
       )}
 
+      {rows.length > 0 && (
+        <section className="mt-2 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
+          <p className="text-xs font-semibold text-[#17482E]">{rows.length} {rows.length === 1 ? "vare" : "varer"} i handlelisten</p>
+          {estimate.estimate != null ? <p className="break-words text-lg font-bold text-[#17482E]">
+            {compactNokText("ca. " + formatKr(estimate.estimate))} i Sverige
+          </p> : <p className="text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
+          <p className="text-xs text-[#45614C]">Hele pakker · {estimate.coverage} av {estimate.total} varer med pris · uten pant, medlemspriser og reise</p>
+          <p className="mt-1 break-words text-xs font-semibold text-slate-700">{comparisonView({ saving: okTotals.saving, count: okTotals.count, total: rows.length }).headline} for valgt mengde · {okTotals.count}/{rows.length} sammenlignet</p>
+          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende – ikke inkludert i bekreftet besparelse</p>}
+          {demoRows.length > 0 && <p className="text-xs text-amber-800">{demoRows.length} eksempelvarer – ikke ekte besparelse</p>}
+          <details className="mt-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se prisoppsummering og vilkår</summary>
       {/* Sammenligningen for valgt mengde står først; pakkeoverslaget er et
           utlegg for hele pakker og kommer etter. */}
       {rows.length > 0 && (
@@ -453,8 +394,25 @@ export default function ShoppingList() {
         </div>
       )}
 
-      <div className="mt-5 space-y-3">
-        {rows.map((r) => {
+          </details>
+        </section>
+      )}
+
+      {rows.length > 0 && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-700">Varer</span>
+          <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
+            className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+            {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
+          </button>
+        </div>
+      )}
+      {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
+      <div className="mt-2 space-y-1.5">
+        {(groupByStore ? shoppingStoreGroups(rows) : [{key:"all", rows}]).map(group => (
+          <section key={group.key} className="space-y-1.5">
+            {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
+        {group.rows.map((r) => {
           const view = shoppingRowView(r, { obsByProduct, rate });
           return (
             <ShoppingRow
@@ -503,6 +461,8 @@ export default function ShoppingList() {
             />
           );
         })}
+          </section>
+        ))}
 
         {rows.length === 0 && (
           <div className="rounded-3xl border border-dashed border-[#D8D2C4] bg-white p-8 text-center">

@@ -8,6 +8,15 @@ on:
       - 'src/components/GroceryIllustration.jsx'
       - 'src/components/ProductThumb.jsx'
       - 'tests/productIllustration.test.mjs'
+      - 'src/pages/ProductDetail.jsx'
+      - 'src/lib/productCounterparts.js'
+      - 'src/lib/productPackOptions.js'
+      - 'src/components/product/ProductPackOptions.jsx'
+      - 'tests/productCounterparts.test.mjs'
+      - 'src/lib/shopping.js'
+      - 'src/lib/homeListSummary.js'
+      - 'src/pages/ShoppingList.jsx'
+      - 'src/lib/comparisonPagination.js'
       - '.github/workflows/grocery-illustrations.yml'
 permissions:
   contents: read

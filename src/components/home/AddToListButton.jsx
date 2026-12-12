@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { addFromCard, listAddLabel } from "@/lib/listSave";
 
@@ -7,7 +7,7 @@ import { addFromCard, listAddLabel } from "@/lib/listSave";
 // kortet, alltid én faktisk salgspakning. Knappen ligger utenfor
 // produktlenkene, har 44 px trykkflate og egen fokusring, og bekrefter først
 // når lagringen faktisk er utført.
-export default function AddToListButton({ productId, productName, onAdded }) {
+export default function AddToListButton({ productId, productName, onAdded, compact = false, iconOnly = false }) {
   const submitting = useRef(false);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState(null);
@@ -32,7 +32,7 @@ export default function AddToListButton({ productId, productName, onAdded }) {
   };
 
   return (
-    <div className="mt-3">
+    <div className={iconOnly ? "shrink-0" : compact ? "mt-1" : "mt-3"}>
       <button
         type="button"
         onClick={add}
@@ -42,11 +42,12 @@ export default function AddToListButton({ productId, productName, onAdded }) {
             ? `Legg til 1 pakke ${productName} i handlelisten`
             : "Legg til 1 pakke i handlelisten"
         }
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border-2 border-[#165D39] bg-white px-4 py-2.5 text-sm font-bold text-[#165D39] transition-colors hover:bg-[#EBF1E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 disabled:opacity-60"
+        className={`flex min-h-[44px] ${iconOnly ? "min-w-[44px] px-2" : "w-full px-3"} items-center justify-center gap-2 rounded-full border-2 border-[#165D39] bg-white py-1.5 text-sm font-bold text-[#165D39] transition-colors hover:bg-[#EBF1E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 disabled:opacity-60`}
       >
         {/* Pluss-tegnet står i teksten, så knappen aldri viser to plusser. */}
         {status === "added" && <Check size={16} aria-hidden="true" />}
-        {listAddLabel(status)}
+        {iconOnly && status !== "added" && (status === "saving" ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />)}
+        {!iconOnly && (compact && (status === "idle" || status === "error") ? "+ Handleliste · 1 pakke" : listAddLabel(status))}
       </button>
       <p className="sr-only" role="status" aria-live="polite">
         {status === "saving"
@@ -57,7 +58,7 @@ export default function AddToListButton({ productId, productName, onAdded }) {
       </p>
       {error && (
         <p
-          className="mt-2 break-words text-sm font-medium leading-snug text-red-700"
+          className={iconOnly ? "max-w-[96px] break-words text-xs font-medium text-red-700" : "mt-2 break-words text-sm font-medium leading-snug text-red-700"}
           role="alert"
         >
           {error}

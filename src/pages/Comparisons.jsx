@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { buildAllCards } from "@/lib/frontPageComparisons";
@@ -7,7 +7,25 @@ import { filterCards, filterOptions } from "@/lib/comparisonFilters";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
+// Keep the optional group engine out of the initial comparison bundle.
+const MeatGroupsPilot = lazy(() => import("@/components/MeatGroupsPilot"));
 const ALLE = "Alle";
+
+class GroupViewBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3 text-sm">
+        <p>Kunne ikke åpne varegruppene. Prøv å laste siden på nytt, eller fortsett med enkeltvarer.</p>
+        <button type="button" onClick={this.props.onExit} className="min-h-[44px] font-semibold text-[#165D39] underline">Vis enkeltvarer</button>
+      </div>
+    );
+  }
+}
 
 function Chip({ active, onClick, children }) {
   return (
@@ -33,6 +51,7 @@ export default function Comparisons() {
   const [source, setSource] = useState(null);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useSearchParams();
+  const groupView = params.get("visning") === "grupper";
   const tick = useTabActiveTick();
   const category = params.get("kategori") || "";
   const store = params.get("butikk") || "";
@@ -55,6 +74,8 @@ export default function Comparisons() {
   );
 
   useEffect(() => {
+    if (groupView) return;
+    setFailed(false);
     let cancelled = false;
     (async () => {
       try {
@@ -70,7 +91,7 @@ export default function Comparisons() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [groupView]);
 
   const options = useMemo(() => filterOptions(all || []), [all]);
   const shown = useMemo(
@@ -86,7 +107,7 @@ export default function Comparisons() {
   };
 
   return (
-    <div className="px-4 pt-5">
+    <div className="px-2 pt-3 sm:px-4">
       <Link
         to="/"
         className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
@@ -95,13 +116,21 @@ export default function Comparisons() {
       </Link>
 
       <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
-        Alle sammenligninger
+        {groupView ? "Varegrupper" : "Alle sammenligninger"}
       </h1>
       <p className="mt-1 text-sm leading-relaxed text-slate-600">
-        Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk
-        side er en norsk referansepris, svensk side en butikk- eller kjedepris.
+        {groupView ? "Sammenlign tilsvarende varer per kg eller liter. Laveste registrerte pris, ikke hele markedet." : "Godkjente varekoblinger med en dokumentert pris på begge sider. Norsk side er en norsk referansepris, svensk side en butikk- eller kjedepris."}
       </p>
 
+      <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
+        <Chip active={!groupView} onClick={() => choose("visning", null)}>Enkeltvarer</Chip>
+        <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper (pilot)</Chip>
+      </div>
+      {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<GroupViewBoundary onExit={() => choose("visning", null)}>
+        <Suspense fallback={<p role="status" className="mt-4 text-sm text-slate-600">Henter varegruppevisningen …</p>}>
+          <MeatGroupsPilot />
+        </Suspense>
+      </GroupViewBoundary></> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
@@ -220,12 +249,13 @@ export default function Comparisons() {
               </button>
             </div>
           ) : (
-            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div className="mt-2 grid gap-2 lg:grid-cols-2">
               {shown.map((card) => (
                 <HomeComparisonCard
                   key={card.match_id}
                   card={card}
                   onListChange={() => {}}
+                  compact
                 />
               ))}
             </div>
@@ -238,6 +268,7 @@ export default function Comparisons() {
           </p>
         </>
       )}
+      </>}
     </div>
   );
 }

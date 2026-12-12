@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { referenceImageFor, compactPhotoSides } from "../src/lib/referenceImages.js";
+const pepsi = {id:"6b0d03b5ffa5c9afdef1e6c2",country:"SE",name:"Pepsi Max",brand:"",quantity:12,unit:"l",package_label:"8x1,5 liter",variant_description:"8x1,5 liter"};
+test("reviewed Pepsi recipient has a labeled 4-pack reference without mutation",()=>{
+  const input = {...pepsi};
+  const ref = referenceImageFor(input);
+  assert.equal(ref.label,"Pepsi Max 4 × 1,5 l");
+  assert.equal(ref.license,"CC BY-SA 3.0");
+  assert.ok(ref.credit && ref.source && ref.licenseUrl);
+  assert.deepEqual(input,pepsi);
+});
+test("no substitution for own photo, changed identity, size, barcode, mixed offers or demo",()=>{
+  for (const patch of [
+    {image_url:"https://example.org/actual.jpg"},{name:"Pepsi Max Lime"},{country:"NO"},
+    {quantity:6},{unit:"ml"},{package_label:"4x1,5 liter"},{variant_description:"Lime"},
+    {barcode:"123"},{brand:"Other"},{is_variant_group:true},{is_demo:true},{is_sample:true},
+    {package_uncertain:true},{pack_count:4},{sold_by_weight:true},{id:"unknown"},
+  ]) assert.equal(referenceImageFor({...pepsi,...patch}),null,JSON.stringify(patch));
+});
+test("Coca-Cola Zero and Original stay separate",()=>{
+  const zero={id:"6add04310d48451d913300af",country:"SE",name:"Coca-Cola Zero",brand:"Coca-Cola",quantity:1500,unit:"ml",package_label:"1500 ml",barcode:"5000112689792"};
+  assert.equal(referenceImageFor(zero).label,"Coca-Cola Zero 500 ml");
+  assert.equal(referenceImageFor({...zero,name:"Coca-Cola"}),null);
+  assert.equal(referenceImageFor({...zero,is_variant_group:true}),null);
+});
+test("whole Jarlsberg reference never stands for sliced cheese",()=>{
+  const cheese={id:"6b03c95443a0f2fbf0762c34",country:"SE",name:"Jarlsberg",brand:"Tine",quantity:1,unit:"kg",package_label:"Pris per kg · veievare",variant_description:"Tine, hel bit (ca. 830 g)",sold_by_weight:true};
+  assert.equal(referenceImageFor(cheese).label,"Jarlsberg hel bit 700 g");
+  assert.equal(referenceImageFor({...cheese,variant_description:"Skivet"}),null);
+  assert.equal(referenceImageFor({...cheese,sold_by_weight:false}),null);
+});
+
+test("compact cards prioritize exact photos, use references before illustration, and avoid duplicate images",()=>{
+  const no={product:{id:"no",country:"NO"}};
+  const se={product:pepsi};
+  assert.deepEqual(compactPhotoSides(no,se),[se]);
+  const exact={product:{...no.product,image_url:"https://example.org/a.jpg"}};
+  assert.deepEqual(compactPhotoSides(exact,se),[exact]);
+  const second={product:{...pepsi,image_url:"https://example.org/b.jpg"}};
+  assert.deepEqual(compactPhotoSides(exact,second),[exact,second]);
+  const same={product:{...pepsi,image_url:exact.product.image_url}};
+  assert.deepEqual(compactPhotoSides(exact,same),[same]);
+  const absent={product:{id:"other",country:"SE"}};
+  assert.deepEqual(compactPhotoSides(no,absent),[absent]);
+  assert.deepEqual(compactPhotoSides(se,absent),[se]);
+});
+
+test("reviewed store-specific bacon and Melange references require the exact recorded package",()=>{
+  const bacon={id:"6af15458e97fffe652df51f6",country:"SE",name:"Baconterninger",brand:"Majesty",quantity:500,unit:"g",package_label:"500 g",variant_description:"Majesty, 500 g"};
+  assert.equal(referenceImageFor(bacon)?.label,"Majesty baconterninger 500 g");
+  for (const patch of [{quantity:250},{name:"Bacon i skiver"},{barcode:"5707196060515"},{brand:"Other"},{image_url:"https://example.org/actual.jpg"},{is_variant_group:true}]) {
+    assert.equal(referenceImageFor({...bacon,...patch}),null);
+  }
+  for (const id of ["6af15458e97fffe652df5201","6af154576e8a94c2739bbe22"]) {
+    const melange={id,country:"SE",name:"Melange",brand:"",quantity:500,unit:"g",package_label:"500 g",variant_description:"500 g"};
+    assert.match(referenceImageFor(melange)?.label,/norsk emballasje/);
+    assert.equal(referenceImageFor({...melange,variant_description:"Lett"}),null);
+    assert.equal(referenceImageFor({...melange,quantity:1000}),null);
+  }
+});
+
+test("reviewed Original six-packs have an explicitly different ten-pack reference, never an exact photo",()=>{
+  for(const [id,name,brand,barcode,package_label] of [
+    ["6ae96ab9a2a212db20f07458","Coca-Cola Original","COCA-COLA","5000112697674","6 × 330 ml"],
+    ["6add04310d48451d913300b1","6-pack","Coca-Cola","5449000259110","1980 ml"]
+  ]){
+    const p={id,country:"SE",name,brand,barcode,quantity:1980,unit:"ml",pack_count:6,package_label};
+    const before=JSON.stringify(p);
+    const ref=referenceImageFor(p);
+    assert.match(ref.label,/10 × 330 ml \(ikke sekspakningen\)/);
+    assert.equal(ref.license,"CC BY-SA 3.0");
+    assert.equal(JSON.stringify(p),before);
+    for(const patch of [{pack_count:10},{pack_count:null},{quantity:3300},{name:"Coca-Cola Zero"},{barcode:"5000112697643"},{image_url:"https://example.org/exact.jpg"},{is_variant_group:true},{package_uncertain:true}]){
+      assert.equal(referenceImageFor({...p,...patch}),null);
+    }
+  }
+});

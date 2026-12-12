@@ -26,16 +26,18 @@ export default function ShoppingTotals({
 
   if (count > 0) {
     return (
-      <section className="mt-4 rounded-3xl bg-[#165D39] p-5 text-white">
+      <section className="mt-4 rounded-2xl bg-[#165D39] p-3 text-white">
         <h2 className={`${LABEL} text-white/70`}>
           Prisforskjell for valgt mengde
         </h2>
-        <p className="mt-1 break-words text-2xl font-bold leading-snug">
+        <p className="mt-1 break-words text-xl font-bold leading-snug">
           {view.headline}
         </p>
         <p className="mt-1 break-words text-sm font-semibold text-white/85">
           {view.coverage}
         </p>
+        <details className="mt-1">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Slik er prisforskjellen beregnet</summary>
         {/* Norsk og svensk referanse for samme mengde, under hovedtallet. */}
         <div className="mt-3 space-y-1.5 text-sm">
           <Row label="Norsk referanse for valgt mengde" value={formatKr(noTotal)} />
@@ -45,11 +47,11 @@ export default function ShoppingTotals({
           />
         </div>
         {!view.equal && savingPct != null && (
-          <p className="mt-1.5 break-words text-sm text-white/70">
+          <p className="mt-1.5 break-words text-sm text-white/85">
             Tilsvarer {Math.abs(savingPct)} % av den norske referansen.
           </p>
         )}
-        <p className={`${NOTE} text-white/70`}>
+        <p className={`${NOTE} text-white/85`}>
           Beregnet for varer der begge priser er kontrollert siste 7 dager og
           valutakursen er gyldig. Veiledende priser, veiledende valutakurs,
           utdaterte og ikke bekreftede priser inngår ikke i summen. Besparelsen
@@ -60,6 +62,7 @@ export default function ShoppingTotals({
             : ""}
           {` ${rateStatusLine(rate)}`}
         </p>
+        </details>
       </section>
     );
   }
@@ -96,7 +99,7 @@ export default function ShoppingTotals({
   // Uten grunnlag vises ingen sum: bare hva som mangler og hvor mange varer
   // som ikke kan sammenlignes ennå.
   return (
-    <section className="mt-4 rounded-3xl bg-[#165D39] p-5 text-white">
+    <section className="mt-4 rounded-2xl bg-[#165D39] p-3 text-white">
       <h2 className={`${LABEL} text-white/70`}>
         Prisforskjell for valgt mengde
       </h2>

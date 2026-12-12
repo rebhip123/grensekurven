@@ -12,6 +12,7 @@ import {
   perPackagePrice,
   rateGuard,
   stockholmDate,
+  toBaseUnit,
   unitFamily,
 } from "./pricing.js";
 
@@ -118,7 +119,19 @@ export function offerCardView(obs, product, rate, now = new Date()) {
     ? convertSekToNok(bundle ? bundlePrice(obs) : obs?.price, guard, now)
     : null;
   const status = freshnessStatus(obs, now);
+  // Derive a unit price only for a documented fixed sale package.
+  // No guess for loose weight, uncertain quantities or multi-buy groups.
+  const qty = toBaseUnit(product?.quantity, product?.unit);
+  const packageValue = perPackagePrice(obs);
+  const unitPriceLine = currency === "SEK" &&
+    obs?.price_basis === "package" && min === 1 &&
+    !product?.sold_by_weight && !product?.package_uncertain && !product?.is_variant_group &&
+    !product?.is_demo && !product?.is_sample &&
+    qty && ["kg", "l"].includes(qty.unit) && packageValue != null
+      ? `${amount(packageValue / qty.qty)} SEK/${qty.unit}`
+      : null;
   return {
+    unitPriceLine,
     title: product?.name || "Ukjent vare",
     packageLabel: packageText(product) || null,
     storeLabel: obs?.store_name || null,
