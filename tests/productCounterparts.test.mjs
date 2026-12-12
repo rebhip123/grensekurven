@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { rankProductCounterparts, indexApprovedMatches } from "../src/lib/productCounterparts.js";
 import { rateRow, memoryClient } from "./helpers.mjs";
+import { productPackOptions } from "../src/lib/productPackOptions.js";
 import { buildShoppingRows, savingTotals, swedishEstimate } from "../src/lib/shopping.js";
 import { loadListSummary } from "../src/lib/homeListSummary.js";
 
@@ -139,4 +140,38 @@ test("home summary loads every match and price page and agrees with shopping cal
   assert.equal(result.summary.compared, 1);
   assert.equal(result.summary.saving, 25.15);
   assert.ok(Math.abs(result.summary.estimate - 139.5117) < 0.0001);
+});
+
+test("compact alternatives retain the exact SKU, package price, channel and quantity", () => {
+  const a = args();
+  a.others[0] = { ...small, brand: "Starbucks", name: "Espresso Roast", package_label: "10 stk" };
+  a.otherObs[0] = price(small, 54.42, { source: "mathem", channel: "online", store_name: "Mathem", location_verified: false });
+  const options = productPackOptions(a.product, rankProductCounterparts({ ...a, packages: 2 }), a.rate);
+  assert.equal(options.length, 1);
+  assert.equal(options[0].id, "small");
+  assert.equal(options[0].pack, "10 stk");
+  assert.equal(options[0].status, "Bekreftet sammenligning");
+  assert.match(options[0].view.sourceLine, /Mathem.*nettpris/);
+  assert.match(options[0].total, /103,50.*2 pakker/);
+  assert.equal(options[0].comparable, true);
+});
+
+test("alternative views preserve guided status and do not invent a total for incompatible or uncertain packages", () => {
+  const a = args();
+  a.otherObs[0] = price(small, 54.42, { confirmed_at: new Date(Date.now() - 12 * 86400000).toISOString() });
+  const [guided] = productPackOptions(a.product, rankProductCounterparts(a), a.rate);
+  assert.equal(guided.id, "small");
+  assert.match(guided.status, /Veiledende/);
+  for (const patch of [{ unit: "kg" }, { package_uncertain: true }]) {
+    const b = args();
+    b.others[0] = { ...small, ...patch };
+    const [blocked] = productPackOptions(b.product, rankProductCounterparts(b), b.rate);
+    assert.equal(blocked.comparable, false);
+    assert.equal(blocked.total, null);
+  }
+});
+
+test("single approved counterpart has no redundant alternative panel", () => {
+  const a = args();
+  assert.deepEqual(productPackOptions(a.product, rankProductCounterparts({ ...a, matches: [match(large)] }), a.rate), []);
 });
