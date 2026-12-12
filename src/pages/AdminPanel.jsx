@@ -4,6 +4,7 @@ import { RefreshCw, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
+import FuelSyncPreview from "@/components/admin/FuelSyncPreview";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
 import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
 
@@ -265,6 +266,8 @@ export default function AdminPanel() {
           {message}
         </div>
       )}
+
+      <FuelSyncPreview />
 
       <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
 
