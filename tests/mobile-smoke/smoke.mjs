@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const browser=await chromium.launch({headless:true});
+const root="http://127.0.0.1:4173";
+await mkdir("mobile-smoke-results",{recursive:true});
+try{
+ for(const width of [375,390]){
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,serviceWorkers:"block"});
+  // No application request is permitted outside the disposable local server.
+  await context.route("**/*",route=>route.request().url().startsWith(root+"/")?route.continue():route.abort());
+  const page=await context.newPage();
+  const errors=[];page.on("pageerror",err=>errors.push(err.message));
+  const within=async label=>{
+   const bounds=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
+   assert.ok(bounds.scroll<=bounds.client+1,label+": horizontal overflow "+JSON.stringify(bounds));
+   await page.screenshot({path:"mobile-smoke-results/"+width+"-"+label+".png",fullPage:true});
+  };
+  try{
+   await page.goto(root+"/");
+   await page.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
+   await page.getByTestId("home-compact-card").first().waitFor();
+   await within("home");
+   const count=await page.getByTestId("home-compact-card").evaluateAll(cards=>cards.map(c=>Math.round(c.getBoundingClientRect().height)));
+   console.log(width+"px compact card heights:",count);
+   await page.getByRole("textbox",{name:"Søk etter vare eller merke"}).fill("Starbucks");
+   await page.getByRole("button",{name:"Søk",exact:true}).click();
+   await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
+   await within("search");
+   await page.goto(root+"/produkt/coffee-no");
+   await page.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
+   const more=page.getByText("Andre godkjente sammenligninger (1)",{exact:true});
+   await more.waitFor();
+   await more.click();
+   await page.getByRole("link",{name:"Åpne denne varen"}).waitFor();
+   assert.match(await page.getByRole("link",{name:"Åpne denne varen"}).getAttribute("href"),/coffee-se10$/);
+   await within("detail");
+   await page.getByRole("button",{name:"Legg i handleliste",exact:true}).click();
+   await page.getByRole("button",{name:"Lagt til",exact:true}).waitFor();
+   await page.getByRole("link",{name:"Handleliste",exact:true}).click();
+   await page.getByRole("button",{name:"Flere pakker"}).waitFor();
+   await page.getByRole("button",{name:"Flere pakker"}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]")[0]?.quantity===2);
+   await page.reload();
+   await page.getByRole("button",{name:"Flere pakker"}).waitFor();
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")));
+   assert.equal(saved.length,1);assert.equal(saved[0].product_id,"coffee-no");assert.equal(saved[0].quantity,2);
+   await within("shopping");
+   await page.getByRole("button",{name:/Fjern Espresso Roast/}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]").length===0);
+   assert.deepEqual(errors,[]);
+   console.log(width+"px smoke passed: home, search, alternatives, add/increment/reload/remove");
+  }catch(error){await page.screenshot({path:"mobile-smoke-results/"+width+"-failure.png",fullPage:true}).catch(()=>{});throw error}
+  finally{await context.close()}
+ }
+}finally{await browser.close()}
