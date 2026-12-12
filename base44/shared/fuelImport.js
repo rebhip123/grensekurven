@@ -54,7 +54,7 @@ export async function fetchSsb(fetcher = fetch, now = Date.now()) {
 // Input is explicit SEK/l; never treat EUR/1000 l as SEK/l or use today's rate
 // for conversion of the underlying bulletin. No live Swedish adapter yet.
 export function swedishRows(input, now=Date.now()) {
-  requireThat(input?.source==="eu_weekly_oil_bulletin" && input.currency==="SEK" &&
+  requireThat(["eu_weekly_oil_bulletin","eu_bulletin_via_fuel_prices_eu"].includes(input?.source) && input.currency==="SEK" &&
     input.unit==="liter" && input.taxes_included===true, "Svensk kilde, enhet eller avgiftsgrunnlag ikke bekreftet");
   const price_date=input.price_date;
   requireThat(dateValid(price_date,now) && new Date(price_date).getUTCDay()===1 &&
@@ -63,7 +63,7 @@ export function swedishRows(input, now=Date.now()) {
     const price=input[fuel];
     requireThat(typeof price==="number" && Number.isFinite(price) && price>=5 && price<=60,"Ugyldig svensk literpris");
     return { country:"SE",fuel,currency:"SEK",price,is_average:true,
-      station_or_area:"Sverige",source:"eu_weekly_oil_bulletin",price_date };
+      station_or_area:"Sverige",source:input.source,price_date };
   });
 }
 // Compare with existing national rows only. Revisions and conflicts are held
@@ -75,7 +75,7 @@ export function planImport(incoming, existing, now = Date.now()) {
     const key=[row.country,row.fuel,row.source,row.price_date].join("|");
     requireThat(!seen.has(key),"Duplikat i import"); seen.add(key);
     requireThat(row.is_average===true && ((row.country==="NO" && row.currency==="NOK" && row.source==="ssb") ||
-      (row.country==="SE" && row.currency==="SEK" && row.source==="eu_weekly_oil_bulletin")) &&
+      (row.country==="SE" && row.currency==="SEK" && ["eu_weekly_oil_bulletin","eu_bulletin_via_fuel_prices_eu"].includes(row.source))) &&
       ["bensin95","diesel"].includes(row.fuel) && typeof row.price==="number" && Number.isFinite(row.price) &&
       row.price>=5 && row.price<=60 && dateValid(row.price_date,now),"Ugyldig importpost");
     const same=existing.filter(r=>r.is_average===true && r.country===row.country && r.fuel===row.fuel && r.source===row.source);
@@ -85,4 +85,59 @@ export function planImport(incoming, existing, now = Date.now()) {
       matches.length===1 ? (Number(matches[0].price)===row.price && matches[0].currency===row.currency ? "unchanged" : "review_revision") : "create";
     return {action,row};
   });
+}
+
+// Optional file-based D1 adapter. The documented panel derives SEK/l from the
+// bulletin's EUR/l and its historical ECB fixing. Do not replace that fixing
+// with today's SEK/NOK rate. No scheduled downloads from the intermediary.
+export function parseSwedishD1Csv(text, now=Date.now()) {
+  requireThat(typeof text==="string" && text.length>0 && text.length<15000000,"Ugyldig D1-fil");
+  function split(line) {
+    const cells=[]; let value="", quoted=false;
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==='"'){
+        if(quoted && line[i+1]==='"'){value+='"';i++;}
+        else if(quoted || value==="")quoted=!quoted;
+        else throw new Error("Ugyldig CSV-sitat");
+      } else if(c==="," && !quoted){cells.push(value);value="";}
+      else value+=c;
+    }
+    requireThat(!quoted,"Ufullstendig CSV-rad");
+    cells.push(value); return cells;
+  }
+  const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(l=>l.trim() && !l.trimStart().startsWith("#"));
+  requireThat(lines.length>1,"D1-data mangler");
+  const header=split(lines[0]);
+  const required=["country_code","week","currency","eur_rate","eur_rate_date","euro95_eur_l","diesel_eur_l","euro95_local_l","diesel_local_l"];
+  requireThat(new Set(header).size===header.length && required.every(k=>header.includes(k)),"Uventet D1-header");
+  const rows=[];
+  for(const line of lines.slice(1)){
+    const cells=split(line);
+    requireThat(cells.length===header.length,"Uventet D1-rad");
+    const row=Object.fromEntries(header.map((k,i)=>[k,cells[i]]));
+    if(row.country_code==="SE"){
+      requireThat(dateValid(row.week,now) && new Date(row.week).getUTCDay()===1,"Ugyldig svensk uke");
+      rows.push(row);
+    }
+  }
+  requireThat(rows.length>0,"Sverige mangler i D1");
+  rows.sort((a,b)=>b.week.localeCompare(a.week));
+  const r=rows[0];
+  requireThat(rows.filter(x=>x.week===r.week).length===1,"Duplikat for svensk prisuke");
+  requireThat(r.currency==="SEK" && dateValid(r.eur_rate_date,now) && r.eur_rate_date<=r.week &&
+    Date.parse(r.week)-Date.parse(r.eur_rate_date)<=7*DAY,"Feil valuta eller historisk ECB-dato");
+  const decimal = value => {
+    requireThat(/^\d+(\.\d+)?$/.test(value),"Ugyldig D1-tall");
+    return Number(value);
+  };
+  const fx=decimal(r.eur_rate);
+  requireThat(fx>=5 && fx<=20,"Urimelig historisk EUR/SEK");
+  const bensin95=decimal(r.euro95_local_l),diesel=decimal(r.diesel_local_l);
+  // EUR/l rounded to 3 decimals, so permit the documented rounding difference.
+  for(const [local,eur] of [[bensin95,decimal(r.euro95_eur_l)],[diesel,decimal(r.diesel_eur_l)]]){
+    requireThat(eur>0 && Math.abs(local-eur*fx)<=0.02,"SEK/l stemmer ikke med dokumentert EUR/l og kurs");
+  }
+  return swedishRows({source:"eu_bulletin_via_fuel_prices_eu",currency:"SEK",unit:"liter",
+    taxes_included:true,price_date:r.week,bensin95,diesel},now);
 }
