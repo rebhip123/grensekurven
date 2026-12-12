@@ -78,10 +78,12 @@ export function planImport(incoming, existing, now = Date.now()) {
       (row.country==="SE" && row.currency==="SEK" && ["eu_weekly_oil_bulletin","eu_bulletin_via_fuel_prices_eu"].includes(row.source))) &&
       ["bensin95","diesel"].includes(row.fuel) && typeof row.price==="number" && Number.isFinite(row.price) &&
       row.price>=5 && row.price<=60 && dateValid(row.price_date,now),"Ugyldig importpost");
-    const same=existing.filter(r=>r.is_average===true && r.country===row.country && r.fuel===row.fuel && r.source===row.source);
+    const allNational=existing.filter(r=>r.is_average===true && r.country===row.country && r.fuel===row.fuel);
+    const same=allNational.filter(r=>r.source===row.source);
+    const otherSourceSameDate=allNational.some(r=>r.source!==row.source && String(r.price_date).slice(0,10)===row.price_date);
     const matches=same.filter(r=>String(r.price_date).slice(0,10)===row.price_date);
     const newer=same.some(r=>String(r.price_date).slice(0,10)>row.price_date);
-    const action = matches.length>1 ? "review_duplicate" : newer ? "skip_older" :
+    const action = otherSourceSameDate ? "review_source_conflict" : matches.length>1 ? "review_duplicate" : newer ? "skip_older" :
       matches.length===1 ? (Number(matches[0].price)===row.price && matches[0].currency===row.currency ? "unchanged" : "review_revision") : "create";
     return {action,row};
   });
