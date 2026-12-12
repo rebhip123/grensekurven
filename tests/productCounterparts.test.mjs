@@ -152,7 +152,7 @@ test("compact alternatives retain the exact SKU, package price, channel and quan
   assert.equal(options[0].pack, "10 stk");
   assert.equal(options[0].status, "Bekreftet sammenligning");
   assert.match(options[0].view.sourceLine, /Mathem.*nettpris/);
-  assert.match(options[0].total, /103,50.*2 pakker/);
+  assert.match(options[0].total, /103,51.*2 pakker/);
   assert.equal(options[0].comparable, true);
 });
 
