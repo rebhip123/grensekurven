@@ -91,7 +91,7 @@ export default function ShoppingTripEstimate({ groceries, totalRows, rate }) {
         <button type="button" onClick={remove} className="min-h-[44px] px-2 text-xs font-semibold text-slate-600">Fjern</button>
       </div>
       <TripControls key={selection.fuel+":"+selection.liters} groceries={groceries} totalRows={totalRows} rate={rate} selection={selection}/>
-      {!stored && <p role="status" className="text-xs text-slate-600">Valget er bare tilgjengelig på denne siden.</p>}
+      {!stored && <p role="status" className="text-xs text-slate-600">Kunne ikke lagre drivstoffvalget på denne enheten.</p>}
     </>}
   </section>;
 }

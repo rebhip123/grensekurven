@@ -5,6 +5,10 @@ on:
       - 'src/pages/Fuel.jsx'
       - 'src/pages/ShoppingList.jsx'
       - 'src/lib/fuelView.js'
+      - 'src/lib/fuelSelection.js'
+      - 'src/lib/sessionExit.js'
+      - 'base44/functions/syncFuelPrices/**'
+      - 'scripts/verify-fuel-eu.ts'
       - 'src/lib/tripEstimate.js'
       - 'src/components/Fuel*'
       - 'src/components/shopping/ShoppingTripEstimate.jsx'
@@ -60,3 +64,8 @@ jobs:
           cat /tmp/sweden-fuel-review.json
       - name: Validate both countries together, no database
         run: node scripts/fuel-import-preview.mjs --sweden /tmp/sweden-fuel-review.json
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify Base44-compatible EU adapter against Python source result
+        run: deno run --no-check --allow-net=energy.ec.europa.eu,www.ecb.europa.eu --allow-read=/tmp/sweden-fuel-review.json scripts/verify-fuel-eu.ts /tmp/sweden-fuel-review.json

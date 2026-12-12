@@ -1,4 +1,5 @@
-// One fuel selection per authenticated account and browser tab, separate from groceries.
+// One fuel selection per authenticated account and device, separate from groceries.
+// Clear on logout or rejected session; migrate old tab-scoped selection on read.
 const PREFIX="grensekurven-fuel:";
 export function fuelSelection(fuel, liters) {
   if (!["bensin95","diesel"].includes(fuel)) return null;
@@ -20,18 +21,25 @@ export function fuelSelectionPath(path, selection) {
 }
 export function readFuelSelection(userId) {
   if(!userId)return null;
-  try {const v=JSON.parse(sessionStorage.getItem(PREFIX+userId));return fuelSelection(v?.fuel,v?.liters)}catch{return null}
+  const key=PREFIX+userId;
+  let current=null;
+  try {const v=JSON.parse(localStorage.getItem(key));current=fuelSelection(v?.fuel,v?.liters)}catch{}
+  if(current)return current;
+  try {const v=JSON.parse(sessionStorage.getItem(key));const previous=fuelSelection(v?.fuel,v?.liters);
+    if(previous)saveFuelSelection(userId,previous);
+    return previous;
+  }catch{return null}
 }
 export function saveFuelSelection(userId, selection) {
   if(!userId)return false;
   try{
-    if(selection===null){sessionStorage.removeItem(PREFIX+userId);return true}
+    if(selection===null){localStorage.removeItem(PREFIX+userId);try{sessionStorage.removeItem(PREFIX+userId)}catch{}return true}
     const v=fuelSelection(selection?.fuel,selection?.liters);
     if(!v)return false;
-    sessionStorage.setItem(PREFIX+userId,JSON.stringify(v));return true;
+    localStorage.setItem(PREFIX+userId,JSON.stringify(v));try{sessionStorage.removeItem(PREFIX+userId)}catch{}return true;
   }catch{return false}
 }
 export function clearFuelSelections(){
-  try{const keys=[];for(let i=0;i<sessionStorage.length;i++){const k=sessionStorage.key(i);if(k?.startsWith(PREFIX))keys.push(k)}
-  keys.forEach(k=>sessionStorage.removeItem(k))}catch{}
+  for(const name of ["localStorage","sessionStorage"]){try{const storage=globalThis[name];const keys=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k?.startsWith(PREFIX))keys.push(k)}
+  keys.forEach(k=>storage.removeItem(k))}catch{}}
 }
