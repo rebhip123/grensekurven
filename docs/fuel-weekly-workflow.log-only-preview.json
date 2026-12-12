@@ -1,0 +1,47 @@
+{
+  "name": "Ukentlig drivstoffoppdatering",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * 5",
+      "one_time_date": null,
+      "timezone": "Europe/Oslo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Ukentlig nasjonal drivstoffoppdatering, fredag kl. 07 norsk tid. Før aktivering: preview, FUEL_SYNC_ENABLED=false. Resultat og avvik leses i arbeidsflytens kjørelogg. Ingen e-post.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "ukentlig_drivstoffoppdatering",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "hent_drivstoff": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncFuelPrices",
+            "args": {
+              "mode": "preview"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Hent drivstoffpriser",
+            "description": "Preview – ingen skriving"
+          }
+        }
+      }
+    ]
+  }
+}

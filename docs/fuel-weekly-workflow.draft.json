@@ -19,5 +19,5 @@
     "cost and quota confirmed",
     "explicit activation approval"
   ],
-  "failure_handling": "Stop on error or review_required; inspect history and actual rows before manual retry. No overlapping invocations."
+  "failure_handling": "Inspect workflow activity log and backend logs on error or review_required; no email step. Never retry uncertain writes without checking actual records. No overlapping invocations."
 }

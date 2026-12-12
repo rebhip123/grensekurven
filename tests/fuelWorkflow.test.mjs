@@ -32,3 +32,15 @@ test("fuel alert failure does not report email sent",async()=>{
  assert.equal(r.body.notify_reason,"email_failed");
  assert.equal(r.body.sync_status,"review_required");
 });
+
+test("proposed fuel workflow is log-only, preview, weekly and contains no email call",()=>{
+ const draft=JSON.parse(readFileSync(new URL("../docs/fuel-weekly-workflow.log-only-preview.json",import.meta.url),"utf8"));
+ assert.equal(draft.trigger.config.cron_expression,"0 7 * * 5");
+ assert.equal(draft.trigger.config.timezone,"Europe/Oslo");
+ assert.equal(draft.definition.do.length,1);
+ const step=draft.definition.do[0].hent_drivstoff;
+ assert.equal(step.with.function_name,"syncFuelPrices");
+ assert.deepEqual(step.with.args,{mode:"preview"});
+ assert.equal(step.then,"end");
+ assert.equal(JSON.stringify(draft.definition).includes("notifySyncError"),false);
+});
