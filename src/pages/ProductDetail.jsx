@@ -38,6 +38,8 @@ import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
 import PriceSide from "@/components/product/PriceSide";
+import ProductPackOptions from "@/components/product/ProductPackOptions";
+import { productPackOptions } from "@/lib/productPackOptions";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -346,6 +348,8 @@ export default function ProductDetail() {
           </p>
         )}
       </div>
+
+      <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
 
       {/* Egen norsk pris, valgfritt felt */}
       {personalAllowed && (
