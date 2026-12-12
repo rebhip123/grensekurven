@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseSsb, fetchSsb, swedishRows, planImport, monthEnd } from "../base44/shared/fuelImport.js";
+const now=Date.parse("2026-12-12T12:00:00Z");
+// Synthetic response, not actual SSB prices. Time is deliberately first.
+const fixture={class:"dataset",id:["Tid","PetroleumProd","ContentsCode"],size:[2,2,1],
+  dimension:{Tid:{category:{index:{"2026M09":0,"2026M10":1}}},
+    PetroleumProd:{category:{index:{"035":0,"031":1}}},
+    ContentsCode:{category:{index:{Priser:0}}}},value:[19,20,21,22]};
+test("SSB maps dimension order, product codes and month-end correctly",()=>{
+  const rows=parseSsb(fixture,now);
+  assert.deepEqual(rows.map(r=>[r.fuel,r.price,r.price_date,r.currency]),[
+    ["bensin95",22,"2026-10-31","NOK"],["diesel",21,"2026-10-31","NOK"]]);
+  assert.equal(monthEnd("2024M02"),"2024-02-29");
+});
+test("reject missing latest values, old month, wrong series and invalid units of magnitude",()=>{
+  for(const input of [{...fixture,value:[19,20,null,22]},{...fixture,value:[19,20,21000,22]},
+    {...fixture,dimension:{...fixture.dimension,ContentsCode:{category:{index:{Other:0}}}}}])
+    assert.throws(()=>parseSsb(input,now));
+  assert.throws(()=>parseSsb(fixture,Date.parse("2027-03-01")));
+});
+test("SSB fetch uses explicit source and fails closed on HTTP error",async()=>{
+  const rows=await fetchSsb(async url=>{
+    assert.equal(url.hostname,"data.ssb.no");
+    assert.equal(url.searchParams.get("valueCodes[PetroleumProd]"),"031,035");
+    return {ok:true,json:async()=>fixture};
+  },now);
+  assert.equal(rows.length,2);
+  await assert.rejects(fetchSsb(async()=>({ok:false,status:503}),now));
+});
+const input={source:"eu_weekly_oil_bulletin",currency:"SEK",unit:"liter",taxes_included:true,
+  price_date:"2026-12-07",bensin95:17,diesel:19};
+test("Swedish staging rejects EUR, wrong unit, tax-exclusive data and invalid week",()=>{
+  assert.equal(swedishRows(input,now).length,2);
+  for(const invalid of [{currency:"EUR"},{unit:"1000l"},{taxes_included:false},{price_date:"2026-12-08"},{price_date:"2026-11-02"},{diesel:null}])
+    assert.throws(()=>swedishRows({...input,...invalid},now));
+});
+test("import is idempotent, never edits local reports, and flags revisions",()=>{
+  const rows=parseSsb(fixture,now);
+  const [row]=rows;
+  assert.equal(planImport(rows,[{...row,is_average:false}])[0].action,"create");
+  assert.equal(planImport(rows,[row])[0].action,"unchanged");
+  assert.equal(planImport(rows,[{...row,price:20}])[0].action,"review_revision");
+  assert.equal(planImport(rows,[{...row,price_date:"2026-11-30"}])[0].action,"skip_older");
+  assert.equal(planImport(rows,[row,row])[0].action,"review_duplicate");
+  assert.throws(()=>planImport([row,row],[]));
+  assert.throws(()=>planImport([{...row,is_average:false}],[]));
+});
