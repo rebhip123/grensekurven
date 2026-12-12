@@ -68,4 +68,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Verify Base44-compatible EU adapter against Python source result
-        run: deno run --no-check --allow-net=energy.ec.europa.eu,www.ecb.europa.eu --allow-read=/tmp/sweden-fuel-review.json scripts/verify-fuel-eu.ts /tmp/sweden-fuel-review.json
+        run: deno run --node-modules-dir=none --no-check --allow-net=energy.ec.europa.eu,www.ecb.europa.eu --allow-read=/tmp/sweden-fuel-review.json scripts/verify-fuel-eu.ts /tmp/sweden-fuel-review.json
