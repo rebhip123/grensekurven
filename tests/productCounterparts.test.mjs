@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankProductCounterparts } from "../src/lib/productCounterparts.js";
-import { rateRow } from "./helpers.mjs";
+import { rankProductCounterparts, indexApprovedMatches } from "../src/lib/productCounterparts.js";
+import { rateRow, memoryClient } from "./helpers.mjs";
+import { buildShoppingRows, savingTotals, swedishEstimate } from "../src/lib/shopping.js";
+import { loadListSummary } from "../src/lib/homeListSummary.js";
 
 const no = { id: "no", country: "NO", quantity: 10, unit: "stk" };
 const small = { id: "small", country: "SE", quantity: 10, unit: "stk" };
@@ -67,4 +69,74 @@ test("missing match returns no counterpart and duplicate matches are deduplicate
   const a = args();
   assert.deepEqual(rankProductCounterparts({ ...a, matches: [] }), []);
   assert.equal(rankProductCounterparts({ ...a, matches: [...a.matches, match(small, { id: "duplicate" })] }).length, 2);
+});
+
+test("quantity-aware ranking does not apply a bundle to the wrong number of packs", () => {
+  const a = args();
+  a.otherObs[1] = price(large, 180, { price_type: "multiprice", price_basis: "bundle", min_packages: 3 });
+  const four = rankProductCounterparts({ ...a, packages: 4 });
+  assert.equal(four[0].other.id, "small");
+  const eight = rankProductCounterparts({ ...a, packages: 8 });
+  assert.equal(eight[0].other.id, "large");
+  assert.equal(eight[0].otherPackages, 3);
+});
+
+function shoppingFixture() {
+  const a = args();
+  return {
+    products: Object.fromEntries([a.product, ...a.others].map(p => [p.id, p])),
+    observations: Object.fromEntries([...a.obs, ...a.otherObs].map(p => [p.product_id, [p]])),
+    matches: a.matches,
+    rate: a.rate,
+  };
+}
+
+test("shopping selects the same SKU in either order and separates reference saving from actual outlay", () => {
+  const a = shoppingFixture();
+  for (const matches of [a.matches, [...a.matches].reverse()]) {
+    const item = { id: "item", product_id: "no", quantity: 1 };
+    const [row] = buildShoppingRows([item], a.products, a.observations, indexApprovedMatches(matches), a.rate);
+    assert.equal(row.seProduct.id, "large");
+    assert.equal(row.item.product_id, "no");
+    assert.equal(row.sePackages, 1);
+    assert.equal(row.seAmount.qty, 36);
+    assert.equal(row.selectedAmount.qty, 10);
+    assert.equal(row.seReferenceCost, 38.75);
+    assert.ok(Math.abs(row.seCost - 139.5117) < 0.0001);
+    assert.equal(savingTotals([row]).saving, 25.15);
+    assert.ok(Math.abs(swedishEstimate([row]).estimate - 139.5117) < 0.0001);
+    assert.ok(row.extraNote.includes("26"));
+  }
+});
+
+test("explicit amount uses whole opposite packs; saved Swedish SKU stays fixed", () => {
+  const a = shoppingFixture();
+  const rows = buildShoppingRows([
+    { id: "item1", product_id: "no", quantity: 1, desired_quantity: 40, desired_unit: "stk" },
+    { id: "item2", product_id: "small", quantity: 2 },
+  ], a.products, a.observations, indexApprovedMatches(a.matches), a.rate);
+  assert.equal(rows[0].seProduct.id, "large");
+  assert.equal(rows[0].sePackages, 2);
+  assert.equal(rows[0].seAmount.qty, 72);
+  assert.equal(rows[0].selectedAmount.qty, 40);
+  assert.equal(rows[1].seProduct.id, "small");
+  assert.equal(rows[1].sePackages, 2);
+});
+
+test("home summary loads every match and price page and agrees with shopping calculations", async () => {
+  const a = shoppingFixture();
+  const item = { id: "item", list_id: "list", product_id: "no", quantity: 1 };
+  const { entities } = memoryClient({
+    ShoppingLists: [{ id: "list", created_by_id: "user" }],
+    ShoppingListItems: [item],
+    Products: Object.values(a.products),
+    ProductMatches: a.matches,
+    PriceObservations: Object.values(a.observations).flat(),
+    ExchangeRates: [a.rate],
+  }, 1);
+  const result = await loadListSummary(entities, "user");
+  assert.equal(result.raw.matchByProduct.no.length, 2);
+  assert.equal(result.summary.compared, 1);
+  assert.equal(result.summary.saving, 25.15);
+  assert.ok(Math.abs(result.summary.estimate - 139.5117) < 0.0001);
 });
