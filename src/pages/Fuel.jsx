@@ -108,6 +108,7 @@ export default function Fuel() {
             {[no,se].filter(Boolean).map(r => { const s = sourceInfo(r); return <p key={r.country}>{COUNTRIES[r.country]}: {s.url ? <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label} · {s.period} · {fmtDate(r.price_date)}</p>; })}
             <p>{rateStatusLine(rate)}</p>
             <p>Offisielle datakilder: <a className="underline" href="https://www.ssb.no/statbank/table/09654/" target="_blank" rel="noreferrer">SSB 09654</a> (CC BY 4.0) · <a className="underline" href="https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en" target="_blank" rel="noreferrer">EU Weekly Oil Bulletin</a> · <a className="underline" href="https://www.norges-bank.no/tema/statistikk/apne-data/" target="_blank" rel="noreferrer">Norges Bank</a>.</p>
+            {se?.source === "eu_bulletin_via_fuel_prices_eu" && <p>EU Weekly Oil Bulletin, EU-kommisjonen; bearbeidet av <a className="underline" href="https://www.fuel-prices.eu/research/#d1" target="_blank" rel="noreferrer">fuel-prices.eu (D1)</a>, <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. EUR/l er omregnet til SEK/l med historisk ECB-kurs i kilden.</p>}
             <p>Statistikkperioder kan være ulike. Grensekurven beregner estimatet i NOK, ikke en bekreftet pumpepris.</p>
           </div>
         </details>
