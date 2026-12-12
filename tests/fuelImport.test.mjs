@@ -54,6 +54,7 @@ test("D1 CSV selects newest Swedish week, checks SEK values and retains intermed
   const rows=parseSwedishD1Csv([d1Header,d1Row,d1Older,"# Source: test fixture"].join("\n"),now);
   assert.deepEqual(rows.map(r=>[r.price,r.source,r.price_date]),[[17.6,"eu_bulletin_via_fuel_prices_eu","2026-12-07"],[19.8,"eu_bulletin_via_fuel_prices_eu","2026-12-07"]]);
   assert.equal(planImport(rows,[],now)[0].action,"create");
+  assert.equal(planImport(rows,[{...rows[0],source:"eu_weekly_oil_bulletin"}],now)[0].action,"review_source_conflict");
 });
 test("D1 CSV fails closed for conflicting, future, incomplete, stale or inconsistent input",()=>{
   const invalid=[
