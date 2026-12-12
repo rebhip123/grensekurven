@@ -50,8 +50,8 @@ test("add fuel action is independent of grocery count and present before list cr
   const component=readFileSync(new URL("../src/components/shopping/ShoppingTripEstimate.jsx",import.meta.url),"utf8");
   const page=readFileSync(new URL("../src/pages/ShoppingList.jsx",import.meta.url),"utf8");
   assert.match(component,/Legg til drivstoff/);
-  assert.match(component,/setAdded\(true\)/);
-  assert.match(component,/setAdded\(false\)/);
+  assert.match(component,/<Link to="\/drivstoff"/);
+  assert.match(component,/onClick=\{remove\}/);
   assert.doesNotMatch(component,/if\s*\(!groceries\?\.count\)\s*return null/);
   assert.match(page,/<ShoppingTripEstimate groceries=\{null\} totalRows=\{0\}/);
   assert.match(page,/<ShoppingTripEstimate key=\{list.id\}/);
