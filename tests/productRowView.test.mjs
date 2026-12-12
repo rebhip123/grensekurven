@@ -281,3 +281,21 @@ test("enkeltkort merker veiledende grunnlag og svenske nettpriser korrekt", asyn
     assert.match(render(online), /Norsk sammenligningspris mangler/);
   });
 });
+
+
+test("search picks the same confirmed lower unit price regardless of approved match order", () => {
+  const small = {...SE, quantity: 10, unit: "stk", package_label: "10 stk"};
+  const large = {...small, id: "se36", quantity: 36, package_label: "36 stk"};
+  const product = {...NO, quantity: 10, unit: "stk", package_label: "10 stk"};
+  const matches = [{id:"m1",status:"approved",no_product_id:product.id,se_product_id:small.id},{id:"m2",status:"approved",no_product_id:product.id,se_product_id:large.id}];
+  const prices = [seObs(54.42,{price_basis:"package"}),seObs(146.70,{id:"large-price",product_id:large.id,price_basis:"package"})];
+  for(const ordered of [matches,[...matches].reverse()]) {
+    const vm = row({product,observations:[noObs(63.9,{price_basis:"package"})],related_products:[small,large],related_observations:prices,matches:ordered,rate:95.1});
+    assert.equal(vm.pair.se.product.id,"se36");
+    assert.equal(vm.pair.se.packageLabel,"36 stk");
+    assert.equal(vm.status,"ok");
+    assert.equal(vm.saving.pct,39);
+  }
+  const vm = row({product,observations:[noObs(63.9,{price_basis:"package"})],related_products:[small,large],related_observations:[prices[0],{...prices[1],confirmed_at:daysAgo(12)}],matches,rate:95.1});
+  assert.equal(vm.pair.se.product.id,small.id);
+});

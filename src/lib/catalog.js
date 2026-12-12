@@ -1,6 +1,5 @@
 import {
   priceInfo,
-  comparePair,
   perPackagePrice,
   bundlePrice,
   seToNok,
@@ -22,6 +21,7 @@ import {
   withoutBrandDifference,
 } from "./comparisonPreview.js";
 import { pairAssessment } from "./pairAssessments.js";
+import { indexApprovedMatches, rankProductCounterparts } from "./productCounterparts.js";
 import { isOnlinePrice, priceNoticeFor, priceSourceLine } from "./priceLabels.js";
 
 // Slår sammen sidene som er lastet inn (første side + «Vis flere»), slik at
@@ -164,40 +164,28 @@ export function buildCatalogRows(data) {
   );
   const grouped = {};
   for (const obs of observations) (grouped[obs.product_id] ||= []).push(obs);
+  const indexed = indexApprovedMatches(data.matches);
   return (data.items || []).map((product) => {
     const own = priceInfo(grouped[product.id] || [], product.country, {
       rate: data.rate,
     });
     const display = own.preview;
-    const match = (data.matches || []).find(
-      (m) =>
-        m.status === "approved" &&
-        [m.no_product_id, m.se_product_id].includes(product.id),
-    );
-    const other = match
-      ? products.get(
-          product.country === "SE" ? match.no_product_id : match.se_product_id,
-        )
-      : null;
+    const matches = indexed[product.id] || [];
+    const ids = [...new Set(matches.map(m => product.country === "NO" ? m.se_product_id : m.no_product_id))];
+    const selected = rankProductCounterparts({
+      product, obs: grouped[product.id] || [],
+      others: ids.map(id => products.get(id)).filter(Boolean),
+      otherObs: ids.flatMap(id => grouped[id] || []),
+      matches, rate: data.rate,
+    })[0];
+    const match = selected?.match;
+    const other = selected?.other || null;
     const otherInfo = other
-      ? priceInfo(grouped[other.id] || [], other.country, {
-          rate: data.rate,
-        })
+      ? priceInfo(selected.counterpartPrices, other.country, { rate: data.rate, packages: selected.otherPackages ?? 1 })
       : null;
     const noProduct = product.country === "NO" ? product : other;
     const seProduct = product.country === "SE" ? product : other;
-    const comparison = other
-      ? comparePair(
-          product.country === "NO" ? own : otherInfo,
-          product.country === "SE" ? own : otherInfo,
-          {
-            noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
-            seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
-            noUncertain: !!noProduct?.package_uncertain,
-            seUncertain: !!seProduct?.package_uncertain,
-          },
-        )
-      : { status: "missing" };
+    const comparison = selected?.comparison || { status: "missing" };
     // Enhetsprisene i NOK for begge sider av vareparet.
     const infoFor = (country) =>
       (product.country === country ? own : otherInfo) || null;
@@ -207,13 +195,13 @@ export function buildCatalogRows(data) {
       noUnitInfo?.nok,
       noUnitInfo?.obs,
       { qty: noProduct?.quantity, unit: noProduct?.unit },
-      !!noProduct?.package_uncertain,
+      !!(noProduct?.package_uncertain || noProduct?.is_variant_group),
     );
     const seUnit = sideUnitPrice(
       seUnitInfo?.nok,
       seUnitInfo?.obs,
       { qty: seProduct?.quantity, unit: seProduct?.unit },
-      !!seProduct?.package_uncertain,
+      !!(seProduct?.package_uncertain || seProduct?.is_variant_group),
     );
     const multiple = Number(display?.min_packages) > 1;
     const displayPrice = multiple
