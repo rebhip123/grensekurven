@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSsb, fetchSsb, swedishRows, planImport, monthEnd } from "../base44/shared/fuelImport.js";
+import { parseSsb, fetchSsb, swedishRows, planImport, monthEnd, parseSwedishD1Csv } from "../base44/shared/fuelImport.js";
 const now=Date.parse("2026-12-12T12:00:00Z");
 // Synthetic response, not actual SSB prices. Time is deliberately first.
 const fixture={class:"dataset",id:["Tid","PetroleumProd","ContentsCode"],size:[2,2,1],
@@ -45,4 +45,26 @@ test("import is idempotent, never edits local reports, and flags revisions",()=>
   assert.equal(planImport(rows,[row,row],now)[0].action,"review_duplicate");
   assert.throws(()=>planImport([row,row],[],now));
   assert.throws(()=>planImport([{...row,is_average:false}],[],now));
+});
+
+const d1Header="country_code,country_name,week,in_eu,euro95_eur_l,diesel_eur_l,currency,eur_rate,eur_rate_date,euro95_local_l,diesel_local_l";
+const d1Row="SE,Sweden,2026-12-07,true,1.600,1.800,SEK,11.0,2026-12-07,17.600,19.800";
+const d1Older="SE,Sweden,2026-11-30,true,1.500,1.700,SEK,11.0,2026-11-30,16.500,18.700";
+test("D1 CSV selects newest Swedish week, checks SEK values and retains intermediary source",()=>{
+  const rows=parseSwedishD1Csv([d1Header,d1Row,d1Older,"# Source: test fixture"].join("\n"),now);
+  assert.deepEqual(rows.map(r=>[r.price,r.source,r.price_date]),[[17.6,"eu_bulletin_via_fuel_prices_eu","2026-12-07"],[19.8,"eu_bulletin_via_fuel_prices_eu","2026-12-07"]]);
+  assert.equal(planImport(rows,[],now)[0].action,"create");
+});
+test("D1 CSV fails closed for conflicting, future, incomplete, stale or inconsistent input",()=>{
+  const invalid=[
+    [d1Header,d1Row,d1Row],
+    [d1Header,d1Row.replace("SEK","EUR")],
+    [d1Header,d1Row.replace("19.800","19800")],
+    [d1Header,d1Row.replace("17.600","")],
+    [d1Header,d1Row.replace("2026-12-07","2026-12-14")],
+    [d1Header,d1Row.replace("SE,Sweden","DK,Denmark")],
+    [d1Header,d1Row.replace("2026-12-07,17.600","2026-12-08,17.600")],
+    [d1Header,d1Row.replaceAll("2026-12-07","2026-11-02")]
+  ];
+  for(const lines of invalid)assert.throws(()=>parseSwedishD1Csv(lines.join("\n"),now));
 });
