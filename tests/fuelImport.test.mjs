@@ -38,11 +38,11 @@ test("Swedish staging rejects EUR, wrong unit, tax-exclusive data and invalid we
 test("import is idempotent, never edits local reports, and flags revisions",()=>{
   const rows=parseSsb(fixture,now);
   const [row]=rows;
-  assert.equal(planImport(rows,[{...row,is_average:false}])[0].action,"create");
-  assert.equal(planImport(rows,[row])[0].action,"unchanged");
-  assert.equal(planImport(rows,[{...row,price:20}])[0].action,"review_revision");
-  assert.equal(planImport(rows,[{...row,price_date:"2026-11-30"}])[0].action,"skip_older");
-  assert.equal(planImport(rows,[row,row])[0].action,"review_duplicate");
-  assert.throws(()=>planImport([row,row],[]));
-  assert.throws(()=>planImport([{...row,is_average:false}],[]));
+  assert.equal(planImport(rows,[{...row,is_average:false}],now)[0].action,"create");
+  assert.equal(planImport(rows,[row],now)[0].action,"unchanged");
+  assert.equal(planImport(rows,[{...row,price:20}],now)[0].action,"review_revision");
+  assert.equal(planImport(rows,[{...row,price_date:"2026-11-30"}],now)[0].action,"skip_older");
+  assert.equal(planImport(rows,[row,row],now)[0].action,"review_duplicate");
+  assert.throws(()=>planImport([row,row],[],now));
+  assert.throws(()=>planImport([{...row,is_average:false}],[],now));
 });
