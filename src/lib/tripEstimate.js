@@ -10,6 +10,7 @@ export function tripEstimate({ groceries, totalRows, no, se, rate, liters, extra
       groceries.count<1 || groceries.count>totalRows || !Number.isFinite(groceries.saving)) return null;
   if (!eligibleSource(no) || !eligibleSource(se) || rateGuard(rate,new Date(now)).key!=="valid") return null;
   if (!Number.isFinite(extraCost) || extraCost<0 || extraCost>100000) return null;
+  if (typeof liters!=="number" || !Number.isFinite(liters) || liters<1 || liters>200) return null;
   const fuel=nationalEstimate(no,se,rate,liters,now);
   if (!fuel) return null;
   return { grocerySaving:round(groceries.saving), fuelSaving:round(fuel.difference),
