@@ -1,3 +1,6 @@
+import { colaPack, colaLabel } from "@/lib/colaPacks";
+import { unitDiffText } from "@/lib/pricing";
+import ColaPacks from "@/components/product/ColaPacks";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -243,18 +246,16 @@ export default function ProductDetail() {
     product: seProduct,
     rate,
   });
-  return (
-    <div className="px-4 pt-4">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
-      >
-        <ArrowLeft size={16} /> Tilbake
-      </button>
-
-      {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
-      <ProductHero product={product} />
-
+  const noPack = colaPack(noProduct);
+  const sePack = colaPack(seProduct);
+  const compact = relation && noPack && !noPack.shared && noPack.variant === sePack?.variant &&
+    comparison.status === "ok" && comparison.unit === "l" &&
+    [noView, seView].every(v => v.unitText && !v.statusText) &&
+    [noInfo, seInfo].every(({ obs }) => obs?.price_type === "regular" &&
+      obs.price_basis === "package" && !(obs.min_packages > 1) && !obs.is_demo &&
+      !obs.membership_required && !obs.max_packages && !obs.conditions);
+  const details = (
+    <>
       {/* Vareparet: begge varer med merke, navn og pakning */}
       <PairSummary
         relation={relation}
@@ -292,6 +293,44 @@ export default function ProductDetail() {
           rate={rate}
         />
       </section>
+
+    </>
+  );
+  return (
+    <div className="px-4 pt-4">
+      <button
+        onClick={() => navigate(-1)}
+        className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
+      >
+        <ArrowLeft size={16} /> Tilbake
+      </button>
+
+      {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
+      <ProductHero product={product} />
+      <ColaPacks key={product.id} product={product} rate={rate} />
+
+      {compact ? (
+        <section className="mt-3 rounded-2xl border bg-white p-3 text-sm">
+          <div className="grid grid-cols-2 gap-2">
+            {[[noView, noPack], [seView, sePack]].map(([view, pack]) => (
+              <div key={view.label} className="min-w-0 break-words">
+                <strong>{view.label}</strong>
+                <p>{colaLabel(pack)}</p>
+                <p className="font-bold">{view.unitText}</p>
+                <p>{view.amountText}{view.amountSuffix}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 rounded-xl bg-emerald-50 p-2 font-bold text-emerald-900">
+            {unitDiffText(comparison)}
+          </p>
+          <p className="mt-1 text-xs">{relation.label} · Uten pant</p>
+          <details>
+            <summary className="cursor-pointer py-3 font-semibold text-[#165D39]">Vis prisdetaljer</summary>
+            {details}
+          </details>
+        </section>
+      ) : details}
 
       {/* Antall og legg i handleliste, tidlig */}
       <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">

@@ -1,3 +1,5 @@
+import { colaGroups, colaLabel, colaPack } from "@/lib/colaPacks";
+import ProductThumb from "@/components/ProductThumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
@@ -15,6 +17,9 @@ import ProductRow from "@/components/ProductRow";
 import CategoryIcon from "@/components/CategoryIcon";
 import { rateStatusLine } from "@/lib/pricing";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
+
+// Reuse the expansion state only for the same cached search page on Back.
+const expanded = new WeakMap();
 
 const PAGE_SIZE = 24;
 
@@ -257,13 +262,52 @@ export default function Search() {
         </p>
       )}
       <div className="mt-3 space-y-3">
-        {rows.map((vm) => (
-          <ProductRow
-            key={vm.product.id}
-            vm={vm}
-            onClick={() => openProduct(vm.product.id)}
-          />
-        ))}
+        {colaGroups(rows).map(({ variant, items }) => {
+          const first = items[0];
+          if (items.length === 1) return (
+            <ProductRow key={first.product.id} vm={first} onClick={() => openProduct(first.product.id)} />
+          );
+          const page = pages[0];
+          const example = items.find(vm => vm.status === "ok" && vm.unitText &&
+            vm.display?.price_type === "regular" && !vm.priceNotice &&
+            !vm.conditions?.length && vm.display.price_basis === "package");
+          return (
+            <details key={filterKey + variant} className="rounded-2xl border bg-white p-3"
+              open={expanded.get(page)?.has(variant) || false}
+              onToggle={event => {
+                const active = expanded.get(page) || new Set();
+                if (event.currentTarget.open) active.add(variant);
+                else active.delete(variant);
+                expanded.set(page, active);
+              }}>
+              <summary className="cursor-pointer text-[#165D39]">
+                <span className="inline-flex max-w-full items-center gap-3 align-middle">
+                  <ProductThumb product={first.product} size={44} alt="" />
+                  <span><strong className="block">Coca-Cola {variant}</strong>
+                    {example && <span className="block text-sm text-slate-800">
+                      {colaLabel(colaPack(example.product))} · {example.unitText}
+                    </span>}
+                    <span className="text-sm">{items.length} treff · Se pakninger</span>
+                  </span>
+                </span>
+              </summary>
+              {items.map(vm => (
+                <button type="button" key={vm.product.id} onClick={() => openProduct(vm.product.id)}
+                  className="mt-2 block w-full border-t py-2 text-left text-sm">
+                  <span className="flex flex-wrap justify-between gap-1 font-bold">
+                    <span>{colaLabel(colaPack(vm.product))}</span>
+                    <span>{vm.priceText}{vm.amountSuffix}</span>
+                  </span>
+                  <span className="block">{vm.sourceLine}</span>
+                  {vm.priceTypeLine && <span className="block">{vm.priceTypeLine}</span>}
+                  {vm.conditions?.length > 0 && <span className="block">{vm.conditions.join(" · ")}</span>}
+                  {vm.priceNotice && <span className="block">{vm.priceNotice}</span>}
+                  {vm.unitText && <span className="block text-[#165D39]">{vm.unitText}</span>}
+                </button>
+              ))}
+            </details>
+          );
+        })}
       </div>
       {loading && !rows.length && (
         <p className="py-8 text-center text-sm text-slate-400" role="status">
