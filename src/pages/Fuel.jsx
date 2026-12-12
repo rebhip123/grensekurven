@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Fuel as FuelIcon, Plus } from "lucide-react";
-import { formatKr, fmtDate, rateStatusLine } from "@/lib/pricing";
-import { nationalPrice, averageUsable, nationalEstimate, priceInNok, localPrices, orderLocal, observedLabel, sourceInfo } from "@/lib/fuelView";
+import { formatKr, rateStatusLine } from "@/lib/pricing";
+import { nationalPrice, averageUsable, nationalEstimate, priceInNok, localPrices, orderLocal, observedLabel, sourceInfo, fuelPeriodLabel } from "@/lib/fuelView";
 import { rateGuard } from "../../base44/shared/pricePolicy.js";
 import FuelReportForm from "@/components/FuelReportForm";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -25,7 +25,7 @@ function NationalCard({ country, row, rate, now }) {
         <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{money(nok ?? row.price)} <span className="text-[10px] font-medium">{nok == null ? row.currency : "NOK"}/l</span></p>
         {country === "SE" && nok != null && <p className="text-[11px] text-slate-500">{money(row.price)} SEK/l</p>}
         <p className="mt-1 break-words text-[11px] text-slate-600">{source.label} · {source.period}</p>
-        <p className="text-[11px] text-slate-500">{fmtDate(row.price_date)}</p>
+        <p className="text-[11px] text-slate-500">{fuelPeriodLabel(row)}</p>
         {stale && <p className="text-[11px] text-amber-800">For gammel / mangler kilde</p>}
       </> : <p className="mt-2 text-xs text-slate-500">Ingen pris ennå</p>}
     </div>
@@ -105,10 +105,10 @@ export default function Fuel() {
         <details className="rounded-xl border border-[#E5E0D5] bg-white p-3 text-xs text-slate-600">
           <summary className="cursor-pointer font-semibold text-slate-800">Priskilder og prisdatoer</summary>
           <div className="mt-2 space-y-2">
-            {[no,se].filter(Boolean).map(r => { const s = sourceInfo(r); return <p key={r.country}>{COUNTRIES[r.country]}: {s.url ? <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label} · {s.period} · {fmtDate(r.price_date)}</p>; })}
+            {[no,se].filter(Boolean).map(r => { const s = sourceInfo(r); return <p key={r.country}>{COUNTRIES[r.country]}: {s.url ? <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label} · {s.period} · {fuelPeriodLabel(r)}</p>; })}
             <p>{rateStatusLine(rate)}</p>
             <p>Offisielle datakilder: <a className="underline" href="https://www.ssb.no/statbank/table/09654/" target="_blank" rel="noreferrer">SSB 09654</a> (CC BY 4.0) · <a className="underline" href="https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en" target="_blank" rel="noreferrer">EU Weekly Oil Bulletin</a> · <a className="underline" href="https://www.norges-bank.no/tema/statistikk/apne-data/" target="_blank" rel="noreferrer">Norges Bank</a>.</p>
-            {se?.source === "eu_bulletin_via_fuel_prices_eu" && <p>EU Weekly Oil Bulletin, EU-kommisjonen; bearbeidet av <a className="underline" href="https://www.fuel-prices.eu/research/#d1" target="_blank" rel="noreferrer">fuel-prices.eu (D1)</a>, <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. EUR/l er omregnet til SEK/l med historisk ECB-kurs i kilden.</p>}
+            {se?.source === "eu_bulletin_via_fuel_prices_eu" && <p>EU Weekly Oil Bulletin, EU-kommisjonen; bearbeidet av <a className="underline" href="https://www.fuel-prices.eu/Sweden/sv" target="_blank" rel="noreferrer">fuel-prices.eu</a>, <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. EUR/l er omregnet til SEK/l med historisk valutakurs i kilden.</p>}
             <p>Statistikkperioder kan være ulike. Grensekurven beregner estimatet i NOK, ikke en bekreftet pumpepris.</p>
           </div>
         </details>
