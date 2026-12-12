@@ -1,0 +1,23 @@
+{
+  "name": "Ukentlig drivstoffoppdatering",
+  "status": "DRAFT_NOT_INSTALLED",
+  "schedule": {
+    "cron_expression": "0 7 * * 5",
+    "timezone": "Europe/Oslo"
+  },
+  "function_name": "syncFuelPrices",
+  "initial_validation_args": {
+    "mode": "preview"
+  },
+  "future_approved_args": {
+    "mode": "apply"
+  },
+  "enable_only_after": [
+    "isolated real database append and repeat test",
+    "production unchanged",
+    "scheduled invocation admin identity verified",
+    "cost and quota confirmed",
+    "explicit activation approval"
+  ],
+  "failure_handling": "Stop on error or review_required; inspect history and actual rows before manual retry. No overlapping invocations."
+}
