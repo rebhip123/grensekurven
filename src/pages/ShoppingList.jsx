@@ -348,6 +348,7 @@ export default function ShoppingList() {
           </p>
         )}
         <NoListCard creating={creating} onCreate={createList} />
+        <ShoppingTripEstimate groceries={null} totalRows={0} rate={rate} />
       </div>
     );
   }
