@@ -211,7 +211,7 @@ export default function ShoppingList() {
   }, [list]);
 
   useEffect(() => {
-    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
+    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 })
       .then((r) => setRate(r.items?.[0] || null))
       .catch(() => {});
   }, []);
