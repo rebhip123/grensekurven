@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Fuel } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { nationalPrice, sourceInfo } from "@/lib/fuelView";
+import { nationalPrice, sourceInfo, fuelPeriodLabel } from "@/lib/fuelView";
 import { tripEstimate } from "@/lib/tripEstimate";
-import { fmtDate, formatKr } from "@/lib/pricing";
+import { formatKr } from "@/lib/pricing";
 
 function numberInput(raw, emptyZero=false) {
   const text=String(raw).trim();
@@ -50,7 +50,7 @@ function TripControls({ groceries, totalRows, rate }) {
           <p className={"text-2xl font-bold "+(estimate.net>0?"text-[#165D39]":"text-slate-900")}>{formatKr(Math.abs(estimate.net),0)}</p>
           <p className="text-[11px] text-slate-500">Ikke en bekreftet totalbesparelse. {estimate.partial?"Varer uten sammenligning er utelatt.":""}</p>
         </div>
-        <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fmtDate(no.price_date)} / {sourceInfo(se).label} · {fmtDate(se.price_date)}</p>
+        <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fuelPeriodLabel(no)} / {sourceInfo(se).label} · {fuelPeriodLabel(se)}</p>
       </div>:<p className="text-xs text-slate-600">Estimat krever offisielle priser i begge land, gyldig valutakurs, 1–200 liter og gyldig reisekostnad.</p>}
     <Link to="/drivstoff" className="inline-block py-1 text-xs font-semibold text-[#165D39] underline">Drivstoffpriser og kilder</Link>
   </div>;
