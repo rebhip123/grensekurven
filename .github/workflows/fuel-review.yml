@@ -1,0 +1,40 @@
+name: Fuel review verification
+on:
+  pull_request:
+    paths:
+      - 'src/pages/Fuel.jsx'
+      - 'src/pages/ShoppingList.jsx'
+      - 'src/lib/fuelView.js'
+      - 'src/lib/tripEstimate.js'
+      - 'src/components/Fuel*'
+      - 'src/components/shopping/ShoppingTripEstimate.jsx'
+      - 'base44/shared/fuel*'
+      - 'base44/functions/*FuelReport/**'
+      - 'base44/entities/Fuel*.jsonc'
+      - 'tests/fuel*.test.mjs'
+      - 'tests/tripEstimate.test.mjs'
+      - '.github/workflows/fuel-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fuel-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fuel unit tests without dependencies or network data
+        run: node --test tests/fuel*.test.mjs tests/tripEstimate.test.mjs
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Existing regression tests
+        run: npm test
+      - name: Build without deployment
+        run: npm run build
