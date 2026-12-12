@@ -7,3 +7,24 @@ const fixture=()=>{const db=[{id:"local",country:"NO",fuel:"diesel",is_average:f
 test("preview never writes; apply appends four and repeat appends none",async()=>{const f=fixture();const opts={incoming,...f,now};assert.equal((await syncNationalFuel(opts)).created.length,0);assert.equal(f.db.length,1);assert.equal((await syncNationalFuel({...opts,apply:true})).created.length,4);assert.equal((await syncNationalFuel({...opts,apply:true})).created.length,0);assert.equal(f.db.length,5);assert.equal(f.db[0].id,"local")});
 test("revision and duplicate halt whole batch",async()=>{for(const bad of [[{...incoming[0],price:21}],[incoming[0],incoming[0]]]){const f=fixture();f.db.push(...bad);const result=await syncNationalFuel({incoming,...f,now,apply:true});assert.equal(result.status,"review_required");assert.equal(result.created.length,0)}});
 test("missing or truncated read and incomplete source batch stop writes",async()=>{const f=fixture();assert.throws(()=>rowsFromResponse({}));assert.throws(()=>rowsFromResponse(Array(200).fill({})));await assert.rejects(()=>syncNationalFuel({incoming:incoming.slice(0,3),...f,now,apply:true}));assert.equal(f.db.length,1)});
+
+test("uncertain write stops further writes and preserves confirmed IDs",async()=>{
+  const f=fixture();let calls=0;
+  const create=async row=>{calls++;const record=await f.create(row);if(calls===2)throw Error("response lost");return record};
+  const r=await syncNationalFuel({incoming,read:f.read,create,apply:true,now});
+  assert.equal(r.status,"review_required");
+  assert.equal(r.created.length,1);
+  assert.equal(r.failure.stage,"create");
+  assert.equal(r.failure.write_may_have_committed,true);
+  assert.equal(calls,2);
+  assert.equal(f.db.length,3);
+});
+test("read-back failure stops writes and retains created ID",async()=>{
+  const f=fixture();let calls=0;
+  const read=async row=>{calls++;if(calls===6)throw Error("read-back unavailable");return f.read(row)};
+  const r=await syncNationalFuel({incoming,read,create:f.create,apply:true,now});
+  assert.equal(r.status,"review_required");
+  assert.equal(r.created.length,1);
+  assert.equal(r.failure.stage,"read_after_write");
+  assert.equal(f.db.length,2);
+});
