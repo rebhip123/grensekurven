@@ -1,0 +1,2 @@
+# Admin compact preview
+Only AdminPanel and static tests. Branch based on combined preview, not main; do not merge entire combined preview to main. Existing paid adapters and historical prices remain intact; only hide buttons. Show planned sync truthfully, no activation. Read actual product names/brand/pack with bounded direct lookup, disable approval if unresolved or uncertain. No automatic match approval. Existing manual MENY import remains a write operation; daily approvedOnly sync is distinct. Visual and SDK tests remain needed.
