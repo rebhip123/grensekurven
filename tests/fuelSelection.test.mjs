@@ -9,9 +9,9 @@ test("transfer selected fuel and litres in both directions, rejecting bad input"
   assert.equal(fuelSelectionFromSearch("?fuel=diesel&fuel=bensin95&liters=40"),null);
   assert.equal(fuelSelectionPath("https://example.org",selected),null);
 });
-test("one tab-scoped selection per account, replaced rather than duplicated, removable and cleared on logout",()=>{
+test("one device-scoped selection per account, replaced rather than duplicated, removable and cleared on logout",()=>{
   const map=new Map([["other","keep"]]);
-  globalThis.sessionStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+  globalThis.localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
   assert.equal(saveFuelSelection(null,{fuel:"diesel",liters:40}),false);
   assert.equal(saveFuelSelection("a",{fuel:"diesel",liters:40}),true);
   assert.equal(readFuelSelection("b"),null);
@@ -22,7 +22,19 @@ test("one tab-scoped selection per account, replaced rather than duplicated, rem
   saveFuelSelection("b",{fuel:"diesel",liters:60});
   clearFuelSelections();
   assert.deepEqual([...map.keys()],["other"]);
-  delete globalThis.sessionStorage;
+  delete globalThis.localStorage;
   assert.equal(readFuelSelection("a"),null);
   assert.equal(saveFuelSelection("a",{fuel:"diesel",liters:40}),false);
+});
+
+test("saved fuel survives a tab restart and migrates old tab-only selections",()=>{
+  function storage(map){return {get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}}
+  const device=new Map(),tab=new Map([["grensekurven-fuel:a",JSON.stringify({fuel:"diesel",liters:55})]]);
+  globalThis.localStorage=storage(device);globalThis.sessionStorage=storage(tab);
+  assert.deepEqual(readFuelSelection("a"),{fuel:"diesel",liters:55});
+  assert.equal(tab.size,0);
+  globalThis.sessionStorage=storage(new Map());
+  assert.deepEqual(readFuelSelection("a"),{fuel:"diesel",liters:55});
+  clearFuelSelections();assert.equal(readFuelSelection("a"),null);
+  delete globalThis.localStorage;delete globalThis.sessionStorage;
 });
