@@ -68,7 +68,7 @@ function TripControls({ groceries, totalRows, rate }) {
 export default function ShoppingTripEstimate({ groceries, totalRows, rate }) {
   const [added,setAdded]=useState(false);
   return <section className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3">
-    {!added ? <button type="button" onClick={()=>setAdded(true)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-[#165D39]">
+    {!added ? <button type="button" onClick={()=>setAdded(true)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#165D39] bg-[#E7F2EC] px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
       <Fuel size={18} aria-hidden="true"/> + Legg til drivstoff
     </button> : <>
       <div className="flex items-center justify-between gap-2">
