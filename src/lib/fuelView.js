@@ -7,7 +7,7 @@ export const AVERAGE_MAX_DAYS = { NO: 75, SE: 21 };
 export const FUEL_SOURCES = {
   ssb: { label: "SSB", url: "https://www.ssb.no/statbank/table/09654/", period: "Månedspris" },
   eu_bulletin_via_fuel_prices_eu: { label: "EU / fuel-prices.eu", url: "https://www.fuel-prices.eu/Sweden/sv", period: "Ukespris" },
-  eu_weekly_oil_bulletin: { label: "EU-kommisjonen", url: "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en", period: "Ukespris" },
+  eu_weekly_oil_bulletin: { label: "EU / ECB", url: "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en", period: "Ukespris" },
 };
 export function sourceInfo(row) {
   if (row?.country === "NO" && row.source === "ssb") return FUEL_SOURCES.ssb;
