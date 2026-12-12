@@ -1,0 +1,41 @@
+name: Isolated mobile browser smoke
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/mobile-browser-smoke.yml'
+      - 'tests/mobile-smoke/**'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install browser into disposable test directory
+        run: |
+          npm install --prefix /tmp/grensekurven-browser --no-audit --no-fund playwright@1.51.1
+          /tmp/grensekurven-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Build locally with fixture SDK only
+        run: |
+          cp tests/mobile-smoke/fixtureClient.js src/api/base44Client.js
+          printf 'export const appParams = {token:"fixture-only"};\n' > src/lib/app-params.js
+          npm run build
+      - name: Browser smoke on localhost
+        env:
+          PLAYWRIGHT_MODULE: /tmp/grensekurven-browser/node_modules/playwright/index.mjs
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/grensekurven-preview.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/mobile-smoke/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-mobile-screenshots
+          path: mobile-smoke-results/
+          retention-days: 7
