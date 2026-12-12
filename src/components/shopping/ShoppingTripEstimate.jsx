@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Fuel } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { nationalPrice, sourceInfo } from "@/lib/fuelView";
+import { tripEstimate } from "@/lib/tripEstimate";
+import { fmtDate, formatKr } from "@/lib/pricing";
+
+function numberInput(raw, emptyZero=false) {
+  const text=String(raw).trim();
+  if (emptyZero && text==="") return 0;
+  return /^\d+(?:[,.]\d{1,2})?$/.test(text) ? Number(text.replace(",",".")) : NaN;
+}
+const signed = n => (n<0 ? "−" : n>0 ? "+" : "") + formatKr(Math.abs(n));
+const inputCls="min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 py-2 text-sm text-slate-900";
+
+function TripControls({ groceries, totalRows, rate }) {
+  const [fuel,setFuel]=useState("bensin95");
+  const [liters,setLiters]=useState("40");
+  const [extra,setExtra]=useState("");
+  const [data,setData]=useState(null);
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    Promise.all(["NO","SE"].map(country=>base44.entities.FuelPrices.filter(
+      {country,fuel,is_average:true},{sort:"-price_date",limit:10}
+    ))).then(result=>{if(active)setData({fuel,attempt,rows:result.flatMap(r=>r.items||[])})})
+      .catch(()=>{if(active)setData({fuel,attempt,error:true})});
+    return ()=>{active=false};
+  },[fuel,attempt]);
+  const current=data?.fuel===fuel && data.attempt===attempt ? data : null;
+  const now=Date.now();
+  const no=nationalPrice(current?.rows,"NO",fuel,now);
+  const se=nationalPrice(current?.rows,"SE",fuel,now);
+  const estimate=tripEstimate({groceries,totalRows,no,se,rate,liters:numberInput(liters),extraCost:numberInput(extra,true),now});
+  return <div className="mt-3 space-y-3">
+    <div className="grid grid-cols-2 gap-2">
+      <label className="text-xs font-semibold text-slate-700">Drivstoff<select className={inputCls} value={fuel} onChange={e=>setFuel(e.target.value)}><option value="bensin95">Bensin 95</option><option value="diesel">Diesel</option></select></label>
+      <label className="text-xs font-semibold text-slate-700">Liter du ville kjøpt uansett<input className={inputCls} inputMode="decimal" value={liters} onChange={e=>setLiters(e.target.value)} /></label>
+    </div>
+    <label className="block text-xs font-semibold text-slate-700">Ekstra reisekostnad i NOK (valgfritt)<input className={inputCls} inputMode="decimal" placeholder="0" value={extra} onChange={e=>setExtra(e.target.value)}/></label>
+    <p className="text-[11px] text-slate-600">Ta bare med merkostnad for turen. Ikke tell drivstoffet du ville kjøpt uansett på nytt.</p>
+    {!current?<p role="status" className="text-xs text-slate-500">Henter drivstoffpriser…</p>:current.error?<div className="text-xs text-amber-800">Kunne ikke hente priser. <button type="button" className="underline" onClick={()=>setAttempt(n=>n+1)}>Prøv igjen</button></div>:estimate?
+      <div className="space-y-1.5 border-t border-[#E5E0D5] pt-2 text-xs text-slate-700">
+        <div className="flex justify-between gap-2"><span>Matvarer · {estimate.count} av {estimate.totalRows}</span><b>{signed(estimate.grocerySaving)}</b></div>
+        <div className="flex justify-between gap-2"><span>Drivstoff · landsgjennomsnitt</span><b>{signed(estimate.fuelSaving)}</b></div>
+        <div className="flex justify-between gap-2"><span>Ekstra reisekostnad</span><b>{signed(-estimate.extraCost)}</b></div>
+        <div className="border-t border-[#E5E0D5] pt-2">
+          <p className="font-semibold">{estimate.partial?"Delvis estimat":"Estimert prisforskjell"} · {estimate.net>0?"lavere i Sverige":estimate.net<0?"høyere i Sverige":"samme kostnad"}</p>
+          <p className={"text-2xl font-bold "+(estimate.net>0?"text-[#165D39]":"text-slate-900")}>{formatKr(Math.abs(estimate.net),0)}</p>
+          <p className="text-[11px] text-slate-500">Ikke en bekreftet totalbesparelse. {estimate.partial?"Varer uten sammenligning er utelatt.":""}</p>
+        </div>
+        <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fmtDate(no.price_date)} / {sourceInfo(se).label} · {fmtDate(se.price_date)}</p>
+      </div>:<p className="text-xs text-slate-600">Estimat krever offisielle priser i begge land, gyldig valutakurs, 1–200 liter og gyldig reisekostnad.</p>}
+    <Link to="/drivstoff" className="inline-block py-1 text-xs font-semibold text-[#165D39] underline">Drivstoffpriser og kilder</Link>
+  </div>;
+}
+
+export default function ShoppingTripEstimate({ groceries, totalRows, rate }) {
+  const [open,setOpen]=useState(false);
+  if (!groceries?.count) return null;
+  return <section className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3">
+    <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-sm font-bold text-slate-900">
+      <span className="flex items-center gap-2"><Fuel size={18} className="text-[#165D39]"/>Regn med drivstoff</span><span className="text-xs text-[#165D39]">{open?"Skjul":"Vis"}</span>
+    </button>
+    {open&&<TripControls groceries={groceries} totalRows={totalRows} rate={rate}/>}
+  </section>;
+}
