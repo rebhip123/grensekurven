@@ -3,6 +3,8 @@ import {
   savingTotals,
   swedishEstimate,
 } from "./shopping.js";
+import { indexApprovedMatches } from "./productCounterparts.js";
+import { loadAll } from "./comparisonPagination.js";
 
 // Oppsummeringen regnes alltid fra råvarene som er hentet, aldri fra et lagret
 // beløp. Da kan aldersgrensene vurderes på nytt uten nye nettverkskall.
@@ -57,8 +59,8 @@ export async function loadListSummary(entities, userId) {
   if (!items.length) return { summary: { count: 0 }, raw: null };
   const ids = items.map((i) => i.product_id);
   const [prods, matches, ratePage] = await Promise.all([
-    entities.Products.filter({ id: { $in: ids } }, { limit: 200 }),
-    entities.ProductMatches.filter(
+    loadAll(entities.Products, { id: { $in: ids } }, { limit: 200 }),
+    loadAll(entities.ProductMatches,
       {
         $or: [
           { no_product_id: { $in: ids } },
@@ -73,37 +75,28 @@ export async function loadListSummary(entities, userId) {
       { sort: "-rate_date", limit: 1 },
     ),
   ]);
-  const allIds = (prods.items || []).map((p) => p.id);
+  const allIds = prods.map((p) => p.id);
   const relatedIds = [
     ...new Set(
-      (matches.items || [])
-        .map((m) =>
-          allIds.includes(m.no_product_id)
-            ? m.se_product_id
-            : m.no_product_id,
-        )
-        .filter(Boolean),
+      matches.flatMap((m) => [m.no_product_id, m.se_product_id])
+        .filter((id) => id && !allIds.includes(id)),
     ),
   ];
   const [related, obs] = await Promise.all([
     relatedIds.length
-      ? entities.Products.filter({ id: { $in: relatedIds } }, { limit: 100 })
-      : Promise.resolve({ items: [] }),
-    entities.PriceObservations.filter(
+      ? loadAll(entities.Products, { id: { $in: relatedIds } }, { limit: 100 })
+      : Promise.resolve([]),
+    loadAll(entities.PriceObservations,
       { product_id: { $in: [...allIds, ...relatedIds] }, is_current: true },
       { limit: 400 },
     ),
   ]);
   const productsById = Object.fromEntries(
-    [...(prods.items || []), ...(related.items || [])].map((p) => [p.id, p]),
+    [...prods, ...related].map((p) => [p.id, p]),
   );
   const obsByProduct = {};
-  for (const o of obs.items || []) (obsByProduct[o.product_id] ||= []).push(o);
-  const matchByProduct = {};
-  for (const m of matches.items || []) {
-    matchByProduct[m.no_product_id] = m;
-    matchByProduct[m.se_product_id] = m;
-  }
+  for (const o of obs) (obsByProduct[o.product_id] ||= []).push(o);
+  const matchByProduct = indexApprovedMatches(matches);
   const raw = {
     items,
     productsById,
