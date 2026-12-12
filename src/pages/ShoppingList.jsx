@@ -17,6 +17,7 @@ import NoListCard from "@/components/shopping/NoListCard";
 import ShoppingOwnPrice from "@/components/shopping/ShoppingOwnPrice";
 import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
+import ShoppingTripEstimate from "@/components/shopping/ShoppingTripEstimate";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
 
@@ -418,6 +419,8 @@ export default function ShoppingList() {
           rate={rate}
         />
       )}
+
+      <ShoppingTripEstimate key={list.id} groceries={okTotals} totalRows={rows.length} rate={rate} />
 
       {estimate.estimate != null && (
         <SwedishEstimate
