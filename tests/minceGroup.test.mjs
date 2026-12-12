@@ -35,6 +35,15 @@ test("expired, stale, future, conditional and incorrectly denominated observatio
   assert.equal(g.percent,null);
  }
 });
+test("a documented active campaign can win; an undated or malformed campaign cannot",()=>{
+ const ordinary=row(se,119);
+ for(const valid_until of [undefined,"not-a-date","2026-12-09"]){
+  const offer=row(se,80,{id:"offer",price_type:"offer",valid_until});
+  assert.equal(minceGroup([se],[ordinary,offer],rate,now).se.kg,119);
+ }
+ const active=row(se,80,{id:"offer",price_type:"offer",valid_until:"2026-12-13"});
+ assert.equal(minceGroup([se],[ordinary,active],rate,now).se.kg,80);
+});
 test("newest observation per store wins, conflicting timestamps fail closed",()=>{
  const old=row(se,1,{id:"old",confirmed_at:"2026-12-05T09:00:00Z"});
  const current=row(se,119);
