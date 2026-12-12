@@ -52,7 +52,7 @@ export async function fetchSsb(fetcher = fetch, now = Date.now()) {
 }
 // A Swedish observation must come from a verified tax-inclusive bulletin.
 // Input is explicit SEK/l; never treat EUR/1000 l as SEK/l or use today's rate
-// for conversion of the underlying bulletin. No live Swedish adapter yet.
+// for conversion of the underlying bulletin. The official EU/ECB adapter is in scripts/.
 export function swedishRows(input, now=Date.now()) {
   requireThat(["eu_weekly_oil_bulletin","eu_bulletin_via_fuel_prices_eu"].includes(input?.source) && input.currency==="SEK" &&
     input.unit==="liter" && input.taxes_included===true, "Svensk kilde, enhet eller avgiftsgrunnlag ikke bekreftet");
@@ -72,17 +72,19 @@ export function planImport(incoming, existing, now = Date.now()) {
   requireThat(Array.isArray(existing) && Array.isArray(incoming) && incoming.length>0,"Prisgrunnlag mangler");
   const seen=new Set();
   return incoming.map(row=>{
-    const key=[row.country,row.fuel,row.source,row.price_date].join("|");
+    const key=[row.country,row.fuel,row.price_date].join("|");
     requireThat(!seen.has(key),"Duplikat i import"); seen.add(key);
     requireThat(row.is_average===true && ((row.country==="NO" && row.currency==="NOK" && row.source==="ssb") ||
       (row.country==="SE" && row.currency==="SEK" && ["eu_weekly_oil_bulletin","eu_bulletin_via_fuel_prices_eu"].includes(row.source))) &&
       ["bensin95","diesel"].includes(row.fuel) && typeof row.price==="number" && Number.isFinite(row.price) &&
-      row.price>=5 && row.price<=60 && dateValid(row.price_date,now),"Ugyldig importpost");
+      row.price>=5 && row.price<=60 && dateValid(row.price_date,now) &&
+      now-Date.parse(row.price_date)<=(row.country==="NO"?75:21)*DAY &&
+      (row.country==="NO"? new Date(Date.parse(row.price_date)+DAY).getUTCDate()===1 : new Date(row.price_date).getUTCDay()===1),"Ugyldig importpost");
     const allNational=existing.filter(r=>r.is_average===true && r.country===row.country && r.fuel===row.fuel);
     const same=allNational.filter(r=>r.source===row.source);
     const otherSourceSameDate=allNational.some(r=>r.source!==row.source && String(r.price_date).slice(0,10)===row.price_date);
     const matches=same.filter(r=>String(r.price_date).slice(0,10)===row.price_date);
-    const newer=same.some(r=>String(r.price_date).slice(0,10)>row.price_date);
+    const newer=allNational.some(r=>String(r.price_date).slice(0,10)>row.price_date);
     const action = otherSourceSameDate ? "review_source_conflict" : matches.length>1 ? "review_duplicate" : newer ? "skip_older" :
       matches.length===1 ? (Number(matches[0].price)===row.price && matches[0].currency===row.currency ? "unchanged" : "review_revision") : "create";
     return {action,row};
