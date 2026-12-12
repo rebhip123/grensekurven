@@ -34,7 +34,7 @@ function TripControls({ groceries, totalRows, rate }) {
   const se=nationalPrice(current?.rows,"SE",fuel,now);
   const hasGroceries=Boolean(groceries?.count);
   const amount=numberInput(liters);
-  const fuelOnly=!hasGroceries && amount>=1 && amount<=200 ? nationalEstimate(no,se,rate,amount,now) : null;
+  const fuelOnly=amount>=1 && amount<=200 ? nationalEstimate(no,se,rate,amount,now) : null;
   const estimate=tripEstimate({groceries,totalRows,no,se,rate,liters:amount,extraCost:numberInput(extra,true),now});
   return <div className="mt-3 space-y-3">
     <div className="grid grid-cols-2 gap-2">
@@ -58,7 +58,7 @@ function TripControls({ groceries, totalRows, rate }) {
       </div>:fuelOnly?<div className="border-t border-[#E5E0D5] pt-2">
         <p className="text-xs text-slate-700">Kun drivstoff · {fuelOnly.difference>0?"billigere i Sverige":fuelOnly.difference<0?"dyrere i Sverige":"samme kostnad"}</p>
         <p className="text-2xl font-bold text-slate-900">{formatKr(Math.abs(fuelOnly.difference),0)}</p>
-        <p className="text-xs text-slate-600">Estimert fra landsgjennomsnitt og tilgjengelig valutakurs. Reisekostnader og matvarer er ikke inkludert.</p>
+        <p className="text-xs text-slate-600">Estimert fra landsgjennomsnitt og tilgjengelig valutakurs. Reisekostnader og matvarer er ikke inkludert. {hasGroceries ? "Samlet estimat er ikke tilgjengelig med dette prisgrunnlaget eller disse inndataene." : ""}</p>
         <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fuelPeriodLabel(no)} / {sourceInfo(se).label} · {fuelPeriodLabel(se)}</p>
       </div>:<p className="text-xs text-slate-600">Estimat krever offisielle priser i begge land, gyldig valutakurs, 1–200 liter og gyldig reisekostnad.</p>}
     <Link to="/drivstoff" className="inline-block py-1 text-xs font-semibold text-[#165D39] underline">Drivstoffpriser og kilder</Link>
