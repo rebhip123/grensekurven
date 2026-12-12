@@ -4,6 +4,7 @@ import {
   swedishEstimate,
 } from "./shopping.js";
 import { loadAll } from "./comparisonPagination.js";
+import { indexApprovedMatches } from "./productCounterparts.js";
 
 // Both the home card and shopping list use the same complete read path.
 export async function loadShoppingData(entities, listId) {
@@ -30,12 +31,7 @@ export async function loadShoppingData(entities, listId) {
   const productsById = Object.fromEntries([...prods, ...related].map(p => [p.id, p]));
   const obsByProduct = {};
   for (const o of obs) (obsByProduct[o.product_id] ||= []).push(o);
-  const matchByProduct = {};
-  // Preserve the existing approved-match selection rule, consistently on both screens.
-  for (const m of matches) {
-    matchByProduct[m.no_product_id] = m;
-    matchByProduct[m.se_product_id] = m;
-  }
+  const matchByProduct = indexApprovedMatches(matches);
   return { items, productsById, obsByProduct, matchByProduct, rateRow: ratePage.items?.[0] || null };
 }
 

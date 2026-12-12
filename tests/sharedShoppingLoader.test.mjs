@@ -31,7 +31,8 @@ test("both screens load every page of items, products, matches and observations 
   const raw = await loadShoppingData(entities,"list");
   assert.equal(raw.items.length,2);
   assert.deepEqual(Object.keys(raw.productsById).sort(),["no1","no2","se1","se2"]);
-  assert.equal(raw.matchByProduct.se2.id,"m2");
+  assert.deepEqual(raw.matchByProduct.se2.map(m=>m.id),["m2"]);
+  assert.deepEqual(raw.matchByProduct.no2.map(m=>m.id),["m2"]);
   assert.equal(raw.obsByProduct.se2[0].id,"p2");
   assert.equal(raw.rateRow.rate_date,"2026-12-10");
   assert.equal(calls.find(c=>c.name==="rates").options.sort,"-rate_date");
@@ -51,4 +52,15 @@ test("empty list avoids product queries",async()=>{
   assert.deepEqual(home.summary,{count:0});
   assert.equal(home.raw,null);
   assert.equal(calls.some(c=>c.name==="products"),false);
+});
+
+test("shared loader retains several approved edges for one SKU across pages", async () => {
+  const {entities} = fixture();
+  entities.ProductMatches.filter = async (_query, options) => options.cursor
+    ? {items:[{id:"m2",status:"approved",no_product_id:"no1",se_product_id:"se2"}],has_more:false}
+    : {items:[{id:"m1",status:"approved",no_product_id:"no1",se_product_id:"se1"}],has_more:true,next_cursor:"next"};
+  const raw = await loadShoppingData(entities,"list");
+  assert.deepEqual(raw.matchByProduct.no1.map(m=>m.id),["m1","m2"]);
+  assert.deepEqual(raw.matchByProduct.se1.map(m=>m.id),["m1"]);
+  assert.deepEqual(raw.matchByProduct.se2.map(m=>m.id),["m2"]);
 });

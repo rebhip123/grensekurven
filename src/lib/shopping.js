@@ -8,6 +8,7 @@ import {
   pairUnitPrices,
   unitDiffLine,
 } from "./pricing.js";
+import { rankProductCounterparts } from "./productCounterparts.js";
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
 const roundAmount = (value) => Math.round(value * 1000) / 1000;
@@ -103,25 +104,12 @@ export function buildShoppingRows(
 ) {
   return items.map((item) => {
     const product = productsById[item.product_id];
-    const match = matchByProduct[item.product_id];
-    const paired =
-      match?.status === "approved"
-        ? productsById[
-            match.no_product_id === item.product_id
-              ? match.se_product_id
-              : match.no_product_id
-          ]
-        : null;
-    let noProduct = product?.country === "NO" ? product : paired;
-    const seProduct = product?.country === "SE" ? product : paired;
-    const personal =
+     const personal =
       product?.country === "SE" &&
       !product.is_variant_group &&
       product.quantity > 0 &&
       Number(item.personal_no_price) > 0;
-    if (personal)
-      noProduct = { ...product, id: `personal-no:${item.id}`, country: "NO" };
-    const mode =
+     const mode =
       item.desired_quantity != null && item.desired_unit
         ? "amount"
         : "packages";
@@ -137,6 +125,30 @@ export function buildShoppingRows(
         : p.id === item.product_id && mode === "packages"
           ? item.quantity
           : packagesNeeded(selectedAmount, p);
+    const entry = matchByProduct[item.product_id];
+    const matches = Array.isArray(entry) ? entry : entry ? [entry] : [];
+    const oppositeIds = [...new Set(matches.map((m) =>
+      m.no_product_id === item.product_id ? m.se_product_id : m.no_product_id
+    ))];
+    // The grouped input already identifies each product; ignore conflicting IDs.
+    const observationsFor = (id) => (obsByProduct[id] || [])
+      .filter((row) => row.product_id == null || row.product_id === id)
+      .map((row) => row.product_id == null ? { ...row, product_id: id } : row);
+    const selected = rankProductCounterparts({
+      product,
+      obs: observationsFor(item.product_id),
+      others: oppositeIds.map((id) => productsById[id]).filter(Boolean),
+      otherObs: oppositeIds.flatMap(observationsFor),
+      matches,
+      rate,
+      packages: packagesFor(product) ?? 1,
+      desiredAmount: selectedAmount,
+    })[0];
+    const paired = selected?.other || null;
+    let noProduct = product?.country === "NO" ? product : paired;
+    const seProduct = product?.country === "SE" ? product : paired;
+    if (personal)
+      noProduct = { ...product, id: `personal-no:${item.id}`, country: "NO" };
     const noPackages = packagesFor(noProduct),
       sePackages = packagesFor(seProduct);
     const personalObservations = personal
@@ -157,13 +169,13 @@ export function buildShoppingRows(
       : null;
     const noInfo = noProduct
       ? priceInfo(
-          personalObservations || obsByProduct[noProduct.id] || [],
+          personalObservations || observationsFor(noProduct.id),
           "NO",
           { packages: noPackages ?? 1, rate },
         )
       : null;
     const seInfo = seProduct
-      ? priceInfo(obsByProduct[seProduct.id] || [], "SE", {
+      ? priceInfo(observationsFor(seProduct.id), "SE", {
           packages: sePackages ?? 1,
           rate,
         })
@@ -175,8 +187,8 @@ export function buildShoppingRows(
       seSize: seProduct
         ? { qty: seProduct.quantity, unit: seProduct.unit }
         : null,
-      noUncertain: !!noProduct?.package_uncertain,
-      seUncertain: !!seProduct?.package_uncertain,
+      noUncertain: !!(noProduct?.package_uncertain || noProduct?.is_variant_group),
+      seUncertain: !!(seProduct?.package_uncertain || seProduct?.is_variant_group),
     });
     // Faktisk utlegg for hele pakker. Svensk prisoverslag skal fortsatt gjelde
     // de pakkene du faktisk må kjøpe.
@@ -213,8 +225,8 @@ export function buildShoppingRows(
       seSize: seProduct
         ? { qty: seProduct.quantity, unit: seProduct.unit }
         : null,
-      noUncertain: !!noProduct?.package_uncertain,
-      seUncertain: !!seProduct?.package_uncertain,
+      noUncertain: !!(noProduct?.package_uncertain || noProduct?.is_variant_group),
+      seUncertain: !!(seProduct?.package_uncertain || seProduct?.is_variant_group),
     });
     const comparedUnit =
       selectedAmount != null && selectedAmount.unit === unitPrices.unit
