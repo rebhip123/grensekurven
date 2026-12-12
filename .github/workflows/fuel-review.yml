@@ -13,6 +13,8 @@ on:
       - 'base44/entities/Fuel*.jsonc'
       - 'tests/fuel*.test.mjs'
       - 'tests/tripEstimate.test.mjs'
+      - 'scripts/probe-eu-fuel-workbook.py'
+      - 'scripts/fuel-import-preview.mjs'
       - '.github/workflows/fuel-review.yml'
 permissions:
   contents: read
@@ -38,3 +40,19 @@ jobs:
         run: npm test
       - name: Build without deployment
         run: npm run build
+
+  live-source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read SSB live API, no database
+        run: node scripts/fuel-import-preview.mjs
+      - name: Inspect official EU tax-inclusive workbook, no database
+        if: always()
+        run: python3 scripts/probe-eu-fuel-workbook.py
