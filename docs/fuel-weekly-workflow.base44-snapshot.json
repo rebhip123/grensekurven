@@ -1,0 +1,81 @@
+{
+  "name": "Ukentlig drivstoffoppdatering",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * 5",
+      "one_time_date": null,
+      "timezone": "Europe/Oslo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Henter nasjonale drivstoffpriser for Norge og Sverige hver fredag kl. 07.00 norsk tid, ogs\u00e5 over sommer- og vintertid. Steget kj\u00f8rer syncFuelPrices med mode=preview, s\u00e5 ingenting skrives. Ved avvik eller review_required varsles administrator. Skriving krever to ting senere: at FUEL_SYNC_ENABLED settes til true, og at steget endres til mode=apply.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "ukentlig_drivstoffoppdatering",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "hent_drivstoff": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncFuelPrices",
+            "args": {
+              "mode": "preview"
+            }
+          },
+          "then": "vurder_status",
+          "x-base44": {
+            "title": "Hent drivstoffpriser",
+            "description": "Preview \u2013 ingen skriving"
+          }
+        }
+      },
+      {
+        "vurder_status": {
+          "switch": [
+            {
+              "when": "${ .hent_drivstoff.status == \"ok\" }",
+              "then": "end",
+              "x-base44": {
+                "title": "Prisene er hentet"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "varsle_avvik"
+            }
+          ]
+        }
+      },
+      {
+        "varsle_avvik": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySyncError",
+            "args": {
+              "status": "${ .hent_drivstoff.status }",
+              "error": "${ .hent_drivstoff.error }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Varsle administrator",
+            "description": "Ved avvik eller review_required"
+          }
+        }
+      }
+    ]
+  }
+}
