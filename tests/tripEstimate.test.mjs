@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { tripEstimate } from "../src/lib/tripEstimate.js";
+import { nationalEstimate } from "../src/lib/fuelView.js";
+import { readFileSync } from "node:fs";
 const now=Date.parse("2026-12-12T12:00:00Z");
 const rate={currency:"SEK",rate:96,rate_date:"2026-12-11"};
 const no={country:"NO",fuel:"bensin95",currency:"NOK",price:22,is_average:true,source:"ssb",price_date:"2026-10-31"};
@@ -33,4 +35,24 @@ test("same fuel price difference can be zero and cost defaults to zero",()=>{
   const result=tripEstimate({...base,no:{...no,price:16.32},extraCost:undefined});
   assert.equal(result.fuelSaving,0);
   assert.equal(result.net,840);
+});
+
+test("one comparable grocery combines normally; zero or unavailable groceries keep standalone fuel estimate",()=>{
+  const one=tripEstimate({...base,groceries:{count:1,saving:40},totalRows:1});
+  assert.equal(one.net,172.2);
+  assert.equal(one.count,1);
+  for(const groceries of [null,{count:0,saving:null}]){
+    assert.equal(tripEstimate({...base,groceries,totalRows:0}),null);
+    assert.ok(Math.abs(nationalEstimate(no,se,rate,40,now).difference-227.2)<1e-8);
+  }
+});
+test("add fuel action is independent of grocery count and present before list creation",()=>{
+  const component=readFileSync(new URL("../src/components/shopping/ShoppingTripEstimate.jsx",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../src/pages/ShoppingList.jsx",import.meta.url),"utf8");
+  assert.match(component,/Legg til drivstoff/);
+  assert.match(component,/setAdded\(true\)/);
+  assert.match(component,/setAdded\(false\)/);
+  assert.doesNotMatch(component,/if\s*\(!groceries\?\.count\)\s*return null/);
+  assert.match(page,/<ShoppingTripEstimate groceries=\{null\} totalRows=\{0\}/);
+  assert.match(page,/<ShoppingTripEstimate key=\{list.id\}/);
 });
