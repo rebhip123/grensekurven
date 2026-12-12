@@ -26,7 +26,8 @@ export function productPackOptions(product, ranked, rate) {
       : "Ingen beregnet besparelse";
     const title = [other.brand, other.name].filter(Boolean).join(" ");
     const total = comparable && !other.sold_by_weight && Number.isInteger(otherPackages) &&
-      otherPackages > 0 && info.nok != null
+      otherPackages > 0 && info.nok != null &&
+      info.parts.length > 0 && info.parts.every(({ obs }) => ["package", "bundle"].includes(obs.price_basis))
       ? `${country === "SE" ? "ca. " : ""}${formatKr(info.nok * otherPackages)} for ${otherPackages} ${otherPackages === 1 ? "pakke" : "pakker"}`
       : null;
     return {
