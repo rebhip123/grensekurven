@@ -19,6 +19,7 @@ import NoListCard from "@/components/shopping/NoListCard";
 import ShoppingOwnPrice from "@/components/shopping/ShoppingOwnPrice";
 import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
+import ShoppingTripEstimate from "@/components/shopping/ShoppingTripEstimate";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
 import { shoppingStoreGroups } from "@/lib/shoppingStoreGroups";
@@ -397,6 +398,8 @@ export default function ShoppingList() {
           </details>
         </section>
       )}
+
+      <ShoppingTripEstimate key={list.id} groceries={okTotals} totalRows={rows.length} rate={rate} />
 
       {rows.length > 0 && (
         <div className="mt-3 flex items-center justify-between gap-2">

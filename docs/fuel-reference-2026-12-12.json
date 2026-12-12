@@ -1,0 +1,32 @@
+{
+  "purpose": "review_only_not_live_data",
+  "checked_on": "2026-12-12",
+  "norway": {
+    "source": "ssb",
+    "source_url": "https://www.ssb.no/statbank/table/09654/",
+    "published": "2026-11-19",
+    "period": "2026-10",
+    "price_date": "2026-10-31",
+    "currency": "NOK",
+    "unit": "liter",
+    "taxes_included": true,
+    "bensin95": 25.67,
+    "diesel": 27.26,
+    "method": "manual transcription of public SSB table, not live API response"
+  },
+  "sweden": {
+    "source": "eu_bulletin_via_fuel_prices_eu",
+    "source_url": "https://www.fuel-prices.eu/Sweden/sv",
+    "original_source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
+    "bulletin_url": "https://ec.europa.eu/newsroom/ener/items/970783/en",
+    "price_date": "2026-12-07",
+    "published": "2026-12-10",
+    "currency": "SEK",
+    "unit": "liter",
+    "taxes_included": true,
+    "bensin95": 18.21,
+    "diesel": 22.91,
+    "method": "manual transcription of displayed SEK/l values; intermediary reports historical bulletin exchange rate; original XLSX and D1 CSV not inspected",
+    "license": "CC BY 4.0, attribution to EU Weekly Oil Bulletin via fuel-prices.eu"
+  }
+}

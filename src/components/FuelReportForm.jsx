@@ -1,195 +1,89 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, TriangleAlert, Camera } from "lucide-react";
+import { Loader2, Camera } from "lucide-react";
 
-const COUNTRIES = [
-  { key: "NO", label: "Norge 🇳🇴", currency: "NOK" },
-  { key: "SE", label: "Sverige 🇸🇪", currency: "SEK" },
-];
-const FUELS = [
-  { key: "bensin95", label: "Bensin 95" },
-  { key: "diesel", label: "Diesel" },
-];
-const LIMITS = { bensin95: "10–40", diesel: "10–45" };
-
+const AREAS = { SE: ["Nordby","Strömstad","Skee","Töcksfors","Charlottenberg"], NO: ["Halden","Svinesund","Ørje"] };
+const FUELS = [{ key:"bensin95", label:"Bensin 95" }, { key:"diesel",label:"Diesel" }];
 function localNow() {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+  const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  return d.toISOString().slice(0,16);
 }
 
-export default function FuelReportForm({ onClose }) {
-  const [country, setCountry] = useState("SE");
-  const [fuel, setFuel] = useState("bensin95");
-  const [station, setStation] = useState("");
-  const [price, setPrice] = useState("");
-  const [observedAt, setObservedAt] = useState(localNow);
-  const [photo, setPhoto] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [warning, setWarning] = useState(null);
-  const [error, setError] = useState(null);
-  const [done, setDone] = useState(false);
-
-  const send = async (force) => {
-    const p = parseFloat(String(price).replace(",", "."));
-    if (!isFinite(p) || p <= 0) {
-      setError("Oppgi en gyldig pris per liter.");
-      return;
+export default function FuelReportForm({ onClose, initialFuel="bensin95", initialCountry="SE", observation=null }) {
+  const [country,setCountry]=useState(observation?.country || initialCountry);
+  const [fuel,setFuel]=useState(observation?.fuel || initialFuel);
+  const [area,setArea]=useState("");
+  const [station,setStation]=useState(observation?.station_or_area || "");
+  const [price,setPrice]=useState(observation ? String(observation.price).replace(".",",") : "");
+  const [customTime,setCustomTime]=useState(false);
+  const [observedAt,setObservedAt]=useState(localNow);
+  const [seen,setSeen]=useState(false);
+  const [photo,setPhoto]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [warning,setWarning]=useState(null);
+  const [error,setError]=useState(null);
+  const [done,setDone]=useState(false);
+  const lock=useRef(false);
+  const upload=useRef(null);
+  const currency=country==="SE"?"SEK":"NOK";
+  const inputCls="w-full rounded-lg border border-[#E5E0D5] bg-white px-3 py-2.5 text-sm text-slate-900";
+  const labelCls="block text-xs font-semibold text-slate-700";
+  const reset=()=>{setSeen(false);setWarning(null);setError(null);};
+  function changeCountry(c) { if(c===country)return;setCountry(c);setArea("");setStation("");setPrice("");reset(); }
+  const send=async(force=false)=>{
+    if(lock.current || done)return;
+    const p=Number(price.trim().replace(",","."));
+    const stationText=[station.trim(),area].filter(Boolean).join(", ");
+    const time=customTime?new Date(observedAt):new Date();
+    const now=Date.now();
+    if(!/^\d+(?:[,.]\d{1,2})?$/.test(price.trim()) || !Number.isFinite(p) || p<10 || p>(fuel==="diesel"?45:40)){
+      setError("Oppgi en gyldig literpris med maks to desimaler.");return;
     }
-    if (!station.trim()) {
-      setError("Oppgi stasjon eller område.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
+    if(!station.trim() || stationText.length>100){setError("Oppgi stasjon og område (maks 100 tegn).");return;}
+    if(!Number.isFinite(time.getTime()) || time.getTime()>now || now-time.getTime()>7*86400000){setError("Velg et tidspunkt i løpet av de siste 7 dagene.");return;}
+    if(!seen){setError("Bekreft at du selv har observert prisen.");return;}
+    lock.current=true;setBusy(true);setError(null);
     try {
-      let photoUri = null;
-      if (photo) {
-        const up = await base44.integrations.Core.UploadPrivateFile({ file: photo });
-        photoUri = up.file_uri;
+      let photoUri=null;
+      if(photo){
+        if(!upload.current || upload.current.file!==photo){
+          const up=await base44.integrations.Core.UploadPrivateFile({file:photo});
+          if(!up?.file_uri)throw new Error("Bildet kunne ikke lastes opp.");
+          upload.current={file:photo,uri:up.file_uri};
+        }
+        photoUri=upload.current.uri;
       }
-      const res = await base44.functions.invoke("submitFuelReport", {
-        country,
-        fuel,
-        station_or_area: station.trim(),
-        price: p,
-        observed_at: new Date(observedAt).toISOString(),
-        photo_uri: photoUri,
-        force: !!force,
-      });
-      if (res.data?.status === "warning") {
-        setWarning(res.data.message);
-        return;
-      }
-      setWarning(null);
-      setDone(true);
-      setTimeout(onClose, 1800);
-    } catch (e) {
-      setError(e?.response?.data?.error || e?.message || "Innsendingen feilet.");
-    } finally {
-      setBusy(false);
-    }
+      const res=await base44.functions.invoke("submitFuelReport",{country,fuel,station_or_area:stationText,price:p,observed_at:time.toISOString(),photo_uri:photoUri,force:force===true});
+      if(res.data?.status==="warning"){setWarning(res.data.message);return;}
+      if(res.data?.status!=="ok")throw new Error(res.data?.error || "Innsendingen ble ikke bekreftet.");
+      setWarning(null);setDone(true);
+    } catch(e){setError(e?.response?.data?.error || e?.message || "Innsendingen feilet.");}
+    finally{lock.current=false;setBusy(false);}
   };
-
-  const currency = COUNTRIES.find((c) => c.key === country)?.currency;
-  const labelCls = "text-[10px] font-semibold uppercase tracking-wide text-slate-400";
-  const inputCls =
-    "mt-1 w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-[#165D39]";
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-base font-bold text-slate-900">Rapporter drivstoffpris</DialogTitle>
-        </DialogHeader>
-
-        {done ? (
-          <p className="rounded-xl bg-[#E7F2EC] px-4 py-3 text-xs font-semibold text-[#165D39]">
-            Takk! Rapporten er sendt og venter på godkjenning.
-          </p>
-        ) : warning ? (
-          <div>
-            <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3">
-              <TriangleAlert size={14} className="mt-0.5 shrink-0 text-amber-600" />
-              <p className="text-[11px] text-amber-800">{warning}</p>
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button
-                onClick={() => send(true)}
-                disabled={busy}
-                className="inline-flex items-center gap-2 rounded-full bg-[#165D39] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
-              >
-                {busy && <Loader2 size={14} className="animate-spin" />}
-                Send likevel
-              </button>
-              <button
-                onClick={() => setWarning(null)}
-                className="rounded-full bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-600"
-              >
-                Tilbake
-              </button>
-            </div>
+  return <Dialog open onOpenChange={o=>{if(!o&&!busy)onClose();}}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogHeader><DialogTitle>{observation?"Oppdater pumpepris":"Rapporter lokal pris"}</DialogTitle></DialogHeader>
+      {done?<div className="space-y-3"><p role="status" className="rounded-lg bg-[#E7F2EC] p-3 text-sm text-[#165D39]">Takk! Prisen venter på godkjenning.</p><button className="w-full rounded-full bg-[#165D39] py-3 text-sm font-bold text-white" onClick={onClose}>Ferdig</button></div>:
+      <div className="space-y-3">
+        <fieldset disabled={busy||!!warning} className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <label className={labelCls}>Land<select className={inputCls} value={country} onChange={e=>changeCountry(e.target.value)}><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option></select></label>
+            <label className={labelCls}>Drivstoff<select className={inputCls} value={fuel} onChange={e=>{setFuel(e.target.value);setPrice("");reset();}}>{FUELS.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
           </div>
-        ) : (
-          <div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelCls}>Land</label>
-                <select value={country} onChange={(e) => setCountry(e.target.value)} className={inputCls}>
-                  {COUNTRIES.map((c) => (
-                    <option key={c.key} value={c.key}>{c.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Drivstoff</label>
-                <select value={fuel} onChange={(e) => setFuel(e.target.value)} className={inputCls}>
-                  {FUELS.map((f) => (
-                    <option key={f.key} value={f.key}>{f.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Pris ({currency}/l)</label>
-                <input
-                  inputMode="decimal"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="F.eks. 20,44"
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Observert</label>
-                <input
-                  type="datetime-local"
-                  value={observedAt}
-                  max={localNow()}
-                  onChange={(e) => setObservedAt(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="col-span-2">
-                <label className={labelCls}>Stasjon eller område</label>
-                <input
-                  value={station}
-                  onChange={(e) => setStation(e.target.value)}
-                  placeholder="F.eks. Circle K Strömstad"
-                  className={inputCls}
-                />
-              </div>
-              <div className="col-span-2">
-                <label className={labelCls}>Bilde (valgfritt)</label>
-                <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#D8D2C4] bg-white px-3 py-3 text-xs text-slate-600">
-                  <Camera size={15} className="shrink-0 text-slate-400" />
-                  <span className="truncate">{photo ? photo.name : "Legg ved dokumentasjonsbilde"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-                  />
-                </label>
-                <p className="mt-1 text-[10px] text-slate-400">
-                  Bildet er kun synlig for administrator. Tillatt pris: {LIMITS[fuel]} {currency}/l.
-                </p>
-              </div>
-            </div>
-
-            {error && <p className="mt-3 text-[11px] text-red-600">{error}</p>}
-
-            <button
-              onClick={() => send(false)}
-              disabled={busy}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#165D39] px-4 py-3 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {busy && <Loader2 size={14} className="animate-spin" />}
-              Send inn rapport
-            </button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+          {!observation && <label className={labelCls}>Område (valgfritt)<select className={inputCls} value={area} onChange={e=>{setArea(e.target.value);reset();}}><option value="">Velg område</option>{AREAS[country].map(a=><option key={a} value={a}>{a}</option>)}</select></label>}
+          <label className={labelCls}>Stasjon{!area?" og område":""}<input className={inputCls} maxLength={100} value={station} onChange={e=>{setStation(e.target.value);reset();}} placeholder={area?"Stasjonsnavn":"Stasjonsnavn, sted"} /></label>
+          <label className={labelCls}>Pris ({currency}/liter)<input className={inputCls+" text-lg font-bold"} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);reset();}} placeholder="0,00" /></label>
+          <div className="flex items-center justify-between gap-2 text-xs"><span>Observert: {customTime?"velg tidspunkt":"nå"}</span><button type="button" className="font-semibold text-[#165D39] underline" onClick={()=>{setCustomTime(v=>!v);setObservedAt(localNow());reset();}}>{customTime?"Bruk nå":"Endre tid"}</button></div>
+          {customTime&&<input aria-label="Observasjonstidspunkt" className={inputCls} type="datetime-local" value={observedAt} max={localNow()} onChange={e=>{setObservedAt(e.target.value);reset();}} />}
+          <label className="flex items-center gap-2 rounded-lg border border-[#E5E0D5] px-3 py-2 text-xs text-slate-600"><Camera size={16}/><span className="min-w-0 truncate">{photo?photo.name:"Bilde (valgfritt, kun for administrator)"}</span><input type="file" accept="image/*" className="sr-only" onChange={e=>{const f=e.target.files?.[0];if(f&&f.size>5*1024*1024){setError("Bildet kan være maks 5 MB.");setPhoto(null);}else{setPhoto(f||null);setError(null);}}}/></label>
+          <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={seen} onChange={e=>{setSeen(e.target.checked);setError(null);}} className="mt-0.5 accent-[#165D39]"/>Jeg har selv sett denne ordinære pumpeprisen (uten medlemsrabatt).</label>
+        </fieldset>
+        {warning&&<div role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{warning}</div>}
+        {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
+        <button disabled={busy||!seen} onClick={()=>send(!!warning)} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#165D39] py-3 text-sm font-bold text-white disabled:opacity-50">{busy&&<Loader2 size={15} className="animate-spin"/>}{warning?"Send likevel":"Send pris"}</button>
+        {warning&&<button disabled={busy} className="w-full text-xs underline" onClick={()=>setWarning(null)}>Tilbake</button>}
+      </div>}
+    </DialogContent>
+  </Dialog>;
 }

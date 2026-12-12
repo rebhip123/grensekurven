@@ -21,6 +21,13 @@ function fmtDateTime(d) {
   });
 }
 
+function toLocalInput(value) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+}
+
 export default function FuelReportAdmin() {
   const [rows, setRows] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -59,9 +66,13 @@ export default function FuelReportAdmin() {
   const saveEdit = (r) =>
     run(`edit-${r.id}`, async () => {
       const fields = {};
-      if (edit.price != null && edit.price !== "") fields.price = parseFloat(String(edit.price).replace(",", "."));
+      if (edit.price != null && edit.price !== "" && Number(String(edit.price).replace(",", ".")) !== Number(r.price)) {
+        const raw = String(edit.price).trim();
+        if (!/^\d+(?:[,.]\d{1,2})?$/.test(raw)) throw new Error("Ugyldig literpris.");
+        fields.price = Number(raw.replace(",", "."));
+      }
       if (edit.station_or_area != null && edit.station_or_area.trim() !== "") fields.station_or_area = edit.station_or_area.trim();
-      if (edit.observed_at) fields.observed_at = new Date(edit.observed_at).toISOString();
+      if (edit.observed_at && edit.observed_at !== toLocalInput(r.observed_at)) fields.observed_at = new Date(edit.observed_at).toISOString();
       await base44.functions.invoke("moderateFuelReport", { id: r.id, action: "update", fields });
       setEditingId(null);
       setEdit({});
@@ -155,7 +166,7 @@ export default function FuelReportAdmin() {
             Godkjenn
           </button>
           <button
-            onClick={() => { setEditingId(r.id); setEdit({ price: String(r.price), station_or_area: r.station_or_area || "", observed_at: (r.observed_at || "").slice(0, 16) }); }}
+            onClick={() => { setEditingId(r.id); setEdit({ price: String(r.price), station_or_area: r.station_or_area || "", observed_at: toLocalInput(r.observed_at) }); }}
             disabled={busy !== null}
             className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-bold text-slate-600 disabled:opacity-50"
           >

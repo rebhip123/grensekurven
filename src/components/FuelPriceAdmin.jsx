@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Loader2, Trash2 } from "lucide-react";
 import { fmtDate, formatKr } from "@/lib/pricing";
+import { isUserReportedFuel } from "../../base44/shared/pricePolicy.js";
 
 const FUELS = [
   { key: "bensin95", label: "Bensin 95" },
@@ -36,22 +37,20 @@ export default function FuelPriceAdmin() {
   }, []);
 
   const save = async () => {
-    const p = parseFloat(String(price).replace(",", "."));
-    if (!isFinite(p) || p <= 0) {
+    const p = Number(String(price).trim().replace(",", "."));
+    if (!/^\d+(?:[,.]\d{1,2})?$/.test(String(price).trim()) || !Number.isFinite(p) || p < 5 || p > 60) {
       setMessage("Oppgi en gyldig pris.");
+      return;
+    }
+    const parsedDate = new Date(date);
+    const sourceValue = source.trim() || "Administrasjon";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date || parsedDate.getTime()>Date.now() || isUserReportedFuel({source:sourceValue}) || (!isAverage && !area.trim())) {
+      setMessage("Kontroller prisdato, kilde og område.");
       return;
     }
     setBusy(true);
     setMessage(null);
     try {
-      // Behandler bare administratorregistrerte rader – godkjente brukerrapporter
-      // er egne rader og skal ikke overskrives.
-      const existing = (
-        await base44.entities.FuelPrices.filter(
-          { country, fuel, source: { $ne: "Brukerrapportert – godkjent for visning" } },
-          { limit: 1 }
-        )
-      ).items || [];
       const data = {
         country,
         fuel,
@@ -59,11 +58,23 @@ export default function FuelPriceAdmin() {
         currency: COUNTRIES.find((c) => c.key === country).currency,
         station_or_area: area.trim() || null,
         is_average: isAverage,
-        source: source.trim() || "Administrasjon",
+        source: sourceValue,
         price_date: date,
       };
-      if (existing.length) await base44.entities.FuelPrices.update(existing[0].id, data);
-      else await base44.entities.FuelPrices.create(data);
+      // Append-only manual registration; never change an existing observation.
+      const result = await base44.entities.FuelPrices.filter(
+        { country, fuel, price_date: date, is_average: isAverage }, { limit: 100 }
+      );
+      const existing = Array.isArray(result) ? result : result?.items;
+      if (!Array.isArray(existing) || existing.length >= 100) throw new Error("Kunne ikke kontrollere duplikater.");
+      const matches = existing.filter(r => isAverage ||
+        String(r.station_or_area || "").trim().toLowerCase() === String(data.station_or_area || "").trim().toLowerCase());
+      if (matches.length) {
+        setMessage(matches.length===1 && matches[0].source===data.source && Number(matches[0].price)===data.price ?
+          "Prisen er allerede registrert." : "En pris finnes for samme periode/stasjon. Kontroller avviket uten å overskrive.");
+        return;
+      }
+      await base44.entities.FuelPrices.create(data);
       setPrice("");
       setArea("");
       setSource("");
@@ -77,15 +88,17 @@ export default function FuelPriceAdmin() {
   };
 
   const remove = async (row) => {
-    await base44.entities.FuelPrices.delete(row.id);
-    await load();
+    if (isUserReportedFuel(row)) { setMessage("Bruk rapportbehandlingen for å avvise en brukerrapport."); return; }
+    if (!window.confirm("Slette denne ene prisobservasjonen?")) return;
+    try { await base44.entities.FuelPrices.delete(row.id); await load(); }
+    catch { setMessage("Kunne ikke slette prisobservasjonen."); }
   };
 
   return (
     <div>
       <h2 className="mt-6 text-sm font-bold text-slate-900">Drivstoffpriser</h2>
       <p className="mt-1 text-[11px] text-slate-500">
-        Én pris per land og drivstofftype. Bruk «Landsgjennomsnitt» når prisen ikke gjelder en bestemt stasjon.
+        Nye prisobservasjoner legges til uten å overskrive historikken.
       </p>
 
       <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
@@ -194,6 +207,7 @@ export default function FuelPriceAdmin() {
             </div>
             <p className="text-sm font-bold text-slate-900">{formatKr(r.price)}</p>
             <button
+              disabled={isUserReportedFuel(r)}
               onClick={() => remove(r)}
               className="text-slate-300 transition-colors hover:text-red-500"
               aria-label="Slett"
