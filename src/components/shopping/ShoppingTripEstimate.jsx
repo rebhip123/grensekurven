@@ -66,11 +66,16 @@ function TripControls({ groceries, totalRows, rate }) {
 }
 
 export default function ShoppingTripEstimate({ groceries, totalRows, rate }) {
-  const [open,setOpen]=useState(false);
+  const [added,setAdded]=useState(false);
   return <section className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3">
-    <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-sm font-bold text-slate-900">
-      <span className="flex items-center gap-2"><Fuel size={18} className="text-[#165D39]"/>Regn med drivstoff</span><span className="text-xs text-[#165D39]">{open?"Skjul":"Vis"}</span>
-    </button>
-    {open&&<TripControls groceries={groceries} totalRows={totalRows} rate={rate}/>}
+    {!added ? <button type="button" onClick={()=>setAdded(true)} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-[#165D39]">
+      <Fuel size={18} aria-hidden="true"/> + Legg til drivstoff
+    </button> : <>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><Fuel size={18} className="text-[#165D39]" aria-hidden="true"/>Drivstoff</h2>
+        <button type="button" onClick={()=>setAdded(false)} className="min-h-[44px] px-2 text-xs font-semibold text-slate-600">Fjern</button>
+      </div>
+      <TripControls groceries={groceries} totalRows={totalRows} rate={rate}/>
+    </>}
   </section>;
 }
