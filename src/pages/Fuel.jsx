@@ -42,7 +42,7 @@ export default function Fuel() {
   const [fuelSel, setFuelSel] = useState("bensin95");
   const [country, setCountry] = useState("all");
   const [search, setSearch] = useState("");
-  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportDraft, setReportDraft] = useState(null);
   useTabActiveTick();
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function Fuel() {
   const local = orderLocal(localPrices(rows, fuelSel, country, now)
     .filter(r => r.station_or_area.toLowerCase().includes(search.trim().toLowerCase())), rate, now);
   const validRate = rateGuard(rate, new Date(now)).key === "valid";
-  const report = () => isAuthenticated ? setShowReportForm(true) : navigate("/login");
+  const report = (observation = null) => isAuthenticated ? setReportDraft({ observation }) : navigate("/login");
 
   return (
     <div className="space-y-3 px-4 pb-6 pt-4">
@@ -122,16 +122,20 @@ export default function Fuel() {
           {local.length ? <div className="divide-y divide-[#E5E0D5] rounded-xl border border-[#E5E0D5] bg-white px-3">
             {local.map(r => {
               const nok = priceInNok(r, rate, now);
-              return <div key={r.id || r.country + r.station_or_area} className="flex items-center justify-between gap-2 py-2.5">
+              return <div key={r.id || r.country + r.station_or_area} className="py-2.5"><div className="flex items-center justify-between gap-2">
                 <div className="min-w-0"><p className="break-words text-xs font-bold text-slate-900">{r.country === "NO" ? "🇳🇴" : "🇸🇪"} {r.station_or_area}</p><p className={"text-[11px] " + (r.recent ? "text-slate-500" : "text-amber-800")}>Brukerrapportert · {observedLabel(r, now)}{r.recent ? "" : " · kan være utdatert"}</p></div>
                 <div className="shrink-0 text-right"><p className="text-sm font-bold">{money(r.price)} {r.currency}/l</p>{r.country === "SE" && nok != null && <p className="text-[11px] text-slate-500">ca. {money(nok)} NOK/l</p>}</div>
-              </div>;
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <time dateTime={r.price_date} className="text-[10px] text-slate-500">{new Date(r.price_date).toLocaleString("nb-NO",{timeZone:"Europe/Oslo",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time>
+                <button type="button" onClick={()=>report(r)} className="rounded-md px-2 py-2 text-xs font-semibold text-[#165D39]">Bekreft / endre</button>
+              </div></div>;
             })}
           </div> : <p className="rounded-xl border border-dashed border-[#E5E0D5] p-3 text-xs text-slate-600">Ingen rapporterte priser siste 7 dager.</p>}
         </section>
       </>}
-      <button onClick={report} className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#165D39] px-3 py-3 text-xs font-bold text-white"><Plus size={15} />{isAuthenticated ? "Rapporter lokal pris" : "Logg inn for å rapportere pris"}</button>
-      {isAuthenticated && showReportForm && <FuelReportForm onClose={() => setShowReportForm(false)} />}
+      <button onClick={()=>report()} className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#165D39] px-3 py-3 text-xs font-bold text-white"><Plus size={15} />{isAuthenticated ? "Rapporter lokal pris" : "Logg inn for å rapportere pris"}</button>
+      {isAuthenticated && reportDraft && <FuelReportForm initialFuel={fuelSel} initialCountry={country === "NO" ? "NO" : "SE"} observation={reportDraft.observation} onClose={() => setReportDraft(null)} />}
     </div>
   );
 }
