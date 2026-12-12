@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Fuel } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { nationalPrice, sourceInfo, fuelPeriodLabel } from "@/lib/fuelView";
+import { nationalPrice, nationalEstimate, sourceInfo, fuelPeriodLabel } from "@/lib/fuelView";
 import { tripEstimate } from "@/lib/tripEstimate";
 import { formatKr } from "@/lib/pricing";
 
@@ -32,14 +32,18 @@ function TripControls({ groceries, totalRows, rate }) {
   const now=Date.now();
   const no=nationalPrice(current?.rows,"NO",fuel,now);
   const se=nationalPrice(current?.rows,"SE",fuel,now);
-  const estimate=tripEstimate({groceries,totalRows,no,se,rate,liters:numberInput(liters),extraCost:numberInput(extra,true),now});
+  const hasGroceries=Boolean(groceries?.count);
+  const amount=numberInput(liters);
+  const fuelOnly=!hasGroceries && amount>=1 && amount<=200 ? nationalEstimate(no,se,rate,amount,now) : null;
+  const estimate=tripEstimate({groceries,totalRows,no,se,rate,liters:amount,extraCost:numberInput(extra,true),now});
   return <div className="mt-3 space-y-3">
     <div className="grid grid-cols-2 gap-2">
       <label className="text-xs font-semibold text-slate-700">Drivstoff<select className={inputCls} value={fuel} onChange={e=>setFuel(e.target.value)}><option value="bensin95">Bensin 95</option><option value="diesel">Diesel</option></select></label>
       <label className="text-xs font-semibold text-slate-700">Liter du ville kjøpt uansett<input className={inputCls} inputMode="decimal" value={liters} onChange={e=>setLiters(e.target.value)} /></label>
     </div>
-    <label className="block text-xs font-semibold text-slate-700">Ekstra reisekostnad i NOK (valgfritt)<input className={inputCls} inputMode="decimal" placeholder="0" value={extra} onChange={e=>setExtra(e.target.value)}/></label>
-    <p className="text-[11px] text-slate-600">Ta bare med merkostnad for turen. Ikke tell drivstoffet du ville kjøpt uansett på nytt.</p>
+    {hasGroceries && <><label className="block text-xs font-semibold text-slate-700">Ekstra reisekostnad i NOK (valgfritt)<input className={inputCls} inputMode="decimal" placeholder="0" value={extra} onChange={e=>setExtra(e.target.value)}/></label>
+    <p className="text-[11px] text-slate-600">Ta bare med merkostnad for turen. Ikke tell drivstoffet du ville kjøpt uansett på nytt.</p></>}
+    {!hasGroceries && <p className="text-xs text-slate-600">Ingen gyldig varesammenligning ennå. Her vises bare estimert forskjell for drivstoff.</p>}
     {!current?<p role="status" className="text-xs text-slate-500">Henter drivstoffpriser…</p>:current.error?<div className="text-xs text-amber-800">Kunne ikke hente priser. <button type="button" className="underline" onClick={()=>setAttempt(n=>n+1)}>Prøv igjen</button></div>:estimate?
       <div className="space-y-1.5 border-t border-[#E5E0D5] pt-2 text-xs text-slate-700">
         <div className="flex justify-between gap-2"><span>Matvarer · {estimate.count} av {estimate.totalRows}</span><b>{signed(estimate.grocerySaving)}</b></div>
@@ -51,6 +55,11 @@ function TripControls({ groceries, totalRows, rate }) {
           <p className="text-[11px] text-slate-500">Ikke en bekreftet totalbesparelse. {estimate.partial?"Varer uten sammenligning er utelatt.":""}</p>
         </div>
         <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fuelPeriodLabel(no)} / {sourceInfo(se).label} · {fuelPeriodLabel(se)}</p>
+      </div>:fuelOnly?<div className="border-t border-[#E5E0D5] pt-2">
+        <p className="text-xs text-slate-700">Kun drivstoff · {fuelOnly.difference>0?"billigere i Sverige":fuelOnly.difference<0?"dyrere i Sverige":"samme kostnad"}</p>
+        <p className="text-2xl font-bold text-slate-900">{formatKr(Math.abs(fuelOnly.difference),0)}</p>
+        <p className="text-xs text-slate-600">Estimert fra landsgjennomsnitt og tilgjengelig valutakurs. Reisekostnader og matvarer er ikke inkludert.</p>
+        <p className="text-[11px] text-slate-500">{sourceInfo(no).label} · {fuelPeriodLabel(no)} / {sourceInfo(se).label} · {fuelPeriodLabel(se)}</p>
       </div>:<p className="text-xs text-slate-600">Estimat krever offisielle priser i begge land, gyldig valutakurs, 1–200 liter og gyldig reisekostnad.</p>}
     <Link to="/drivstoff" className="inline-block py-1 text-xs font-semibold text-[#165D39] underline">Drivstoffpriser og kilder</Link>
   </div>;
@@ -58,7 +67,6 @@ function TripControls({ groceries, totalRows, rate }) {
 
 export default function ShoppingTripEstimate({ groceries, totalRows, rate }) {
   const [open,setOpen]=useState(false);
-  if (!groceries?.count) return null;
   return <section className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-sm font-bold text-slate-900">
       <span className="flex items-center gap-2"><Fuel size={18} className="text-[#165D39]"/>Regn med drivstoff</span><span className="text-xs text-[#165D39]">{open?"Skjul":"Vis"}</span>
