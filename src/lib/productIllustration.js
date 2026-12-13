@@ -13,6 +13,8 @@ const RULES = [
   ["spreadcheese", /mjukost|smoreost|baconost|kremost|farskost/],
   ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
   ["yogurt", /yoghurt|yogurt/],
+  ["turkeybacon", /kalkonbacon|kalkunbacon/],
+  ["dicedbacon", /bacon\s*(?:terning|tarning)|tarnad\s+bacon|terninger\s+av\s+bacon/],
   ["bacon", /bacon|pancetta/],
   ["sausage", /polse|polser|korv|salami|chorizo|wiener|falukorv/],
   ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor|strimlet kylling|strimlad kyckling/],
@@ -55,7 +57,7 @@ export function illustrationFor(product) {
   if (/^(?:godis|glass, godis & snacks|godis, glass & snacks)\s*>.*(?:godis|godispasar)/.test(category) ||
       /sour cola|sura colamattor|cola bottles|godis|godteri|vingummi|lakrits|lakris/.test(name)) return "candy";
   if (/grandiosa|\bpizza\b|frossenpizza|frystpizza/.test(name)) return "pizza";
-  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurtdryck|yogurtdryck|drickyoghurt|drikkeyoghurt|yoghurtsmoothie|yoghurtkvarg|ayran|korvbrod|polsebrod|kycklingbacon|kalkonbacon|kalkunbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
+  if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurtdryck|yogurtdryck|drickyoghurt|drikkeyoghurt|yoghurtsmoothie|yoghurtkvarg|ayran|korvbrod|polsebrod|kycklingbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
   if (/^(?:snacks|glass, godis & snacks)\s*>.*\bchips\b/.test(category) ||
       /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
@@ -90,9 +92,12 @@ export function productImageChoice(product, failedSource = null) {
   const type = illustrationFor(product);
   return type ? { kind: "illustration", type } : { kind: "icon" };
 }
- // Reversible presentation-only hold on the specific reviewed barcode conflict.
+ // Reversible presentation-only holds on reviewed image URLs.
  // The database URL and provenance are preserved; a corrected photo can win.
 export function isReviewedImageConflict(product) {
+  if (product?.id === "6add04183bc06e0c9aca4f08" &&
+      String(product.barcode || "") === "7331044002839" &&
+      product.image_url === "https://images.openfoodfacts.org/images/products/733/104/400/2839/front_es.5.400.jpg") return true;
   return product?.id === "6add044aa1bbb99de4fbcebc" &&
     String(product.barcode || "").replace(/^0+/, "") === "7318690056577" &&
     product.image_url === "https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg";

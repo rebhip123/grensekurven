@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,32);
+  assert.equal(keys.length,34);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -71,7 +71,7 @@ test("real catalogue edge cases avoid misleading ingredients and use narrow cate
     ["Strimlet kylling","chicken"],
     ["Bananscharlottenlök",null], ["Yoghurtdryck mango banan laktosfri",null],
     ["Köttfärs Paj",null], ["Köttfärslasagne",null], ["Korvbröd",null],
-    ["Kalkonbacon 3-pack",null], ["Indrefilet av svin",null],
+    ["Kalkonbacon 3-pack","turkeybacon"], ["Indrefilet av svin",null],
     ["NAN Pro 2 Drickfärdig Tillskottsnäring",null],
   ]) assert.equal(illustrationFor({name}),type,name);
   assert.equal(illustrationFor({name:"6-pack",brand:"Coca-Cola",category:"Dryck > Läsk > Colasmak"}),"soda");
@@ -133,4 +133,13 @@ test("reviewed ICA oats conflict is hidden without deleting the saved image; rep
  const newUrl="https://example.org/reviewed-photo.jpg";
  assert.deepEqual(productImageChoice({...row,image_url:newUrl}),{kind:"photo",url:newUrl});
  assert.equal(productImageChoice({...row,id:"other"}).kind,"photo");
+});
+
+test("turkey bacon and diced bacon have distinct fallbacks; only reviewed URL is hidden",()=>{
+  for (const [name,type] of [["Kalkunbacon","turkeybacon"],["Kalkonbacon","turkeybacon"],["Baconterninger","dicedbacon"],["Bacontärningar Ekonomipack","dicedbacon"],["Skivat Bacon","bacon"]])
+    assert.equal(illustrationFor({name}),type);
+  const p=Object.freeze({id:"6add04183bc06e0c9aca4f08",name:"Kalkonbacon",barcode:"7331044002839",image_url:"https://images.openfoodfacts.org/images/products/733/104/400/2839/front_es.5.400.jpg"});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"turkeybacon"});
+  assert.equal(productImageChoice({...p,image_url:"https://example.org/new.jpg"}).kind,"photo");
+  assert.equal(productImageChoice({...p,id:"other"}).kind,"photo");
 });

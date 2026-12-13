@@ -38,7 +38,7 @@ test("compact cards prioritize exact photos, use references before illustration,
   const exact={product:{...no.product,image_url:"https://example.org/a.jpg"}};
   assert.deepEqual(compactPhotoSides(exact,se),[exact]);
   const second={product:{...pepsi,image_url:"https://example.org/b.jpg"}};
-  assert.deepEqual(compactPhotoSides(exact,second),[exact,second]);
+  assert.deepEqual(compactPhotoSides(exact,second),[second]);
   const same={product:{...pepsi,image_url:exact.product.image_url}};
   assert.deepEqual(compactPhotoSides(exact,same),[same]);
   const absent={product:{id:"other",country:"SE"}};
@@ -75,4 +75,16 @@ test("reviewed Original six-packs have an explicitly different ten-pack referenc
       assert.equal(referenceImageFor({...p,...patch}),null);
     }
   }
+});
+
+test("single main photo prefers Prior, ignores only the reviewed Ingelsta URL and preserves data",()=>{
+  const no={product:Object.freeze({id:"6ae2d397cf27009fc7bf960c",country:"NO",name:"Kalkunbacon",barcode:"7039610026233",image_url:"https://bilder.ngdata.no/7039610026233/meny/large.jpg"})};
+  const se={product:Object.freeze({id:"6add04183bc06e0c9aca4f08",country:"SE",name:"Kalkonbacon",barcode:"7331044002839",image_url:"https://images.openfoodfacts.org/images/products/733/104/400/2839/front_es.5.400.jpg"})};
+  assert.deepEqual(compactPhotoSides(no,se),[no]);
+  const corrected={product:{...se.product,image_url:"https://example.org/corrected.jpg",image_license:"CC BY-SA 3.0",image_credit:"Author"}};
+  assert.deepEqual(compactPhotoSides(no,corrected),[no]);
+  assert.deepEqual(compactPhotoSides({product:{id:"no"}},corrected),[corrected]);
+  assert.deepEqual(compactPhotoSides({product:{id:"no",image_url:"https://example.org/real.jpg"}},se).map(x=>x.product.id),["no"]);
+  assert.match(se.product.image_url,/front_es/);
+  assert.deepEqual(compactPhotoSides(null,null),[]);
 });

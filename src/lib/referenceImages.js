@@ -1,3 +1,5 @@
+import { isReviewedImageConflict } from "./productIllustration.js";
+
 // Curated, display-only references from Products_export (17).csv, 2026-12-09.
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
@@ -51,17 +53,25 @@ export function referenceImageFor(product) {
   return { ...donors[donor], license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/" };
 }
 
-// In compact comparisons an exact product photo outranks any reference.
-// If neither side has a photo, prefer a labeled reference over an illustration.
-// Never show the same URL twice, and keep links associated with the real side.
+// One main image per compact comparison. The product on the selected side
+// keeps its own label and link. Do not copy a photo to the other product.
+// A specifically reviewed photo hold never changes the saved product record.
 export function compactPhotoSides(no, se) {
-  const own = side => typeof side?.product?.image_url === "string" ? side.product.image_url.trim() : "";
-  const a = own(no), b = own(se);
-  if (a && b && a !== b) return [no, se];
-  if (b) return [se];
-  if (a) return [no];
-  const ar = referenceImageFor(no?.product), br = referenceImageFor(se?.product);
-  if (br) return [se];
-  if (ar) return [no];
-  return [se];
+  const sides = [no, se].filter(side => side?.product);
+  const own = side => typeof side?.product?.image_url === "string" &&
+    side.product.image_url.trim() && !isReviewedImageConflict(side.product);
+  const photos = sides.filter(own);
+  // Preserve the explicitly preferred Norwegian Prior package for this pair.
+  const preferred = photos.find(side => side.product.id === "6ae2d397cf27009fc7bf960c" &&
+    side.product.barcode === "7039610026233" &&
+    side.product.image_url === "https://bilder.ngdata.no/7039610026233/meny/large.jpg");
+  if (preferred) return [preferred];
+  // No automatic quality score: prefer an existing documented credit/license,
+  // then the Swedish side as a stable tie-breaker.
+  const documented = photos.filter(side => norm(side.product.image_license) && norm(side.product.image_credit));
+  if (documented.length) return [documented.at(-1)];
+  if (photos.length) return [photos.at(-1)];
+  const references = sides.filter(side => referenceImageFor(side.product));
+  if (references.length) return [references.at(-1)];
+  return sides.length ? [sides.at(-1)] : [];
 }
