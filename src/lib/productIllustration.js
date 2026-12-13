@@ -108,6 +108,20 @@ export function illustrationFor(product) {
       /^monster\b/.test(name) && /^(?:drikke|drinks|dryck|brus og drikke)(?:\s*>|$)/.test(category)) return "energy";
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
+  // Reviewed raw plain strips, not sliced breast, diced meat or cooked/marinated strips.
+  // Swedish identities checked against Garant and Kronfågel product listings.
+  const stripRows = [
+    ["6b1301d50990aadd7e566442","NO","kyllingfilet naturell strimlet","ytteroy",450,""],
+    ["6add04183bc06e0c9aca4f1a","SE","kycklingfile strimlad","garant",300,"7340083452093"],
+    ["6add04183bc06e0c9aca4f1b","SE","kycklingfile minutstrimlor","kronfagel",550,"7300328592007"],
+  ];
+  if (!product.is_sample && !product.package_uncertain && !product.sold_by_weight &&
+      product.unit === "g" && Number(product.pack_count || 1) === 1 &&
+      !String(product.variant_description || "").trim() &&
+      stripRows.some(([id,country,n,b,q,gtin]) => product.id === id && product.country === country &&
+        name === n && normalizeSearch(String(product.brand || "")) === b &&
+        Number(product.quantity) === q && String(product.barcode || "") === gtin &&
+        String(product.package_label || "") === q + " g")) return "chickenstrips";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
   // A separate whole-fillet photo for reviewed frozen breast fillets
   // and explicit whole, unprepared breast fillets. Never infer cut from category.

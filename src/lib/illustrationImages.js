@@ -11,6 +11,8 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // Reused AI illustration of raw, unseasoned chicken strips, not a package photo.
+  chickenstrips: "/illustrations/kyllingstrimler.webp",
   // Existing AI-generated citrus soda illustration; no brand or exact package claim.
   citrussoda: "/illustrations/sitrusbrus.webp",
   // AI-generated clear tonic serving illustration, not an exact package or sugar claim.

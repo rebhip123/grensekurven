@@ -428,3 +428,21 @@ test("reviewed Sprite single bottles use the citrus fallback, preserving good ph
  const image=readFileSync(new URL("../public/illustrations/sitrusbrus.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,874);
 });
+
+test("reviewed raw chicken strips share one illustration without replacing real photos",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ for(const [id,country,name,brand,quantity,barcode] of [
+ ["6b1301d50990aadd7e566442","NO","Kyllingfilet naturell strimlet","Ytterøy",450,""],
+ ["6add04183bc06e0c9aca4f1a","SE","Kycklingfilé Strimlad","GARANT",300,"7340083452093"],
+ ["6add04183bc06e0c9aca4f1b","SE","Kycklingfilé minutstrimlor","Kronfågel",550,"7300328592007"]
+ ]){
+  const p=Object.freeze({id,country,name,brand,quantity,barcode,unit:"g",package_label:quantity+" g",image_url:"",category:"Kylling og fjærkre"});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"chickenstrips"});
+  const photo={...p,image_url:"https://example.org/good.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  for(const patch of [{id:"other"},{variant_description:"Ferdigstekt"},{variant_description:"Marinert"},{name:"Kycklingfilé tunnskivad"},{barcode:"other"},{quantity:200},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2}]) assert.notEqual(illustrationFor({...p,...patch}),"chickenstrips");
+ }
+ assert.equal(illustrationImage("chickenstrips"),"/illustrations/kyllingstrimler.webp");
+ const image=readFileSync(new URL("../public/illustrations/kyllingstrimler.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1776);
+});
