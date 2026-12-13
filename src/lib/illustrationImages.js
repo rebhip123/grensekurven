@@ -11,6 +11,8 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // AI-generated crunchy peanut butter, not an exact brand or package.
+  crunchypeanutbutter: "/illustrations/peanottsmor-crunchy.webp",
   // AI-generated generic soy sauce; no brand, package size or product photo claim.
   soysauce: "/illustrations/soyasaus.webp",
   // AI-generert vareillustrasjon laget i ChatGPT 2026-12-13, komprimert WebP.

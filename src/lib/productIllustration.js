@@ -35,6 +35,7 @@ const RULES = [
   ["soda", /coca[\s-]?cola|\bcola\b|pepsi|zingo|7up|sprite|fanta|\bbrus\b|\blask\b/],
   ["energy", /energidr|\bred bull\b|\bmonster energy\b/],
   ["juice", /juice|apelsinjuice|appelsinjuice/],
+  ["crunchypeanutbutter", /^(?:peanottsmor|jordnotssmor|peanut butter) (?:crunchy|chunky|grov|grovt)(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["soysauce", /^(?:soyasaus|sojasaus|sojasas|soy sauce)(?:\s+\d+(?:[.,]\d+)?\s*(?:ml|cl|l))?$/],
   ["sauce", /pastas[aå]s|pastasaus|tomats[aå]s|tomatsaus|passerade tomater/],
   ["pasta", /spaghetti|spagetti|penne|makaron|fusilli|\bpasta\b/],

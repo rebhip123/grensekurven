@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,40);
+  assert.equal(keys.length,41);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -338,4 +338,22 @@ test("soy sauce illustration covers four reviewed empty rows and preserves origi
  assert.equal(illustrationFor({name:"Soyasaus",is_variant_group:true}),null);
  const image=readFileSync(new URL("../public/illustrations/soyasaus.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2142);
+});
+
+test("crunchy peanut butter shares a fallback across the approved Skippy pair",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[["6b1d4abb7c89808d736e6235","NO","Peanøttsmør Crunchy"],["6b1d4abb6cf6c0cda9e49ded","SE","Jordnötssmör Crunchy"]];
+ for(const [id,country,name] of rows){
+  const p=Object.freeze({id,country,name,brand:"Skippy",quantity:340,unit:"g",image_url:""});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"crunchypeanutbutter"});
+  const photo={...p,image_url:"https://example.org/photo.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"crunchypeanutbutter"});
+  assert.equal(p.image_url,"");
+ }
+ for(const name of ["Peanøttsmør Creamy","Jordnötssmör Smooth","Jordnötssmör","Peanøttsmør Crunchy med sjokolade","Peanøttsmør Crunchy og Creamy"]) assert.notEqual(illustrationFor({name}),"crunchypeanutbutter");
+ assert.equal(illustrationFor({name:"Peanøttsmør Crunchy",is_variant_group:true}),null);
+ assert.equal(illustrationImage("crunchypeanutbutter"),"/illustrations/peanottsmor-crunchy.webp");
+ const image=readFileSync(new URL("../public/illustrations/peanottsmor-crunchy.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2090);
 });
