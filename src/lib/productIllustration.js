@@ -45,7 +45,7 @@ const RULES = [
   ["candy", /godis|godteri|vingummi|lakris|lakrits|karamell|ahlgrens bilar/],
   ["chips", /\bchips\b|potatischips|potetgull|grillchips/],
   ["banana", /\bbanan(?:er|or)?\b/],
-  ["oats", /^havregryn$/],
+  ["oats", /^havregryn(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["bread", /\b(?:brod|limpa|rundstykke|rundstykker|fralla|frallor)\b/],
 ];
 

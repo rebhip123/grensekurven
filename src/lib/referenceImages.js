@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually verified 330 x 248 Commons thumbnail, unchanged. Ordinary dry rolled oats.
+  // Does not establish organic status, flake thickness, brand or packaging.
+  rolledOatsBowl: {"label":"Tørre havregryn i skål (generelt varefoto, ikke merke, økologisk status eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Rolled_oats_in_bowl_2.jpg/330px-Rolled_oats_in_bowl_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Rolled_oats_in_bowl_2.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Bodhi Peace, 2. mars 2018","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
   // Visually checked unmodified Commons thumbnail; dry muesli, not exact recipe.
   muesliDry: {"label":"Tørr müsli (generelt varefoto, ingredienser og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg/330px-%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","source":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: George Shuklin, 9. juni 2007","license":"Public domain (PD-self)","licenseUrl":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg"},
   // Visually inspected 330 px Commons thumbnail of herb butter on a salad leaf.
@@ -185,6 +188,11 @@ recipients.set("6adcd49ad03ba28fbf3783ec",["herbButterServing","Persiljesmör","
  // Existing donor 500 g photo previously checked in export; no fresh download here.
 recipients.set("6b027754a7fa3e51522231f8",["garantBeef12","Nötfärs 12% Sverige","Garant",800,"g","800 g","","7340083498893",false]);
 recipients.set("6add03cda702c50eac13d654",["muesliDry","Müsli 750 g","",750,"g","750 g","","",false,"","NO"]);
+
+// Two reviewed 500 g rows from Products_export (27)(1).csv and approved match.
+ // Do not reuse the submitted 1 kg Gyllenhammars packaging for the 500 g organic variant.
+recipients.set("6add03cda702c50eac13d647",["rolledOatsBowl","Havregryn 500 g","",500,"g","500 g","","",false,"","NO"]);
+recipients.set("6add044aa1bbb99de4fbcebd",["rolledOatsBowl","Havregryn","GYLLENHAMARS",500,"g","500 g","","7310130007453",false,"","SE"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

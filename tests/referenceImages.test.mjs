@@ -309,3 +309,12 @@ test("reviewed dry muesli and Garant 800 g receive labelled references only when
   for(const patch of [{name:"Other"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("both reviewed 500 g oat rows receive a credited generic reference without overwriting existing photographs",()=>{
+ for(const [id,name,brand,barcode,country] of [["6add03cda702c50eac13d647","Havregryn 500 g","","","NO"],["6add044aa1bbb99de4fbcebd","Havregryn","GYLLENHAMARS","7310130007453","SE"]]){
+  const p=Object.freeze({id,name,brand,barcode,country,quantity:500,unit:"g",package_label:"500 g",image_url:""});
+  assert.deepEqual(referenceImageFor(p),{"label":"Tørre havregryn i skål (generelt varefoto, ikke merke, økologisk status eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Rolled_oats_in_bowl_2.jpg/330px-Rolled_oats_in_bowl_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Rolled_oats_in_bowl_2.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Bodhi Peace, 2. mars 2018","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"});
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Havregryn Fiber"},{brand:"Other"},{quantity:1000},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
