@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually checked unmodified Commons thumbnail; dry muesli, not exact recipe.
+  muesliDry: {"label":"Tørr müsli (generelt varefoto, ingredienser og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg/330px-%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","source":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: George Shuklin, 9. juni 2007","license":"Public domain (PD-self)","licenseUrl":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg"},
   // Visually inspected 330 px Commons thumbnail of herb butter on a salad leaf.
   // Serving example only; no claim that the herbs, recipe or package are identical.
   herbButterServing: {"label":"Urtesmør (generelt serveringsfoto, ikke Biggans-pakningen eller nøyaktig oppskrift)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg/330px-Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","source":"https://commons.wikimedia.org/wiki/File:Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: ChrisHH, 3. mai 2008","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
@@ -177,6 +179,12 @@ recipients.set("6adcd49ad03ba28fbf3783eb",["puffPastryRaw","Smördeg Fryst","ICA
 // Parsley butter only; do not substitute black garlic, truffle or chimichurri.
 recipients.set("6adcd49ad03ba28fbf3783f6",["herbButterServing","Kryddsmör persilja","Biggans",100,"g","100 g","","0000073501756",false]);
 recipients.set("6adcd49ad03ba28fbf3783ec",["herbButterServing","Persiljesmör","Biggans",65,"g","65 g","","0000073501657",false]);
+
+// Reviewed empty image fields in Products_export (27)(1).csv.
+ // Garant 800 g same named 12% variant listed at Hemköp, not exact pack.
+ // Existing donor 500 g photo previously checked in export; no fresh download here.
+recipients.set("6b027754a7fa3e51522231f8",["garantBeef12","Nötfärs 12% Sverige","Garant",800,"g","800 g","","7340083498893",false]);
+recipients.set("6add03cda702c50eac13d654",["muesliDry","Müsli 750 g","",750,"g","750 g","","",false,"","NO"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

@@ -297,3 +297,15 @@ test("reviewed Biggans parsley butters receive an attributed generic herb butter
   for(const patch of [{name:"Kryddsmör Tryffel"},{name:"Kryddsmör Black garlic"},{name:"Kryddsmör Chimichurri"},{brand:"Other"},{quantity:200},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed dry muesli and Garant 800 g receive labelled references only when own photos are absent",()=>{
+ const m=Object.freeze({id:"6add03cda702c50eac13d654",name:"Müsli 750 g",brand:"",country:"NO",quantity:750,unit:"g",package_label:"750 g",image_url:""});
+ const g=Object.freeze({id:"6b027754a7fa3e51522231f8",name:"Nötfärs 12% Sverige",brand:"Garant",country:"SE",quantity:800,unit:"g",package_label:"800 g",barcode:"7340083498893",image_url:""});
+ assert.deepEqual(referenceImageFor(m),{"label":"Tørr müsli (generelt varefoto, ingredienser og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg/330px-%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","source":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: George Shuklin, 9. juni 2007","license":"Public domain (PD-self)","licenseUrl":"https://commons.wikimedia.org/wiki/File:%D0%9C%D1%8E%D1%81%D0%BB%D0%B8.jpg"});
+ assert.equal(referenceImageFor(g)?.id,"6af002e4938fc5b93f2134df");
+ assert.match(referenceImageFor(g)?.label,/500 g \(annen størrelse\)/);
+ for(const p of [m,g]){
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Other"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
