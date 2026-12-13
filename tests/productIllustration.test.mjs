@@ -458,3 +458,11 @@ test("reviewed Guldfågeln thin-sliced chicken has its own fallback and preserve
  const image=readFileSync(new URL("../public/illustrations/tynnskivet-kylling.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1390);
 });
+
+test("reviewed Löfbergs Kharisma ground coffee uses existing coffee fallback",()=>{
+ const p=Object.freeze({id:"6b129cb5db099757738796bf",country:"NO",name:"Kharisma filtermalt",brand:"Löfbergs",category:"coffee",quantity:450,unit:"g",package_label:"450 g, mørkbrent",image_url:""});
+ assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"coffee"});
+ const photo={...p,image_url:"https://example.org/good.jpg"};
+ assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+ for(const patch of [{id:"other"},{name:"Kharisma hele bønner"},{brand:"Other"},{quantity:400},{category:"other"},{package_label:"400 g"},{is_sample:true},{is_demo:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2}]) assert.notEqual(illustrationFor({...p,...patch}),"coffee");
+});

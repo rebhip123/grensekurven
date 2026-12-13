@@ -130,6 +130,14 @@ export function illustrationFor(product) {
       product.unit === "g" && product.package_label === "700 g" &&
       Number(product.pack_count || 1) === 1 && !product.is_sample && !product.package_uncertain &&
       !product.sold_by_weight && !String(product.variant_description || "").trim()) return "slicedchicken";
+  // Reviewed Norwegian Löfbergs Kharisma ground coffee: its name lacks "kaffe".
+  // https://www.lofbergs.no/var-kaffe/filterkaffe/kharisma/
+  if (product.id === "6b129cb5db099757738796bf" && product.country === "NO" &&
+      name === "kharisma filtermalt" && normalizeSearch(String(product.brand || "")) === "lofbergs" &&
+      category === "coffee" && Number(product.quantity) === 450 && product.unit === "g" &&
+      normalizeSearch(String(product.package_label || "")) === "450 g, morkbrent" &&
+      !product.is_sample && !product.package_uncertain && !product.sold_by_weight &&
+      Number(product.pack_count || 1) === 1 && !String(product.variant_description || "").trim()) return "coffee";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
   // A separate whole-fillet photo for reviewed frozen breast fillets
   // and explicit whole, unprepared breast fillets. Never infer cut from category.
