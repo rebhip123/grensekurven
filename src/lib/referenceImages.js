@@ -4,6 +4,10 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // User's own photo of ordinary extra-thin oats, 1 kg; package barcode not photographed.
+  // Catalogue identity: https://www.coop.se/handla/varor/skafferi/flingor-m-sli/gryn/havregryn-7310130321283/
+  // The 500 g GTIN 7310130007453 is organic and is NOT the same variant.
+  gyllenhammars: {label:"Gyllenhammars Havregryn 1 kg",url:"/illustrations/gyllenhammars-havregryn.webp",credit:"Eget innsendt produktfoto",license:"Bruksrett til offentlig visning må bekreftes",licenseUrl:null,source:null,exactPackage:true},
   // User-submitted photo, cropped/resized in the private draft. Public use permission
   // must be confirmed before release; do not claim a Creative Commons license.
   mollarens: {label:"Möllarens Vetemjöl 5 kg",url:"/illustrations/mollarens-hvetemel.webp",credit:"Eget innsendt produktfoto",license:"Bruksrett til offentlig visning må bekreftes",licenseUrl:null,source:null,exactPackage:true},
@@ -17,6 +21,7 @@ const donors = {
   zeroCan: {id:"6add04310d48451d913300a7",label:"Coca-Cola Zero 330 ml",url:"https://images.openfoodfacts.org/images/products/500/011/263/7939/front_sv.4.400.jpg",source:"https://world.openfoodfacts.org/product/5000112637939",credit:"© Open Food Facts-bidragsytere"},
 };
 const recipients = new Map();
+recipients.set("6add044aa1bbb99de4fbceb8",["gyllenhammars","Havregryn","Gyllenhammars",1000,"g","1kg","","7310130321283",false]);
 for (const id of ["6af15458e97fffe652df51fe","6af154576e8a94c2739bbe1f","6af15455262933aa958af54c"])
   recipients.set(id,["mollarens","Hvetemel","Möllarens",5,"kg","5 kg","Möllarens, 5 kg","",false]);
 // 2026-12-09 Products_export (18).csv: same named product and package

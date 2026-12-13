@@ -107,3 +107,19 @@ test("Möllarens 5 kg shares one user-submitted photo across the three reviewed 
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,2696);
 });
+
+test("Gyllenhammars own photo is restricted to reviewed ordinary 1 kg oats, not organic 500 g",()=>{
+ const p=Object.freeze({id:"6add044aa1bbb99de4fbceb8",country:"SE",name:"Havregryn",brand:"Gyllenhammars",quantity:1000,unit:"g",package_label:"1kg",barcode:"7310130321283",image_url:"",variant_description:""});
+ const ref=referenceImageFor(p);
+ assert.equal(ref.url,"/illustrations/gyllenhammars-havregryn.webp");
+ assert.equal(ref.exactPackage,true);
+ assert.equal(ref.licenseUrl,null);
+ assert.equal(p.image_url,"");
+ assert.equal(ref.credit,"Eget innsendt produktfoto");
+ assert.deepEqual(compactPhotoSides({product:{id:"no"}},{product:p}),[{product:p}]);
+ for(const patch of [{id:"6add044aa1bbb99de4fbcebd",brand:"GYLLENHAMARS",quantity:500,package_label:"500 g",barcode:"7310130007453"},{brand:"ICA"},{name:"Havregryn Eko"},{barcode:"7310130007453"},{quantity:500},{variant_description:"Ekologiska"},{image_url:"https://example.org/new.jpg"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ const image=readFileSync(new URL("../public/illustrations/gyllenhammars-havregryn.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,3180);
+});
