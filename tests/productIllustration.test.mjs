@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,41);
+  assert.equal(keys.length,42);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -356,4 +356,22 @@ test("crunchy peanut butter shares a fallback across the approved Skippy pair",a
  assert.equal(illustrationImage("crunchypeanutbutter"),"/illustrations/peanottsmor-crunchy.webp");
  const image=readFileSync(new URL("../public/illustrations/peanottsmor-crunchy.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2090);
+});
+
+test("Fanta Exotic shares tropical soda fallback for three reviewed rows",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[["6b171f45da6fee35093112f2","NO","Fanta Exotic Zero Sugar",0.5],["6b17178c80b9185499566f31","SE","Fanta Zero Sugar Exotic",1.5],["6b17178c80b9185499566f30","SE","Fanta Exotic",1.5]];
+ for(const [id,country,name,quantity] of rows){
+  const p=Object.freeze({id,country,name,brand:"Fanta",quantity,unit:"l",category:"Drikke",image_url:""});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"tropicalsoda"});
+  const photo={...p,image_url:"https://example.org/photo.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"tropicalsoda"});
+  assert.equal(p.image_url,"");
+ }
+ for(const name of ["Fanta Orange","Fanta Exotic godis","Fanta Exotic syrup","Fanta Exotic is","Fanta Exotic og Sprite","Pepsi Max Lime"]) assert.notEqual(illustrationFor({name}),"tropicalsoda");
+ assert.equal(illustrationFor({name:"Fanta Exotic",is_variant_group:true}),null);
+ assert.equal(illustrationImage("tropicalsoda"),"/illustrations/tropisk-brus.webp");
+ const image=readFileSync(new URL("../public/illustrations/tropisk-brus.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1986);
 });

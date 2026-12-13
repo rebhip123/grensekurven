@@ -32,6 +32,7 @@ const RULES = [
   // utenfor over, så en kapsel aldri forveksles med en kaffemaskin.
   ["capsule", /kaffekaps(?:el|lar|ler)|kaffepods?|kapselkaffe|espressokaps(?:el|lar|ler)|espresso\s*kaps(?:el|lar|ler)|nespresso/],
   ["coffee", /\b(?:kaffe|filterkaffe|bryggkaffe|mellanrost|morkrost|coffee|espresso)\b/],
+  ["tropicalsoda", /^fanta (?:exotic(?: zero(?: sugar)?)?|zero sugar exotic)(?:\s+\d+(?:[.,]\d+)?\s*(?:ml|cl|l))?$/],
   ["soda", /coca[\s-]?cola|\bcola\b|pepsi|zingo|7up|sprite|fanta|\bbrus\b|\blask\b/],
   ["energy", /energidr|\bred bull\b|\bmonster energy\b/],
   ["juice", /juice|apelsinjuice|appelsinjuice/],
