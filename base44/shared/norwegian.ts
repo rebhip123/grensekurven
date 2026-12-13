@@ -2,6 +2,8 @@ import { computeUnitPrice, unitFamily, nameSimilarity } from "./matching.ts";
 import { fetchAndStoreRate } from "./exchange.ts";
 import { resolveCapsuleAmount } from "./capsulePackage.ts";
 import { validateMenyUrls } from "./targetedMeny.ts";
+import { approvedMenyTargets } from "./approvedMenyTargets.js";
+import { ordinaryMenyObservation, verifiedReplacement } from "./menyObservationSafety.js";
 
 // Norsk prisinnhenting fra MENYs offentlige nettsider (sitemap + produktsider
 // med JSON-LD), uten innlogging eller omgåelse av sperrer. Tilgang til en
@@ -663,6 +665,7 @@ async function fetchMenyProduct(url) {
       description: prod.description || "",
       category: prod.category || "",
       url,
+      gtin,
     });
     return {
       url,
@@ -690,6 +693,7 @@ async function loadMenyCatalog(base44, log) {
   const keys = new Set();
   const keyById = new Map();
   const lastChecked = new Map();
+  const products = [];
   try {
     let cursor;
     for (let page = 0; page < 40; page += 1) {
@@ -698,6 +702,7 @@ async function loadMenyCatalog(base44, log) {
         { limit: 250, cursor },
       );
       for (const p of res.items || []) {
+        products.push(p);
         if (!p.dedup_key) continue;
         keys.add(p.dedup_key);
         keyById.set(p.id, p.dedup_key);
@@ -705,9 +710,10 @@ async function loadMenyCatalog(base44, log) {
       cursor = res.next_cursor;
       if (!cursor) break;
     }
+    if (cursor) throw new Error("Ufullstendig produktliste");
   } catch (e) {
     log.errors.push("Eksisterende varer: " + (e.message || String(e)));
-    return { keys, lastChecked };
+    return { keys, lastChecked, products };
   }
   try {
     const ids = [...keyById.keys()];
@@ -729,11 +735,12 @@ async function loadMenyCatalog(base44, log) {
         cursor = res.next_cursor;
         if (!cursor) break;
       }
+      if (cursor) throw new Error("Ufullstendig prisoversikt");
     }
   } catch (e) {
     log.errors.push("Kontrolltidspunkt: " + (e.message || String(e)));
   }
-  return { keys, lastChecked };
+  return { keys, lastChecked, products };
 }
 
 // Leser og skriver det varige fortsettelsespunktet. Mangler punktet (eldre
@@ -783,9 +790,10 @@ async function saveRunCursor(base44, checkpoint, next, log) {
 
 export async function syncMenyPrices(
   base44,
-  { keywords = [], maxProducts = 30, balanced = true, productUrls = [] } = {},
+  { keywords = [], maxProducts = 30, balanced = true, productUrls = [], approvedOnly = false } = {},
 ) {
-  const targetedUrls = validateMenyUrls(productUrls).slice(0, maxProducts);
+  let targetedUrls = validateMenyUrls(productUrls).slice(0, maxProducts);
+  let approvedTargets = new Map();
   const log = {
     source: "meny",
     query: keywords.join(", ").slice(0, 500) || "sitemap",
@@ -812,6 +820,33 @@ export async function syncMenyPrices(
   // hver gruppe går mest forfalt kontroll først (dueScore), så både nye varer
   // og eksisterende varer inne i ferskhetsvinduet blir kontrollert på nytt.
   // Målrettede kjøringer kan fortsatt begrenses med balanced: false.
+  const catalog = await loadMenyCatalog(base44, log);
+  if (approvedOnly) {
+    if (!log.errors.some(e=>e.startsWith("Eksisterende varer:") || e.startsWith("Kontrolltidspunkt:"))) {
+      try {
+        const matches = [];
+        let cursor;
+        for (let page=0; page<40; page++) {
+          const res = await base44.entities.ProductMatches.filter({ status:"approved" }, { limit:250, cursor });
+          matches.push(...(res.items||[]));
+          cursor = res.next_cursor;
+          if (!cursor) break;
+        }
+        if (cursor) throw new Error("Ufullstendig liste over godkjente par");
+        approvedTargets = new Map(approvedMenyTargets(catalog.products, matches, catalog.lastChecked, maxProducts).map(t=>[t.key,t]));
+        targetedUrls = [...approvedTargets.values()].map(t=>t.url);
+      } catch(e) {
+        log.errors.push("Godkjente varepar: "+(e.message||String(e)));
+      }
+    }
+    // No discovery fallback if approved catalog read is incomplete or nothing is due.
+    if (!targetedUrls.length || !approvedTargets.size) {
+      log.status = log.errors.length ? "error" : "ok";
+      log.query = "Godkjente MENY-varer: ingen forfalt kontroll";
+      await base44.entities.SyncLogs.create({source:"meny",query:log.query,status:log.status,products_fetched:0,products_created:0,observations_created:0,matches_created:0,errors:log.errors.join(" | ").slice(0,4000)||null});
+      return {summary:log};
+    }
+  }
   let allUrls = [];
   if (!targetedUrls.length) try {
     allUrls = await fetchMenyUrls(balanced ? [] : keywords);
@@ -824,7 +859,6 @@ export async function syncMenyPrices(
   const wanted = keywords.map(normSlug).filter(Boolean);
   // Vinduet per gruppe begrenser bare nye varer; varer vi allerede har priser
   // på tas alltid med i vurderingen, så en gammel pris aldri skjules.
-  const catalog = await loadMenyCatalog(base44, log);
   const pool = buildGroupCandidates(allUrls, {
     runIndex,
     existingKeys: catalog.keys,
@@ -901,6 +935,7 @@ export async function syncMenyPrices(
     const key = item.gtin
       ? `meny:gtin:${item.gtin}`
       : `meny:url:${item.url.split("/").pop()}`;
+    if (approvedOnly && !approvedTargets.has(key)) { log.errors.push("Uventet GTIN ved planlagt kontroll: "+key); continue; }
     if (!byKey.has(key)) byKey.set(key, { item, key });
   }
 
@@ -929,9 +964,16 @@ export async function syncMenyPrices(
     ? await chunkedFilter(base44, "Products", "dedup_key", keys)
     : [];
   const existingByKey = new Map(existingProducts.map((p) => [p.dedup_key, p]));
+  if (approvedOnly) for (const [key] of byKey) {
+    const p = existingByKey.get(key);
+    if (!p || p.id !== approvedTargets.get(key)?.id || p.is_demo || p.is_sample || p.source !== "meny" || p.country !== "NO") {
+      log.errors.push("Eksisterende identitet endret: "+key);
+      byKey.delete(key);
+    }
+  }
   const toCreate = [];
   for (const [, entry] of byKey) {
-    if (existingByKey.has(entry.key)) continue;
+    if (approvedOnly || existingByKey.has(entry.key)) continue;
     const item = entry.item;
     toCreate.push({
       name: item.name,
@@ -1005,11 +1047,15 @@ export async function syncMenyPrices(
         100,
       )
     : [];
-  const currentObs = new Map(
-    existingObs
-      .filter((o) => o.is_current && o.store_id === store.id)
-      .map((o) => [o.product_id, o]),
-  );
+  const currentObs = new Map();
+  const ambiguousCurrent = new Set();
+  for (const o of existingObs) {
+    if (!o.is_current || o.store_id !== store.id) continue;
+    if (!ordinaryMenyObservation(o,store.id) || currentObs.has(o.product_id)) {
+      ambiguousCurrent.add(o.product_id);
+    }
+    currentObs.set(o.product_id,o);
+  }
   const obsToCreate = [];
   const obsToUpdate = [];
   const obsToArchive = [];
@@ -1023,6 +1069,10 @@ export async function syncMenyPrices(
           item.unit.toLowerCase()
         ] || null
       : null;
+    if (ambiguousCurrent.has(product.id)) {
+      log.errors.push("Flere eller avvikende gjeldende MENY-priser; beholdes til kontroll: "+product.id);
+      continue;
+    }
     const existing = currentObs.get(product.id);
     if (!existing) {
       obsToCreate.push({
@@ -1095,15 +1145,27 @@ export async function syncMenyPrices(
       });
     }
   }
-  if (obsToArchive.length) {
-    await base44.entities.PriceObservations.updateMany(
-      { id: { $in: obsToArchive } },
-      { $set: { is_current: false } },
-    );
-  }
   if (obsToCreate.length) {
     await base44.entities.PriceObservations.bulkCreate(obsToCreate);
     log.observations_created = obsToCreate.length;
+  }
+  if (obsToArchive.length) {
+    const oldById = new Map(existingObs.map(o=>[o.id,o]));
+    const replacementByProduct = new Map(obsToCreate.map(o=>[o.product_id,o]));
+    // If the write failed or the read-back is incomplete, keep all old prices.
+    const persisted = await chunkedFilter(base44,"PriceObservations","product_id",
+      [...replacementByProduct.keys()],100);
+    const verifiedIds = obsToArchive.filter(id=>{
+      const old = oldById.get(id);
+      const expected = old && replacementByProduct.get(old.product_id);
+      const ok = verifiedReplacement(expected,persisted,id);
+      if (!ok) log.errors.push("Ny MENY-pris ikke bekreftet lagret; gammel beholdes: "+id);
+      return ok;
+    });
+    if (verifiedIds.length) await base44.entities.PriceObservations.updateMany(
+      { id: { $in: verifiedIds }, is_current:true, source:"meny", store_id:store.id },
+      { $set: { is_current: false } },
+    );
   }
   if (obsToUpdate.length) {
     await base44.entities.PriceObservations.bulkUpdate(obsToUpdate);
@@ -1112,6 +1174,7 @@ export async function syncMenyPrices(
 
   // 6: koblinger – lik GTIN/EAN mot svenske produkter godkjennes, navnelikhet
   // foreslås som pending
+  if (!approvedOnly) {
   const seProducts =
     (await base44.entities.Products.filter({ country: "SE" }, { limit: 500 }))
       .items || [];
@@ -1180,6 +1243,7 @@ export async function syncMenyPrices(
   if (matchesToCreate.length) {
     await base44.entities.ProductMatches.bulkCreate(matchesToCreate);
     log.matches_created = matchesToCreate.length;
+  }
   }
 
   log.status =

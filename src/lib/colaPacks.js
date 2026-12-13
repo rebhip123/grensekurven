@@ -1,19 +1,21 @@
+import { softDrinkPack, isSoftDrinkVariant } from "./softDrinkPacks.js";
 import { freshnessStatus, packageCost, rateStatus, convertSekToNok } from "./pricing.js";
 
 // Reviewed packs only. Total quantity is already for the whole package.
 const packs = [
   ["Original", "Boks", 330, 1, "5000112637380"],
   ["Original", "Boks", 330, 4, "5000112664331"],
-  ["Original", "Boks", 330, 6, "5449000259110"],
+  ["Original", "Boks", 330, 6, "5449000259110", "5000112697674"],
   ["Original", "Boks", 330, 10, "5449000273536"],
   ["Original", "Boks", 330, 20, "5000112697667"],
-  ["Original", "Flaske", 500, 1, "5000112636833"],
+  ["Original", "Flaske", 500, 1, "5000112636833", "73513513", "0000073513513"],
   ["Original", "Flaske", 1500, 1, "5000112636864", "5000112689808"],
   ["Original", "Flaske", 1500, 4, "7090000248093", "5000112690552"],
   ["Zero", "Boks", 330, 1, "5000112637397", "5000112696677", "5000112637939"],
   ["Zero", "Boks", 330, 4, "5000112664379"],
   ["Zero", "Boks", 330, 10, "5449000273543"],
   ["Zero", "Flaske", 500, 1, "5000112636840"],
+  ["Zero", "Boks", 500, 1, "5000112691719"],
   ["Zero", "Flaske", 1500, 1, "5000112636871", "5000112689792"],
   ["Zero", "Flaske", 1500, 4, "7090000248123"],
 ];
@@ -21,18 +23,77 @@ const byCode = new Map();
 for (const [variant, kind, ml, count, ...codes] of packs) {
   for (const code of codes) byCode.set(code, { variant, kind, ml, count });
 }
+// Pepsi Max records reviewed in the 4 and 7 December comparison exports.
+// Unknown container types remain unspecified; volume is never guessed from name.
+const pepsiCodes = new Map([
+  ["7044618874687", { ml: 1500, count: 4, kind: "Flaske" }],
+  ["7044614876173", { ml: 330, count: 10, kind: "Uspesifisert" }],
+  ["7044610876290", { ml: 330, count: 1, kind: "Uspesifisert" }],
+  ["7044610874661", { ml: 500, count: 1, kind: "Uspesifisert" }],
+  ["7044610874685", { ml: 1500, count: 1, kind: "Uspesifisert" }],
+]);
+const pepsiIds = new Map([
+  ["6b1301cd2a5d16d0b3f89c34", { ml: 1500, count: 4, kind: "Uspesifisert", country: "NO" }],
+  ["6b0d03b5ffa5c9afdef1e6c2", { ml: 1500, count: 8, kind: "Uspesifisert", country: "SE" }],
+]);
+export function drinkTitle(variant) {
+  return ["Original", "Zero"].includes(variant) ? "Coca-Cola " + variant : variant;
+}
+function pepsiPack(p) {
+  const name = String(p.name || "").trim().replace(/\s+/g, " ");
+  // Exact variant, not Lemon/Lime/Caffeine Free or any mixed promotion.
+  // Only the exact reviewed Oda pack may include the known size in the name.
+  if (!/^pepsi max$/i.test(name) &&
+      !(p.id === "6b1301cd2a5d16d0b3f89c34" && /^pepsi max 4 x 1[,.]5\s*l$/i.test(name))) return null;
+  if (p.brand && !/^pepsi(?: max)?$/i.test(p.brand.trim())) return null;
+  if (p.is_variant_group || p.sold_by_weight || p.is_sample ||
+      /lemon|lime|mango|cherry|raspberry|koffein\s*fri|caffeine\s*free|koffeinfri/i.test(String(p.variant_description || ""))) return null;
+  const barcode = String(p.barcode || "");
+  const known = barcode ? pepsiCodes.get(barcode) : pepsiIds.get(p.id);
+  if (!known || (known.country && known.country !== p.country)) return null;
+  return { ...known, variant: "Pepsi Max" };
+}
+// Reviewed Red Bull sale units. See docs/drink-pack-review-2026-12-08.md.
+const redBullCodes = new Map([
+  ["9002490240356", { ml: 250, count: 1 }],
+  ["90433917", { ml: 250, count: 1 }],
+  ["9002490241384", { ml: 250, count: 4 }],
+  ["9002490241148", { ml: 250, count: 4 }],
+  ["9002490215705", { ml: 250, count: 24 }],
+]);
+export function isSupportedDrinkVariant(variant) {
+  return ["Original", "Zero", "Pepsi Max", "Red Bull Original"].includes(variant) || isSoftDrinkVariant(variant);
+}
+function redBullPack(p) {
+  if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
+  const pack = redBullCodes.get(String(p.barcode || "").replace(/^0+/, ""));
+  if (!pack) return null;
+  if (p.brand && !/^red\s*bull$/i.test(p.brand.trim())) return null;
+  if (!/red\s*bull/i.test([p.name, p.brand].join(" "))) return null;
+  if (/zero|sugar\s*free|sukkerfri|sockerfri|edition|socker\s*fri|utan socker|uten sukker|\bsf\b|\bu\/sukker\b/i.test([p.name, p.variant_description].join(" "))) return null;
+  return { ...pack, kind: "Boks", variant: "Red Bull Original" };
+}
 const tray = "6b163deedafcbdf2cbc2162a";
 const odaTen = "6b1301d9b52c2dee241cdab8";
 export const colaFilter = {
   $or: [{ barcode: { $in: [...byCode.keys()] } }, { id: { $in: [tray, odaTen] } }],
 };
 
+export const pepsiFilter = {
+  $or: [{ barcode: { $in: [...pepsiCodes.keys()] } }, { id: { $in: [...pepsiIds.keys()] } }],
+};
+
+export const redBullFilter = {
+  barcode: { $in: [...new Set([...redBullCodes.keys()].flatMap(code =>
+    [code, code.padStart(13, "0"), code.padStart(14, "0")]))] },
+};
+
 export function colaPack(p) {
-  if (!p || p.is_demo || p.package_uncertain) return null;
+  if (!p || p.is_demo || p.is_sample || p.package_uncertain) return null;
   const pack = p.id === tray && p.is_variant_group
     ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
     : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
-    : byCode.get(String(p.barcode));
+    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p) || softDrinkPack(p);
   if (!pack || (p.is_variant_group && !pack.shared)) return null;
   const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
   if (total !== pack.count * pack.ml) return null;
@@ -75,13 +136,14 @@ export function colaOptions(products, prices, rate, variant, kind, target, now =
   for (const obs of prices) {
     const product = index.get(obs.product_id);
     const pack = colaPack(product);
-    if (!pack || (!pack.shared && pack.variant !== variant)) continue;
+    if (!pack || (pack.shared ? !["Original", "Zero"].includes(variant) : pack.variant !== variant)) continue;
     if (kind !== "Alle" && kind !== pack.kind) continue;
     const country = product.country;
     if (!["NO", "SE"].includes(country) || country !== obs.store_country ||
         obs.currency !== (country === "SE" ? "SEK" : "NOK") ||
         (country === "SE" && !validRate)) continue;
-    if (!obs.is_current || freshnessStatus(obs, now).key !== "fresh" ||
+    if (!obs.is_current || obs.is_demo || obs.is_sample || freshnessStatus(obs, now).key !== "fresh" ||
+        (!["Original", "Zero"].includes(variant) && obs.conditions) ||
         !["regular", "offer", "multiprice"].includes(obs.price_type) ||
         !["package", "bundle"].includes(obs.price_basis) || obs.membership_required ||
         (obs.price_type !== "regular" && !obs.valid_until)) continue;

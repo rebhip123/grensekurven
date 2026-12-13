@@ -27,11 +27,11 @@ export default function SwedishEstimate({
   breakdown = [],
 }) {
   return (
-    <section className="mt-4 rounded-3xl border border-[#D5DFC4] bg-[#EAF0DC] p-5">
+    <section className="mt-4 rounded-2xl border border-[#D5DFC4] bg-[#EAF0DC] p-3">
       <h2 className="text-[15px] font-bold text-[#17482E]">
         Svensk prisoverslag – hele pakker
       </h2>
-      <p className="mt-2 text-3xl font-bold tracking-tight text-[#17482E]">
+      <p className="mt-1 text-xl font-bold tracking-tight text-[#17482E]">
         {formatKr(estimate)}{" "}
         <span className="text-sm font-medium">NOK</span>
       </p>
@@ -54,13 +54,17 @@ export default function SwedishEstimate({
           </p>
         </details>
       )}
-      <p className="mt-2 break-words text-sm leading-relaxed text-[#45614C]">
-        Gjelder de pakkene du faktisk må kjøpe i Sverige, ikke samme mengde i
-        begge land. Pris finnes for {count} av {total} varer.{" "}
-        {coverageText({ count, total, missing, demoCount })}{" "}
-        Prisene kan gjelde flere butikker. Pant, medlemspriser og reisekostnader er
-        ikke inkludert.
+      <p className="mt-1 break-words text-xs font-semibold text-[#45614C]">
+        Pris finnes for {count} av {total} varer. Pant, medlemspriser og reisekostnader er ikke inkludert.
       </p>
+      <details className="mt-1">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#17482E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Om prisoverslaget</summary>
+        <p className="pb-1 break-words text-sm leading-snug text-[#45614C]">
+          Gjelder de pakkene du faktisk må kjøpe i Sverige, ikke samme mengde i
+          begge land. {coverageText({ count, total, missing, demoCount })}{" "}
+          Prisene kan gjelde flere butikker.
+        </p>
+      </details>
     </section>
   );
 }

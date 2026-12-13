@@ -1,7 +1,10 @@
-import { colaGroups, colaLabel, colaPack } from "@/lib/colaPacks";
+import { colaGroups, colaLabel, colaPack, drinkTitle } from "@/lib/colaPacks";
+import { bestVisibleCola, quickAddProduct } from "@/lib/mobileCards";
+import AddToListButton from "@/components/home/AddToListButton";
+import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
@@ -11,6 +14,7 @@ import {
   storeOptionLabel,
 } from "@/lib/catalog";
 import { changeFilter } from "@/lib/catalogFilters";
+import { cancelSearchQuery, scheduleSearchQuery, shouldRestoreSearchDraft } from "@/lib/searchDraft";
 import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
@@ -32,6 +36,40 @@ export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  // Input text is local and synchronous. Router navigation must not control
+  // individual keystrokes; only commit the settled query to the URL.
+  const [draft, setDraft] = useState(q);
+  const draftRef = useRef(q);
+  const queryTimer = useRef(null);
+  const queryOwner = useId();
+  const latestParams = useRef(params);
+  latestParams.current = params;
+  const queryPending = draft !== q;
+
+  useEffect(() => {
+    // Acknowledging our own URL update must not overwrite newer typing.
+    // Browser Back/Forward and external links restore the URL query.
+    if (shouldRestoreSearchDraft(navigationType, location.state?.queryOwner, queryOwner)) {
+      cancelSearchQuery(queryTimer);
+      draftRef.current = q;
+      setDraft(q);
+    }
+  }, [location.key, location.state, navigationType, q, queryOwner]);
+  useEffect(() => () => cancelSearchQuery(queryTimer), []);
+
+  const commitQuery = (value) => {
+    cancelSearchQuery(queryTimer);
+    if ((latestParams.current.get("q") || "") !== value) {
+      setParams(changeFilter(latestParams.current, "q", value), { replace: true, state: { queryOwner } });
+    }
+  };
+  const typeQuery = (value) => {
+    draftRef.current = value;
+    setDraft(value);
+    scheduleSearchQuery(queryTimer, value, commitQuery);
+  };
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
@@ -58,12 +96,15 @@ export default function Search() {
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
-    setParams(changeFilter(params, name, value), { replace: name === "q" });
+    cancelSearchQuery(queryTimer);
+    const next = changeFilter(latestParams.current, "q", draftRef.current);
+    setParams(changeFilter(next, name, value), { state: { queryOwner } });
   };
 
   // Hvilket filter svarene som er underveis gjelder for. Et «Vis flere»-svar som
   // kommer etter et filterbytte skal ikke blandes inn i den nye listen.
   const activeKey = useRef(filterKey);
+  const resultsCurrent = activeKey.current === filterKey && !queryPending;
 
   useEffect(() => {
     activeKey.current = filterKey;
@@ -100,7 +141,7 @@ export default function Search() {
           if (!cancelled) setLoading(false);
         }
       },
-      q ? 300 : 0,
+      0,
     );
     return () => {
       cancelled = true;
@@ -141,27 +182,27 @@ export default function Search() {
   };
 
   return (
-    <div className="px-4 pb-2 pt-5">
+    <div className="px-2 pb-2 pt-2 sm:px-4">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
         {category === "baby" ? "Baby og barn" : "Matvarer"}
       </h1>
-      <p className="mt-1 text-sm leading-snug text-slate-600">
-        Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter
-        eller stykk.
-      </p>
+      <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
       {/* Søk */}
-      <div role="search" className="mt-4">
+      <div role="search" className="mt-2">
         <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
           <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
           <input
             aria-label="Søk etter matvarer"
-            value={q}
-            onChange={(e) => change("q", e.target.value)}
+            value={draft}
+            onChange={(e) => typeQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) commitQuery(draftRef.current);
+            }}
             placeholder="Søk etter vare, merke eller strekkode"
             className="min-w-0 w-full rounded-lg bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#165D39]/40"
           />
-          {loading && (
+          {(loading || queryPending) && (
             <Loader2
               size={18}
               className="shrink-0 animate-spin text-[#165D39]"
@@ -190,6 +231,13 @@ export default function Search() {
         ))}
       </div>
 
+      <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <SlidersHorizontal size={17} aria-hidden="true" />
+          Filter{category || storeId ? " · aktivt" : ""}
+          {category && <span className="min-w-0 break-words font-normal">{CATEGORIES.find(c => c.id === category)?.name || category}</span>}
+          {storeId && <span className="font-normal">· Butikk valgt</span>}
+        </summary>
       {/* Kategorier */}
       <div
         className="mt-3 flex gap-2 overflow-x-auto pb-1"
@@ -220,7 +268,7 @@ export default function Search() {
       </div>
 
       {/* Butikk */}
-      <label className="mt-3 flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3.5">
+      <label className="my-2 flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3.5">
         <SlidersHorizontal size={18} className="shrink-0 text-[#165D39]" />
         <span className="sr-only">Velg butikk</span>
         <select
@@ -236,8 +284,9 @@ export default function Search() {
           ))}
         </select>
       </label>
+      </details>
 
-      {error && (
+      {resultsCurrent && error && (
         <div
           className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"
           role="alert"
@@ -252,27 +301,27 @@ export default function Search() {
           </button>
         </div>
       )}
-      {!loading && !error && outdatedBabySearch && (
+      {resultsCurrent && !loading && !error && outdatedBabySearch && (
         <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Vareoversikten er oppdatert i appen, men serverens varesøk må synkroniseres. Utvalget kan være ufullstendig.</p>
       )}
-      {!loading && !error && !outdatedBabySearch && (
+      {resultsCurrent && !loading && !error && !outdatedBabySearch && (
         <p className="mt-3 text-sm text-slate-600">
           {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
           {catalog?.truncated ? " · Utvalget er begrenset" : ""}
         </p>
       )}
-      <div className="mt-3 space-y-3">
-        {colaGroups(rows).map(({ variant, items }) => {
+      <div className="mt-2 space-y-2">
+        {resultsCurrent && colaGroups(rows).map(({ variant, items }) => {
           const first = items[0];
           if (items.length === 1) return (
             <ProductRow key={first.product.id} vm={first} onClick={() => openProduct(first.product.id)} />
           );
           const page = pages[0];
-          const example = items.find(vm => vm.status === "ok" && vm.unitText &&
-            vm.display?.price_type === "regular" && !vm.priceNotice &&
-            !vm.conditions?.length && vm.display.price_basis === "package");
+          const winner = bestVisibleCola(rows, catalog?.rate, variant, country);
+          const quick = winner && !winner.shared ? quickAddProduct(winner.vm) : null;
           return (
-            <details key={filterKey + variant} className="rounded-2xl border bg-white p-3"
+            <article key={filterKey + variant} className="rounded-xl border bg-white p-2.5">
+            <details
               open={expanded.get(page)?.has(variant) || false}
               onToggle={event => {
                 const active = expanded.get(page) || new Set();
@@ -280,17 +329,24 @@ export default function Search() {
                 else active.delete(variant);
                 expanded.set(page, active);
               }}>
-              <summary className="cursor-pointer text-[#165D39]">
+              <summary className="min-h-[44px] cursor-pointer text-[#165D39]">
                 <span className="inline-flex max-w-full items-center gap-3 align-middle">
-                  <ProductThumb product={first.product} size={44} alt="" />
-                  <span><strong className="block">Coca-Cola {variant}</strong>
-                    {example && <span className="block text-sm text-slate-800">
-                      {colaLabel(colaPack(example.product))} · {example.unitText}
+                  <ProductThumb product={winner?.shared ? first.product : winner?.product || first.product} size={44} alt="" />
+                  <span><strong className="block">{drinkTitle(variant)}</strong>
+                    {winner && <span className="block text-sm text-slate-800">
+                      <span className="block font-semibold text-[#165D39]">{winner.compared > 1 ? "Laveste viste literpris" : "Registrert literpris"}</span>
+                      <strong>{country === "SE" ? "ca. " : ""}{formatKr(winner.perLitre)}/l</strong> · {colaLabel(winner)}
+                      <span className="block">{country === "SE" ? "ca. " : ""}{formatKr(winner.nok)} per pakke{country === "SE" ? ` · ${winner.vm.priceText}` : ""}</span>
+                      <span className="block">{winner.vm.sourceLine}</span>
+                      {winner.shared && <span className="block">Fellestilbud · Original eller Zero</span>}
+                      {winner.obs.valid_until && <span className="block text-amber-800">Til og med {fmtDate(winner.obs.valid_until)}</span>}
+                      {offerConditions(winner.obs).length > 0 && <span className="block text-amber-800">{offerConditions(winner.obs).join(" · ")}</span>}
                     </span>}
                     <span className="text-sm">{items.length} treff · Se pakninger</span>
                   </span>
                 </span>
               </summary>
+              {winner?.shared && <button type="button" className="mt-2 block min-h-[44px] w-full border-t text-left text-sm font-semibold text-[#165D39]" onClick={() => openProduct(winner.product.id)}>Se fellestilbudet · {colaLabel(winner)}</button>}
               {items.map(vm => (
                 <button type="button" key={vm.product.id} onClick={() => openProduct(vm.product.id)}
                   className="mt-2 block w-full border-t py-2 text-left text-sm">
@@ -306,15 +362,17 @@ export default function Search() {
                 </button>
               ))}
             </details>
+            {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact />}
+            </article>
           );
         })}
       </div>
-      {loading && !rows.length && (
+      {(!resultsCurrent || (loading && !rows.length)) && (
         <p className="py-8 text-center text-sm text-slate-400" role="status">
           Henter vareoversikten …
         </p>
       )}
-      {!loading && !error && !outdatedBabySearch && !rows.length && (
+      {resultsCurrent && !loading && !error && !outdatedBabySearch && !rows.length && (
         <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-6 text-center">
           <p className="text-base font-semibold text-slate-900">
             Ingen varer i dette utvalget
@@ -324,14 +382,19 @@ export default function Search() {
           </p>
           <button
             type="button"
-            onClick={() => setParams({ land: country })}
+            onClick={() => {
+              cancelSearchQuery(queryTimer);
+              draftRef.current = "";
+              setDraft("");
+              setParams({ land: country }, { state: { queryOwner } });
+            }}
             className="mt-4 inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
           >
             Vis alle varer i {country === "SE" ? "Sverige" : "Norge"}
           </button>
         </div>
       )}
-      {catalog?.has_more && !error && (
+      {resultsCurrent && catalog?.has_more && !error && (
         <button
           type="button"
           disabled={loading}

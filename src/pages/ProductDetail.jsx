@@ -34,11 +34,13 @@ import {
   withoutBrandDifference,
 } from "@/lib/comparisonPreview";
 import { pairAssessment } from "@/lib/pairAssessments";
+import { reviewedMeatDifference } from "@/lib/productDifferences";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
 import PriceSide from "@/components/product/PriceSide";
+import ProductThumb from "@/components/ProductThumb";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -155,7 +157,7 @@ export default function ProductDetail() {
       ? resolveRelation(pairAssessment(match.id), noProduct, seProduct)
       : null;
   const pairDifferences = relation
-    ? withoutBrandDifference(differences(noProduct, seProduct))
+    ? [...withoutBrandDifference(differences(noProduct, seProduct)), reviewedMeatDifference(noProduct, seProduct)].filter(Boolean)
     : [];
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
@@ -248,11 +250,14 @@ export default function ProductDetail() {
   });
   const noPack = colaPack(noProduct);
   const sePack = colaPack(seProduct);
-  const compact = relation && noPack && !noPack.shared && noPack.variant === sePack?.variant &&
-    comparison.status === "ok" && comparison.unit === "l" &&
-    [noView, seView].every(v => v.unitText && !v.statusText) &&
+  // Only uncomplicated, confirmed regular comparisons use the compact panel.
+  // Other cases keep the complete price and warning layout visible.
+  const compact = relation && noProduct && seProduct &&
+    [noProduct, seProduct].every(p => !p.is_demo && !p.is_sample && !p.package_uncertain && !p.is_variant_group) &&
+    comparison.status === "ok" && comparison.unit &&
+    [noView, seView].every(v => v.unitText && !v.statusText && !v.notice && !v.foreignNote && !v.basisNote && !v.noNokNote && !v.priceTypeLine) &&
     [noInfo, seInfo].every(({ obs }) => obs?.price_type === "regular" &&
-      obs.price_basis === "package" && !(obs.min_packages > 1) && !obs.is_demo &&
+      obs.price_basis === "package" && Number(obs.min_packages ?? 1) === 1 && !obs.is_demo && !obs.is_sample &&
       !obs.membership_required && !obs.max_packages && !obs.conditions);
   const details = (
     <>
@@ -297,7 +302,7 @@ export default function ProductDetail() {
     </>
   );
   return (
-    <div className="px-4 pt-4">
+    <div className="px-3 pt-2 sm:px-4">
       <button
         onClick={() => navigate(-1)}
         className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
@@ -312,28 +317,41 @@ export default function ProductDetail() {
       {compact ? (
         <section className="mt-3 rounded-2xl border bg-white p-3 text-sm">
           <div className="grid grid-cols-2 gap-2">
-            {[[noView, noPack], [seView, sePack]].map(([view, pack]) => (
+            {[[noView, noPack, noProduct], [seView, sePack, seProduct]].map(([view, pack, item]) => (
               <div key={view.label} className="min-w-0 break-words">
                 <strong>{view.label}</strong>
-                <p>{colaLabel(pack)}</p>
-                <p className="font-bold">{view.unitText}</p>
+                <div className="mt-1 flex items-start gap-1.5">
+                  <ProductThumb product={item} size={36} alt="" />
+                  <div className="min-w-0">
+                    <p className="font-semibold">{item.name}</p>
+                    <p>{item.brand}</p>
+                    <p>{pack && !pack.shared ? colaLabel(pack) : packageText(item)}</p>
+                  </div>
+                </div>
+                <p className="mt-1 font-bold">{view.unitText}</p>
                 <p>{view.amountText}{view.amountSuffix}</p>
+                {view.original && <p className="text-slate-600">{view.original}</p>}
+                <p className="text-slate-600">{view.sourceLine}</p>
+                {view.dateLine && !view.dateLine.startsWith("Kontrollert ") && <p>{view.dateLine}</p>}
+                {view.conditions.length > 0 && <p className="text-amber-800">{view.conditions.join(" · ")}</p>}
+                {view.alternative && <p className="text-amber-800">{view.alternative}</p>}
               </div>
             ))}
           </div>
           <p className="mt-2 rounded-xl bg-emerald-50 p-2 font-bold text-emerald-900">
             {unitDiffText(comparison)}
           </p>
-          <p className="mt-1 text-xs">{relation.label} · Uten pant</p>
+          <p className="mt-1 text-sm">{relation.label}{pairDifferences.length > 0 ? " · " + pairDifferences.join(" · ") : ""}</p>
+          <p className="text-xs text-slate-600">Uten pant, reise og eventuelt valutapåslag.</p>
           <details>
-            <summary className="cursor-pointer py-3 font-semibold text-[#165D39]">Vis prisdetaljer</summary>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#165D39]">Se prisdetaljer</summary>
             {details}
           </details>
         </section>
       ) : details}
 
       {/* Antall og legg i handleliste, tidlig */}
-      <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+      <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 rounded-full border border-[#E5E0D5] px-2 py-1">
             <button

@@ -98,3 +98,20 @@ test("compact results preserve every ID, separate Zero and exclude uncertain pac
   assert.equal(colaLabel(colaPack(p)), "20 × 33 cl");
   assert.equal(colaLabel(colaPack(rows[2].product)), "33 cl");
 });
+
+test("reviewed Original six-pack needs normalized total volume; Zero can and Original bottle remain separate",()=>{
+  const six={...p,barcode:"5000112697674",quantity:1980,unit:"ml",pack_count:6};
+  assert.equal(colaLabel(colaPack(six)),"6 × 33 cl");
+  assert.equal(colaPack({...six,quantity:6,unit:"st"}),null);
+  assert.equal(colaPack({...six,quantity:330}),null);
+  const [row]=run({price:45.95,unit_price:7658.33},1980,six,rate,"Original");
+  assert.equal(row.volume,1.98);
+  assert.equal(row.perLitre.toFixed(2),"22.20");
+  assert.equal(run({},1980,six,rate,"Zero").length,0);
+  const zero={...p,barcode:"5000112691719",quantity:0.5,unit:"l",pack_count:1};
+  const original={...p,barcode:"0000073513513",quantity:500,unit:"ml",pack_count:1};
+  assert.equal(colaPack(zero).variant,"Zero");
+  assert.equal(colaPack(zero).kind,"Boks");
+  assert.equal(colaPack(original).variant,"Original");
+  assert.equal(colaPack(original).kind,"Flaske");
+});

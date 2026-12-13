@@ -5,6 +5,7 @@ import { buildAllCards } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
 import { filterCards, filterOptions } from "@/lib/comparisonFilters";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
+import MinceGroupPilot from "@/components/MinceGroupPilot";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
 const ALLE = "Alle";
@@ -30,6 +31,7 @@ function Chip({ active, onClick, children }) {
 // butikkfilter. Samme kort, samme prisvakter og samme beregning som forsiden –
 // bare uten de seks kortene forsiden har plass til.
 export default function Comparisons() {
+  const [groupView, setGroupView] = useState(false);
   const [source, setSource] = useState(null);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useSearchParams();
@@ -86,7 +88,7 @@ export default function Comparisons() {
   };
 
   return (
-    <div className="px-4 pt-5">
+    <div className="px-2 pt-3 sm:px-4">
       <Link
         to="/"
         className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
@@ -102,6 +104,11 @@ export default function Comparisons() {
         side er en norsk referansepris, svensk side en butikk- eller kjedepris.
       </p>
 
+      <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
+        <Chip active={!groupView} onClick={() => setGroupView(false)}>Enkeltvarer</Chip>
+        <Chip active={groupView} onClick={() => setGroupView(true)}>Kjøttdeig samlet (pilot)</Chip>
+      </div>
+      {groupView ? <MinceGroupPilot /> : <>
       {all == null && (
         <p className="mt-6 py-6 text-center text-sm text-slate-400" role="status">
           Henter sammenligninger …
@@ -220,12 +227,13 @@ export default function Comparisons() {
               </button>
             </div>
           ) : (
-            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div className="mt-2 grid gap-2 lg:grid-cols-2">
               {shown.map((card) => (
                 <HomeComparisonCard
                   key={card.match_id}
                   card={card}
                   onListChange={() => {}}
+                  compact
                 />
               ))}
             </div>
@@ -238,6 +246,7 @@ export default function Comparisons() {
           </p>
         </>
       )}
+      </>}
     </div>
   );
 }

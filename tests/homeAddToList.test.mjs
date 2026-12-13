@@ -349,7 +349,7 @@ test("sammendraget på forsiden regnes på nytt etter bekreftet lagring", async 
   assert.equal(afterTwo.summary.estimate, 130);
 });
 
-test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", async () => {
+test("det faktiske kortet har kompakt handlelisteknapp utenfor produktlenkene", async () => {
   const server = await createServer({
     configFile: false,
     server: { middlewareMode: true, watch: null },
@@ -432,7 +432,7 @@ test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", as
         React.createElement(HomeComparisonCard, { card }),
       ),
     );
-    const buttonAt = html.indexOf("+ Legg til 1 pakke");
+    const buttonAt = html.indexOf("+ Handleliste · 1 pakke");
     assert.ok(buttonAt > 0, "knappen mangler");
     assert.match(html, /min-h-\[44px\]/);
     assert.match(html, /focus-visible:ring-2/);

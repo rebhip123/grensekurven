@@ -1,0 +1,16 @@
+# Catalogue quality follow-up — 2026-12-10
+
+## Cola repair
+Owner-provided Base44 report confirms 973 products, 405 with images, 1617 observations, 215 matches unchanged. Two matches pending, four Original matches retain approved. SE 6ae96ab9a2a212db20f07458 normalized to 1980 ml, six packs; observation 6ae96aba04af99a113e69f1a derived unit price corrected to 23.21 SEK/l, original 45.95 SEK package price and dates retained. No live independent database access. All three GitHub workflow runs passed on 6da6ddb91f7c560627d00ce72030b0abb512b510.
+
+Read-only export audit (Products_export (18).csv, ProductMatches_export (14).csv, PriceObservations_export (14).csv): 221 current ordinary package observations on approved non-demo matches with positive documented quantity, supported unit, finite stored derived price, excluding uncertain packages and loose-weight rows. Recompute package price divided by normalized quantity; flag deviations greater than max(0.05, 2% of expected). One numeric deviation: the already repaired six-pack observation above. This is a scoped historical export check, not confirmation of all price observations, currency, freshness, unit labels, multi-buy or live production.
+
+## Next priority — existing meat matches
+Match 6b1301ec33d937dfb1f2735e, NO 6b1301ebb0d71fdc6627c88f (Ytterøy naturell 1.4 kg), SE 6add04183bc06e0c9aca4f16 (Kronfågel mörad 2 kg; EAN 7300322624001). Existing note calls both naturell chicken breast. Exact Swedish manufacturer's page https://www.kronfagel.se/product/fryst-kycklingfile-storpack-2-kg-2/ and supplier https://dabas.com/productsheet/07300322624001 document frozen 87% chicken breast with water and salt. Exact NO page https://oda.com/no/products/69634-ytteroy-kyllingfilet-naturell-saktevoksende-kyllin/ retrieved 10 Dec: ingredient chicken fillet alone; 174.50 NOK for 1.4 kg, 124.64 NOK/kg. Old export price 185.70 NOK. Recommend pending until composition distinction is handled explicitly; append evidence and correct SE variant description (87% chicken, frozen, brine) after live identity check. Do not treat 2kg net product as 2kg pure meat, do not alter quantity or prices. Oda displayed price is a candidate for manual refresh after live validation and applicable source reuse review; not yet saved; do not renew Swedish dates.
+
+Other existing matches for next review:
+- 6b1302f9a230e69cf9186557: Easy Menu frozen 2kg strips vs Ytterøy 450g. SE offer in export expired Dec 6; ingredient percentage and current local price unknown. Do not assume 100% breast or revive offer.
+- 6b129cb6741a7f9f455bb70d: Oda 1kg 81% beef (https://oda.com/no/products/60258-var-laveste-pris-frosne-hamburgere-10x100g/) vs Lindströms Angus 10x113g. ICA https://handla.ica.se/produkt/1493956 lists 99.7% Angus ingredient but conflicting separate 78% meat field. Need exact local package GTIN and verified label before updating; old SE offer expired Dec 6. Do not assume identical composition.
+- 6b1301ce853491408014071d: same Norwegian 81% burger vs Tulip 20x90g; Swedish meat content unknown and old offer expired Dec 6. Verify before promotion.
+
+No production writes, no new products, new features, fuel changes, contacts, paid source, merge or publication.

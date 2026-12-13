@@ -36,3 +36,18 @@ test("ingen vektgrense eller romslig toleranse skjuler motsigelser", () => {
 test("nettovekt oppgitt i kg sammenlignes i samme enhet", () => {
   assert.equal(parsePackage("Tabletter", "10 × 50 g", { url, description: "Netto: 0,5 kg" }).quantity, 500);
 });
+test("reviewed Starbucks MENY labels preserve retail box and per-capsule quantity",()=>{
+  for (const [gtin,variant,grams] of [["7613036959001","Verona",55],["7613036961721","Colombia",57]]) {
+    const url="https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-"+gtin;
+    const name="Starbucks "+variant;
+    const title=name+" 10x"+grams+"g hos MENY";
+    const extra={gtin,url};
+    assert.deepEqual(parsePackage(name,title,extra),{quantity:10,unit:"stk",pack_count:1,package_label:"10 kapsler · "+grams+" g"});
+    assert.equal(parsePackage(name,title,{...extra,description:"Netto 550 g"}).package_uncertain,true);
+    assert.equal(parsePackage(name,title,{...extra,gtin:"1234567890123"}).package_uncertain,true);
+    assert.equal(parsePackage(name,title,{...extra,url:url.replace(gtin,"1234567890123")}).package_uncertain,true);
+    assert.equal(parsePackage(name,name+" 20x"+grams+"g hos MENY",extra).package_uncertain,true);
+    assert.equal(parsePackage(name,name+" 10x99g hos MENY",extra).package_uncertain,true);
+    assert.equal(parsePackage("Starbucks Other","Starbucks Other 10x"+grams+"g hos MENY",extra).package_uncertain,true);
+  }
+});
