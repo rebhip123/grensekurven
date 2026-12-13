@@ -262,3 +262,12 @@ test("Toro pancake mix receives an explicitly labelled serving reference only wi
  assert.equal(p.image_url,"");
  for(const patch of [{name:"Vafler"},{brand:"Other"},{quantity:200},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2},{barcode:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
 });
+
+test("four reviewed Ayran drinks receive an attributed serving reference only without own photo",()=>{
+ for(const [id,name,brand,quantity,barcode] of [["6af2a57616d6aeaaa9465ab5","Yoghurtdryck Ayran 2%","Salakis",1000,"4099936005070"],["6af2a57616d6aeaaa9465ab4","Yoghurtdryck Ayran 2%","Salakis",500,"4099936005056"],["6add04183bc06e0c9aca4f45","Yoghurtdryck Ayran Turkisk","Larsa Foods",500,"7350056797700"],["6add04183bc06e0c9aca4f39","Turkisk Yoghurtdryck Ayran 2,4%","Larsa Foods",1000,"7350056796000"]]){
+  const p=Object.freeze({id,name,brand,quantity,barcode,country:"SE",unit:"ml",package_label:quantity+" ml",image_url:""});
+  assert.deepEqual(referenceImageFor(p),{"label":"Ayran i glass (generelt serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fresh_ayran.jpg/250px-Fresh_ayran.jpg","source":"https://commons.wikimedia.org/wiki/File:Fresh_ayran.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Mavigogun, 26. desember 2009","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"});
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Mangolassi"},{name:"Yoghurtkvarg"},{brand:"Other"},{quantity:250},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});

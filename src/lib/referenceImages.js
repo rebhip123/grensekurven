@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually inspected Commons thumbnail of ayran in a glass, not a brand or pack photo.
+  ayranServing: {"label":"Ayran i glass (generelt serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fresh_ayran.jpg/250px-Fresh_ayran.jpg","source":"https://commons.wikimedia.org/wiki/File:Fresh_ayran.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Mavigogun, 26. desember 2009","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually reviewed unmodified Commons thumbnail. Serving suggestion, not dry mix.
   pancakesServing: {"label":"Tilberedte tynne pannekaker (serveringsfoto, ikke Toro-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Thin_pancakes.jpg/330px-Thin_pancakes.jpg","source":"https://commons.wikimedia.org/wiki/File:Thin_pancakes.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Tiia Monto, 24. november 2012","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually inspected, unmodified Commons thumbnails; not exact brand or recipe photos.
@@ -141,6 +143,12 @@ recipients.set("6add04183bc06e0c9aca4efc",["lasagneServing","Köttfärslasagne",
 
 // Reviewed Swedish offer from Products_export (27)(1).csv; dry pancake mix.
 recipients.set("6ae819d3cb35504ae6bd196d",["pancakesServing","Pannekaker","Toro",541,"g","541 g","Toro, familiepakning, 541 g","",false]);
+
+// Four reviewed empty-image Ayran rows in Products_export (27)(1).csv.
+recipients.set("6af2a57616d6aeaaa9465ab5",["ayranServing","Yoghurtdryck Ayran 2%","Salakis",1000,"ml","1000 ml","","4099936005070",false]);
+recipients.set("6af2a57616d6aeaaa9465ab4",["ayranServing","Yoghurtdryck Ayran 2%","Salakis",500,"ml","500 ml","","4099936005056",false]);
+recipients.set("6add04183bc06e0c9aca4f45",["ayranServing","Yoghurtdryck Ayran Turkisk","Larsa Foods",500,"ml","500 ml","","7350056797700",false]);
+recipients.set("6add04183bc06e0c9aca4f39",["ayranServing","Turkisk Yoghurtdryck Ayran 2,4%","Larsa Foods",1000,"ml","1000 ml","","7350056796000",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
