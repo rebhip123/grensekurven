@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,39);
+  assert.equal(keys.length,40);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -314,4 +314,28 @@ test("whole breast image improves five reviewed Swedish rows and never replaces 
  for(const name of ["Kyllingfilet skivet naturell","Kycklingfilé i bit","Kyllingbrystfilet","Hel kyllingfilet fryst marinert","Hel kyllingfilet naturell strimlet","Kyllingklubber","Kalkunbryststek"]) assert.notEqual(illustrationFor({name}),"wholechickenbreast",name);
  const image=readFileSync(new URL("../public/illustrations/hel-kyllingbrystfilet.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1346);
+});
+
+test("soy sauce illustration covers four reviewed empty rows and preserves original photos",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[
+ ["6b1d426a2c37d940f43e25a9","NO",1,"l"],
+ ["6b1d426ac4e22342fb1ad277","SE",1,"l"],
+ ["6b1d426a34717b96b3ea4d72","NO",150,"ml"],
+ ["6b1d426a7856512b7757d9cd","SE",150,"ml"]
+ ];
+ for(const [id,country,quantity,unit] of rows){
+  const p=Object.freeze({id,country,quantity,unit,name:"Soyasaus",brand:"Kikkoman",image_url:""});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"soysauce"});
+  const photo={...p,image_url:"https://example.org/photo.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"soysauce"});
+  assert.equal(p.image_url,"");
+ }
+ assert.equal(illustrationImage("soysauce"),"/illustrations/soyasaus.webp");
+ for(const name of ["Sojasås","Soy sauce","Soyasaus 150 ml"]) assert.equal(illustrationFor({name}),"soysauce");
+ for(const name of ["Soyagurt","Soya Iskaffe","Matlag Soyabasert","Kylling med soyasaus","Soyasaus og teriyaki","Soyasaus med sopp"]) assert.notEqual(illustrationFor({name}),"soysauce");
+ assert.equal(illustrationFor({name:"Soyasaus",is_variant_group:true}),null);
+ const image=readFileSync(new URL("../public/illustrations/soyasaus.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2142);
 });

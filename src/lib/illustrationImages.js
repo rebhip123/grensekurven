@@ -11,6 +11,8 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // AI-generated generic soy sauce; no brand, package size or product photo claim.
+  soysauce: "/illustrations/soyasaus.webp",
   // AI-generert vareillustrasjon laget i ChatGPT 2026-12-13, komprimert WebP.
   // Felles lokal fil, ikke et produktfoto. Ingen database- eller Base44-opplasting.
   shreddedmozzarella: "/illustrations/revet-mozzarella.webp",
