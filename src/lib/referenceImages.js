@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually inspected 330 px Commons thumbnail of herb butter on a salad leaf.
+  // Serving example only; no claim that the herbs, recipe or package are identical.
+  herbButterServing: {"label":"Urtesmør (generelt serveringsfoto, ikke Biggans-pakningen eller nøyaktig oppskrift)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg/330px-Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","source":"https://commons.wikimedia.org/wiki/File:Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: ChrisHH, 3. mai 2008","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually checked 330 px Commons thumbnail. Raw laminated pastry, not a branded or frozen package.
   puffPastryRaw: {"label":"Rå butterdeig (generelt varefoto, ikke ICA-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Pate_feuilletee.jpg/330px-Pate_feuilletee.jpg","source":"https://commons.wikimedia.org/wiki/File:Pate_feuilletee.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Popo le Chien, 8. februar 2015","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"},
   // Unmodified, visually inspected Commons thumbnails. Serving references only.
@@ -169,6 +172,11 @@ recipients.set("6add04183bc06e0c9aca4f42",["mangoBananaYogurt","Yoghurtdryck man
 
 // Products_export (27)(1).csv: reviewed ICA frozen puff pastry, empty image_url.
 recipients.set("6adcd49ad03ba28fbf3783eb",["puffPastryRaw","Smördeg Fryst","ICA",400,"g","400 g","","7318690094562",false]);
+
+// Exact empty-image rows from Products_export (27)(1).csv.
+// Parsley butter only; do not substitute black garlic, truffle or chimichurri.
+recipients.set("6adcd49ad03ba28fbf3783f6",["herbButterServing","Kryddsmör persilja","Biggans",100,"g","100 g","","0000073501756",false]);
+recipients.set("6adcd49ad03ba28fbf3783ec",["herbButterServing","Persiljesmör","Biggans",65,"g","65 g","","0000073501657",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

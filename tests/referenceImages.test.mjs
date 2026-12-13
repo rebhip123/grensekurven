@@ -288,3 +288,12 @@ test("reviewed ICA frozen puff pastry has a CC0 raw pastry reference only withou
  assert.equal(p.image_url,"");
  for(const patch of [{name:"Smördeg Glutenfri"},{name:"Smör"},{brand:"Other"},{quantity:250},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
 });
+
+test("reviewed Biggans parsley butters receive an attributed generic herb butter reference only without their own photo",()=>{
+ for(const [id,name,quantity,barcode] of [["6adcd49ad03ba28fbf3783f6","Kryddsmör persilja",100,"0000073501756"],["6adcd49ad03ba28fbf3783ec","Persiljesmör",65,"0000073501657"]]){
+  const p=Object.freeze({id,name,quantity,barcode,brand:"Biggans",country:"SE",unit:"g",package_label:quantity+" g",image_url:""});
+  assert.deepEqual(referenceImageFor(p),{"label":"Urtesmør (generelt serveringsfoto, ikke Biggans-pakningen eller nøyaktig oppskrift)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg/330px-Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","source":"https://commons.wikimedia.org/wiki/File:Kr%C3%A4uterbutter_auf_einem_Salatblatt.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: ChrisHH, 3. mai 2008","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"});
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Kryddsmör Tryffel"},{name:"Kryddsmör Black garlic"},{name:"Kryddsmör Chimichurri"},{brand:"Other"},{quantity:200},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
