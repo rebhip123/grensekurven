@@ -122,6 +122,14 @@ export function illustrationFor(product) {
         name === n && normalizeSearch(String(product.brand || "")) === b &&
         Number(product.quantity) === q && String(product.barcode || "") === gtin &&
         String(product.package_label || "") === q + " g")) return "chickenstrips";
+  // Reviewed thin-sliced breast, distinct from whole fillets and strips.
+  // Identity: https://www.coop.se/handla/varor/kott-fagel-chark/kyckling-fagel/hel-kyckling-kycklingfile/kycklingfile-tunnskivad-2307111100000/
+  if (product.id === "6add04183bc06e0c9aca4f1f" && product.country === "SE" &&
+      name === "kycklingfile tunnskivad" && normalizeSearch(String(product.brand || "")) === "guldfageln" &&
+      String(product.barcode || "") === "2307111100000" && Number(product.quantity) === 700 &&
+      product.unit === "g" && product.package_label === "700 g" &&
+      Number(product.pack_count || 1) === 1 && !product.is_sample && !product.package_uncertain &&
+      !product.sold_by_weight && !String(product.variant_description || "").trim()) return "slicedchicken";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
   // A separate whole-fillet photo for reviewed frozen breast fillets
   // and explicit whole, unprepared breast fillets. Never infer cut from category.

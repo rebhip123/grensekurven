@@ -11,6 +11,8 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // Existing AI-generated raw thin-sliced breast illustration, not exact packaging.
+  slicedchicken: "/illustrations/tynnskivet-kylling.webp",
   // Reused AI illustration of raw, unseasoned chicken strips, not a package photo.
   chickenstrips: "/illustrations/kyllingstrimler.webp",
   // Existing AI-generated citrus soda illustration; no brand or exact package claim.

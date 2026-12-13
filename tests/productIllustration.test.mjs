@@ -446,3 +446,15 @@ test("reviewed raw chicken strips share one illustration without replacing real 
  const image=readFileSync(new URL("../public/illustrations/kyllingstrimler.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1776);
 });
+
+test("reviewed Guldfågeln thin-sliced chicken has its own fallback and preserves existing photos",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const p=Object.freeze({id:"6add04183bc06e0c9aca4f1f",country:"SE",name:"Kycklingfilé tunnskivad",brand:"Guldfågeln",barcode:"2307111100000",quantity:700,unit:"g",package_label:"700 g",image_url:""});
+ assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"slicedchicken"});
+ const photo={...p,image_url:"https://example.org/good.jpg"};
+ assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+ for(const patch of [{name:"Kycklingfilé strimlad"},{quantity:500},{barcode:"other"},{variant_description:"Stekt"},{variant_description:"Marinerad"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2},{id:"other"}]) assert.notEqual(illustrationFor({...p,...patch}),"slicedchicken");
+ assert.equal(illustrationImage("slicedchicken"),"/illustrations/tynnskivet-kylling.webp");
+ const image=readFileSync(new URL("../public/illustrations/tynnskivet-kylling.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1390);
+});
