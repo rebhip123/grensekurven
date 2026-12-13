@@ -393,3 +393,23 @@ test("lime cola uses a dedicated fallback before the Swedish general soda rule",
  const image=readFileSync(new URL("../public/illustrations/cola-lime.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2138);
 });
+
+test("plain Schweppes tonic uses the specific illustration before the broad soda rule",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[["6b171cb0e717a1a288447814","NO","Schweppes Tonic Zero",1],["6b17178c80b9185499566f34","SE","Schweppes Indian Tonic Zero",1.5]];
+ for(const [id,country,name,quantity] of rows){
+  const p=Object.freeze({id,country,name,brand:"Schweppes",quantity,unit:"l",pack_count:1,category:"Drikke",image_url:"",is_demo:false,is_sample:false,is_variant_group:false,package_uncertain:false});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"tonic"});
+  assert.equal(illustrationFor({...p,category:"Dryck > Läsk > Stor"}),"tonic");
+  const photo={...p,image_url:"https://example.org/good.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"tonic"});
+  for(const changes of [{name:"Schweppes Bitter Lemon"},{name:"Schweppes Tonic Zero syrup"},{name:"Schweppes Tonic Zero Raspberry"},{name:"Schweppes Tonic Zero og Sprite"},{name:"Schweppes Tonic Zero godis"},{category:"Djur"},{unit:"g"},{pack_count:6},{package_uncertain:true},{is_variant_group:true},{is_sample:true}]){
+   assert.notEqual(illustrationFor({...p,...changes}),"tonic");
+  }
+  assert.equal(p.image_url,"");
+ }
+ assert.equal(illustrationImage("tonic"),"/illustrations/tonic.webp");
+ const image=readFileSync(new URL("../public/illustrations/tonic.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1776);
+});

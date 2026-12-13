@@ -72,6 +72,12 @@ export function illustrationFor(product) {
       !product.is_sample && !product.package_uncertain &&
       ["l","cl","ml"].includes(String(product.unit || "").toLowerCase()) &&
       Number(product.quantity) > 0 && Number(product.pack_count || 1) === 1) return "colalime";
+  // Tonic is clear, unlike the general cola fallback. Only explicit plain tonic bottles.
+  if (/^schweppes (?:indian )?tonic(?: zero(?: sugar)?)?(?:\s+\d+(?:[.,]\d+)?\s*(?:ml|cl|l))?$/.test(name) &&
+      /^(?:drikke|drinks|dryck|brus og drikke|brus|lask)(?:\s*>|$)/.test(category) &&
+      !product.is_sample && !product.package_uncertain &&
+      ["l","cl","ml"].includes(String(product.unit || "").toLowerCase()) &&
+      Number(product.quantity) > 0 && Number(product.pack_count || 1) === 1) return "tonic";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
       /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
   // Additional soda brands are only recognized in an explicit beverage category.
