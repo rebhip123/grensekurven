@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Existing reviewed 275 g photo; the manufacturer lists 40/160/275 g as the same Grillchips.
+  // https://www.estrella.se/produkter/grillchips/
+  estrellaGrill: {id:"6add04310d48451d913300d0",label:"Estrella Grillchips 275 g (ikke 160 g)",url:"https://images.openfoodfacts.org/images/products/731/053/210/6495/front_en.27.400.jpg",source:"https://world.openfoodfacts.org/product/7310532106495",credit:"© Open Food Facts-bidragsytere"},
   // Existing licensed photo from Swedish product row, same named 340 g variant.
   // Norwegian GTIN not documented: reference only, never an exact photograph claim.
   skippyCreamy: {id:"6adcd49ad03ba28fbf3783f8",label:"Skippy Creamy 340 g (svensk produktpost)",url:"https://images.openfoodfacts.org/images/products/003/760/016/0421/front_nb.19.400.jpg",source:"https://world.openfoodfacts.org/product/0037600160421",credit:"© Open Food Facts-bidragsytere"},
@@ -54,6 +57,11 @@ recipients.set("6add04310d48451d913300b1",["colaTen","6-pack","Coca-Cola",1980,"
 
 // Products_export (27)(1).csv and approved match 6b1d4abfd16b59351eeb73d2.
 recipients.set("6b1d4abab0a60fff2312f6b6",["skippyCreamy","Peanøttsmør Creamy","Skippy",340,"g","340 g","Skippy Creamy peanøttsmør, 340 g. Peanøtter 90 %, sukker, rapsolje, bomullsfrøolje, salt. Produsert i Nederland.","",false,1,"NO"]);
+
+// Reviewed catalogue snapshot; exact 160 g EAN confirmed by Coop.
+// https://www.coop.se/handla/varor/godis-glass-snacks/chips/potatischips/chips-grill-7310532305959/
+// Donor image was previously checked in the export, but fresh download was unavailable.
+recipients.set("6add04310d48451d913300cf",["estrellaGrill","Grillchips","ESTRELLA",160,"g","160 g","","7310532305959",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

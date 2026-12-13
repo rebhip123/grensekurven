@@ -136,3 +136,15 @@ test("reviewed Norwegian Skippy Creamy reuses Swedish licensed 340 g photo only 
  assert.deepEqual(compactPhotoSides({product:p},{product:{id:"other",country:"SE"}}),[{product:p}]);
  for(const patch of [{name:"Peanøttsmør Crunchy"},{country:"SE"},{quantity:350},{brand:"ICA"},{pack_count:2},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{barcode:"123"},{package_uncertain:true},{is_variant_group:true},{is_demo:true},{is_sample:true},{id:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
 });
+
+test("Estrella 160 g shares a labelled 275 g reference without replacing any photo",()=>{
+ const p=Object.freeze({id:"6add04310d48451d913300cf",country:"SE",name:"Grillchips",brand:"ESTRELLA",quantity:160,unit:"g",package_label:"160 g",barcode:"7310532305959",image_url:""});
+ const ref=referenceImageFor(p);
+ assert.equal(ref.label,"Estrella Grillchips 275 g (ikke 160 g)");
+ assert.equal(ref.id,"6add04310d48451d913300d0");
+ assert.equal(ref.license,"CC BY-SA 3.0");
+ assert.ok(ref.source && ref.credit && ref.licenseUrl);
+ assert.ok(!ref.exactPackage);
+ assert.equal(p.image_url,"");
+ for(const patch of [{name:"Dillchips"},{brand:"OLW"},{quantity:275},{barcode:"7310532106495"},{image_url:"https://example.org/good.jpg"},{package_uncertain:true},{is_demo:true},{is_variant_group:true},{is_sample:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
+});
