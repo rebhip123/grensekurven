@@ -281,3 +281,10 @@ test("reviewed plain yogurt and mango banana drink receive distinct attributed r
   for(const patch of [{name:"Other"},{brand:"Other"},{quantity:quantity+1},{unit:"other"},{package_label:"other"},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed ICA frozen puff pastry has a CC0 raw pastry reference only without own photo",()=>{
+ const p=Object.freeze({id:"6adcd49ad03ba28fbf3783eb",country:"SE",name:"Smördeg Fryst",brand:"ICA",quantity:400,unit:"g",package_label:"400 g",barcode:"7318690094562",image_url:""});
+ assert.deepEqual(referenceImageFor(p),{"label":"Rå butterdeig (generelt varefoto, ikke ICA-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Pate_feuilletee.jpg/330px-Pate_feuilletee.jpg","source":"https://commons.wikimedia.org/wiki/File:Pate_feuilletee.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Popo le Chien, 8. februar 2015","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"});
+ assert.equal(p.image_url,"");
+ for(const patch of [{name:"Smördeg Glutenfri"},{name:"Smör"},{brand:"Other"},{quantity:250},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
+});

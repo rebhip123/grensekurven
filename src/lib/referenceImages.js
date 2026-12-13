@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually checked 330 px Commons thumbnail. Raw laminated pastry, not a branded or frozen package.
+  puffPastryRaw: {"label":"Rå butterdeig (generelt varefoto, ikke ICA-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Pate_feuilletee.jpg/330px-Pate_feuilletee.jpg","source":"https://commons.wikimedia.org/wiki/File:Pate_feuilletee.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Popo le Chien, 8. februar 2015","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"},
   // Unmodified, visually inspected Commons thumbnails. Serving references only.
   // Neither image establishes recipe, lactose status, package, brand or fat percentage.
   plainYogurt: {"label":"Naturell yoghurt i skål (generelt varefoto, ikke pakning eller fettprosent)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Plain_Yogurt.jpg/330px-Plain_Yogurt.jpg","source":"https://commons.wikimedia.org/wiki/File:Plain_Yogurt.jpg","sourceLabel":"Wikimedia Commons","credit":"Alabama Extension / Janet Guynn","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"},
@@ -164,6 +166,9 @@ recipients.set("6addf2a3d060b75c12a5072b",["plainYogurt","Tyrkisk yoghurt","Sala
 recipients.set("6add04183bc06e0c9aca4f3d",["plainYogurt","Matyoghurten 10%","Norrmejerier",200,"g","200 g","","7310861012917",false,"","SE"]);
 recipients.set("6add03cda702c50eac13d63f",["plainYogurt","Yoghurt naturell 150 g","",150,"g","150 g","","",false,"","NO"]);
 recipients.set("6add04183bc06e0c9aca4f42",["mangoBananaYogurt","Yoghurtdryck mango banan laktosfri","Robby",200,"ml","200 ml","","4002971655407",false,"","SE"]);
+
+// Products_export (27)(1).csv: reviewed ICA frozen puff pastry, empty image_url.
+recipients.set("6adcd49ad03ba28fbf3783eb",["puffPastryRaw","Smördeg Fryst","ICA",400,"g","400 g","","7318690094562",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
