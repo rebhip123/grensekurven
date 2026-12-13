@@ -23,6 +23,8 @@ import {
   sidePriceView,
 } from "@/lib/productSideView";
 import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
+import { rankProductCounterparts } from "@/lib/productCounterparts";
+import { loadAll } from "@/lib/comparisonPagination";
 import { addProductToList } from "@/lib/listSave";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
@@ -36,6 +38,8 @@ import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
 import PriceSide from "@/components/product/PriceSide";
+import ProductPackOptions from "@/components/product/ProductPackOptions";
+import { productPackOptions } from "@/lib/productPackOptions";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -62,13 +66,13 @@ export default function ProductDetail() {
     setPersonalPrice(draft?.personalPrice || "");
     (async () => {
       try {
-        const [product, obsPage, matchPage, ratePage] = await Promise.all([
+        const [product, obs, matches, ratePage] = await Promise.all([
           base44.entities.Products.get(id),
-          base44.entities.PriceObservations.filter(
+          loadAll(base44.entities.PriceObservations,
             { product_id: id },
             { limit: 250 },
           ),
-          base44.entities.ProductMatches.filter(
+          loadAll(base44.entities.ProductMatches,
             {
               $or: [{ no_product_id: id }, { se_product_id: id }],
               status: "approved",
@@ -82,7 +86,7 @@ export default function ProductDetail() {
         ]);
         const otherIds = [
           ...new Set(
-            (matchPage.items || [])
+            matches
               .map((m) =>
                 m.no_product_id === id ? m.se_product_id : m.no_product_id,
               )
@@ -91,23 +95,23 @@ export default function ProductDetail() {
         ];
         const [otherProducts, otherPrices] = otherIds.length
           ? await Promise.all([
-              base44.entities.Products.filter(
+              loadAll(base44.entities.Products,
                 { id: { $in: otherIds } },
                 { limit: 20 },
               ),
-              base44.entities.PriceObservations.filter(
+              loadAll(base44.entities.PriceObservations,
                 { product_id: { $in: otherIds }, is_current: true },
                 { limit: 250 },
               ),
             ])
-          : [{ items: [] }, { items: [] }];
+          : [[], []];
         if (!cancelled)
           setData({
             product,
-            obs: obsPage.items || [],
-            others: otherProducts.items || [],
-            otherObs: otherPrices.items || [],
-            match: matchPage.items?.[0] || null,
+            obs,
+            others: otherProducts,
+            otherObs: otherPrices,
+            matches,
             rate: ratePage.items?.[0] || null,
           });
       } catch {
@@ -139,10 +143,12 @@ export default function ProductDetail() {
         Laster vare …
       </p>
     );
-  const { product, obs, others, otherObs, rate, match } = data;
-  const other = others[0];
-  // Never attribute another approved SKU's price to the selected counterpart.
-  const counterpartPrices = otherObs.filter((o) => o.product_id === other?.id);
+  const { product, obs, rate } = data;
+  const ranked = rankProductCounterparts({ ...data, packages: qty });
+  const selected = ranked[0];
+  const other = selected?.other;
+  const match = selected?.match;
+  const counterpartPrices = selected?.counterpartPrices || [];
   const noProduct = product.country === "NO" ? product : other;
   const seProduct = product.country === "SE" ? product : other;
   // Vurderingen gjelder selve vareparet, ikke pristypen, og vises uansett
@@ -157,19 +163,19 @@ export default function ProductDetail() {
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
     "NO",
-    { packages: qty, rate },
+    { packages: product.country === "NO" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const seInfo = priceInfo(
     product.country === "SE" ? obs : counterpartPrices,
     "SE",
-    { packages: qty, rate },
+    { packages: product.country === "SE" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const comparison = comparePair(noInfo, seInfo, {
     rate,
     noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
     seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
-    noUncertain: !!noProduct?.package_uncertain,
-    seUncertain: !!seProduct?.package_uncertain,
+    noUncertain: !!(noProduct?.package_uncertain || noProduct?.is_variant_group),
+    seUncertain: !!(seProduct?.package_uncertain || seProduct?.is_variant_group),
   });
   // Prisvelgeren avgjør grunnlaget. En pris den avviser, vises som
   // reservepris med forklaring – aldri i en beregning.
@@ -342,6 +348,8 @@ export default function ProductDetail() {
           </p>
         )}
       </div>
+
+      <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
 
       {/* Egen norsk pris, valgfritt felt */}
       {personalAllowed && (

@@ -10,6 +10,8 @@ import {
   savingTotals,
   swedishEstimate,
 } from "@/lib/shopping";
+import { indexApprovedMatches } from "@/lib/productCounterparts";
+import { loadAll } from "@/lib/comparisonPagination";
 import { shoppingCoverage, shoppingRowView } from "@/lib/shoppingRowView";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import GuidedNote from "@/components/shopping/GuidedNote";
@@ -156,17 +158,11 @@ export default function ShoppingList() {
         ).items || [];
       const ids = its.map((i) => i.product_id);
       const prods = ids.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: ids } },
-              { limit: 200 },
-            )
-          ).items || []
+        ? await loadAll(base44.entities.Products, { id: { $in: ids } }, { limit: 200 })
         : [];
       const allIds = prods.map((p) => p.id);
       const matches = allIds.length
-        ? (
-            await base44.entities.ProductMatches.filter(
+        ? await loadAll(base44.entities.ProductMatches,
               {
                 $or: [
                   { no_product_id: { $in: allIds } },
@@ -176,44 +172,27 @@ export default function ShoppingList() {
               },
               { limit: 100 },
             )
-          ).items || []
         : [];
       const relatedIds = [
         ...new Set(
-          matches
-            .map((m) =>
-              allIds.includes(m.no_product_id)
-                ? m.se_product_id
-                : m.no_product_id,
-            )
-            .filter(Boolean),
+          matches.flatMap((m) => [m.no_product_id, m.se_product_id])
+            .filter((id) => id && !allIds.includes(id)),
         ),
       ];
       const related = relatedIds.length
-        ? (
-            await base44.entities.Products.filter(
-              { id: { $in: relatedIds } },
-              { limit: 100 },
-            )
-          ).items || []
+        ? await loadAll(base44.entities.Products, { id: { $in: relatedIds } }, { limit: 100 })
         : [];
       const allProductIds = [...allIds, ...relatedIds];
       const obs = allProductIds.length
-        ? (
-            await base44.entities.PriceObservations.filter(
+        ? await loadAll(base44.entities.PriceObservations,
               { product_id: { $in: allProductIds }, is_current: true },
               { limit: 400 },
             )
-          ).items || []
         : [];
       if (cancelled) return;
       const grouped = {};
       for (const o of obs) (grouped[o.product_id] ||= []).push(o);
-      const matchByProduct = {};
-      for (const m of matches) {
-        matchByProduct[m.no_product_id] = m;
-        matchByProduct[m.se_product_id] = m;
-      }
+      const matchByProduct = indexApprovedMatches(matches);
       setLoadedItems(its);
       setProductsById(
         Object.fromEntries([...prods, ...related].map((p) => [p.id, p])),
@@ -232,7 +211,7 @@ export default function ShoppingList() {
   }, [list]);
 
   useEffect(() => {
-    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { limit: 1 })
+    base44.entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 })
       .then((r) => setRate(r.items?.[0] || null))
       .catch(() => {});
   }, []);
