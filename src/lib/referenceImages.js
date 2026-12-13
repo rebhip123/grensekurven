@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually inspected, unmodified Commons thumbnails; not exact brand or recipe photos.
+  lasagneSheets: {"label":"Tørre lasagneplater (generelt varefoto, ikke Barilla-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Lasagne_Bl%C3%A4tter01.jpg/330px-Lasagne_Bl%C3%A4tter01.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_Bl%C3%A4tter01.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: MMFE (Marc Espen)","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
+  lasagneServing: {"label":"Tilberedt lasagne (generelt serveringsfoto; oppskrift og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Lasagne_piece.jpg/250px-Lasagne_piece.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_piece.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Donna Alvita","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
   // Verified Commons 330 px thumbnails of prepared foods, unmodified.
   // Not exact frozen product appearance, brand, serving size or package.
   fishfingerServing: {"label":"Tilberedte fiskepinner (serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Fishfinger_classic_fried_2.jpg/330px-Fishfinger_classic_fried_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Fishfinger_classic_fried_2.jpg","sourceLabel":"Wikimedia Commons","credit":"© Superbass / CC-BY-SA-4.0 (via Wikimedia Commons)","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
@@ -128,6 +131,12 @@ recipients.set("6add03cda702c50eac13d653",["fishfingerServing","Fiskepinner 480 
 recipients.set("6b1336da9e36b8b4b11a551d",["friesServing","Pommes Express","R",450,"g","450 g","","",false,1,"NO"]);
 recipients.set("6b1336d9ee40dc5c6b5321c6",["friesServing","Pommes frites","Prima Lavpris",1200,"g","1,2 kg","","",false,1,"NO"]);
  
+// Exact reviewed export rows: dry pasta and prepared lasagne must remain separate.
+// https://www.mathem.se/se/products/7294-barilla-lasagneplattor/
+// https://www.dabas.com/productsheet/07393263084461
+recipients.set("6b1c7a6579aa55ae358a8b2e",["lasagneSheets","Lasagneplattor","Barilla",500,"g","500 g","Lasagneplattor 500 g, Barilla","",false,1]);
+recipients.set("6add04183bc06e0c9aca4efc",["lasagneServing","Köttfärslasagne","Nyhléns Hugosons",420,"g","420 g","","7393263084461",false,""]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.is_demo || product.is_sample ||

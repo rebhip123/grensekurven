@@ -244,3 +244,14 @@ test("reviewed frozen fish fingers and regular fries get attributed serving phot
   for(const patch of [{name:"Opphøgde Potteter"},{name:"Fiskekaker"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"SE"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed lasagne plates and prepared lasagne have separate credited references, preserving photos",()=>{
+ const donors={"lasagneSheets":{"label":"Tørre lasagneplater (generelt varefoto, ikke Barilla-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Lasagne_Bl%C3%A4tter01.jpg/330px-Lasagne_Bl%C3%A4tter01.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_Bl%C3%A4tter01.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: MMFE (Marc Espen)","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},"lasagneServing":{"label":"Tilberedt lasagne (generelt serveringsfoto; oppskrift og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Lasagne_piece.jpg/250px-Lasagne_piece.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_piece.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Donna Alvita","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"}};
+ for(const [id,donor,name,brand,quantity,variant_description,barcode,pack_count] of [["6b1c7a6579aa55ae358a8b2e","lasagneSheets","Lasagneplattor","Barilla",500,"Lasagneplattor 500 g, Barilla","",1],["6add04183bc06e0c9aca4efc","lasagneServing","Köttfärslasagne","Nyhléns Hugosons",420,"","7393263084461",""]]){
+  const p=Object.freeze({id,name,brand,quantity,variant_description,barcode,pack_count,country:"SE",unit:"g",package_label:quantity+" g",image_url:""});
+  assert.deepEqual(referenceImageFor(p),donors[donor]);
+  assert.deepEqual(compactPhotoSides({product:{id:"other"}},{product:p}),[{product:p}]);
+  for(const patch of [{name:"Other"},{brand:"Other"},{quantity:200},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+  assert.equal(p.image_url,"");
+ }
+});
