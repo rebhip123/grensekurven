@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,37);
+  assert.equal(keys.length,38);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -266,4 +266,34 @@ test("cooked meatball image is shared by two verified Ingelsta products; unknown
  assert.equal(image.subarray(0,4).toString(),"RIFF");
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,2458);
+});
+
+test("one brie illustration fills seven empty export rows while Dovre and other photos remain",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[
+ ["6b0d03b77e79729d475b2f03","Brie","Mon Ami",200],
+ ["6ae819d936e32d785efb1fb5","Brie","Mon Ami",200],
+ ["6adedeb8fdd13aa8acf4243d","Brie","Mon Ami",200],
+ ["6addf2a56417dd3d0c799486","Brie","Mon Ami",200],
+ ["6b03c95694320956e95e9fdc","Kolibrie","Wernersson Ost",500],
+ ["6af154576e8a94c2739bbe19","Kolibrie","Wernersson",500],
+ ["6af15455262933aa958af543","Kolibrie","Wernersson",500]
+ ];
+ for(const [id,name,brand,quantity] of rows){
+ const p=Object.freeze({id,name,brand,quantity,unit:"g",country:"SE"});
+ assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"brie"});
+ assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/brie.webp");
+ assert.equal(p.image_url,undefined);
+ assert.deepEqual(productImageChoice({...p,image_url:"https://example.org/photo.jpg"}),{kind:"photo",url:"https://example.org/photo.jpg"});
+ }
+ const dovre=Object.freeze({id:"6ae3416c92f7b4d0f7cffa59",name:"Brie",brand:"Dovre ysteri",image_url:"https://bilder.ngdata.no/7038010020698/meny/large.jpg"});
+ assert.deepEqual(productImageChoice(dovre),{kind:"photo",url:dovre.image_url});
+ for(const name of ["Brie 200 g","Brie Vitmögelost 30%","Brie 31 % 200 g","Kolibrie 500 g","Brieost"]) assert.equal(illustrationFor({name}),"brie",name);
+ for(const name of ["Camembert","Brie med trøffel","Brie sandwich","Brie og kjeks","Vegansk brie","Brieost panert","Brie smøreost","Pizza med brie"]) assert.notEqual(illustrationFor({name}),"brie",name);
+ assert.equal(illustrationFor({name:"Brie",is_variant_group:true}),null);
+ assert.equal(illustrationFor({name:"Brie",is_demo:true}),null);
+ const image=readFileSync(new URL("../public/illustrations/brie.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,1494);
 });

@@ -21,6 +21,8 @@ const IMAGES = {
   turkeybacon: "/illustrations/kalkunbacon.webp",
   // ChatGPT-generated serving illustration of cooked meatballs, shared by verified products.
   cookedmeatballs: "/illustrations/stekte-kjottboller.webp",
+  // ChatGPT-generated generic brie wedge, not a specific brand or pack.
+  brie: "/illustrations/brie.webp",
   diaper: BASE + "43e8c0cc52c3322bae998d7ab9a08ea9_generated_image.png",
   coffee: BASE + "fdcab5357fcd89215fd47099e16731a8_generated_image.png",
   capsule: BASE + "ea549e18cb4023e660415206cf0bf0e5_generated_image.png",

@@ -8,6 +8,7 @@ const RULES = [
   ["wipes", /vatserviett|vatservett|baby wipes|babywipes/],
   ["babyfood", /barnemat|barnmat|babymat|babygr[oø]t|barnegr[oø]t|barngr[oø]t|fruktmums|flerkornsgrot/],
   ["formula", /morsmelkerstatning|modersmjolksersattning|mjolkersattning|tilskuddsblanding|tillskottsnaring|\bnan\s*(?:pro|sensilac|[1-4])\b|babysemp|combiotik/],
+  ["brie", /^(?:(?:koli)?brie(?:ost|\s+(?:ost|vitmogelost|hvitmuggost))?)(?:\s+\d+(?:[.,]\d+)?\s*%)?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["feta", /\b(?:fetaost|feta|salladsost|salatost)\b/],
   ["goatcheese", /\b(?:getost|chevre)\b/],
   ["spreadcheese", /mjukost|smoreost|baconost|kremost|farskost/],
