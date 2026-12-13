@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Existing licensed photo from Swedish product row, same named 340 g variant.
+  // Norwegian GTIN not documented: reference only, never an exact photograph claim.
+  skippyCreamy: {id:"6adcd49ad03ba28fbf3783f8",label:"Skippy Creamy 340 g (svensk produktpost)",url:"https://images.openfoodfacts.org/images/products/003/760/016/0421/front_nb.19.400.jpg",source:"https://world.openfoodfacts.org/product/0037600160421",credit:"© Open Food Facts-bidragsytere"},
   // User's own photo of ordinary extra-thin oats, 1 kg; package barcode not photographed.
   // Catalogue identity: https://www.coop.se/handla/varor/skafferi/flingor-m-sli/gryn/havregryn-7310130321283/
   // The 500 g GTIN 7310130007453 is organic and is NOT the same variant.
@@ -49,13 +52,17 @@ for (const [id,donor,name,brand,qty,barcode] of [
 recipients.set("6ae96ab9a2a212db20f07458",["colaTen","Coca-Cola Original","COCA-COLA",1980,"ml","6 × 330 ml","","5000112697674",false,6]);
 recipients.set("6add04310d48451d913300b1",["colaTen","6-pack","Coca-Cola",1980,"ml","1980 ml","","5449000259110",false,6]);
 
+// Products_export (27)(1).csv and approved match 6b1d4abfd16b59351eeb73d2.
+recipients.set("6b1d4abab0a60fff2312f6b6",["skippyCreamy","Peanøttsmør Creamy","Skippy",340,"g","340 g","Skippy Creamy peanøttsmør, 340 g. Peanøtter 90 %, sukker, rapsolje, bomullsfrøolje, salt. Produsert i Nederland.","",false,1,"NO"]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
-  if (!product || product.country !== "SE" || product.is_demo || product.is_sample ||
+  if (!product || product.is_demo || product.is_sample ||
       product.is_variant_group || product.package_uncertain || norm(product.image_url)) return null;
   const row = recipients.get(product.id);
   if (!row) return null;
-  const [donor,name,brand,qty,unit,pack,description,barcode,weight,packCount = ""] = row;
+  const [donor,name,brand,qty,unit,pack,description,barcode,weight,packCount = "",country = "SE"] = row;
+  if (product.country !== country) return null;
   if (norm(product.name) !== norm(name) || norm(product.brand) !== norm(brand) ||
       Number(product.quantity) !== qty || norm(product.unit) !== unit ||
       norm(product.package_label) !== norm(pack) || norm(product.variant_description) !== norm(description) ||

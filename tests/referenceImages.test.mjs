@@ -123,3 +123,16 @@ test("Gyllenhammars own photo is restricted to reviewed ordinary 1 kg oats, not 
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,3180);
 });
+
+test("reviewed Norwegian Skippy Creamy reuses Swedish licensed 340 g photo only if own image is empty",()=>{
+ const p=Object.freeze({id:"6b1d4abab0a60fff2312f6b6",country:"NO",name:"Peanøttsmør Creamy",brand:"Skippy",quantity:340,unit:"g",package_label:"340 g",pack_count:1,variant_description:"Skippy Creamy peanøttsmør, 340 g. Peanøtter 90 %, sukker, rapsolje, bomullsfrøolje, salt. Produsert i Nederland.",image_url:"",is_demo:false,is_sample:false,package_uncertain:false});
+ const ref=referenceImageFor(p);
+ assert.equal(ref.id,"6adcd49ad03ba28fbf3783f8");
+ assert.equal(ref.url,"https://images.openfoodfacts.org/images/products/003/760/016/0421/front_nb.19.400.jpg");
+ assert.equal(ref.license,"CC BY-SA 3.0");
+ assert.ok(ref.credit && ref.source && ref.licenseUrl);
+ assert.ok(!ref.exactPackage);
+ assert.equal(p.image_url,"");
+ assert.deepEqual(compactPhotoSides({product:p},{product:{id:"other",country:"SE"}}),[{product:p}]);
+ for(const patch of [{name:"Peanøttsmør Crunchy"},{country:"SE"},{quantity:350},{brand:"ICA"},{pack_count:2},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{barcode:"123"},{package_uncertain:true},{is_variant_group:true},{is_demo:true},{is_sample:true},{id:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+});
