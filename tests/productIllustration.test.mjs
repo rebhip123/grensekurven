@@ -466,3 +466,13 @@ test("reviewed Löfbergs Kharisma ground coffee uses existing coffee fallback",(
  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
  for(const patch of [{id:"other"},{name:"Kharisma hele bønner"},{brand:"Other"},{quantity:400},{category:"other"},{package_label:"400 g"},{is_sample:true},{is_demo:true},{is_variant_group:true},{package_uncertain:true},{pack_count:2}]) assert.notEqual(illustrationFor({...p,...patch}),"coffee");
 });
+
+test("reviewed Norwegian Ytterøy sliced breast shares the existing Swedish sliced chicken illustration",()=>{
+ const p=Object.freeze({id:"6b1301d8e096435911146519",name:"Kyllingfilet skivet naturell",brand:"Ytterøy",country:"NO",category:"Dagligvare",quantity:500,unit:"g",package_label:"500 g",pack_count:1,barcode:"",variant_description:"",image_url:""});
+ assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"slicedchicken"});
+ const photo={...p,image_url:"https://example.org/actual.jpg"};
+ assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+ assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"slicedchicken"});
+ for(const patch of [{id:"other"},{name:"Kyllingfilet strimlet naturell"},{brand:"Other"},{country:"SE"},{quantity:700},{package_label:"700 g"},{pack_count:2},{barcode:"other"},{variant_description:"Stekt"},{variant_description:"Marinert"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true}]) assert.notEqual(illustrationFor({...p,...patch}),"slicedchicken",JSON.stringify(patch));
+ assert.equal(p.image_url,"");
+});

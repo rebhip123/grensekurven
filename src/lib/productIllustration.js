@@ -122,6 +122,16 @@ export function illustrationFor(product) {
         name === n && normalizeSearch(String(product.brand || "")) === b &&
         Number(product.quantity) === q && String(product.barcode || "") === gtin &&
         String(product.package_label || "") === q + " g")) return "chickenstrips";
+  // Reviewed Norwegian raw sliced breast; shares the existing sliced chicken image.
+  // https://frifor.app/no/p/p_afL7IKtbm8PCiYmWd
+  // Products_export (27)(1).csv and approved Swedish comparison.
+  if (product.id === "6b1301d8e096435911146519" && product.country === "NO" &&
+      name === "kyllingfilet skivet naturell" && normalizeSearch(String(product.brand || "")) === "ytteroy" &&
+      Number(product.quantity) === 500 && product.unit === "g" &&
+      product.package_label === "500 g" && Number(product.pack_count) === 1 &&
+      category === "dagligvare" && !String(product.barcode || "").trim() &&
+      !product.is_sample && !product.package_uncertain && !product.sold_by_weight &&
+      !String(product.variant_description || "").trim()) return "slicedchicken";
   // Reviewed thin-sliced breast, distinct from whole fillets and strips.
   // Identity: https://www.coop.se/handla/varor/kott-fagel-chark/kyckling-fagel/hel-kyckling-kycklingfile/kycklingfile-tunnskivad-2307111100000/
   if (product.id === "6add04183bc06e0c9aca4f1f" && product.country === "SE" &&
