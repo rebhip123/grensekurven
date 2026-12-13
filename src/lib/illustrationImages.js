@@ -11,6 +11,9 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // AI-generert vareillustrasjon laget i ChatGPT 2026-12-13, komprimert WebP.
+  // Felles lokal fil, ikke et produktfoto. Ingen database- eller Base44-opplasting.
+  shreddedmozzarella: "/illustrations/revet-mozzarella.webp",
   diaper: BASE + "43e8c0cc52c3322bae998d7ab9a08ea9_generated_image.png",
   coffee: BASE + "fdcab5357fcd89215fd47099e16731a8_generated_image.png",
   capsule: BASE + "ea549e18cb4023e660415206cf0bf0e5_generated_image.png",

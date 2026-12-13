@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,34);
+  assert.equal(keys.length,35);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -142,4 +142,30 @@ test("turkey bacon and diced bacon have distinct fallbacks; only reviewed URL is
   assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"turkeybacon"});
   assert.equal(productImageChoice({...p,image_url:"https://example.org/new.jpg"}).kind,"photo");
   assert.equal(productImageChoice({...p,id:"other"}).kind,"photo");
+});
+
+test("shared shredded mozzarella illustration covers reviewed NO and SE products without changing photos",async()=>{
+  const { illustrationImage } = await import("../src/lib/illustrationImages.js");
+  const examples=[
+    {id:"6b1c20e577d87aa7c2e7b08a",name:"Revet Mozzarella",brand:"Delivida",country:"NO",quantity:500,unit:"g"},
+    {id:"6b1c20e6e3ffa2eec376ca7e",name:"Mozzarella Riven Ost",brand:"Delivida",country:"SE",quantity:500,unit:"g"},
+    {id:"6ae030602fd5e4038092bf1e",name:"Revet mozzarella",brand:"Längta",country:"SE",quantity:500,unit:"g"},
+    {name:"Riven mozzarella 250 g",country:"SE"}
+  ];
+  const url="/illustrations/revet-mozzarella.webp";
+  for (const p of examples) {
+    Object.freeze(p);
+    assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"shreddedmozzarella"});
+    assert.equal(illustrationImage(illustrationFor(p)),url);
+    assert.equal(p.image_url,undefined);
+    assert.deepEqual(productImageChoice({...p,image_url:"https://example.org/real.jpg"}),{kind:"photo",url:"https://example.org/real.jpg"});
+  }
+  for (const name of ["Mozzarella","Mozzarella i lake","Grandiosa Mozzarella","Pizzarull med mozzarella og skinke","Revet mozzarella og cheddar","Vegansk revet mozzarella","Jarlsberg","Revet ost"])
+    assert.notEqual(illustrationFor({name}),"shreddedmozzarella",name);
+  assert.equal(illustrationFor({name:"Revet mozzarella",is_variant_group:true}),null);
+  assert.equal(illustrationFor({name:"Revet mozzarella",is_demo:true}),null);
+  const image=readFileSync(new URL("../public/illustrations/revet-mozzarella.webp",import.meta.url));
+  assert.equal(image.subarray(0,4).toString(),"RIFF");
+  assert.equal(image.subarray(8,12).toString(),"WEBP");
+  assert.equal(image.length,3530);
 });

@@ -20,6 +20,7 @@ const RULES = [
   ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor|strimlet kylling|strimlad kyckling/],
   ["mince", /kjottdeig|karbonadedeig|kottfars|notfars|blandfars|flaskfars/],
   ["steak", /\bbiff(?:snadder|strimler)?\b|entrecote|ytrefilet|indrefilet|ryggbiff|oxfile/],
+  ["shreddedmozzarella", /^(?:(?:revet|riven|rivet) mozzarella|mozzarella (?:revet|riven|rivet))(?: ost)?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["cheese", /gulost|hvitost|jarlsberg|norvegia|gouda|cheddar|hushallsost|prastost|graddost|herrgardsost|revet ost|riven ost/],
   ["butter", /margarin|smorgasmargarin|meierismor|\bsmor\b/],
   ["milk", /\b(?:melk|mjolk|helmelk|lettmelk|mellanmjolk|standardmjolk)\b/],
