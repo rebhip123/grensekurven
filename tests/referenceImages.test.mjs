@@ -231,3 +231,16 @@ test("reviewed Scan falukorv uses a labelled generic licensed photo only if its 
  assert.equal(p.image_url,"");
  for(const patch of [{name:"Grillkorv"},{name:"Kycklingfalukorv"},{brand:"Other"},{quantity:400},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2},{barcode:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
 });
+
+test("reviewed frozen fish fingers and regular fries get attributed serving photos only without own image",()=>{
+ for(const [id,donor,name,brand,quantity,package_label,pack_count] of [["6add03cda702c50eac13d653","fishfingerServing","Fiskepinner 480 g","",480,"480 g",""],["6b1336da9e36b8b4b11a551d","friesServing","Pommes Express","R",450,"450 g",1],["6b1336d9ee40dc5c6b5321c6","friesServing","Pommes frites","Prima Lavpris",1200,"1,2 kg",1]]){
+  const p=Object.freeze({id,name,brand,quantity,package_label,pack_count,country:"NO",unit:"g",image_url:""});
+  const ref=referenceImageFor(p);
+  const expected=donor==="fishfingerServing"?{"label":"Tilberedte fiskepinner (serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Fishfinger_classic_fried_2.jpg/330px-Fishfinger_classic_fried_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Fishfinger_classic_fried_2.jpg","sourceLabel":"Wikimedia Commons","credit":"© Superbass / CC-BY-SA-4.0 (via Wikimedia Commons)","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"}:{"label":"Tilberedte pommes frites (serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Schale_mit_einer_Portion_Pommes_frites.JPG/330px-Schale_mit_einer_Portion_Pommes_frites.JPG","source":"https://commons.wikimedia.org/wiki/File:Schale_mit_einer_Portion_Pommes_frites.JPG","sourceLabel":"Wikimedia Commons","credit":"Foto: 4028mdk09, 25. september 2010","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"};
+  assert.deepEqual(ref,expected);
+  assert.match(ref.label,/Tilberedte.*serveringsfoto/);
+  assert.ok(!ref.exactPackage);
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Opphøgde Potteter"},{name:"Fiskekaker"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"SE"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});

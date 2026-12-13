@@ -4,6 +4,10 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Verified Commons 330 px thumbnails of prepared foods, unmodified.
+  // Not exact frozen product appearance, brand, serving size or package.
+  fishfingerServing: {"label":"Tilberedte fiskepinner (serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Fishfinger_classic_fried_2.jpg/330px-Fishfinger_classic_fried_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Fishfinger_classic_fried_2.jpg","sourceLabel":"Wikimedia Commons","credit":"© Superbass / CC-BY-SA-4.0 (via Wikimedia Commons)","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
+  friesServing: {"label":"Tilberedte pommes frites (serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Schale_mit_einer_Portion_Pommes_frites.JPG/330px-Schale_mit_einer_Portion_Pommes_frites.JPG","source":"https://commons.wikimedia.org/wiki/File:Schale_mit_einer_Portion_Pommes_frites.JPG","sourceLabel":"Wikimedia Commons","credit":"Foto: 4028mdk09, 25. september 2010","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually checked Wikimedia thumbnail, 330 x 248. Generic falukorv,
   // not a photograph of the Scan package. Unmodified thumbnail.
   falukorvPhoto: {"label":"Falukorv, delt pølse (generelt varefoto, ikke Scan-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Falukorv.jpg/330px-Falukorv.jpg","source":"https://commons.wikimedia.org/wiki/File:Falukorv.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Mario Mlynek, 6. mars 2005","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
@@ -118,6 +122,12 @@ recipients.set("6addf2a70bac1ab660d132ca",["serranoPlate","Serranoskinke","Porxa
  // https://www.coop.se/handla/varor/kott-fagel-chark/korv/falukorv/falukorv-ring-7300206787006/
 recipients.set("6addf2a3d060b75c12a50721",["falukorvPhoto","Falukorv","Scan",800,"g","800 g","Scan, ring, 800 g","",false]);
 
+// Three reviewed empty-image rows from Products_export (27)(1).csv.
+ // Coarse-cut Opphøgde Potteter intentionally excluded.
+recipients.set("6add03cda702c50eac13d653",["fishfingerServing","Fiskepinner 480 g","",480,"g","480 g","","",false,"","NO"]);
+recipients.set("6b1336da9e36b8b4b11a551d",["friesServing","Pommes Express","R",450,"g","450 g","","",false,1,"NO"]);
+recipients.set("6b1336d9ee40dc5c6b5321c6",["friesServing","Pommes frites","Prima Lavpris",1200,"g","1,2 kg","","",false,1,"NO"]);
+ 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.is_demo || product.is_sample ||
