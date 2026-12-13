@@ -1,9 +1,11 @@
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../shared/fuelReportFeature.js";
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { COUNTRIES, FUELS, validateReport, normalizeStation } from "../../shared/fuelReportValidation.ts";
+import { COUNTRIES, validateReport, normalizeStation, recentOwnDuplicate } from "../../shared/fuelReportValidation.ts";
 
 // Tar imot brukerrapporterte drivstoffpriser. Klienten kan aldri sette status:
 // rapporten lagres alltid som "pending" og godkjennes kun av administrator.
 export default async function(req) {
+  if (!LOCAL_FUEL_REPORTS_ENABLED) return Response.json({ error: "Lokale drivstoffrapporter er midlertidig satt på pause." }, { status: 503 });
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -34,9 +36,13 @@ export default async function(req) {
       );
     }
 
+    if (recentOwnDuplicate(mine.items || [], body)) {
+      return Response.json({ error: "Du har allerede rapportert denne prisen siste timen." }, { status: 429 });
+    }
+
     // Duplikatvarsling: lignende rapport for samme drivstoff og stasjon de siste
     // 24 timene gir en advarsel, men blokkerer ikke (brukeren kan sende likevel).
-    if (!body.force) {
+    if (body.force !== true) {
       const similar = await base44.asServiceRole.entities.FuelReports.filter(
         { country: body.country, fuel: body.fuel },
         { sort: "-created_date", limit: 50 }
@@ -76,6 +82,7 @@ export default async function(req) {
       message: "Takk! Rapporten er sendt og venter på godkjenning.",
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("submitFuelReport failed", error);
+    return Response.json({ error: "Rapporten kunne ikke lagres. Prøv igjen." }, { status: 500 });
   }
 }

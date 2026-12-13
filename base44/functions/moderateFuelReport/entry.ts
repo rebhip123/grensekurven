@@ -1,10 +1,12 @@
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../shared/fuelReportFeature.js";
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { COUNTRIES, PRICE_LIMITS, PUBLIC_SOURCE, fuelLabel, normalizeStation } from "../../shared/fuelReportValidation.ts";
+import { COUNTRIES, PRICE_LIMITS, PUBLIC_SOURCE, fuelLabel, normalizeStation, validateReport } from "../../shared/fuelReportValidation.ts";
 
 // Administratorbehandling av brukerrapporterte drivstoffpriser:
 // approve = godkjenn og publiser i FuelPrices, reject = avvis (og fjern ev. publisert rad),
 // update = rediger feil (synkroniserer publisert rad hvis rapporten allerede er godkjent).
 export default async function(req) {
+  if (!LOCAL_FUEL_REPORTS_ENABLED) return Response.json({ error: "Lokale drivstoffrapporter er midlertidig satt på pause." }, { status: 503 });
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -21,9 +23,24 @@ export default async function(req) {
     let report = await base44.asServiceRole.entities.FuelReports.get(id);
     if (!report) return Response.json({ error: "Rapporten finnes ikke." }, { status: 404 });
 
+    // Never trust a stale or malformed link to a public price. Check before
+    // making any changes, including on rejection. Do not touch national rows.
+    let linked = null;
+    if (report.fuel_prices_id) {
+      linked = await base44.asServiceRole.entities.FuelPrices.get(report.fuel_prices_id);
+      if (!linked || linked.is_average !== false || linked.source !== PUBLIC_SOURCE ||
+          linked.country !== report.country || linked.fuel !== report.fuel ||
+          linked.currency !== COUNTRIES[report.country] ||
+          normalizeStation(linked.station_or_area) !== normalizeStation(report.station_or_area) ||
+          Number(linked.price) !== Number(report.price) ||
+          Date.parse(linked.price_date) !== Date.parse(report.observed_at)) {
+        return Response.json({ error: "Prislinken stemmer ikke med rapporten. Kontroller manuelt før behandling." }, { status: 409 });
+      }
+    }
+
     // Valgfrie feltendringer (rediger feil) – samme prisgrenser som ved innsending
     const fields = {};
-    if (body.fields && typeof body.fields === "object") {
+    if (action !== "reject" && body.fields && typeof body.fields === "object") {
       if (body.fields.station_or_area != null && body.fields.station_or_area !== "") {
         const station = normalizeStation(body.fields.station_or_area);
         const original = String(body.fields.station_or_area).trim();
@@ -50,10 +67,13 @@ export default async function(req) {
         }
         fields.observed_at = d.toISOString();
       }
-      if (Object.keys(fields).length) {
-        await base44.asServiceRole.entities.FuelReports.update(id, fields);
-        report = { ...report, ...fields };
-      }
+      report = { ...report, ...fields };
+    }
+
+    if (action !== "reject") {
+      const error = validateReport(report);
+      if (error || report.currency !== COUNTRIES[report.country] || report.source !== "user_report")
+        return Response.json({ error: error || "Ugyldig kilde eller valuta." }, { status: 400 });
     }
 
     // Publiserer (eller synkroniserer) én FuelPrices-rad for en godkjent rapport.
@@ -71,9 +91,8 @@ export default async function(req) {
       };
       let pubId = report.fuel_prices_id || null;
       if (pubId) {
-        const existing = await base44.asServiceRole.entities.FuelPrices.get(pubId).catch(() => null);
-        if (existing) await base44.asServiceRole.entities.FuelPrices.update(pubId, pub);
-        else pubId = null;
+        if (!linked) throw new Error("Mangler kontrollert prislink");
+        await base44.asServiceRole.entities.FuelPrices.update(pubId, pub);
       }
       if (!pubId) {
         const created = await base44.asServiceRole.entities.FuelPrices.create(pub);
@@ -85,6 +104,7 @@ export default async function(req) {
     if (action === "approve") {
       const pubId = await publish();
       await base44.asServiceRole.entities.FuelReports.update(id, {
+        ...fields,
         status: "approved",
         reviewed_at: new Date().toISOString(),
         fuel_prices_id: pubId,
@@ -94,7 +114,7 @@ export default async function(req) {
 
     if (action === "reject") {
       if (report.fuel_prices_id) {
-        await base44.asServiceRole.entities.FuelPrices.delete(report.fuel_prices_id).catch(() => {});
+        await base44.asServiceRole.entities.FuelPrices.delete(report.fuel_prices_id);
       }
       await base44.asServiceRole.entities.FuelReports.update(id, {
         status: "rejected",
@@ -107,10 +127,13 @@ export default async function(req) {
     // action === "update": hvis rapporten allerede er godkjent, synkroniser publisert rad
     if (report.status === "approved") {
       const pubId = await publish();
-      await base44.asServiceRole.entities.FuelReports.update(id, { fuel_prices_id: pubId });
+      await base44.asServiceRole.entities.FuelReports.update(id, { ...fields, fuel_prices_id: pubId });
+    } else if (Object.keys(fields).length) {
+      await base44.asServiceRole.entities.FuelReports.update(id, fields);
     }
     return Response.json({ status: "ok", message: "Rapporten er oppdatert." });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("moderateFuelReport failed", error);
+    return Response.json({ error: "Rapporten kunne ikke behandles. Kontroller status før nytt forsøk." }, { status: 500 });
   }
 }

@@ -1,4 +1,5 @@
 import { clearProductDrafts } from "./productDraft.js";
+import { clearFuelSelections } from "./fuelSelection.js";
 
 // Etter utlogging skal brukeren alltid lande på den offentlige forsiden – ikke
 // bli stående på en privat side (handleliste, admin) som straks sender hen til
@@ -13,6 +14,7 @@ export const PUBLIC_HOME = "/";
 // lagres før innlogging og leses nøyaktig én gang etterpå.
 export function clearPrivateSessionData({ queryClient } = {}) {
   clearProductDrafts();
+  clearFuelSelections();
   if (queryClient && typeof queryClient.clear === "function") {
     queryClient.clear();
   }

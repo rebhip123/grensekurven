@@ -17,6 +17,7 @@ import NoListCard from "@/components/shopping/NoListCard";
 import ShoppingOwnPrice from "@/components/shopping/ShoppingOwnPrice";
 import ShoppingRow from "@/components/shopping/ShoppingRow";
 import ShoppingTotals from "@/components/shopping/ShoppingTotals";
+import ShoppingTripEstimate from "@/components/shopping/ShoppingTripEstimate";
 import SwedishEstimate from "@/components/shopping/SwedishEstimate";
 import { swedishPriceBreakdown } from "@/lib/shoppingPriceBreakdown";
 
@@ -338,6 +339,7 @@ export default function ShoppingList() {
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
+        <ShoppingTripEstimate groceries={null} totalRows={0} rate={rate} />
         {message && (
           <p
             role="alert"
@@ -391,6 +393,7 @@ export default function ShoppingList() {
           <Plus size={16} /> Legg til varer
         </Link>
       </div>
+      <ShoppingTripEstimate key={list.id} groceries={okTotals} totalRows={rows.length} rate={rate} />
 
       {message && (
         <p

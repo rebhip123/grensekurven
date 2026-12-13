@@ -4,7 +4,9 @@ import { RefreshCw, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
+import FuelSyncPreview from "@/components/admin/FuelSyncPreview";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
+import { LOCAL_FUEL_REPORTS_ENABLED } from "../../base44/shared/fuelReportFeature.js";
 import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
 
 const STATUS_LABELS = {
@@ -266,6 +268,8 @@ export default function AdminPanel() {
         </div>
       )}
 
+      <FuelSyncPreview />
+
       <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">API-status</h2>
@@ -398,7 +402,7 @@ export default function AdminPanel() {
 
       <FuelPriceAdmin />
 
-      <FuelReportAdmin />
+      {LOCAL_FUEL_REPORTS_ENABLED && <FuelReportAdmin />}
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">
         Ventende produktkoblinger ({pending.length})

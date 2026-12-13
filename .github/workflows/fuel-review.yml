@@ -1,0 +1,71 @@
+name: Fuel review verification
+on:
+  pull_request:
+    paths:
+      - 'src/pages/Fuel.jsx'
+      - 'src/pages/ShoppingList.jsx'
+      - 'src/lib/fuelView.js'
+      - 'src/lib/fuelSelection.js'
+      - 'src/lib/sessionExit.js'
+      - 'base44/functions/syncFuelPrices/**'
+      - 'scripts/verify-fuel-eu.ts'
+      - 'src/lib/tripEstimate.js'
+      - 'src/components/Fuel*'
+      - 'src/components/shopping/ShoppingTripEstimate.jsx'
+      - 'base44/shared/fuel*'
+      - 'base44/functions/*FuelReport/**'
+      - 'base44/entities/Fuel*.jsonc'
+      - 'tests/fuel*.test.mjs'
+      - 'tests/tripEstimate.test.mjs'
+      - 'scripts/probe-eu-fuel-workbook.py'
+      - 'scripts/fuel-import-preview.mjs'
+      - '.github/workflows/fuel-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fuel-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fuel unit tests without dependencies or network data
+        run: node --test tests/fuel*.test.mjs tests/tripEstimate.test.mjs
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Existing regression tests
+        run: npm test
+      - name: Build without deployment
+        run: npm run build
+
+  live-source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read SSB live API, no database
+        run: node scripts/fuel-import-preview.mjs
+      - name: Read official EU workbook and ECB, no database
+        if: always()
+        run: |
+          python3 scripts/probe-eu-fuel-workbook.py > /tmp/sweden-fuel-review.json
+          cat /tmp/sweden-fuel-review.json
+      - name: Validate both countries together, no database
+        run: node scripts/fuel-import-preview.mjs --sweden /tmp/sweden-fuel-review.json
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify Base44-compatible EU adapter against Python source result
+        run: deno run --node-modules-dir=none --no-check --allow-net=energy.ec.europa.eu,www.ecb.europa.eu --allow-read=/tmp/sweden-fuel-review.json scripts/verify-fuel-eu.ts /tmp/sweden-fuel-review.json
