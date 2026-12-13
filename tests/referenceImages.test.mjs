@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { referenceImageFor, compactPhotoSides } from "../src/lib/referenceImages.js";
 const pepsi = {id:"6b0d03b5ffa5c9afdef1e6c2",country:"SE",name:"Pepsi Max",brand:"",quantity:12,unit:"l",package_label:"8x1,5 liter",variant_description:"8x1,5 liter"};
 test("reviewed Pepsi recipient has a labeled 4-pack reference without mutation",()=>{
@@ -87,4 +88,22 @@ test("single main photo prefers Prior, ignores only the reviewed Ingelsta URL an
   assert.deepEqual(compactPhotoSides({product:{id:"no",image_url:"https://example.org/real.jpg"}},se).map(x=>x.product.id),["no"]);
   assert.match(se.product.image_url,/front_es/);
   assert.deepEqual(compactPhotoSides(null,null),[]);
+});
+
+test("Möllarens 5 kg shares one user-submitted photo across the three reviewed store rows",()=>{
+ for (const id of ["6af15458e97fffe652df51fe","6af154576e8a94c2739bbe1f","6af15455262933aa958af54c"]) {
+   const p=Object.freeze({id,country:"SE",name:"Hvetemel",brand:"Möllarens",quantity:5,unit:"kg",package_label:"5 kg",variant_description:"Möllarens, 5 kg",sold_by_weight:false});
+   const ref=referenceImageFor(p);
+   assert.equal(ref.url,"/illustrations/mollarens-hvetemel.webp");
+   assert.equal(ref.exactPackage,true);
+   assert.equal(ref.credit,"Eget innsendt produktfoto");
+   assert.equal(ref.licenseUrl,null);
+   assert.equal(p.image_url,undefined);
+   assert.deepEqual(compactPhotoSides({product:{id:"no"}},{product:p}),[{product:p}]);
+   for (const patch of [{brand:"Other"},{quantity:2},{package_label:"2 kg"},{name:"Fullkornsmel"},{image_url:"https://example.org/good.jpg"},{barcode:"123"},{is_variant_group:true},{package_uncertain:true},{country:"NO"},{id:"unknown"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+ const image=readFileSync(new URL("../public/illustrations/mollarens-hvetemel.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,2696);
 });
