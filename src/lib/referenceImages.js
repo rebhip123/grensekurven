@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // User-supplied front photo, cropped/resized only. Draft reference, not verified GTIN.
+  hippCombiotik2: {"label":"HiPP Organic Combiotik 2, 600 g (innsendt pakningsfoto; strekkode ikke kontrollert)","url":"/illustrations/hipp-combiotik-2-600g.webp","source":null,"credit":"Eget innsendt produktfoto","license":"Bruksrett til offentlig visning må bekreftes","licenseUrl":null},
   // Commons 330 px thumbnail, visually inspected. Raw whole turkey prepared for roasting,
   // not an exact product photo, frozen state or evidence of breed, ingredients or weight.
   wholeTurkeyRaw: {"label":"Hel rå kalkun klar til steking (generelt varefoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Heritage_turkey,_thanksgiving.jpg/330px-Heritage_turkey,_thanksgiving.jpg","source":"https://commons.wikimedia.org/wiki/File:Heritage_turkey,_thanksgiving.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: TurkZilla, 27. juni 2010","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"},
@@ -201,6 +203,11 @@ recipients.set("6add044aa1bbb99de4fbcebd",["rolledOatsBowl","Havregryn","GYLLENH
 // Keep breast roast, cooked turkey and other cuts distinct.
 recipients.set("6b129f4ebea9e04792c1a941",["wholeTurkeyRaw","Frossen Hel Kalkun","Prior",5400,"g","ca. 5,4 kg","Hel kalkun med innmat, ca. 5,4 kg, variabel vekt","",true,1,"NO"]);
 recipients.set("6b0d03b5ffa5c9afdef1e6be",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst","",true,"","SE"]);
+
+// Swedish 600 g stage 2 powder, not Norwegian 500 g, stage 1 or ready-to-drink.
+ // https://www.mathem.se/se/products/4251-hipp-combiotik-2-tillskottsnaring-pulver-eko/
+ // Before public release verify photo rights, barcode and infant/follow-on formula presentation rules.
+recipients.set("6b12fe88225cb4fb8a65d04f",["hippCombiotik2","Combiotik 2 Tillskottsnäring Pulver EKO","HiPP",600,"g","600 g","","",false,1,"SE"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

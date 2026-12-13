@@ -327,3 +327,9 @@ test("reviewed variable-weight whole turkeys share a credited raw turkey referen
   for(const patch of [{name:"Kalkunbryststek"},{name:"Stekt kalkun"},{brand:"Other"},{quantity:quantity+1},{unit:"other"},{package_label:"other"},{variant_description:"Other"},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:false},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("submitted HiPP stage 2 photo is restricted to reviewed Swedish 600 g powder without own photo",()=>{
+ const p=Object.freeze({id:"6b12fe88225cb4fb8a65d04f",name:"Combiotik 2 Tillskottsnäring Pulver EKO",brand:"HiPP",country:"SE",quantity:600,unit:"g",package_label:"600 g",pack_count:1,image_url:""});
+ assert.deepEqual(referenceImageFor(p),{"label":"HiPP Organic Combiotik 2, 600 g (innsendt pakningsfoto; strekkode ikke kontrollert)","url":"/illustrations/hipp-combiotik-2-600g.webp","source":null,"credit":"Eget innsendt produktfoto","license":"Bruksrett til offentlig visning må bekreftes","licenseUrl":null});
+ for(const patch of [{name:"Combiotik 1 Modersmjölkersättning Pulver EKO"},{name:"Combiotik 2 Drickfärdig"},{quantity:500},{unit:"ml"},{country:"NO"},{barcode:"other"},{pack_count:6},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{package_uncertain:true},{is_variant_group:true},{sold_by_weight:true}]) assert.equal(referenceImageFor({...p,...patch}),null);
+});
