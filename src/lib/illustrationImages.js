@@ -11,6 +11,8 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // AI-generated lime cola illustration, not a brand, exact package or sugar claim.
+  colalime: "/illustrations/cola-lime.webp",
   // AI-generated tropical soda illustration, not a specific package or sugar claim.
   tropicalsoda: "/illustrations/tropisk-brus.webp",
   // AI-generated crunchy peanut butter, not an exact brand or package.

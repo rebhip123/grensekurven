@@ -67,6 +67,11 @@ export function illustrationFor(product) {
   if (/\b(?:pizzarull|pizzarulle|pizzasnurr|pizzasnurrer)\b|paj|lasagne|soppa|suppe|cevapcici|kottfarsbiff|banan(?:sch?a?rlott|sjalott|schalott)|bananrulle|yoghurtdryck|yogurtdryck|drickyoghurt|drikkeyoghurt|yoghurtsmoothie|yoghurtkvarg|ayran|korvbrod|polsebrod|kycklingbacon|(?:ytrefilet|indrefilet) av svin/.test(name)) return null;
   if (/^(?:snacks|glass, godis & snacks)\s*>.*\bchips\b/.test(category) ||
       /^(?:sorlandschips|bjarechips)$/.test(normalizeSearch(String(product.brand || "")))) return "chips";
+  if (/^pepsi max lime(?:\s+\d+(?:[.,]\d+)?\s*(?:ml|cl|l))?$/.test(name) &&
+      /^(?:drikke|drinks|dryck|brus og drikke|brus|lask)(?:\s*>|$)/.test(category) &&
+      !product.is_sample && !product.package_uncertain &&
+      ["l","cl","ml"].includes(String(product.unit || "").toLowerCase()) &&
+      Number(product.quantity) > 0 && Number(product.pack_count || 1) === 1) return "colalime";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
       /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
   // Additional soda brands are only recognized in an explicit beverage category.

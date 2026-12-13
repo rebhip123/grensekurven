@@ -375,3 +375,21 @@ test("Fanta Exotic shares tropical soda fallback for three reviewed rows",async(
  const image=readFileSync(new URL("../public/illustrations/tropisk-brus.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1986);
 });
+
+test("lime cola uses a dedicated fallback before the Swedish general soda rule",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ for(const [id,country,category,quantity] of [["6b1d66ca79b4b2d3fc2a08e2","NO","Drikke",1.5],["6b1d66ca377408103180ddd2","SE","Dryck > Läsk",1.5],["6addd4150af6d1b60f868ffc","NO","Drikke",0.5]]){
+  const p=Object.freeze({id,country,name:"Pepsi Max Lime",brand:"Pepsi",quantity,unit:"l",category,image_url:""});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"colalime"});
+  const photo={...p,image_url:"https://example.org/photo.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"colalime"});
+  for(const changes of [{name:"Pepsi Max"},{name:"Pepsi Max Lime godis"},{unit:"g"},{pack_count:6},{package_uncertain:true},{is_variant_group:true},{is_sample:true}]){
+   assert.notEqual(illustrationFor({...p,...changes}),"colalime");
+  }
+  assert.equal(p.image_url,"");
+ }
+ assert.equal(illustrationImage("colalime"),"/illustrations/cola-lime.webp");
+ const image=readFileSync(new URL("../public/illustrations/cola-lime.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,2138);
+});
