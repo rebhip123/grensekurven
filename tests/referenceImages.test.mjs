@@ -318,3 +318,12 @@ test("both reviewed 500 g oat rows receive a credited generic reference without 
   for(const patch of [{name:"Havregryn Fiber"},{brand:"Other"},{quantity:1000},{barcode:"other"},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed variable-weight whole turkeys share a credited raw turkey reference and preserve own photos",()=>{
+ for(const [id,name,brand,quantity,unit,package_label,variant_description,pack_count,country] of [["6b129f4ebea9e04792c1a941","Frossen Hel Kalkun","Prior",5400,"g","ca. 5,4 kg","Hel kalkun med innmat, ca. 5,4 kg, variabel vekt",1,"NO"],["6b0d03b5ffa5c9afdef1e6be","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst","","SE"]]){
+  const p=Object.freeze({id,name,brand,quantity,unit,package_label,variant_description,pack_count,country,sold_by_weight:true,image_url:""});
+  assert.deepEqual(referenceImageFor(p),{"label":"Hel rå kalkun klar til steking (generelt varefoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Heritage_turkey,_thanksgiving.jpg/330px-Heritage_turkey,_thanksgiving.jpg","source":"https://commons.wikimedia.org/wiki/File:Heritage_turkey,_thanksgiving.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: TurkZilla, 27. juni 2010","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"});
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Kalkunbryststek"},{name:"Stekt kalkun"},{brand:"Other"},{quantity:quantity+1},{unit:"other"},{package_label:"other"},{variant_description:"Other"},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:false},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});

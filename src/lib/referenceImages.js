@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Commons 330 px thumbnail, visually inspected. Raw whole turkey prepared for roasting,
+  // not an exact product photo, frozen state or evidence of breed, ingredients or weight.
+  wholeTurkeyRaw: {"label":"Hel rå kalkun klar til steking (generelt varefoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Heritage_turkey,_thanksgiving.jpg/330px-Heritage_turkey,_thanksgiving.jpg","source":"https://commons.wikimedia.org/wiki/File:Heritage_turkey,_thanksgiving.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: TurkZilla, 27. juni 2010","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"},
   // Visually verified 330 x 248 Commons thumbnail, unchanged. Ordinary dry rolled oats.
   // Does not establish organic status, flake thickness, brand or packaging.
   rolledOatsBowl: {"label":"Tørre havregryn i skål (generelt varefoto, ikke merke, økologisk status eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Rolled_oats_in_bowl_2.jpg/330px-Rolled_oats_in_bowl_2.jpg","source":"https://commons.wikimedia.org/wiki/File:Rolled_oats_in_bowl_2.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Bodhi Peace, 2. mars 2018","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
@@ -193,6 +196,11 @@ recipients.set("6add03cda702c50eac13d654",["muesliDry","Müsli 750 g","",750,"g"
  // Do not reuse the submitted 1 kg Gyllenhammars packaging for the 500 g organic variant.
 recipients.set("6add03cda702c50eac13d647",["rolledOatsBowl","Havregryn 500 g","",500,"g","500 g","","",false,"","NO"]);
 recipients.set("6add044aa1bbb99de4fbcebd",["rolledOatsBowl","Havregryn","GYLLENHAMARS",500,"g","500 g","","7310130007453",false,"","SE"]);
+
+// Two reviewed variable-weight whole turkey products in Products_export (27)(1).csv.
+// Keep breast roast, cooked turkey and other cuts distinct.
+recipients.set("6b129f4ebea9e04792c1a941",["wholeTurkeyRaw","Frossen Hel Kalkun","Prior",5400,"g","ca. 5,4 kg","Hel kalkun med innmat, ca. 5,4 kg, variabel vekt","",true,1,"NO"]);
+recipients.set("6b0d03b5ffa5c9afdef1e6be",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst","",true,"","SE"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
