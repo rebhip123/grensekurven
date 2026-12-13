@@ -78,6 +78,13 @@ export function illustrationFor(product) {
       !product.is_sample && !product.package_uncertain &&
       ["l","cl","ml"].includes(String(product.unit || "").toLowerCase()) &&
       Number(product.quantity) > 0 && Number(product.pack_count || 1) === 1) return "tonic";
+  // Use the citrus bottle only for reviewed Sprite single-bottle rows.
+  if (["6b171bf02881bfb1f4ba6529","6b17178c80b9185499566f32"].includes(product.id) &&
+      name === "sprite" && normalizeSearch(String(product.brand || "")) === "sprite" &&
+      ["NO","SE"].includes(product.country) && Number(product.quantity) === 1.5 &&
+      product.unit === "l" && Number(product.pack_count) === 1 &&
+      !product.is_sample && !product.package_uncertain &&
+      /^(?:drikke|dryck|drinks|brus|lask)(?:\s*>|$)/.test(category)) return "citrussoda";
   if (/^dryck\s*>\s*lask(?:\s*>|$)/.test(category) &&
       /^(?:coca[ -]?cola|coca[ -]?cola zero|pepsi|pepsi max)$/.test(normalizeSearch(String(product.brand || "")))) return "soda";
   // Additional soda brands are only recognized in an explicit beverage category.

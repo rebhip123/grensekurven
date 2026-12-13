@@ -413,3 +413,18 @@ test("plain Schweppes tonic uses the specific illustration before the broad soda
  const image=readFileSync(new URL("../public/illustrations/tonic.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1776);
 });
+
+test("reviewed Sprite single bottles use the citrus fallback, preserving good photos",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ for(const [id,country] of [["6b171bf02881bfb1f4ba6529","NO"],["6b17178c80b9185499566f32","SE"]]){
+  const p=Object.freeze({id,country,name:"Sprite",brand:"Sprite",quantity:1.5,unit:"l",pack_count:1,category:"Drikke",image_url:""});
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"citrussoda"});
+  const photo={...p,image_url:"https://example.org/good.jpg"};
+  assert.deepEqual(productImageChoice(photo),{kind:"photo",url:photo.image_url});
+  assert.deepEqual(productImageChoice(photo,photo.image_url),{kind:"illustration",type:"citrussoda"});
+  for(const changes of [{name:"Sprite Zero"},{name:"Sprite godis"},{quantity:.33},{pack_count:6},{id:"other"},{package_uncertain:true},{is_demo:true},{is_variant_group:true},{is_sample:true}]) assert.notEqual(illustrationFor({...p,...changes}),"citrussoda");
+ }
+ assert.equal(illustrationImage("citrussoda"),"/illustrations/sitrusbrus.webp");
+ const image=readFileSync(new URL("../public/illustrations/sitrusbrus.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,874);
+});
