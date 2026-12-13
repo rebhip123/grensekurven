@@ -17,6 +17,8 @@ const IMAGES = {
   dicedbacon: "/illustrations/baconterninger.webp",
   // ChatGPT-generated generic raw turkey breast roast, not actual marinade/pack.
   turkeyroast: "/illustrations/kalkunbryststek.webp",
+  // ChatGPT illustration of sliced turkey bacon, not a preparation or package claim.
+  turkeybacon: "/illustrations/kalkunbacon.webp",
   diaper: BASE + "43e8c0cc52c3322bae998d7ab9a08ea9_generated_image.png",
   coffee: BASE + "fdcab5357fcd89215fd47099e16731a8_generated_image.png",
   capsule: BASE + "ea549e18cb4023e660415206cf0bf0e5_generated_image.png",

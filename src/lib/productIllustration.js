@@ -14,7 +14,7 @@ const RULES = [
   ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
   ["yogurt", /yoghurt|yogurt/],
   ["turkeyroast", /^(?:kalkunbrystste[kg]|kalkonbroststek|kalkunbryststeg)(?:\s+(?:fryst|frossen|fersk|ra|smormarinert|smormarinerad))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
-  ["turkeybacon", /kalkonbacon|kalkunbacon/],
+  ["turkeybacon", /^(?:kalkonbacon|kalkunbacon)(?:\s+(?:skivat|skivad|skivet|rokt|roket|varmrokt|varmroket|[0-9]+\s*pack))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["dicedbacon", /^(?:(?:bacon\s*(?:terninger?|tarningar?)|(?:ternet|ternede|tarnad|tarnat) bacon|terninger av bacon))(?:\s+(?:ekonomipack|ojamna|rokt|roket|fryst|frossen|fersk|ra|naturell))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["bacon", /bacon|pancetta/],
   ["sausage", /polse|polser|korv|salami|chorizo|wiener|falukorv/],
@@ -86,6 +86,12 @@ export function illustrationFor(product) {
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  // Do not fall through to ordinary pork bacon for a different turkey bacon cut.
+  if (/kalkonbacon|kalkunbacon/.test(name)) {
+    if (type !== "turkeybacon") return null;
+    const detail = normalizeSearch(String(product.variant_description || ""));
+    if (/\b(?:ra|ratt|ostekt|otillagad|terninger|tarningar|ternet|tarnad|strimlet|strimlad)\b/.test(detail)) return null;
+  }
   // Only raw breast roasts; unknown preparation and other cuts stay neutral.
   if (type === "turkeyroast") {
     const detail = normalizeSearch(String(product.variant_description || ""));

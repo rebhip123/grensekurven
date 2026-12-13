@@ -222,3 +222,27 @@ test("one raw turkey breast roast illustration for three reviewed Granhøj recor
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,2742);
 });
+
+test("shared turkey bacon image fills missing Ingelsta pack and replaces only the reviewed poor photo",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const oldUrl="https://images.openfoodfacts.org/images/products/733/104/400/2839/front_es.5.400.jpg";
+ const ingelsta=Object.freeze({id:"6add04183bc06e0c9aca4f08",barcode:"7331044002839",name:"Kalkonbacon",brand:"INGELSTAKALKON",image_url:oldUrl});
+ const multi=Object.freeze({id:"6b1249256797ebdaaf746305",barcode:"7331044080394",name:"Kalkonbacon 3-pack",brand:"Ingelsta Kalkon"});
+ for(const p of [ingelsta,multi]){
+   assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"turkeybacon"});
+   assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/kalkunbacon.webp");
+ }
+ assert.equal(ingelsta.image_url,oldUrl);
+ assert.equal(multi.image_url,undefined);
+ const prior=Object.freeze({id:"6ae2d397cf27009fc7bf960c",name:"Kalkunbacon",barcode:"7039610026233",image_url:"https://bilder.ngdata.no/7039610026233/meny/large.jpg"});
+ const tulip=Object.freeze({id:"6add04183bc06e0c9aca4f0c",name:"Kalkonbacon",barcode:"5707196171938",image_url:"https://images.openfoodfacts.org/images/products/570/719/617/1938/front_en.3.400.jpg"});
+ for(const p of [prior,tulip,{...ingelsta,image_url:"https://example.org/new.jpg"}]) assert.deepEqual(productImageChoice(p),{kind:"photo",url:p.image_url});
+ for(const name of ["Kalkunbacon 140 g","Kalkonbacon skivad 100 g","Kalkonbacon 3-pack"]) assert.equal(illustrationFor({name}),"turkeybacon");
+ for(const name of ["Kalkonbacon tärnad","Kalkunbacon terninger","Kalkunbacon strimlet","Kalkonbacon rå","Baconterninger","Skivat Bacon","Vegansk kalkonbacon","Pizza med kalkunbacon","Kalkunbacon og ost"]) assert.notEqual(illustrationFor({name}),"turkeybacon",name);
+ assert.equal(illustrationFor({name:"Kalkonbacon",variant_description:"Tärnad"}),null);
+ assert.equal(illustrationFor({name:"Kalkunbacon",variant_description:"Rå"}),null);
+ const image=readFileSync(new URL("../public/illustrations/kalkunbacon.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,2926);
+});
