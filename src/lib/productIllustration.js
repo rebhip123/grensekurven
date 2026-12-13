@@ -13,6 +13,7 @@ const RULES = [
   ["spreadcheese", /mjukost|smoreost|baconost|kremost|farskost/],
   ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
   ["yogurt", /yoghurt|yogurt/],
+  ["cookedmeatballs", /^(?:(?:ferdigstekte?|stekte?|fardigstekta|stekta|fardiglagade)\s+)?(?:(?:kalkun|kalkon|kylling|kyckling|storfe|not|flask)\s*)?(?:kjottboller|kottbullar)(?:\s+(?:ferdigstekte?|stekte?|fardigstekta|stekta|fardiglagade|fryst|frossen|frosne|klassiske|klassiska|sma fina))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["turkeyroast", /^(?:kalkunbrystste[kg]|kalkonbroststek|kalkunbryststeg)(?:\s+(?:fryst|frossen|fersk|ra|smormarinert|smormarinerad))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["turkeybacon", /^(?:kalkonbacon|kalkunbacon)(?:\s+(?:skivat|skivad|skivet|rokt|roket|varmrokt|varmroket|[0-9]+\s*pack))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["dicedbacon", /^(?:(?:bacon\s*(?:terninger?|tarningar?)|(?:ternet|ternede|tarnad|tarnat) bacon|terninger av bacon))(?:\s+(?:ekonomipack|ojamna|rokt|roket|fryst|frossen|fersk|ra|naturell))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
@@ -86,6 +87,21 @@ export function illustrationFor(product) {
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  // Frozen alone does not establish preparation. Reviewed Ingelsta 400 g
+  // rows match the manufacturer's ready-to-eat frozen product (art. 6050).
+  // https://ingelstakalkon.se/produkter/fryst/sma-fina-kalkonkottbullar/
+  if (type === "cookedmeatballs") {
+    const detail = normalizeSearch(String(product.variant_description || ""));
+    const evidence = name + " " + detail;
+    if (/\b(?:ra|rae|raa|ratt|ostekt|ostekta|otillagad|otillagade|ikke stekt|ej stekt|ej tillagad|ikke ferdigstekt|ej fardigstekt|plantebasert|vaxtbaserad|vego)\b/.test(evidence)) return null;
+    const reviewed = ["6b0d03b5ffa5c9afdef1e6bf","6b03c9531e0c3518a474a8c6"].includes(product.id) &&
+      name === "kalkunkjottboller" &&
+      normalizeSearch(String(product.brand || "")) === "ingelsta kalkon" &&
+      product.country === "SE" && Number(product.quantity) === 400 && product.unit === "g" &&
+      /\bfryst\b/.test(detail);
+    if (!reviewed && !/\b(?:ferdigstekte?|stekte?|fardigstekta|stekta|fardiglagade|forstekte?|fardig att atas|klar til a spises)\b/.test(evidence)) return null;
+    if (/\b(?:saus|sas|graddsas|tomatsas|spaghetti|pasta|med mos)\b/.test(detail)) return null;
+  }
   // Do not fall through to ordinary pork bacon for a different turkey bacon cut.
   if (/kalkonbacon|kalkunbacon/.test(name)) {
     if (type !== "turkeybacon") return null;

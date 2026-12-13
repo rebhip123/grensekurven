@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,36);
+  assert.equal(keys.length,37);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -245,4 +245,25 @@ test("shared turkey bacon image fills missing Ingelsta pack and replaces only th
  assert.equal(image.subarray(0,4).toString(),"RIFF");
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,2926);
+});
+
+test("cooked meatball image is shared by two verified Ingelsta products; unknown preparation and existing photos are preserved",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=["6b0d03b5ffa5c9afdef1e6bf","6b03c9531e0c3518a474a8c6"].map(id=>Object.freeze({id,name:"Kalkunkjøttboller",brand:"Ingelsta Kalkon",country:"SE",quantity:400,unit:"g",variant_description:"Ingelsta Kalkon, fryst, 400 g"}));
+ for(const p of rows){
+   assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"cookedmeatballs"});
+   assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/stekte-kjottboller.webp");
+   assert.equal(p.image_url,undefined);
+   assert.deepEqual(productImageChoice({...p,image_url:"https://example.org/good.jpg"}),{kind:"photo",url:"https://example.org/good.jpg"});
+   assert.notEqual(illustrationFor({...p,variant_description:"Fryst, rå"}),"cookedmeatballs");
+   assert.notEqual(illustrationFor({...p,quantity:800}),"cookedmeatballs");
+ }
+ for(const name of ["Ferdigstekte kjøttboller","Köttbullar färdigstekta 1 kg","Kalkonköttbullar stekta 400 g","Stekte kyllingkjøttboller"]) assert.equal(illustrationFor({name}),"cookedmeatballs",name);
+ for(const name of ["Kjøttboller","Köttbullar fryst","Rå kjøttboller","Köttbullar i gräddsås","Veganske kjøttboller","Pizza med kjøttboller","Kjøttdeig","Kjøttkaker"]) assert.notEqual(illustrationFor({name}),"cookedmeatballs",name);
+ for(const id of ["6b03c95694320956e95e9fde","6adedebcee969ed94ad33069"]) assert.notEqual(illustrationFor({id,name:"Kjøttboller",brand:"Tulip",country:"SE",quantity:2,unit:"kg",variant_description:"Tulip, 2 kg, fryst"}),"cookedmeatballs");
+ assert.notEqual(illustrationFor({name:"Ferdigstekte kjøttboller",variant_description:"Ikke ferdigstekt"}),"cookedmeatballs");
+ const image=readFileSync(new URL("../public/illustrations/stekte-kjottboller.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,2458);
 });
