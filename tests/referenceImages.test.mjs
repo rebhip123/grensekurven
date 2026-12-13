@@ -168,3 +168,21 @@ test("three reviewed Twist rows share a CC0 serving reference without replacing 
   for(const patch of [{name:"Twist Brødpinner"},{name:"Twist Marsipan"},{brand:"Other"},{quantity:144},{image_url:"https://example.org/good.jpg"},{id:"other"},{package_uncertain:true},{is_demo:true},{is_sample:true},{is_variant_group:true},{barcode:"123"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed 12 percent beef products use same-brand labelled references only when their own photo is missing",()=>{
+ for(const [id,name,brand,quantity,package_label,barcode,donor] of [
+ ["6af93cb41ba29b59790f283e","Nötfärs 12% Sverige","Garant",300,"300 g","7340045504143","6af002e4938fc5b93f2134df"],
+ ["6af002e4938fc5b93f2134de","Nötfärs 12% Sverige","Garant",1000,"1kg","2355022200005","6af002e4938fc5b93f2134df"],
+ ["6add04183bc06e0c9aca4f03","Nötfärs 12%","Scan",500,"500 g","7300206530008","6af002e4938fc5b93f2134d8"]
+ ]){
+ const p=Object.freeze({id,name,brand,quantity,package_label,barcode,country:"SE",unit:"g",image_url:""});
+ const ref=referenceImageFor(p);
+ assert.equal(ref.id,donor);
+ assert.equal(ref.license,"CC BY-SA 3.0");
+ assert.ok(ref.credit && ref.source && ref.licenseUrl);
+ assert.match(ref.label,/annen (størrelse|pakning)/);
+ assert.ok(!ref.exactPackage);
+ assert.equal(p.image_url,"");
+ for(const patch of [{name:"Nötfärs 5%"},{name:"Blandfärs 20%"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
+ }
+});

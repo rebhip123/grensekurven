@@ -4,6 +4,10 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Previously verified GTIN, brand and pack in Products_export (27)(1).csv.
+  // Different sizes/pack formats; reference only, never an exact pack photograph.
+  garantBeef12: {id:"6af002e4938fc5b93f2134df",label:"Garant Nötfärs 12% Sverige 500 g (annen størrelse)",url:"https://images.openfoodfacts.org/images/products/734/004/550/4167/front_sv.18.400.jpg",source:"https://world.openfoodfacts.org/product/7340045504167",credit:"© Open Food Facts-bidragsytere"},
+  scanBeef12: {id:"6af002e4938fc5b93f2134d8",label:"Scan Nötfärs 12% 1 kg, vakuumpakning (annen pakning)",url:"https://images.openfoodfacts.org/images/products/730/020/538/9003/front_sv.10.400.jpg",source:"https://world.openfoodfacts.org/product/7300205389003",credit:"© Open Food Facts-bidragsytere"},
   // CC0 photo of Twist in a bowl, Kjetil Ree, 2017. Reference only: neither
   // an exact package nor evidence of today's assortment or package weight.
   // The photo license does not independently clear depicted wrapper artwork.
@@ -72,6 +76,15 @@ recipients.set("6add04310d48451d913300cf",["estrellaGrill","Grillchips","ESTRELL
 recipients.set("6b1be3f4cce23353a45a4130",["twistBowl","Freia Twist","Freia",300,"g","300 g","Blandet sjokolade og karameller, 300 g","",false,1,"NO"]);
 for (const id of ["6b163df272ae8f61a58947e9","6b163deedafcbdf2cbc2162c"])
   recipients.set(id,["twistBowl","Twist","Marabou",490,"g","490 g","Marabou, 490 g","",false]);
+
+// Same brand, cut and fat percentage, per reviewed catalogue rows.
+ // https://www.hemkop.se/produkt/Notfars-12procent-Sverige-101106312_ST
+ // https://www.hemkop.se/produkt/Notfars-12procent-Sverige-101203634_KG
+ // https://www.coop.se/handla/varor/kott-fagel-chark/notkott/notfars/notfars-12-7300206530008/
+ // Source photos previously checked in the export; fresh remote fetch unavailable.
+recipients.set("6af93cb41ba29b59790f283e",["garantBeef12","Nötfärs 12% Sverige","Garant",300,"g","300 g","","7340045504143",false]);
+recipients.set("6af002e4938fc5b93f2134de",["garantBeef12","Nötfärs 12% Sverige","Garant",1000,"g","1kg","","2355022200005",false]);
+recipients.set("6add04183bc06e0c9aca4f03",["scanBeef12","Nötfärs 12%","Scan",500,"g","500 g","","7300206530008",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
