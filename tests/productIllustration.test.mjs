@@ -169,3 +169,33 @@ test("shared shredded mozzarella illustration covers reviewed NO and SE products
   assert.equal(image.subarray(8,12).toString(),"WEBP");
   assert.equal(image.length,3530);
 });
+
+test("one local diced bacon image fills four empty catalogue records; existing Majesty photos win", async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[
+  {id:"6b129cb5db099757738796c1",name:"Ternet bacon",brand:"Nordfjord",country:"NO"},
+  {id:"6af15458e97fffe652df51f6",name:"Baconterninger",brand:"Majesty",country:"SE"},
+  {id:"6add04183bc06e0c9aca4f0b",name:"Bacontärningar",brand:"XTRA",country:"SE"},
+  {id:"6add04183bc06e0c9aca4f0a",name:"Bacontärningar ojämna",brand:"Pärsons",country:"SE"}
+ ];
+ for(const p of rows){
+  Object.freeze(p);
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"dicedbacon"});
+  assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/baconterninger.webp");
+  assert.equal(p.image_url,undefined);
+ }
+ for(const id of ["6b03c9531e0c3518a474a8c4","6af154576e8a94c2739bbe16","6add04183bc06e0c9aca4f09"]){
+  const url="https://images.openfoodfacts.org/images/products/570/719/606/0515/front_sv.4.400.jpg";
+  const p=Object.freeze({id,name:"Bacontärningar Ekonomipack",image_url:url});
+  assert.deepEqual(productImageChoice(p),{kind:"photo",url});
+  assert.deepEqual(productImageChoice(p,url),{kind:"illustration",type:"dicedbacon"});
+ }
+ for(const name of ["Skivat Bacon","Kalkunbacon","Kycklingbacon","Baconost","Bacon Snacks","Baconterninger ferdigstekt","Pizza med baconterninger","Vegansk baconterninger","Baconterninger og ost","Bacon Snitt"])
+  assert.notEqual(illustrationFor({name}),"dicedbacon",name);
+ for(const variant_description of ["Ferdigstekt","Kalkun","Kylling","Grillad"])
+  assert.equal(illustrationFor({name:"Baconterninger",variant_description}),null);
+ const image=readFileSync(new URL("../public/illustrations/baconterninger.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,3242);
+});

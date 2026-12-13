@@ -14,7 +14,7 @@ const RULES = [
   ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
   ["yogurt", /yoghurt|yogurt/],
   ["turkeybacon", /kalkonbacon|kalkunbacon/],
-  ["dicedbacon", /bacon\s*(?:terning|tarning)|tarnad\s+bacon|terninger\s+av\s+bacon/],
+  ["dicedbacon", /^(?:(?:bacon\s*(?:terninger?|tarningar?)|(?:ternet|ternede|tarnad|tarnat) bacon|terninger av bacon))(?:\s+(?:ekonomipack|ojamna|rokt|roket|fryst|frossen|fersk|ra|naturell))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["bacon", /bacon|pancetta/],
   ["sausage", /polse|polser|korv|salami|chorizo|wiener|falukorv/],
   ["chicken", /kyllingfilet|kycklingfil[eé]|kycklingfile|kyllingbryst|minutstrimlor|strimlet kylling|strimlad kyckling/],
@@ -84,7 +84,9 @@ export function illustrationFor(product) {
       /^monster\b/.test(name) && /^(?:drikke|drinks|dryck|brus og drikke)(?:\s*>|$)/.test(category)) return "energy";
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
-  return RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  if (type === "dicedbacon" && /ferdigstekt|nystekt|fardigstekt|forstekt|grillet|grillad|kokt|stekt|tillagad|kalkun|kalkon|kylling|kyckling|plantebasert|vaxtbaserad/.test(normalizeSearch(String(product.variant_description || "")))) return null;
+  return type;
 }
 
 export function productImageChoice(product, failedSource = null) {
