@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,38);
+  assert.equal(keys.length,39);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -296,4 +296,22 @@ test("one brie illustration fills seven empty export rows while Dovre and other 
  assert.equal(image.subarray(0,4).toString(),"RIFF");
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,1494);
+});
+
+test("whole breast image improves five reviewed Swedish rows and never replaces a good photo",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[["6b163df0f3832bbe70fd341e","Guldfågeln"],["6b0d03b49da4133af3668186","Guldfågeln"],["6b03c95694320956e95e9fd8","Guldfågeln"],["6ae96abf89ed8eeeeb1c0827","Emsland"],["6adedeb8fdd13aa8acf4243c","Emsland"]];
+ for(const [id,brand] of rows){
+ const p=Object.freeze({id,brand,name:"Kyllingbrystfilet",country:"SE",quantity:2,unit:"kg",variant_description:brand+", fryst, 2 kg"});
+ assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"wholechickenbreast"});
+ assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/hel-kyllingbrystfilet.webp");
+ assert.deepEqual(productImageChoice({...p,image_url:"https://example.org/good.jpg"}),{kind:"photo",url:"https://example.org/good.jpg"});
+ assert.notEqual(illustrationFor({...p,variant_description:"Fryst, strimlet"}),"wholechickenbreast");
+ assert.notEqual(illustrationFor({...p,quantity:1}),"wholechickenbreast");
+ assert.notEqual(illustrationFor({...p,id:"unknown"}),"wholechickenbreast");
+ }
+ for(const name of ["Hele kyllingfileter naturell","Hel kyllingbrystfilet frossen","Kycklingfilé hel fryst"]) assert.equal(illustrationFor({name}),"wholechickenbreast",name);
+ for(const name of ["Kyllingfilet skivet naturell","Kycklingfilé i bit","Kyllingbrystfilet","Hel kyllingfilet fryst marinert","Hel kyllingfilet naturell strimlet","Kyllingklubber","Kalkunbryststek"]) assert.notEqual(illustrationFor({name}),"wholechickenbreast",name);
+ const image=readFileSync(new URL("../public/illustrations/hel-kyllingbrystfilet.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.equal(image.length,1346);
 });

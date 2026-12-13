@@ -88,6 +88,19 @@ export function illustrationFor(product) {
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  // A separate whole-fillet photo for reviewed frozen breast fillets
+  // and explicit whole, unprepared breast fillets. Never infer cut from category.
+  if (type === "chicken") {
+    const detail = normalizeSearch(String(product.variant_description || ""));
+    const evidence = name + " " + detail;
+    const reviewed = ["6b163df0f3832bbe70fd341e","6b0d03b49da4133af3668186","6b03c95694320956e95e9fd8","6ae96abf89ed8eeeeb1c0827","6adedeb8fdd13aa8acf4243c"].includes(product.id) &&
+      product.country === "SE" && name === "kyllingbrystfilet" &&
+      /^(?:guldfageln|emsland)$/.test(normalizeSearch(String(product.brand || ""))) &&
+      Number(product.quantity) === 2 && product.unit === "kg" && /\bfryst\b/.test(detail);
+    const explicit = /^(?:hel(?:e)? (?:kylling(?:bryst)?filet(?:er)?|kyckling(?:brost)?file(?:er)?)|(?:kylling(?:bryst)?filet(?:er)?|kyckling(?:brost)?file(?:er)?) (?:hel|hele))\b/.test(name) &&
+      /\b(?:ra|ratt|fryst|frossen|fersk|farsk|naturell)\b/.test(evidence);
+    if ((reviewed || explicit) && !/striml|skivet|skivad|tunnskiv|ternet|tarnad|i bit|to delt|tva del|2 del|todel|tvadel|stekt|grill|kokt|tillagad|mariner|paner|krydret|kryddad|fylt|fylld|bacon|sous vide/.test(evidence)) return "wholechickenbreast";
+  }
   // Frozen alone does not establish preparation. Reviewed Ingelsta 400 g
   // rows match the manufacturer's ready-to-eat frozen product (art. 6050).
   // https://ingelstakalkon.se/produkter/fryst/sma-fina-kalkonkottbullar/
