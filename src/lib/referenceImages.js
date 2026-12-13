@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Unmodified Wikimedia thumbnail of sliced jamón serrano, visually reviewed.
+  // Generic serving photo, not an Espuña or Porxas product photograph.
+  serranoPlate: {"label":"Serranoskinke i skiver (generelt serveringsfoto, ikke merke eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg/330px-A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg","source":"https://commons.wikimedia.org/wiki/File:A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: David Adam Kess, 10. juli 2016","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
   // Reviewed existing Open Food Facts references, not new exact package photos.
   // Soignon 150 g is made in Belgium; the 300 g reference is made in France.
   soignonChevre: {id:"6add04183bc06e0c9aca4f34",label:"Soignon chèvre 300 g (annen størrelse og opprinnelse)",url:"https://images.openfoodfacts.org/images/products/352/323/002/9681/front_fr.83.400.jpg",source:"https://world.openfoodfacts.org/product/3523230029681",credit:"© Open Food Facts-bidragsytere",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/"},
@@ -100,6 +103,13 @@ recipients.set("6add04183bc06e0c9aca4f03",["scanBeef12","Nötfärs 12%","Scan",5
 // Never use these as evidence of identity, origin, ingredients or package size.
 recipients.set("6add04183bc06e0c9aca4f2c",["soignonChevre","Getost","Soignon",150,"g","150 g","","3523230062633",false]);
 recipients.set("6add04183bc06e0c9aca4f2f",["icaOstkaka","Ostkaka Småländsk","ICA",300,"g","300 g","","7318690520191",false]);
+
+// Five reviewed empty-image rows from Products_export (27)(1).csv.
+recipients.set("6af154576e8a94c2739bbe1c",["serranoPlate","Serranoskinke","Espuña",250,"g","250 g","Espuña, 250 g (maks 2 stk)","",false]);
+recipients.set("6adedeba2012d3943144a03b",["serranoPlate","Serranoskinke","Espuña",250,"g","250 g","Espuña, 250 g","",false]);
+recipients.set("6af15455262933aa958af549",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g (maks 2 stk)","",false]);
+recipients.set("6adedeb8fdd13aa8acf4243f",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g","",false]);
+recipients.set("6addf2a70bac1ab660d132ca",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g","",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

@@ -203,3 +203,18 @@ test("reviewed Soignon and ICA dessert references disclose size and variant diff
   for(const patch of [{name:"Other"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
  }
 });
+
+test("five reviewed Serrano rows share an attributed generic serving photograph only without own image",()=>{
+ for(const [id,brand,quantity,variant_description] of [["6af154576e8a94c2739bbe1c","Espuña",250,"Espuña, 250 g (maks 2 stk)"],["6adedeba2012d3943144a03b","Espuña",250,"Espuña, 250 g"],["6af15455262933aa958af549","Porxas",400,"Porxas, 400 g (maks 2 stk)"],["6adedeb8fdd13aa8acf4243f","Porxas",400,"Porxas, 400 g"],["6addf2a70bac1ab660d132ca","Porxas",400,"Porxas, 400 g"]]){
+  const p=Object.freeze({id,brand,quantity,variant_description,name:"Serranoskinke",country:"SE",unit:"g",package_label:quantity+" g",image_url:""});
+  const ref=referenceImageFor(p);
+  assert.equal(ref.label,"Serranoskinke i skiver (generelt serveringsfoto, ikke merke eller pakning)");
+  assert.equal(ref.license,"CC BY-SA 4.0");
+  assert.equal(ref.credit,"Foto: David Adam Kess, 10. juli 2016");
+  assert.equal(ref.sourceLabel,"Wikimedia Commons");
+  assert.equal(ref.url,"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg/330px-A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg");
+  assert.ok(!ref.exactPackage);
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Kokt skinke"},{name:"Parmaskinke"},{brand:"Other"},{quantity:80},{variant_description:"Other"},{country:"NO"},{id:"other"},{image_url:"https://example.org/good.jpg"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
