@@ -4,6 +4,9 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually checked Wikimedia thumbnail, 330 x 248. Generic falukorv,
+  // not a photograph of the Scan package. Unmodified thumbnail.
+  falukorvPhoto: {"label":"Falukorv, delt pølse (generelt varefoto, ikke Scan-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Falukorv.jpg/330px-Falukorv.jpg","source":"https://commons.wikimedia.org/wiki/File:Falukorv.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Mario Mlynek, 6. mars 2005","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Unmodified Wikimedia thumbnail of sliced jamón serrano, visually reviewed.
   // Generic serving photo, not an Espuña or Porxas product photograph.
   serranoPlate: {"label":"Serranoskinke i skiver (generelt serveringsfoto, ikke merke eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg/330px-A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg","source":"https://commons.wikimedia.org/wiki/File:A_plate_of_Jam%C3%B3n_serrano%2C_Madrid%2C_Spain_Jam%C3%B3n_serrano_is_a_type_of_jam%C3%B3n_(dry-cured_Spanish_ham)%2C_which_is_generally_served_in_thin_slices.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: David Adam Kess, 10. juli 2016","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
@@ -110,6 +113,10 @@ recipients.set("6adedeba2012d3943144a03b",["serranoPlate","Serranoskinke","Espu�
 recipients.set("6af15455262933aa958af549",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g (maks 2 stk)","",false]);
 recipients.set("6adedeb8fdd13aa8acf4243f",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g","",false]);
 recipients.set("6addf2a70bac1ab660d132ca",["serranoPlate","Serranoskinke","Porxas",400,"g","400 g","Porxas, 400 g","",false]);
+
+// Products_export (27)(1).csv; reviewed offer identity also listed by Coop:
+ // https://www.coop.se/handla/varor/kott-fagel-chark/korv/falukorv/falukorv-ring-7300206787006/
+recipients.set("6addf2a3d060b75c12a50721",["falukorvPhoto","Falukorv","Scan",800,"g","800 g","Scan, ring, 800 g","",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

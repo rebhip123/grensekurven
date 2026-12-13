@@ -218,3 +218,16 @@ test("five reviewed Serrano rows share an attributed generic serving photograph 
   for(const patch of [{name:"Kokt skinke"},{name:"Parmaskinke"},{brand:"Other"},{quantity:80},{variant_description:"Other"},{country:"NO"},{id:"other"},{image_url:"https://example.org/good.jpg"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  }
 });
+
+test("reviewed Scan falukorv uses a labelled generic licensed photo only if its own photo is absent",()=>{
+ const p=Object.freeze({id:"6addf2a3d060b75c12a50721",name:"Falukorv",brand:"Scan",country:"SE",quantity:800,unit:"g",package_label:"800 g",variant_description:"Scan, ring, 800 g",image_url:""});
+ const ref=referenceImageFor(p);
+ assert.equal(ref.label,"Falukorv, delt pølse (generelt varefoto, ikke Scan-pakningen)");
+ assert.equal(ref.credit,"Foto: Mario Mlynek, 6. mars 2005");
+ assert.equal(ref.license,"CC BY-SA 3.0");
+ assert.equal(ref.sourceLabel,"Wikimedia Commons");
+ assert.equal(ref.url,"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Falukorv.jpg/330px-Falukorv.jpg");
+ assert.ok(!ref.exactPackage);
+ assert.equal(p.image_url,"");
+ for(const patch of [{name:"Grillkorv"},{name:"Kycklingfalukorv"},{brand:"Other"},{quantity:400},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2},{barcode:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+});
