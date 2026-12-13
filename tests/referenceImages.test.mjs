@@ -255,3 +255,10 @@ test("reviewed lasagne plates and prepared lasagne have separate credited refere
   assert.equal(p.image_url,"");
  }
 });
+
+test("Toro pancake mix receives an explicitly labelled serving reference only without own photo",()=>{
+ const p=Object.freeze({id:"6ae819d3cb35504ae6bd196d",country:"SE",name:"Pannekaker",brand:"Toro",quantity:541,unit:"g",package_label:"541 g",variant_description:"Toro, familiepakning, 541 g",image_url:""});
+ assert.deepEqual(referenceImageFor(p),{"label":"Tilberedte tynne pannekaker (serveringsfoto, ikke Toro-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Thin_pancakes.jpg/330px-Thin_pancakes.jpg","source":"https://commons.wikimedia.org/wiki/File:Thin_pancakes.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Tiia Monto, 24. november 2012","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"});
+ assert.equal(p.image_url,"");
+ for(const patch of [{name:"Vafler"},{brand:"Other"},{quantity:200},{variant_description:"Other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2},{barcode:"other"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+});

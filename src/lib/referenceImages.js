@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually reviewed unmodified Commons thumbnail. Serving suggestion, not dry mix.
+  pancakesServing: {"label":"Tilberedte tynne pannekaker (serveringsfoto, ikke Toro-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Thin_pancakes.jpg/330px-Thin_pancakes.jpg","source":"https://commons.wikimedia.org/wiki/File:Thin_pancakes.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Tiia Monto, 24. november 2012","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually inspected, unmodified Commons thumbnails; not exact brand or recipe photos.
   lasagneSheets: {"label":"Tørre lasagneplater (generelt varefoto, ikke Barilla-pakningen)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Lasagne_Bl%C3%A4tter01.jpg/330px-Lasagne_Bl%C3%A4tter01.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_Bl%C3%A4tter01.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: MMFE (Marc Espen)","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   lasagneServing: {"label":"Tilberedt lasagne (generelt serveringsfoto; oppskrift og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Lasagne_piece.jpg/250px-Lasagne_piece.jpg","source":"https://commons.wikimedia.org/wiki/File:Lasagne_piece.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Donna Alvita","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
@@ -136,6 +138,9 @@ recipients.set("6b1336d9ee40dc5c6b5321c6",["friesServing","Pommes frites","Prima
 // https://www.dabas.com/productsheet/07393263084461
 recipients.set("6b1c7a6579aa55ae358a8b2e",["lasagneSheets","Lasagneplattor","Barilla",500,"g","500 g","Lasagneplattor 500 g, Barilla","",false,1]);
 recipients.set("6add04183bc06e0c9aca4efc",["lasagneServing","Köttfärslasagne","Nyhléns Hugosons",420,"g","420 g","","7393263084461",false,""]);
+
+// Reviewed Swedish offer from Products_export (27)(1).csv; dry pancake mix.
+recipients.set("6ae819d3cb35504ae6bd196d",["pancakesServing","Pannekaker","Toro",541,"g","541 g","Toro, familiepakning, 541 g","",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
