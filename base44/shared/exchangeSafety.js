@@ -11,8 +11,10 @@ export function parseNbRate(json,now=Date.now()){
  const obs=series?.["0:0:0:0"]?.observations;
  const dates=dims?.[0]?.values;
  if(!Array.isArray(sets)||sets.length!==1||!series||Object.keys(series).length!==1||!obs||Object.keys(obs).length!==1||!Array.isArray(dates)||dates.length!==1)throw Error("Uventet kursformat fra Norges Bank");
- const rate=obs["0"]?.[0],rate_date=dates[0]?.id;
- if(!rateOk(rate)||!dateOk(rate_date))throw Error("Ugyldig SEK-kurs eller kursdato");
+ const raw=obs["0"]?.[0],rate_date=dates[0]?.id;
+ // SDMX may encode observations as numeric strings. Accept only the entire decimal, not parseFloat prefixes.
+ const rate=typeof raw==="string"&&/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):raw;
+ if(!rateOk(rate)||!dateOk(rate_date))throw Error("Ugyldig SEK-kurs eller kursdato (observasjonstype: "+typeof raw+", datoformat: "+(dateOk(rate_date)?"gyldig":"ugyldig")+")");
  const age=(Date.parse(osloDate(now))-Date.parse(rate_date))/day;
  if(age<0||age>14)throw Error("Kursdato utenfor tillatt periode");
  return {currency:"SEK",rate,rate_date,source:"norges-bank"};

@@ -12,7 +12,8 @@ function fixture(rows=[]){
 const opts={fetcher:async()=>({ok:true,json:async()=>data()}),now};
 test("parse exact NOK per 100 SEK and reject stale, future, impossible and malformed values",()=>{
  assert.equal(incoming.rate,95.1);
- for(const j of [data("95.1"),data(-2),data(0.95),data(950),data(95.1,"2026-12-13"),data(95.1,"2026-11-01"),data(95.1,"2026-02-30"),{}])assert.throws(()=>parseNbRate(j,now));
+ assert.equal(parseNbRate(data("95.1000"),now).rate,95.1);
+ for(const j of [data("95.1 NOK"),data(" 95.1"),data("95,1"),data(""),data(null),data(-2),data(0.95),data(950),data(95.1,"2026-12-13"),data(95.1,"2026-11-01"),data(95.1,"2026-02-30"),{}])assert.throws(()=>parseNbRate(j,now));
 });
 test("preview never writes; first apply creates; repeated apply unchanged",async()=>{
  const f=fixture();
