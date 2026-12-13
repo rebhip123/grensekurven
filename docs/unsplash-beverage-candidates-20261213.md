@@ -32,3 +32,12 @@ Multipacks only eligible for clearly labelled variant reference, not exact packa
 - https://unsplash.com/photos/sprite-lemon-lime-bottle-beside-green-round-fruits-_f06CbE0CQk Mineragua Sparkling Water, check package and rights.
 
 No exact original photo links embedded in upload metadata. No new image rules, price changes, merge or deployment. Keep generic fallback until verified.
+
+## Follow-up: verified source pages, 13 December 2026
+- https://unsplash.com/photos/a-can-of-monster-energy-drink-on-a-table-ZiAjG5UexBg — Alen Kajtezovic, 2021-10-20, free Unsplash license confirmed on original page; direct image unavailable; uploaded hand-background photograph not independently matched.
+- https://unsplash.com/photos/monster-energy-ultra-can-with-water-splashing-Rw4uNvfw3ts — Stötzer Balázs, 2025-12-09, free Unsplash license confirmed on original page; direct image unavailable; uploaded splash photograph not independently matched.
+- https://unsplash.com/photos/pepsi-max-bottle-beside-white-paper-towel-roll-JjDYtdDf6kw — Tasso Mitsarakis, 2021-06-27, free Unsplash license; exact bottle size and composition not visually verified; not a confirmed Lime variant.
+- https://unsplash.com/photos/a-black-can-of-soda-i7Z4SEmsNhY — Sverre, 2022-04-26, free Unsplash license confirmed. Not an exact match for missing Lime bottles or multipack packages.
+- https://unsplash.com/photos/coca-cola-bottle-on-white-surface-Bjx5WZ77R48 — Michal Mokrzycki, 2019-09-07, free Unsplash license; exact package unverified.
+- https://help.unsplash.com/en/articles/14224409-what-if-there-is-a-brand-logo-in-an-image-on-unsplash — official guidance updated 2026-04-01: photo license does not cover visible trademarks or artwork; permission depends on use. Review intended commercial product identification separately.
+- Reopened CSV: 8 named Monster drink rows, all empty image_url; 2 Ultra White single cans, 2 Ultra White four-packs, 2 Original single cans, 1 Zero Sugar and 1 Lewis Hamilton. Separate mixed/unknown Monster 12 l offer excluded. Uploaded White images have no EXIF source metadata. No exact image approved this round; no active mapping changes. Do not overwrite existing product photos. Next action: verify actual photo bytes and package before activation.
