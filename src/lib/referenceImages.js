@@ -4,6 +4,10 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Unmodified, visually inspected Commons thumbnails. Serving references only.
+  // Neither image establishes recipe, lactose status, package, brand or fat percentage.
+  plainYogurt: {"label":"Naturell yoghurt i skål (generelt varefoto, ikke pakning eller fettprosent)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Plain_Yogurt.jpg/330px-Plain_Yogurt.jpg","source":"https://commons.wikimedia.org/wiki/File:Plain_Yogurt.jpg","sourceLabel":"Wikimedia Commons","credit":"Alabama Extension / Janet Guynn","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"},
+  mangoBananaYogurt: {"label":"Mango- og bananyoghurtdrikk (serveringsfoto, oppskrift og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Mango_Banana_Smoothie.jpg/250px-Mango_Banana_Smoothie.jpg","source":"https://commons.wikimedia.org/wiki/File:Mango_Banana_Smoothie.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Irma Sakul, 19. oktober 2022","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
   // Visually inspected Commons thumbnail of ayran in a glass, not a brand or pack photo.
   ayranServing: {"label":"Ayran i glass (generelt serveringsfoto, ikke pakningsfoto)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fresh_ayran.jpg/250px-Fresh_ayran.jpg","source":"https://commons.wikimedia.org/wiki/File:Fresh_ayran.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Mavigogun, 26. desember 2009","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually reviewed unmodified Commons thumbnail. Serving suggestion, not dry mix.
@@ -149,6 +153,17 @@ recipients.set("6af2a57616d6aeaaa9465ab5",["ayranServing","Yoghurtdryck Ayran 2%
 recipients.set("6af2a57616d6aeaaa9465ab4",["ayranServing","Yoghurtdryck Ayran 2%","Salakis",500,"ml","500 ml","","4099936005056",false]);
 recipients.set("6add04183bc06e0c9aca4f45",["ayranServing","Yoghurtdryck Ayran Turkisk","Larsa Foods",500,"ml","500 ml","","7350056797700",false]);
 recipients.set("6add04183bc06e0c9aca4f39",["ayranServing","Turkisk Yoghurtdryck Ayran 2,4%","Larsa Foods",1000,"ml","1000 ml","","7350056796000",false]);
+
+// Five exact empty-image rows from Products_export (27)(1).csv.
+ // Salakis 10%: https://salakis.no/produkter/tyrkisk-yoghurt-10/
+ // The existing 500 g photo (GTIN 7392672000468) belongs to the 17% variant:
+ // https://www.dabas.com/productsheet/07392672000468 — not reused for 10%.
+ // Norrmejerier: https://www.dabas.com/productsheet/07310861012917
+recipients.set("6ae819d936e32d785efb1fba",["plainYogurt","Tyrkisk Yoghurt","Salakis",1,"kg","1 kg","Salakis, Naturell 10%, 1 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6addf2a3d060b75c12a5072b",["plainYogurt","Tyrkisk yoghurt","Salakis",1,"kg","1 kg","Salakis, Naturell 10%, 1 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6add04183bc06e0c9aca4f3d",["plainYogurt","Matyoghurten 10%","Norrmejerier",200,"g","200 g","","7310861012917",false,"","SE"]);
+recipients.set("6add03cda702c50eac13d63f",["plainYogurt","Yoghurt naturell 150 g","",150,"g","150 g","","",false,"","NO"]);
+recipients.set("6add04183bc06e0c9aca4f42",["mangoBananaYogurt","Yoghurtdryck mango banan laktosfri","Robby",200,"ml","200 ml","","4002971655407",false,"","SE"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
