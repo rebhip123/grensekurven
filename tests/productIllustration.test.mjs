@@ -39,7 +39,7 @@ test("every selector type has a local drawing and illustrations are marked discr
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
   const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,35);
+  assert.equal(keys.length,36);
   for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
@@ -198,4 +198,27 @@ test("one local diced bacon image fills four empty catalogue records; existing M
  assert.equal(image.subarray(0,4).toString(),"RIFF");
  assert.equal(image.subarray(8,12).toString(),"WEBP");
  assert.equal(image.length,3242);
+});
+
+test("one raw turkey breast roast illustration for three reviewed Granhøj records, never other cuts or cooked meat",async()=>{
+ const {illustrationImage}=await import("../src/lib/illustrationImages.js");
+ const rows=[
+  {id:"6b163df272ae8f61a58947e7",name:"Kalkunbryststek",brand:"Granhøj",country:"SE",variant_description:"Granhøj, smørmarinert/tomat og ramsløk, fryst, 1200 g"},
+  {id:"6af15458e97fffe652df51f8",name:"Kalkunbryststek",brand:"Granhøj",country:"SE",variant_description:"Granhøj, smørmarinert/tomat og ramsløk, 1,2 kg, fryst, pr stk"},
+  {id:"6addf2a3d060b75c12a50723",name:"Kalkunbryststek",brand:"Granhøj",country:"SE",variant_description:"Granhøj, smørmarinert/tomat og ramsløk, 1,2 kg, fryst, pr stk"}
+ ];
+ for(const p of rows){
+  Object.freeze(p);
+  assert.deepEqual(productImageChoice(p),{kind:"illustration",type:"turkeyroast"});
+  assert.equal(illustrationImage(illustrationFor(p)),"/illustrations/kalkunbryststek.webp");
+  assert.equal(p.image_url,undefined);
+  assert.deepEqual(productImageChoice({...p,image_url:"https://example.org/good.jpg"}),{kind:"photo",url:"https://example.org/good.jpg"});
+ }
+ for(const name of ["Kalkunbryststek fryst","Kalkonbröststek fryst 1200 g","Kalkunbryststeg fersk"]) assert.equal(illustrationFor({name}),"turkeyroast",name);
+ for(const name of ["Hel kalkun","Kalkunbrystfilet","Kalkunstek med skinn","Kalkunkjøttboller","Kalkunbacon","Kalkunbryststek ferdigstekt","Kalkunbryststek","Kalkunbryststek fryst med bacon","Pizza med kalkunbryststek"]) assert.notEqual(illustrationFor({name}),"turkeyroast",name);
+ for(const variant_description of ["Fryst ferdigstekt","Fryst skivad","Fryst sous vide"]) assert.notEqual(illustrationFor({name:"Kalkunbryststek",variant_description}),"turkeyroast");
+ const image=readFileSync(new URL("../public/illustrations/kalkunbryststek.webp",import.meta.url));
+ assert.equal(image.subarray(0,4).toString(),"RIFF");
+ assert.equal(image.subarray(8,12).toString(),"WEBP");
+ assert.equal(image.length,2742);
 });

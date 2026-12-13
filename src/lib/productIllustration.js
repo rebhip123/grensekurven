@@ -13,6 +13,7 @@ const RULES = [
   ["spreadcheese", /mjukost|smoreost|baconost|kremost|farskost/],
   ["ribs", /\b(?:ribbe|familieribbe|tynnribbe)\b/],
   ["yogurt", /yoghurt|yogurt/],
+  ["turkeyroast", /^(?:kalkunbrystste[kg]|kalkonbroststek|kalkunbryststeg)(?:\s+(?:fryst|frossen|fersk|ra|smormarinert|smormarinerad))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["turkeybacon", /kalkonbacon|kalkunbacon/],
   ["dicedbacon", /^(?:(?:bacon\s*(?:terninger?|tarningar?)|(?:ternet|ternede|tarnad|tarnat) bacon|terninger av bacon))(?:\s+(?:ekonomipack|ojamna|rokt|roket|fryst|frossen|fersk|ra|naturell))*?(?:\s+\d+(?:[.,]\d+)?\s*(?:g|kg))?$/],
   ["bacon", /bacon|pancetta/],
@@ -85,6 +86,12 @@ export function illustrationFor(product) {
   if (/\b(?:libero|pampers)\s+(?:touch|comfort|up\s*&\s*go|premium protection|baby dry|pants|swaddlers)\b/.test(name) &&
       /^(?:baby|barneprodukter|barnprodukter|baby og barn)(?:\s*>|$)/.test(category)) return "diaper";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
+  // Only raw breast roasts; unknown preparation and other cuts stay neutral.
+  if (type === "turkeyroast") {
+    const detail = normalizeSearch(String(product.variant_description || ""));
+    if (/\b(?:ferdigstekt|nystekt|fardigstekt|forstekt|grillet|grillad|kokt|stekt|tillagad|skivet|skivad|sous vide)\b/.test(detail) ||
+        !/\b(?:fryst|frossen|fersk|ra|smormarinert|smormarinerad)\b/.test(name + " " + detail)) return null;
+  }
   if (type === "dicedbacon" && /ferdigstekt|nystekt|fardigstekt|forstekt|grillet|grillad|kokt|stekt|tillagad|kalkun|kalkon|kylling|kyckling|plantebasert|vaxtbaserad/.test(normalizeSearch(String(product.variant_description || "")))) return null;
   return type;
 }
