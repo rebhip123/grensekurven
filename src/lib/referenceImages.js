@@ -4,6 +4,10 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // CC0 photo of Twist in a bowl, Kjetil Ree, 2017. Reference only: neither
+  // an exact package nor evidence of today's assortment or package weight.
+  // The photo license does not independently clear depicted wrapper artwork.
+  twistBowl: {label:"Twist i skål (2017, ikke pakningsfoto)",url:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Twist-sk%C3%A5l_%282017%29.jpg/500px-Twist-sk%C3%A5l_%282017%29.jpg",source:"https://commons.wikimedia.org/wiki/File:Twist-sk%C3%A5l_(2017).jpg",sourceLabel:"Wikimedia Commons",credit:"Foto: Kjetil Ree",license:"CC0 1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/"},
   // Existing reviewed 275 g photo; the manufacturer lists 40/160/275 g as the same Grillchips.
   // https://www.estrella.se/produkter/grillchips/
   estrellaGrill: {id:"6add04310d48451d913300d0",label:"Estrella Grillchips 275 g (ikke 160 g)",url:"https://images.openfoodfacts.org/images/products/731/053/210/6495/front_en.27.400.jpg",source:"https://world.openfoodfacts.org/product/7310532106495",credit:"© Open Food Facts-bidragsytere"},
@@ -63,6 +67,12 @@ recipients.set("6b1d4abab0a60fff2312f6b6",["skippyCreamy","Peanøttsmør Creamy"
 // Donor image was previously checked in the export, but fresh download was unavailable.
 recipients.set("6add04310d48451d913300cf",["estrellaGrill","Grillchips","ESTRELLA",160,"g","160 g","","7310532305959",false]);
 
+// Products_export (27)(1).csv, approved matches 6b1c76074cff7082cdb8269a/b.
+// Same confectionery family; different sizes, assortment may differ.
+recipients.set("6b1be3f4cce23353a45a4130",["twistBowl","Freia Twist","Freia",300,"g","300 g","Blandet sjokolade og karameller, 300 g","",false,1,"NO"]);
+for (const id of ["6b163df272ae8f61a58947e9","6b163deedafcbdf2cbc2162c"])
+  recipients.set(id,["twistBowl","Twist","Marabou",490,"g","490 g","Marabou, 490 g","",false]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.is_demo || product.is_sample ||
@@ -76,7 +86,7 @@ export function referenceImageFor(product) {
       norm(product.package_label) !== norm(pack) || norm(product.variant_description) !== norm(description) ||
       norm(product.barcode) !== barcode || norm(product.pack_count) !== norm(packCount) || Boolean(product.sold_by_weight) !== weight) return null;
   const image = donors[donor];
-  return image.exactPackage ? {...image} : { ...image, license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/" };
+  return image.exactPackage || image.license ? {...image} : { ...image, license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/" };
 }
 
 // One main image per compact comparison. The product on the selected side

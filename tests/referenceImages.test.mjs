@@ -148,3 +148,23 @@ test("Estrella 160 g shares a labelled 275 g reference without replacing any pho
  assert.equal(p.image_url,"");
  for(const patch of [{name:"Dillchips"},{brand:"OLW"},{quantity:275},{barcode:"7310532106495"},{image_url:"https://example.org/good.jpg"},{package_uncertain:true},{is_demo:true},{is_variant_group:true},{is_sample:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
 });
+
+test("three reviewed Twist rows share a CC0 serving reference without replacing own photos",()=>{
+ const rows=[
+ {id:"6b1be3f4cce23353a45a4130",country:"NO",name:"Freia Twist",brand:"Freia",quantity:300,unit:"g",package_label:"300 g",variant_description:"Blandet sjokolade og karameller, 300 g",pack_count:1},
+ ...["6b163df272ae8f61a58947e9","6b163deedafcbdf2cbc2162c"].map(id=>({id,country:"SE",name:"Twist",brand:"Marabou",quantity:490,unit:"g",package_label:"490 g",variant_description:"Marabou, 490 g"}))
+ ];
+ for(const row of rows){
+  const p=Object.freeze({...row,image_url:""});
+  const ref=referenceImageFor(p);
+  assert.equal(ref.label,"Twist i skål (2017, ikke pakningsfoto)");
+  assert.equal(ref.credit,"Foto: Kjetil Ree");
+  assert.equal(ref.sourceLabel,"Wikimedia Commons");
+  assert.equal(ref.license,"CC0 1.0");
+  assert.equal(ref.licenseUrl,"https://creativecommons.org/publicdomain/zero/1.0/");
+  assert.match(ref.url,/upload\.wikimedia\.org/);
+  assert.ok(!ref.exactPackage);
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Twist Brødpinner"},{name:"Twist Marsipan"},{brand:"Other"},{quantity:144},{image_url:"https://example.org/good.jpg"},{id:"other"},{package_uncertain:true},{is_demo:true},{is_sample:true},{is_variant_group:true},{barcode:"123"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
