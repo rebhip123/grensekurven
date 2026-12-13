@@ -4,6 +4,11 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Reviewed existing Open Food Facts references, not new exact package photos.
+  // Soignon 150 g is made in Belgium; the 300 g reference is made in France.
+  soignonChevre: {id:"6add04183bc06e0c9aca4f34",label:"Soignon chèvre 300 g (annen størrelse og opprinnelse)",url:"https://images.openfoodfacts.org/images/products/352/323/002/9681/front_fr.83.400.jpg",source:"https://world.openfoodfacts.org/product/3523230029681",credit:"© Open Food Facts-bidragsytere",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/"},
+  // ICA's 300 g and 600 g are the same dessert family, but recipes differ slightly.
+  icaOstkaka: {id:"6add04183bc06e0c9aca4f29",label:"ICA Ostkaka 600 g (annen størrelse og oppskrift)",url:"https://images.openfoodfacts.org/images/products/731/869/050/5013/front_sv.3.400.jpg",source:"https://world.openfoodfacts.org/product/7318690505013",credit:"© Open Food Facts-bidragsytere",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Previously verified GTIN, brand and pack in Products_export (27)(1).csv.
   // Different sizes/pack formats; reference only, never an exact pack photograph.
   garantBeef12: {id:"6af002e4938fc5b93f2134df",label:"Garant Nötfärs 12% Sverige 500 g (annen størrelse)",url:"https://images.openfoodfacts.org/images/products/734/004/550/4167/front_sv.18.400.jpg",source:"https://world.openfoodfacts.org/product/7340045504167",credit:"© Open Food Facts-bidragsytere"},
@@ -85,6 +90,16 @@ for (const id of ["6b163df272ae8f61a58947e9","6b163deedafcbdf2cbc2162c"])
 recipients.set("6af93cb41ba29b59790f283e",["garantBeef12","Nötfärs 12% Sverige","Garant",300,"g","300 g","","7340045504143",false]);
 recipients.set("6af002e4938fc5b93f2134de",["garantBeef12","Nötfärs 12% Sverige","Garant",1000,"g","1kg","","2355022200005",false]);
 recipients.set("6add04183bc06e0c9aca4f03",["scanBeef12","Nötfärs 12%","Scan",500,"g","500 g","","7300206530008",false]);
+
+// Reviewed product export and manufacturer/retailer identity on 2026-12-13.
+// https://www.dabas.com/productsheet/03523230062633
+// https://www.dabas.com/productsheet/03523230029681
+// https://www.ica.se/produkt/ostkaka-smalandsk-300g-ica-2140139/
+// https://www.ica.se/produkt/ostkaka-600g-ica-2099929/
+// Existing image provenance in export; fresh remote image download unavailable.
+// Never use these as evidence of identity, origin, ingredients or package size.
+recipients.set("6add04183bc06e0c9aca4f2c",["soignonChevre","Getost","Soignon",150,"g","150 g","","3523230062633",false]);
+recipients.set("6add04183bc06e0c9aca4f2f",["icaOstkaka","Ostkaka Småländsk","ICA",300,"g","300 g","","7318690520191",false]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {

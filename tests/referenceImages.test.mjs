@@ -186,3 +186,20 @@ test("reviewed 12 percent beef products use same-brand labelled references only 
  for(const patch of [{name:"Nötfärs 5%"},{name:"Blandfärs 20%"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
  }
 });
+
+test("reviewed Soignon and ICA dessert references disclose size and variant differences and preserve own photos",()=>{
+ for(const [id,name,brand,quantity,barcode,donor,label] of [
+ ["6add04183bc06e0c9aca4f2c","Getost","Soignon",150,"3523230062633","6add04183bc06e0c9aca4f34","Soignon chèvre 300 g (annen størrelse og opprinnelse)"],
+ ["6add04183bc06e0c9aca4f2f","Ostkaka Småländsk","ICA",300,"7318690520191","6add04183bc06e0c9aca4f29","ICA Ostkaka 600 g (annen størrelse og oppskrift)"]
+ ]){
+  const p=Object.freeze({id,name,brand,quantity,barcode,country:"SE",unit:"g",package_label:quantity+" g",image_url:""});
+  const ref=referenceImageFor(p);
+  assert.equal(ref.id,donor);
+  assert.equal(ref.label,label);
+  assert.equal(ref.license,"CC BY-SA 3.0");
+  assert.ok(ref.source && ref.credit && ref.licenseUrl);
+  assert.ok(!ref.exactPackage);
+  assert.equal(p.image_url,"");
+  for(const patch of [{name:"Other"},{brand:"Other"},{quantity:200},{barcode:"other"},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null);
+ }
+});
