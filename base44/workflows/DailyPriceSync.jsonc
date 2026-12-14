@@ -6,7 +6,7 @@
       "trigger_type": "scheduled",
       "events": [],
       "schedule_mode": "recurring",
-      "cron_expression": "30 16 * * 1-5",
+      "cron_expression": "0 6 * * *",
       "one_time_date": null,
       "timezone": "Europe/Oslo",
       "interval_value": null,
@@ -17,7 +17,7 @@
       "ends_after_count": null
     }
   },
-  "description": "Oppdaterer bare Norges Bank-valutakurs på hverdager. Butikkprisjobber er ikke aktivert.",
+  "description": "Oppdaterer valutakurs, offentlige svenske butikktilbud og et avgrenset norsk MENY-utvalg. Primat er deaktivert; Kassalapp er valgfri.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -33,10 +33,50 @@
             "function_name": "syncAllPrices",
             "args": {}
           },
+          "then": "notify_check",
+          "x-base44": {
+            "title": "Oppdater priser",
+            "description": "Kurs, svenske butikktilbud og MENY"
+          }
+        }
+      },
+      {
+        "notify_check": {
+          "switch": [
+            {
+              "when": "${ .sync_all.status != \"ok\" }",
+              "then": "alert",
+              "x-base44": {
+                "title": "Feil oppdaget"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "end",
+              "x-base44": {
+                "title": "Alt OK"
+              }
+            }
+          ],
+          "x-base44": {
+            "title": "Sjekk status"
+          }
+        }
+      },
+      {
+        "alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySyncError",
+            "args": {
+              "status": "${ .sync_all.status }",
+              "errors_text": "${ .sync_all.errors_text }"
+            }
+          },
           "then": "end",
           "x-base44": {
-            "title": "Oppdater valutakurs",
-            "description": "Norges Bank – ingen butikkimport eller e-post"
+            "title": "Varsle admin",
+            "description": "Sender feilvarselet fra backend, ikke fra arbeidsflyten"
           }
         }
       }
