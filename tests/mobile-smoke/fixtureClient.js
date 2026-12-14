@@ -41,7 +41,7 @@ const rowsFor=name=>{
 const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
- async filter(query,opts={}){const rows=rowsFor(name).filter(row=>accepts(row,query));
+ async filter(query,opts={}){if(guest()&&name==="ExchangeRates"&&sessionStorage.getItem("grensekurven-ci-no-prices")==="1")throw Error("Simulated price connection failure");const rows=rowsFor(name).filter(row=>accepts(row,query));
  // The real loader demands every reviewed ID. These inert placeholders exist
  // only for exact reviewed-ID requests, never catalogue search or price data.
  if(name==="Products" && Array.isArray(query?.id?.$in)){
