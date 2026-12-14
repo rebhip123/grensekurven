@@ -10,6 +10,7 @@ import { loadShoppingData } from "@/lib/homeListSummary";
 import { loadAll } from "@/lib/comparisonPagination";
 import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
+import { removedItemSnapshot, restoreRemovedItem } from "@/lib/shoppingUndo";
 import {
   buildShoppingRows,
   savingTotals,
@@ -56,6 +57,15 @@ function ShoppingListBody({ entities, guest }) {
   const [customName, setCustomName] = useState("");
   const [addingCustom, setAddingCustom] = useState(false);
   const customSubmit = useRef(false);
+  const [lastRemoved, setLastRemoved] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const mutationLock = useRef(false);
+  const deletingId = useRef(null);
+  const removedVersions = useRef({});
+  const [listReadError, setListReadError] = useState(false);
+  const [itemsReadError, setItemsReadError] = useState(false);
+  const [readAttempt, setReadAttempt] = useState(0);
+  const [listAttempt, setListAttempt] = useState(0);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -103,7 +113,7 @@ function ShoppingListBody({ entities, guest }) {
     // En nyere gjeninnlasting har allerede tatt over svaret.
     if (token !== reloadToken.current) return;
     setLoadedItems(
-      mergeReloadedItems(rows, itemsRef.current, {
+      mergeReloadedItems(rows.filter(row => (removedVersions.current[row.id] || 0) <= startedAt), itemsRef.current, {
         startedAt,
         versionOf: (id) => localVersions.current[id] || 0,
         busy: (id) =>
@@ -126,13 +136,16 @@ function ShoppingListBody({ entities, guest }) {
           setMessage(
             "Endringen ble ikke lagret. Handlelisten hentes på nytt.",
           );
-          reloadItems().catch(() => {});
+          reloadItems().catch(() => setMessage("Endringen er ikke bekreftet lagret. Kontroller listen når du har nett igjen."));
         }
       },
     });
   }
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setListReadError(false);
     (async () => {
       try {
         const me = guest ? { id: GUEST_USER } : await base44.auth.me();
@@ -143,22 +156,23 @@ function ShoppingListBody({ entities, guest }) {
               { limit: 20 },
             )
           ).items || [];
+        if (cancelled) return;
         setLists(listItems);
         const current = listItems[0] || null;
         listRef.current = current;
         setList(current);
       } catch {
-        setMessage(
-          "Kunne ikke laste handlelisten. Last siden på nytt for å prøve igjen.",
-        );
+        if (!cancelled) setListReadError(true);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, []);
+    return () => { cancelled = true; };
+  }, [listAttempt]);
 
   useEffect(() => {
     setItemsReady(false);
+    setItemsReadError(false);
     if (!list) {
       setLoadedItems([]);
       return;
@@ -174,15 +188,12 @@ function ShoppingListBody({ entities, guest }) {
       setRate(raw.rateRow);
       setItemsReady(true);
     })().catch(() => {
-      if (!cancelled)
-        setMessage(
-          "Kunne ikke laste varene i listen. Last siden på nytt for å prøve igjen.",
-        );
+      if (!cancelled) setItemsReadError(true);
     });
     return () => {
       cancelled = true;
     };
-  }, [list]);
+  }, [list, readAttempt]);
 
   const createList = async () => {
     // Et dobbeltklikk skal aldri gi to lister.
@@ -209,6 +220,7 @@ function ShoppingListBody({ entities, guest }) {
   const updateItem = (id, patch) => {
     // A changed shopping quantity needs a new check-off, not a stale completion.
     const current = itemsRef.current.find(row => row.id === id);
+    if (!current || deletingId.current === id) return;
     if (current?.checked === true && ["quantity", "desired_quantity", "desired_unit"].some(key => Object.hasOwn(patch, key) && patch[key] !== current[key])) {
       patch = { ...patch, checked: false };
     }
@@ -282,6 +294,7 @@ function ShoppingListBody({ entities, guest }) {
     setMessage(null);
     try {
       const item = await addCustomShoppingItem(entities, listRef.current.id, customName);
+      localVersions.current[item.id] = ++localSeq.current;
       setLoadedItems([...itemsRef.current.filter(row => row.id !== item.id), item]);
       setCustomName("");
     } catch {
@@ -293,11 +306,46 @@ function ShoppingListBody({ entities, guest }) {
   };
 
   const removeItem = async (item) => {
+    const current = itemsRef.current.find(row => row.id === item.id);
+    if (!current || writes.current.saving(item.id) || writes.current.pending(item.id) || !claimOnce(mutationLock)) return;
+    deletingId.current = item.id;
+    setRemoving(true);
+    setMessage(null);
     try {
+      const snapshot = removedItemSnapshot(current, listRef.current?.id);
+      const name = normalizeCustomName(current.custom_name) || productsById[current.product_id]?.name || "Varen";
       await entities.ShoppingListItems.delete(item.id);
+      removedVersions.current[item.id] = ++localSeq.current;
       setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
+      setLastRemoved({ snapshot, name });
     } catch {
-      setMessage("Varen ble ikke fjernet. Prøv igjen.");
+      setMessage("Slettingen er ikke bekreftet. Kontroller listen før du prøver igjen.");
+      reloadItems().catch(() => {});
+    } finally {
+      deletingId.current = null;
+      releaseOnce(mutationLock);
+      setRemoving(false);
+    }
+  };
+
+  const undoRemove = async () => {
+    if (!lastRemoved || !claimOnce(mutationLock)) return;
+    setRemoving(true);
+    setMessage(null);
+    // Consume once: do not send another create after an ambiguous response.
+    const { snapshot } = lastRemoved;
+    setLastRemoved(null);
+    try {
+      const restored = await restoreRemovedItem(entities, snapshot, listRef.current?.id);
+      localVersions.current[restored.id] = ++localSeq.current;
+      setLoadedItems([...itemsRef.current.filter(row => row.id !== restored.id), restored]);
+      setHideChecked(false);
+    } catch {
+      setMessage("Gjenopprettingen er ikke bekreftet. Kontroller listen før du legger til varen igjen.");
+      reloadItems().catch(() => {});
+    } finally {
+      releaseOnce(mutationLock);
+      setRemoving(false);
     }
   };
 
@@ -308,6 +356,8 @@ function ShoppingListBody({ entities, guest }) {
       </p>
     );
   }
+
+  if (listReadError) return <div className="p-4"><h1 className="text-2xl font-bold">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
 
   if (!list) {
     return (
@@ -382,6 +432,14 @@ function ShoppingListBody({ entities, guest }) {
           {message}
         </p>
       )}
+
+      {lastRemoved && <div className="sticky top-0 z-20 mt-2 flex items-center gap-2 rounded-xl border border-[#D5DFC4] bg-white px-3 py-1 shadow-sm">
+        <p role="status" className="min-w-0 flex-1 break-words text-sm">{lastRemoved.name} fjernet</p>
+        <button type="button" disabled={removing} onClick={undoRemove} className="min-h-[44px] shrink-0 px-2 font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39] disabled:opacity-50">Angre</button>
+        <button type="button" disabled={removing} aria-label="Lukk melding om sletting" onClick={() => setLastRemoved(null)} className="min-h-[44px] min-w-[44px] shrink-0 text-slate-600">×</button>
+      </div>}
+      {itemsReadError && <div role="alert" className="mt-2 rounded-xl border bg-white p-3 text-sm">Kunne ikke hente varene. Listen er ikke bekreftet tom. <button type="button" onClick={() => setReadAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>}
+      {!itemsReady && !itemsReadError && <p role="status" className="mt-2 text-sm text-slate-600">Laster varer …</p>}
 
       <form onSubmit={addCustom} className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
@@ -505,7 +563,7 @@ function ShoppingListBody({ entities, guest }) {
               <article key={r.item.id} className={`rounded-xl border border-[#E5E0D5] p-2 ${checked ? "bg-[#F1F4EE]" : "bg-white"}`}>
                 <div className="flex items-center gap-2">
                   <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-                    <input type="checkbox" aria-label={`Handlet ${name}`} checked={checked}
+                    <input type="checkbox" aria-label={`Handlet ${name}`} checked={checked} disabled={removing}
                       onChange={event => updateItem(r.item.id, { checked: event.target.checked })}
                       className="h-6 w-6 cursor-pointer accent-[#165D39]" />
                   </label>
@@ -513,13 +571,13 @@ function ShoppingListBody({ entities, guest }) {
                     <h3 className={`break-words text-sm font-bold ${checked ? "text-slate-600 line-through" : "text-slate-900"}`}>{name}</h3>
                     <p className="text-xs text-slate-600">Egen vare · uten pris</p>
                   </div>
-                  <button type="button" onClick={() => removeItem(r.item)} disabled={saving}
+                  <button type="button" onClick={() => removeItem(r.item)} disabled={saving || removing}
                     aria-label={`Fjern ${name}`} className="min-h-[44px] rounded-full px-2 text-sm text-slate-600 disabled:opacity-50">Fjern</button>
                 </div>
                 <div className="flex items-center gap-2 pl-12">
-                  <button type="button" aria-label={`Færre av ${name}`} disabled={r.item.quantity <= 1} onClick={() => updateQty(r.item,-1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">−</button>
+                  <button type="button" aria-label={`Færre av ${name}`} disabled={removing || r.item.quantity <= 1} onClick={() => updateQty(r.item,-1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">−</button>
                   <span className="text-sm font-semibold" aria-label={`Antall ${name}`}>{r.item.quantity}</span>
-                  <button type="button" aria-label={`Flere av ${name}`} disabled={r.item.quantity >= 99} onClick={() => updateQty(r.item,1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">+</button>
+                  <button type="button" aria-label={`Flere av ${name}`} disabled={removing || r.item.quantity >= 99} onClick={() => updateQty(r.item,1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">+</button>
                 </div>
               </article>
             );
@@ -531,7 +589,7 @@ function ShoppingListBody({ entities, guest }) {
               view={view}
               checked={r.item.checked === true}
               onCheck={(checked) => updateItem(r.item.id, { checked })}
-              saving={Boolean(savingIds[r.item.id])}
+              saving={removing || Boolean(savingIds[r.item.id])}
               onRemove={() => removeItem(r.item)}
               controls={{
                 mode: r.mode,
@@ -577,7 +635,7 @@ function ShoppingListBody({ entities, guest }) {
           </section>
         ))}
 
-        {rows.length === 0 && (
+        {itemsReady && rows.length === 0 && (
           <div className="rounded-3xl border border-dashed border-[#D8D2C4] bg-white p-8 text-center">
             <p className="text-base font-semibold text-slate-900">
               Listen er tom
