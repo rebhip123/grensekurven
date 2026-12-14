@@ -65,6 +65,7 @@ function ShoppingListBody({ entities, guest }) {
   const [listReadError, setListReadError] = useState(false);
   const [itemsReadError, setItemsReadError] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
+  const [listAttempt, setListAttempt] = useState(0);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -167,7 +168,7 @@ function ShoppingListBody({ entities, guest }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [readAttempt]);
+  }, [listAttempt]);
 
   useEffect(() => {
     setItemsReady(false);
@@ -356,7 +357,7 @@ function ShoppingListBody({ entities, guest }) {
     );
   }
 
-  if (listReadError) return <div className="p-4"><h1 className="text-2xl font-bold">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setReadAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
+  if (listReadError) return <div className="p-4"><h1 className="text-2xl font-bold">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
 
   if (!list) {
     return (
