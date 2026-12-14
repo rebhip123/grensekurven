@@ -69,7 +69,34 @@ export const DRINK_GROUPS=[
  {key:"monsterOriginal",title:"Monster Energy Original",imageName:"Monster Energy",category:"Drikke"},
  {key:"monsterWhite",title:"Monster Ultra White",imageName:"Monster Energy Ultra White",category:"Drikke"}
 ].filter(g=>!HELD_DRINK_GROUPS.includes(g.key)).map(g=>({...g,note:"Literpris for registrerte enkeltpakker. Pant kan komme i tillegg. Flerkjøp er separate tilbud og påvirker ikke ordinær sammenligning."}));
+// Keep the legacy reviewed identity set, but separate physical containers in
+// the optional group view. Unknown containers remain available as single items.
+const SPLIT_VARIANTS = new Set(["pepsi","original","zero"]);
+export const DRINK_DISPLAY_GROUPS = DRINK_GROUPS.flatMap(g =>
+ SPLIT_VARIANTS.has(g.key) ? [
+  {...g,key:g.key+"-cans",baseKey:g.key,title:g.title+" – bokser",note:g.note+" Kun dokumenterte bokser."},
+  {...g,key:g.key+"-bottles",baseKey:g.key,title:g.title+" – flasker",note:g.note+" Kun dokumenterte flasker."}
+ ] : [g]);
 const norm=x=>String(x??"").trim().toLowerCase();
+export function reviewedContainer(key,p){
+ if(!SPLIT_VARIANTS.has(key)||!reviewedDrink(key,p))return null;
+ const row=rows[key].find(r=>r[0]===p.id);
+ // The existing reviewed snapshots document the container explicitly or
+ // identify it via reviewed GTIN. No inference from liquid volume alone.
+ const desc=String(row[7]||"").toLowerCase();
+ const can=/\b(?:boks|bokser|burk|burkar)\b/.test(desc);
+ const bottle=/\b(?:flaske|flasker|flaska|flaskor)\b/.test(desc);
+ if(can&&bottle)return null;
+ if(can)return "cans";
+ if(bottle)return "bottles";
+ // Previously reviewed Coca-Cola codes, and the exact verified 8 x 1.5 l
+ // Pepsi offer identities. The reviewed product snapshot must still match.
+ const cans=new Set(["5000112697674","5449000273536","5000112637380","5000112664331","5449000273543","5000112664379","5000112691719","5000112637397","5000112696677","5000112637939"]);
+ const bottles=new Set(["0000073513513","7090000248093","5000112636864","5000112636833","7090000248123","5000112636871","5000112636840","5000112689792","7044618874687"]);
+ if(cans.has(row[6])||p.id==="6b1301d9b52c2dee241cdab8")return "cans";
+ if(bottles.has(row[6])||["6b163df272ae8f61a58947e6","6b0d03b5ffa5c9afdef1e6c2","6af15455262933aa958af544","6b1301cd2a5d16d0b3f89c34"].includes(p.id))return "bottles";
+ return null;
+}
 const variant=x=>norm(x).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
 export function reviewedDrink(key,p){
  const r=rows[key]?.find(x=>x[0]===p?.id);
@@ -160,10 +187,13 @@ export function reviewedDrinkCheckout(row){
  return {deposit,total:Math.round((Number(o.price)+deposit)*100)/100,currency:o.currency};
 }
 export function drinkGroup(key,products,observations,rate,now=new Date()){
+ const split=/^(pepsi|original|zero)-(cans|bottles)$/.exec(key);
+ const container=split?.[2];
+ if(split)key=split[1];
  const alternatives={NO:[],SE:[]},bundleOffers=[];
  if(HELD_DRINK_GROUPS.includes(key))return {no:null,se:null,seNok:null,percent:null,alternatives,bundleOffers,rate:rateGuard(rate,now),unit:"l",missingReason:"Avventer ny ingrediens- og tilbakekallingskontroll."};
  for(const p of Object.values(products||{})){
-  const identity=reviewedDrink(key,p);if(!identity)continue;
+  const identity=reviewedDrink(key,p);if(!identity||(container&&reviewedContainer(key,p)!==container))continue;
   const candidates=(observations||[]).filter(o=>o.product_id===p.id&&o.store_id==="6b12c90ced0dfd03307d522e"&&o.price_type==="multiprice"&&o.is_current===true&&!o.is_demo&&!o.is_sample);
   // Do not show an exact reviewed campaign if a different current bundle exists for the same store/product.
   if(candidates.length===1){const offer=reviewedBundle(candidates[0],p,now);if(offer)bundleOffers.push(offer);}
