@@ -11,7 +11,7 @@ import HomeListCard from "@/components/home/HomeListCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
-import { CATEGORY_LINKS } from "@/lib/categoryLinks";
+import { BORDER_FAVORITES } from "@/lib/categoryLinks";
 
 // Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
 const PIG_URL =
@@ -205,21 +205,41 @@ export default function Home() {
         </div>
       </form>
 
-      {/* 3. Kategorier fra det eksisterende utvalget */}
-      <section aria-label="Kategorier" className="mt-3">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORY_LINKS.map((category) => (
+      {/* 3. Grensehandelfavoritter – samme kategori-ID-er og søkeflyt. */}
+      <section aria-labelledby="border-favorites-heading" className="mt-5">
+        <h2 id="border-favorites-heading" className="text-base font-bold text-slate-900">
+          Grensehandelfavoritter
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">Finn varer og sammenlign priser.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {BORDER_FAVORITES.map((category) => (
             <Link
               key={category.id}
               to={`/sok?kategori=${category.id}`}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+              className="flex min-h-[56px] min-w-0 items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
             >
-              <CategoryIcon
-                category={category.id}
-                size={16}
-                className="text-[#165D39]"
-              />
-              {category.name}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EBF1E6]" aria-hidden="true">
+                <CategoryIcon category={category.id} size={19} className="text-[#165D39]" />
+              </span>
+              <span className="min-w-0 break-words">{category.name}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Redaksjonelle snarveier, ikke salgsrangering. Bruk eksisterende søk. */}
+      <section aria-labelledby="popular-searches-heading" className="mt-4">
+        <h2 id="popular-searches-heading" className="text-sm font-bold text-slate-900">
+          Finn grensehandelfavorittene
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {["Pepsi Max", "Kjøttdeig", "Bacon", "Kyllingfilet", "Jarlsberg", "Monster", "Pampers", "Libero"].map((term) => (
+            <Link
+              key={term}
+              to={`/sok?q=${encodeURIComponent(term)}`}
+              className="inline-flex min-h-[44px] items-center rounded-full border border-[#E5E0D5] bg-white px-3 text-xs font-semibold text-[#165D39] hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+            >
+              {term}
             </Link>
           ))}
         </div>

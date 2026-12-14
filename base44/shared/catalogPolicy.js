@@ -63,6 +63,11 @@ export function categoryFor(product) {
   if (/kaffe|coffee|espresso/.test(named)) return "coffee";
   if (/juice|saft|cola|pepsi|red bull|energidr|zingo|7up/.test(named) ||
       /^monster(?: energy)?$/i.test(String(product?.brand || "").trim())) return "drinks";
+  // Navngitte grensehandelvarer som ikke fanges av de brede kildemønstrene.
+  if (/\b(?:blandfars|notfars|flaskfars|karbonadedeig|andebryst|ankbrost|(?:angus|ham|cheese)?burg(?:er|are)(?:e|r|ne|na)?|schnitzel|cordon bleu|juleskinke|julskinka|skinke|skinka)\b/.test(named)) return "meat";
+  if (/\b(?:jarlsberg|cheddar|brie|camembert|edamer|edam|melange|margarin)\b/.test(named)) return "dairy";
+  if (/\b(?:vingummi|vingummin|gelégodis|gelegodis|gelatgodis)\b/.test(named)) return "sweets";
+  if (/\b(?:sild|sill|laks|lax|torsk|makrell|makrill)\b/.test(named)) return "pantry";
   const aliases = {
     "kjott": "meat", "kjott og bacon": "meat", "kylling og fjaerkre": "meat",
     "kott": "meat", "kott, chark & fagel": "meat",

@@ -12,3 +12,9 @@ export const CATEGORY_LINKS = [
   { id: "pantry", name: "Mat og tilbehør" },
   { id: "produce", name: "Frukt og grønt" },
 ];
+
+// Prioriterte navigasjonssnarveier, ikke en påstand om salgstall eller rabatter.
+// Alle eksisterende kategorier beholdes, med uendrede ID-er og søkelenker.
+export const BORDER_FAVORITES = [
+  "meat", "drinks", "dairy", "sweets", "pantry", "coffee", "baby", "produce",
+].map(id => CATEGORY_LINKS.find(category => category.id === id));
