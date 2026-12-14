@@ -5,6 +5,7 @@ import AddToListButton from "@/components/home/AddToListButton";
 import { equivalentPackageSaving } from "@/lib/groceryGroupView";
 import { groupQuickAdd } from "@/lib/groupQuickAdd";
 import { Link } from "react-router-dom";
+import { storageLabel } from "@/lib/productDifferences";
 
 // Presentational only: group membership and prices are reviewed upstream.
 const amount=(n)=>Number(n).toLocaleString("nb-NO",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -12,7 +13,7 @@ const money=(n,c,unit="kg")=>amount(n)+" "+c+"/"+unit;
 function PriceRow({row,country,description,unit}){
  return <li className="flex items-start justify-between gap-2 border-t border-[#E5E0D5] py-2">
    <div className="min-w-0">
-     <p className="text-sm font-semibold break-words">{row.product.name}</p>
+     <p className="text-sm font-semibold break-words">{row.product.name}{storageLabel(row.product) ? ` · ${storageLabel(row.product)}` : ""}</p>
      <p className="text-xs text-slate-600">{description(row)}</p>
      <p className="text-xs text-slate-600">{priceSourceLine(row.obs,country)} · {fmtDate(row.obs.confirmed_at)}</p>
      {row.obs.valid_until && <p className="text-xs text-slate-600">Til og med {fmtDate(row.obs.valid_until)}</p>}
@@ -42,11 +43,11 @@ export default function GroceryGroupCard({group,title,illustration,description,d
   </div>
   <div className="mt-1.5 grid grid-cols-2 gap-2">
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
-    <p className="text-xs font-semibold">🇳🇴 Norge · referanse</p>
+    <p className="text-xs font-semibold">🇳🇴 Norge · referanse{storageLabel(no?.product) ? ` · ${storageLabel(no.product)}` : ""}</p>
     {no?<><p className="break-words text-base font-bold leading-tight">{unit==="kg"?money(no.kg,"NOK"):money(no.unitPrice,"NOK",unit)}</p><p className="text-xs break-words">{description(no)}</p>{unit==="l"&&<p className="text-xs">{amount(no.obs.price)} NOK/pakke</p>}{no.depositLabel&&<p className="text-xs text-slate-600">{no.depositLabel}</p>}{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
-    <p className="text-xs font-semibold">🇸🇪 Sverige · lavest registrert</p>
+    <p className="text-xs font-semibold">🇸🇪 Sverige · lavest registrert{storageLabel(se?.product) ? ` · ${storageLabel(se.product)}` : ""}</p>
     {se?<><p className={`break-words text-base font-bold leading-tight ${percent>0?"text-[#165D39]":"text-slate-900"}`}>{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{amount(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{priceSourceLine(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">{campaign?"Ingen ubetinget svensk pris":"Mangler nyere pris"}</p>}
    </div>
   </div>
