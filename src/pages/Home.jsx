@@ -225,9 +225,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Fire utvalgte sammenligninger (godkjente varepar) */}
-      <HomeComparisons onListChange={refreshListSummary} />
-
       {/* 5. Fire snarveier i to kolonner */}
       <section className="mt-6 grid grid-cols-2 gap-3">
         {shortcuts.map(({ label, icon: Icon, action }) => (
@@ -244,36 +241,22 @@ export default function Home() {
         ))}
       </section>
 
-      {/* 6. Din handleliste – samme tall og prisdekning som før */}
-      <section className="mt-6">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
-      </section>
-
       {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
       <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Gjeldende tilbud fra verifiserte lokale butikker.
-        </p>
+        <p className="mt-1 text-xs text-slate-500">Velg butikk</p>
 
         {offers && offers.stores.length > 0 && (
           <div
             role="group"
             aria-label="Filtrer tilbud på butikk"
-            className="mt-3 flex gap-2 overflow-x-auto pb-1"
+            className="mt-3 grid grid-cols-2 gap-2"
           >
             <button
               type="button"
               onClick={() => chooseStore(null)}
               aria-pressed={!offers.selectedStoreId}
-              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+              className={`col-span-2 min-h-[44px] rounded-xl border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
                 offers.selectedStoreId
                   ? "border-[#E5E0D5] bg-white text-slate-700"
                   : "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
@@ -287,7 +270,7 @@ export default function Home() {
                 type="button"
                 onClick={() => chooseStore(store.id)}
                 aria-pressed={offers.selectedStoreId === store.id}
-                className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+                className={`min-h-[64px] min-w-0 break-words rounded-2xl border px-2 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
                   offers.selectedStoreId === store.id
                     ? "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
                     : "border-[#E5E0D5] bg-white text-slate-700"
@@ -308,6 +291,7 @@ export default function Home() {
 
           {offers && offers.items.length > 0 && (
             <>
+              <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
               {offers.items.map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
@@ -318,6 +302,7 @@ export default function Home() {
                   }
                 />
               ))}
+              </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
@@ -378,6 +363,21 @@ export default function Home() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Utvalgte sammenligninger */}
+      <HomeComparisons onListChange={refreshListSummary} />
+
+      {/* 6. Din handleliste – samme tall og prisdekning som før */}
+      <section className="mt-6">
+        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+        {listSummary == null ? (
+          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
+            Henter handlelisten …
+          </p>
+        ) : (
+          <HomeListCard summary={listSummary} />
+        )}
       </section>
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
