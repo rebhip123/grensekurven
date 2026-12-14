@@ -54,4 +54,45 @@ try{
   }catch(error){await page.screenshot({path:"mobile-smoke-results/"+width+"-failure.png",fullPage:true}).catch(()=>{});throw error}
   finally{await context.close()}
  }
+ // Independently test a first-time guest, without touching authenticated fixture storage.
+ const guestContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,serviceWorkers:"block"});
+ await guestContext.addInitScript(()=>sessionStorage.setItem("grensekurven-ci-guest","1"));
+ await guestContext.route("**/*",route=>route.request().url().startsWith(root+"/")?route.continue():route.abort());
+ const guestPage=await guestContext.newPage();
+ const guestErrors=[];
+ guestPage.on("pageerror",e=>guestErrors.push(e.message));
+ try{
+  await guestPage.goto(root+"/");
+  await guestPage.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
+  await guestPage.getByTestId("home-compact-card").first().waitFor();
+  assert.equal(new URL(guestPage.url()).pathname,"/");
+  await guestPage.screenshot({path:"mobile-smoke-results/390-guest-home.png",fullPage:true});
+  await guestPage.getByRole("textbox",{name:"Søk etter vare eller merke"}).fill("Starbucks");
+  await guestPage.getByRole("button",{name:"Søk",exact:true}).click();
+  await guestPage.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
+  assert.equal(new URL(guestPage.url()).pathname,"/sok");
+  await guestPage.goto(root+"/produkt/coffee-no");
+  await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
+  assert.equal(new URL(guestPage.url()).pathname,"/produkt/coffee-no");
+  await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).click();
+  await guestPage.waitForURL(url=>url.pathname==="/login");
+  await guestPage.getByRole("button",{name:"Logg inn",exact:true}).waitFor();
+  const from=new URL(guestPage.url()).searchParams.get("from_url");
+  assert.equal(new URL(from,root).pathname,"/produkt/coffee-no");
+  for(const route of ["/handleliste","/admin","/pristest"]){
+   await guestPage.goto(root+route);
+   await guestPage.waitForURL(url=>url.pathname==="/login" && url.searchParams.get("returnTo")===route);
+   await guestPage.getByRole("button",{name:"Logg inn",exact:true}).waitFor();
+  }
+  const privacy=await guestPage.evaluate(()=>({
+   attempted:sessionStorage.getItem("grensekurven-ci-private-attempt"),
+   items:localStorage.getItem("grensekurven-ci-fixture-items")
+  }));
+  assert.deepEqual(privacy,{attempted:null,items:null});
+  assert.deepEqual(guestErrors,[]);
+  console.log("390px guest smoke passed: public browsing, login return, private route protection, no private reads or writes");
+ }catch(error){
+  await guestPage.screenshot({path:"mobile-smoke-results/390-guest-failure.png",fullPage:true}).catch(()=>{});
+  throw error;
+ }finally{await guestContext.close()}
 }finally{await browser.close()}

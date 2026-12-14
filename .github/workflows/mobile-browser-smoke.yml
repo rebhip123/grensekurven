@@ -30,7 +30,7 @@ jobs:
       - name: Build locally with fixture SDK only
         run: |
           cp tests/mobile-smoke/fixtureClient.js src/api/base44Client.js
-          printf 'export const appParams = {token:"fixture-only"};\n' > src/lib/app-params.js
+          printf 'export const appParams = {token:sessionStorage.getItem("grensekurven-ci-guest")==="1"?null:"fixture-only"};\n' > src/lib/app-params.js
           npm run build
       - name: Browser smoke on localhost
         env:

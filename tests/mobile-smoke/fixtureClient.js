@@ -17,7 +17,18 @@ const prices=products.map((p,i)=>({id:"price-"+p.id,product_id:p.id,store_id:"fi
 const matches=[["coffee-no","coffee-se10"],["coffee-no","coffee-se36"],["oats-no","oats-se"],["cheese-no","cheese-se"]].map(([no_product_id,se_product_id],i)=>({id:"match-"+i,no_product_id,se_product_id,status:"approved",match_method:"manual",confidence:0.95}));
 const staticRows={Products:products,PriceObservations:prices,ProductMatches:matches,ExchangeRates:[rate],ShoppingLists:[{id:"fixture-list",name:"Min handleliste",created_by_id:user.id}]};
 const listKey="grensekurven-ci-fixture-items";
-const rowsFor=name=>name==="ShoppingListItems"?JSON.parse(localStorage.getItem(listKey)||"[]"):(staticRows[name]||[]);
+const guest=()=>sessionStorage.getItem("grensekurven-ci-guest")==="1";
+const forbidden=()=>Object.assign(Error("Fixture guest has no private access"),{status:401});
+const assertPrivateAccess=(name)=>{
+ if(guest() && ["ShoppingLists","ShoppingListItems"].includes(name)){
+  sessionStorage.setItem("grensekurven-ci-private-attempt","1");
+  throw forbidden();
+ }
+};
+const rowsFor=name=>{
+ assertPrivateAccess(name);
+ return name==="ShoppingListItems"?JSON.parse(localStorage.getItem(listKey)||"[]"):(staticRows[name]||[]);
+};
 const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
@@ -28,4 +39,11 @@ const entities=new Proxy({}, {get(_,name){return {
  async update(id,fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row=rows.find(r=>r.id===id);if(!row)throw Error("Missing fixture item");Object.assign(row,fields);save(rows);return row},
  async delete(id){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);save(rowsFor(name).filter(r=>r.id!==id))}
 }}});
-export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",public_settings:{}})},auth:{me:async()=>user,isAuthenticated:async()=>true,redirectToLogin:()=>{throw Error("Unexpected login redirect")}},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};
+export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",public_settings:{}})},auth:{
+ me:async()=>{if(guest())throw forbidden();return user},
+ isAuthenticated:async()=>!guest(),
+ redirectToLogin:(path)=>{
+  if(!guest())throw Error("Unexpected login redirect");
+  location.href="/login?from_url="+encodeURIComponent(new URL(path,location.origin).href);
+ }
+},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};
