@@ -181,11 +181,21 @@ try{
   await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
   assert.equal(new URL(guestPage.url()).pathname,"/produkt/coffee-no");
   await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).click();
-  await guestPage.waitForURL(url=>url.pathname==="/login");
-  await guestPage.getByRole("button",{name:"Logg inn",exact:true}).waitFor();
-  const from=new URL(guestPage.url()).searchParams.get("from_url");
-  assert.equal(new URL(from,root).pathname,"/produkt/coffee-no");
-  for(const route of ["/handleliste","/admin","/pristest"]){
+  await guestPage.getByRole("button",{name:"Lagt til",exact:true}).waitFor();
+  await guestPage.getByRole("link",{name:"Handleliste",exact:true}).click();
+  await guestPage.waitForURL("**/handleliste");
+  const guestCheck=guestPage.getByRole("checkbox",{name:/Handlet Espresso Roast/});
+  await guestCheck.waitFor();
+  await guestCheck.check();
+  await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0]?.checked===true);
+  await guestPage.reload();
+  await guestCheck.waitFor();
+  assert.equal(await guestCheck.isChecked(),true);
+  await guestPage.getByRole("button",{name:"Flere pakker"}).click();
+  await guestPage.waitForFunction(()=>{const row=JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0];return row?.quantity===2&&row.checked===false});
+  await guestPage.getByRole("button",{name:/Fjern Espresso Roast/}).click();
+  await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]").length===0);
+  for(const route of ["/admin","/pristest"]){
    await guestPage.goto(root+route);
    await guestPage.waitForURL(url=>url.pathname==="/login" && url.searchParams.get("returnTo")===route);
    await guestPage.getByRole("button",{name:"Logg inn",exact:true}).waitFor();
@@ -196,7 +206,7 @@ try{
   }));
   assert.deepEqual(privacy,{attempted:null,items:null});
   assert.deepEqual(guestErrors,[]);
-  console.log("390px guest smoke passed: public browsing, login return, private route protection, no private reads or writes");
+  console.log("390px guest smoke passed: public browsing, local guest checklist, private route protection, no private reads or writes");
  }catch(error){
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-failure.png",fullPage:true}).catch(()=>{});
   throw error;

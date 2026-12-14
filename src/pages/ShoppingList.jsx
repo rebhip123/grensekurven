@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Scale, ShoppingBasket } from "lucide-react";
@@ -27,6 +29,14 @@ import { compactNokText } from "@/lib/compactPriceDisplay";
 import { formatKr } from "@/lib/pricing";
 
 export default function ShoppingList() {
+  const { user, isAuthenticated, authChecked, authError } = useAuth();
+  const guest = !isAuthenticated;
+  const entities = useMemo(() => guest ? guestEntities(base44.entities) : base44.entities, [guest]);
+  if (authError || !authChecked) return <p role="status" className="p-4 text-sm">Kunne ikke kontrollere økten. Last siden på nytt for å prøve igjen.</p>;
+  return <ShoppingListBody key={guest ? GUEST_USER : user?.id} entities={entities} guest={guest} />;
+}
+
+function ShoppingListBody({ entities, guest }) {
   const [lists, setLists] = useState([]);
   const [list, setList] = useState(null);
   const [items, setItems] = useState([]);
@@ -84,7 +94,7 @@ export default function ShoppingList() {
     if (!current) return;
     const token = ++reloadToken.current;
     const startedAt = localSeq.current;
-    const rows = await loadAll(base44.entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
+    const rows = await loadAll(entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
     // En nyere gjeninnlasting har allerede tatt over svaret.
     if (token !== reloadToken.current) return;
     setLoadedItems(
@@ -100,7 +110,7 @@ export default function ShoppingList() {
   const writes = useRef(null);
   if (!writes.current) {
     writes.current = createWriteQueue({
-      save: (id, patch) => base44.entities.ShoppingListItems.update(id, patch),
+      save: (id, patch) => entities.ShoppingListItems.update(id, patch),
       onStatus: (id, status, detail) => {
         if (status === "saving")
           setSavingIds((prev) => ({ ...prev, [id]: true }));
@@ -120,10 +130,10 @@ export default function ShoppingList() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await base44.auth.me();
+        const me = guest ? { id: GUEST_USER } : await base44.auth.me();
         const listItems =
           (
-            await base44.entities.ShoppingLists.filter(
+            await entities.ShoppingLists.filter(
               { created_by_id: me.id },
               { limit: 20 },
             )
@@ -149,7 +159,7 @@ export default function ShoppingList() {
     }
     let cancelled = false;
     (async () => {
-      const raw = await loadShoppingData(base44.entities, list.id);
+      const raw = await loadShoppingData(entities, list.id);
       if (cancelled) return;
       setLoadedItems(raw.items);
       setProductsById(raw.productsById);
@@ -172,7 +182,7 @@ export default function ShoppingList() {
     if (!claimOnce(submitting)) return;
     setCreating(true);
     try {
-      const created = await base44.entities.ShoppingLists.create({
+      const created = await entities.ShoppingLists.create({
         name: "Min handleliste",
         destination_country: "SE",
       });
@@ -260,7 +270,7 @@ export default function ShoppingList() {
 
   const removeItem = async (item) => {
     try {
-      await base44.entities.ShoppingListItems.delete(item.id);
+      await entities.ShoppingListItems.delete(item.id);
       setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
     } catch {
       setMessage("Varen ble ikke fjernet. Prøv igjen.");
@@ -338,6 +348,7 @@ export default function ShoppingList() {
         </Link>
       </div>
 
+      {guest && <p className="mt-2 text-xs text-slate-600">Lagres i denne nettleseren. Ingen konto nødvendig. Listen er separat fra en eventuell kontoliste.</p>}
       {message && (
         <p
           role="alert"

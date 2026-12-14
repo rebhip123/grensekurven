@@ -63,11 +63,11 @@ const AuthenticatedApp = () => {
         <Route path="/sok" element={<Search />} />
         <Route path="/produkt/:id" element={<ProductDetail />} />
         <Route path="/drivstoff" element={<Fuel />} />
+        <Route path="/handleliste" element={<ShoppingList />} />
       </Route>
-      {/* Innlogging kreves kun for private data: handleliste, prisrapporter og admin */}
+      {/* Innlogging kreves fortsatt for private prisrapporter og admin */}
       <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
         <Route element={<Layout />}>
-          <Route path="/handleliste" element={<ShoppingList />} />
           <Route path="/admin" element={<AdminPanel />} />
           <Route path="/pristest" element={<PriceTest />} />
         </Route>

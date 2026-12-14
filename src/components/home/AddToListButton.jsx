@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Check, Plus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { addFromCard, listAddLabel } from "@/lib/listSave";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 
 // «+ Legg til 1 pakke» gjelder den svenske varen og den svenske pakningen i
 // kortet, alltid én faktisk salgspakning. Knappen ligger utenfor
@@ -19,6 +20,7 @@ export default function AddToListButton({ productId, productName, onAdded, compa
         auth: base44.auth,
         entities: base44.entities,
         productId,
+        localGuest: { entities: guestEntities(base44.entities), userId: GUEST_USER },
         holder: submitting,
         onStart: () => setStatus("saving"),
       });

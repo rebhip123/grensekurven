@@ -120,11 +120,16 @@ export async function addFromCard({
   productId,
   holder = null,
   onStart = null,
+  localGuest = null,
 }) {
   if (holder && !claimOnce(holder)) return { skipped: true };
   onStart?.();
   try {
     if (!(await auth.isAuthenticated())) {
+      if (localGuest) {
+        await addProductToList(localGuest.entities, { userId: localGuest.userId, productId, packages: 1 });
+        return { skipped: false, redirected: false };
+      }
       saveProductDraft(productId, { qty: 1, personalPrice: "" });
       auth.redirectToLogin(`/produkt/${productId}`);
       return { skipped: false, redirected: true };
