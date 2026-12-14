@@ -66,7 +66,7 @@ export default function HomeComparisons({ onListChange, children }) {
   const ranked = rankedPackageCards(eligible);
   const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
   const ordered = [...ranked.map(row => row.card), ...eligible.filter(card => !byMatch.has(card.match_id))];
-  const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
+  const cards = ordered.slice(0, Math.min(2, MAX_FRONT_PAGE_CARDS));
   const lead = ranked.length ? cards[0] : null;
   const rest = lead ? cards.slice(1) : cards;
   const savingLabel = card => {

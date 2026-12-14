@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/pages/Home.jsx'
+      - 'src/components/home/HomeComparisons.jsx'
+      - 'src/components/home/HomeCategorySections.jsx'
       - 'src/pages/StoreOffers.jsx'
       - 'src/lib/storeOfferLinks.js'
       - 'tests/storeOfferLinks.test.mjs'
