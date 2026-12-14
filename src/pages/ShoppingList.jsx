@@ -40,6 +40,7 @@ export default function ShoppingList() {
   const [savingIds, setSavingIds] = useState({});
   const [creating, setCreating] = useState(false);
   const [groupByStore, setGroupByStore] = useState(false);
+  const [hideChecked, setHideChecked] = useState(false);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -199,6 +200,14 @@ export default function ShoppingList() {
     writes.current.queue(id, patch);
   };
 
+  const resetChecked = () => {
+    // Only completion changes; preserve every product, quantity and price.
+    // The existing per-row queue also serializes this against rapid check-offs.
+    const checkedIds = itemsRef.current.filter(row => row.checked === true).map(row => row.id);
+    for (const id of checkedIds) updateItem(id, { checked: false });
+    setHideChecked(false);
+  };
+
   const updateQty = (item, delta) => {
     const current = itemsRef.current.find((row) => row.id === item.id) || item;
     const next = Math.max(1, Math.min(99, (current.quantity || 1) + delta));
@@ -296,6 +305,7 @@ export default function ShoppingList() {
   const okTotals = savingTotals(rows);
   const checkedCount = rows.filter(r => r.item.checked === true).length;
   const orderedRows = [...rows].sort((a,b) => Number(a.item.checked === true) - Number(b.item.checked === true));
+  const visibleRows = hideChecked ? orderedRows.filter(r => r.item.checked !== true) : orderedRows;
   const comparable = (r) =>
     r.noReferenceCost != null && r.seReferenceCost != null;
   const okRows = rows.filter((r) => r.cmp.status === "ok" && comparable(r));
@@ -406,17 +416,34 @@ export default function ShoppingList() {
       )}
 
       {rows.length > 0 && (
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-slate-700" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
-          <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
-            className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-            {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
-          </button>
-        </div>
+        <section className="mt-3 space-y-1.5" aria-label="Handlefremdrift">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-slate-700" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
+            <span className="text-xs font-semibold text-slate-600">{rows.length - checkedCount} igjen</span>
+          </div>
+          <progress aria-label="Varer handlet" max={rows.length} value={checkedCount}
+            className="block h-2 w-full overflow-hidden rounded-full accent-[#165D39]" />
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" aria-pressed={hideChecked} onClick={() => setHideChecked(v => !v)}
+              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              {hideChecked ? "Vis alle varer" : "Skjul handlet"}
+            </button>
+            <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
+              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
+            </button>
+            {checkedCount > 0 && <button type="button" onClick={resetChecked}
+              className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              Nullstill avkryssing
+            </button>}
+          </div>
+          {checkedCount === rows.length && <p className="text-sm font-semibold text-[#165D39]">Alle varer handlet!</p>}
+          {hideChecked && checkedCount > 0 && <p className="text-xs text-slate-600">Handlet er skjult, men inngår fortsatt i totalprisen.</p>}
+        </section>
       )}
       {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
       <div className="mt-2 space-y-1.5">
-        {(groupByStore ? shoppingStoreGroups(orderedRows) : [{key:"all", rows:orderedRows}]).map(group => (
+        {(groupByStore ? shoppingStoreGroups(visibleRows) : [{key:"all", rows:visibleRows}]).map(group => (
           <section key={group.key} className="space-y-1.5">
             {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
         {group.rows.map((r) => {
