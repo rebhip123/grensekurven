@@ -32,3 +32,22 @@ test("missing or changed identity, terms, duplicates, store verification and FX 
  assert.equal(similarUseGroup("cheese",[n,s],[no,{...se,location_verified:false}],rate,now).SE.length,0);
  assert.equal(similarUseGroup("cheese",[n,s],[no,se],null,now).estimatePercent,null);
 });
+
+const later=new Date("2026-12-14T16:00:00Z"), laterRate={rate:95.1,rate_date:"2026-12-11"};
+const renewed={...se,id:"6b1f790117d7a2b06cdafe0b",confirmed_at:"2026-12-14T05:05:01.202Z",valid_until:"2026-12-20",raw:JSON.stringify({name:s.name,description:s.variant_description,valid_until:"2026-12-20",url:s.source_url})};
+const langta={...s,id:"6ae819d936e32d785efb1fb7",brand:"Längta",quantity:900,unit:"g",sold_by_weight:false,source_product_id:"maximat-svinesund:gouda/edamer:längta, 900 g",source_url:"https://www.maximatsvinesund.se/ukens-tilbud",variant_description:"Längta, 900 g"};
+const langtaObs=obs(langta,"6b163df21aac56a7134abca2",59.95,{store_id:"6addf2a70bac1ab660d132bf",store_name:"MaxiMat Svinesund",confirmed_at:"2026-12-14T05:05:01.202Z",valid_until:"2026-12-20",raw:JSON.stringify({name:langta.name,description:langta.variant_description,valid_until:"2026-12-20",url:langta.source_url})});
+test("December 14 cheese offers survive expired current row and retain per kg/package distinction",()=>{
+ const g=similarUseGroup("cheese",[n,s,langta],[no,se,renewed,langtaObs],laterRate,later);
+ assert.deepEqual(g.SE.map(row=>row.obs.id),[renewed.id,langtaObs.id]);
+ assert.equal(g.SE[0].kg,59.95);
+ assert.ok(Math.abs(g.SE[1].kg-59.95/.9)<1e-8);
+ assert.equal(g.estimatePercent,48);assert.equal(g.percent,null);
+});
+test("renewals reject conflicting active rows, changed source, terms and malformed proof",()=>{
+ for(const patch of [{raw:null},{raw:JSON.stringify({name:"Edamer light",description:s.variant_description,valid_until:renewed.valid_until,url:s.source_url})},{source_url:"https://example.invalid"},{valid_until:"2026-12-21"},{membership_required:true},{max_packages:3},{conditions:"Maks 2"},{price_basis:"package"},{confirmed_at:"2026-12-15T00:00:00Z"},{price:-1},{location_verified:false}]){
+  assert.equal(similarUseGroup("cheese",[n,s],[no,se,{...renewed,...patch}],laterRate,later).SE.length,0,JSON.stringify(patch));
+ }
+ assert.equal(similarUseGroup("cheese",[n,s],[no,se,renewed,{...renewed,id:"conflict",price:1}],laterRate,later).SE.length,0);
+ assert.equal(similarUseGroup("cheese",[n,s],[no,se,renewed],laterRate,new Date("2026-12-21T12:00:00Z")).SE.length,0);
+});
