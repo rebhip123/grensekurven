@@ -21,6 +21,15 @@ class CoverageTest(unittest.TestCase):
         for patch in (dict(currency="SEK"),dict(date="2026-12-15"),dict(date="2026-12-05"),dict(price_is_discounted=True),dict(proof_id=None),dict(price="NaN"),dict(price_per="KILOGRAM"),dict(location_id=None),dict(product_code="invalid")):
             r=coverage([dict(row(product_code=code),**patch)],TODAY)
             self.assertEqual(r["countries"]["NO"]["fresh_regular_unit_candidates"],0)
+    def test_unknown_price_basis_is_review_only(self):
+        r=coverage([row(product_code="4006381333931",price_per=None)],TODAY)
+        no=r["countries"]["NO"]
+        self.assertEqual(no["fresh_unknown_basis_review_only"],1)
+        self.assertEqual(no["fresh_regular_unit_candidates"],0)
+    def test_exclusion_reasons(self):
+        r=coverage([row(product_code="invalid",currency="SEK",price_is_discounted=True)],TODAY)
+        reasons=r["countries"]["NO"]["exclusion_reasons_nonexclusive"]
+        self.assertEqual(reasons,{"invalid_gtin":1,"wrong_currency":1,"discount_or_unknown":1})
     def test_duplicate_and_country(self):
         a=row(product_code="4006381333931")
         b=dict(a,id=2,location_osm_address_country_code="se",currency="SEK")
