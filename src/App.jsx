@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from "@/pages/Home";
+import Favorites from "@/pages/Favorites";
 import StoreOffers from "@/pages/StoreOffers";
 import Comparisons from "@/pages/Comparisons";
 import Search from "@/pages/Search";
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
         <Route path="/produkt/:id" element={<ProductDetail />} />
         <Route path="/drivstoff" element={<Fuel />} />
         <Route path="/handleliste" element={<ShoppingList />} />
+        <Route path="/favoritter" element={<Favorites />} />
       </Route>
       {/* Innlogging kreves fortsatt for private prisrapporter og admin */}
       <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
