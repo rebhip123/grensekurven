@@ -46,6 +46,7 @@ import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
 import FavoriteButton from "@/components/FavoriteButton";
 import PriceSide from "@/components/product/PriceSide";
+import PriceFeedback from "@/components/product/PriceFeedback";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -398,6 +399,7 @@ export default function ProductDetail() {
       </div>
 
       <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
+      <PriceFeedback key={product.id} prices={[seInfo.preview, noInfo.preview]} />
 
       {/* Egen norsk pris, valgfritt felt */}
       {personalAllowed && (
