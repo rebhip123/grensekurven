@@ -31,6 +31,24 @@ try{
    await shortcuts.getByText("Flere kategorier",{exact:true}).click();
    assert.equal(await links.count(),8);
    await shortcuts.getByText("Flere kategorier",{exact:true}).click();
+   const offerLink=page.getByRole("link",{name:/Tilbud og kundeaviser/});
+   assert.ok(await offerLink.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
+   await offerLink.click();
+   await page.waitForURL("**/tilbud");
+   await page.getByRole("heading",{name:"Tilbud og kundeaviser",exact:true}).waitFor();
+   const areaButtons=page.getByRole("group",{name:"Handelsområde"});
+   const storeLinks=page.getByTestId("store-offer-link");
+   for(const [area,count] of [["Nordby",3],["Svinesund",2],["Strömstad",1],["Charlottenberg",2],["Töcksfors",3]]){
+    await areaButtons.getByRole("button",{name:area,exact:true}).click();
+    assert.equal(await storeLinks.count(),count);
+    assert.ok(await storeLinks.evaluateAll(nodes=>nodes.every(n=>n.href.startsWith("https://")&&n.target==="_blank"&&n.rel.includes("noopener"))));
+    await within("offers-"+area);
+   }
+   await page.reload();
+   await page.getByRole("heading",{name:"Töcksfors",exact:true}).waitFor();
+   assert.equal(await areaButtons.getByRole("button",{name:"Töcksfors",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.goto(root+"/");
+   await page.getByTestId("home-compact-card").first().waitFor();
    await page.getByRole("button",{name:"Ukens tilbud",exact:true}).click();
    assert.equal(await page.evaluate(()=>document.activeElement.id),"ukens-tilbud");
    await page.evaluate(()=>window.scrollTo(0,0));
@@ -79,6 +97,11 @@ try{
   await guestPage.getByTestId("home-compact-card").first().waitFor();
   assert.equal(new URL(guestPage.url()).pathname,"/");
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-home.png",fullPage:true});
+  await guestPage.getByRole("link",{name:/Tilbud og kundeaviser/}).click();
+  await guestPage.waitForURL("**/tilbud");
+  assert.equal(await guestPage.getByTestId("store-offer-link").count(),3);
+  await guestPage.goto(root+"/");
+  await guestPage.getByTestId("home-compact-card").first().waitFor();
   await guestPage.getByRole("textbox",{name:"Søk etter vare eller merke"}).fill("Starbucks");
   await guestPage.getByRole("button",{name:"Søk",exact:true}).click();
   await guestPage.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();

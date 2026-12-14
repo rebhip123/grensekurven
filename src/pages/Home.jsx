@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
@@ -217,7 +217,15 @@ export default function Home() {
           </div>
         </details>
       </section>
-      <div className="grid grid-cols-2 gap-2">
+      <Link to="/tilbud" className="mt-1 flex min-h-[64px] items-center gap-3 rounded-xl bg-[#165D39] px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+        <Tag size={24} className="shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold">Tilbud og kundeaviser</span>
+          <span className="block text-xs text-white/90">Se grensebutikkenes egne tilbud</span>
+        </span>
+        <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
+      </Link>
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <Link to="/sammenligninger?visning=grupper" className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
           Varegrupper <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
         </Link>
@@ -233,9 +241,10 @@ export default function Home() {
       {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
       <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Lokale svenske tilbud – også uten norsk sammenligningspris.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <p className="text-xs text-slate-600">Registrerte lokale tilbud</p>
+          <Link to="/tilbud" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Kundeaviser <ArrowRight size={14} aria-hidden="true" /></Link>
+        </div>
 
         {offers && offers.stores.length > 0 && (
           <div
@@ -282,7 +291,7 @@ export default function Home() {
 
           {offers && offers.items.length > 0 && (
             <>
-              {(showAllOffers ? offers.items : offers.items.slice(0, 3)).map(({ obs, view, product }) => (
+              {(showAllOffers ? offers.items : offers.items.slice(0, 2)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
                   view={view}
@@ -298,10 +307,10 @@ export default function Home() {
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud.`}
+                    ? `Viser ${Math.min(2, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${Math.min(2, offers.shown)} av ${offers.total} gyldige tilbud.`}
               </p>
-              {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
+              {(offers.hasMore || (!showAllOffers && offers.items.length > 2)) && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(true)}
@@ -310,7 +319,7 @@ export default function Home() {
                   Se alle {offers.total} tilbud
                 </button>
               )}
-              {offers.expanded && offers.total > 3 && (
+              {offers.expanded && offers.total > 2 && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(false)}

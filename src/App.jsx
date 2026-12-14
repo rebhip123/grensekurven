@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from "@/pages/Home";
+import StoreOffers from "@/pages/StoreOffers";
 import Comparisons from "@/pages/Comparisons";
 import Search from "@/pages/Search";
 import ProductDetail from "@/pages/ProductDetail";
@@ -57,6 +58,7 @@ const AuthenticatedApp = () => {
       {/* Offentlige priser: forside, søk, produktdetaljer og drivstoffpriser uten innlogging */}
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/tilbud" element={<StoreOffers />} />
         <Route path="/sammenligninger" element={<Comparisons />} />
         <Route path="/sok" element={<Search />} />
         <Route path="/produkt/:id" element={<ProductDetail />} />
