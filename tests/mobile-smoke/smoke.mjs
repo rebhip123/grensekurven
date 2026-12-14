@@ -71,6 +71,16 @@ try{
    await page.getByRole("button",{name:"Søk",exact:true}).click();
    await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
    await within("search");
+   await page.getByRole("link",{name:/Se varegrupper/}).click();
+   await page.waitForURL(url=>url.pathname==="/sammenligninger"&&url.searchParams.get("gruppesok")==="Starbucks");
+   const groupSearch=page.getByRole("searchbox",{name:"Søk i varegrupper"});
+   await groupSearch.waitFor();
+   assert.equal(await groupSearch.inputValue(),"Starbucks");
+   await groupSearch.fill("bacon");
+   await page.getByRole("heading",{name:"Baconterninger",exact:true}).waitFor();
+   await within("groups");
+   await page.goto(root+"/sok?q=Starbucks");
+   await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
    await page.getByRole("button",{name:"Tøm søket",exact:true}).click();
    await page.waitForURL(url=>!url.searchParams.has("q"));
    assert.equal(await page.getByRole("textbox",{name:"Søk etter matvarer"}).inputValue(),"");

@@ -4,7 +4,8 @@ import AddToListButton from "@/components/home/AddToListButton";
 import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
+import { groupSearchHref } from "@/lib/groceryGroupView";
 import { Search as SearchIcon, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
@@ -306,6 +307,11 @@ export default function Search() {
         <button type="button" onClick={resetFilters}
           className="min-h-[44px] shrink-0 rounded-lg px-2 text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Fjern filtre</button>
       </div>}
+
+      <Link to={groupSearchHref(draft)} className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+        <span>Se varegrupper <span className="font-normal text-slate-600">· kg/l</span></span>
+        <span aria-hidden="true">›</span>
+      </Link>
 
       {resultsCurrent && error && (
         <div
