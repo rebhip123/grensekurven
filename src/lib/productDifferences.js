@@ -9,9 +9,9 @@
 const TILSTAND = [
   {
     key: "fryst",
-    ord: ["fryst", "frossen", "frosen", "dypfryst", "frysta", "frusen", "djupfryst"],
+    ord: ["fryst", "frossen", "frosset", "frosne", "frosen", "dypfryst", "frysta", "frusen", "fruset", "djupfryst"],
   },
-  { key: "fersk", ord: ["fersk", "ferskt", "ferska", "farsk"] },
+  { key: "fersk", ord: ["fersk", "ferskt", "ferske", "ferska", "farsk", "farskt", "farska"] },
 ];
 
 const BEARBEIDING = [
@@ -58,6 +58,22 @@ function tekst(product) {
 
 function har(tekst, ordliste) {
   return ordliste.some((o) => new RegExp(`(^| )${o}( |$)`).test(tekst));
+}
+
+// Short label only for documented storage state. A missing label is not
+// evidence of freshness; thawed/previously frozen products and contradictory
+// descriptions require manual review rather than an inferred storage state.
+export function storageLabel(product) {
+  if (!product || product.is_demo || product.is_sample || product.is_variant_group) return null;
+  const value = tekst(product);
+  if (/\b(?:tint|tinet|opptint|opptining|upptinad|upptinat|tinad|tinade|defrosted)\b/.test(value)) return null;
+  const states = TILSTAND.filter(t => har(value,t.ord));
+  if (states.length > 1) return null;
+  if (states.length === 1) return states[0].key === "fryst" ? "Frossen" : "Fersk";
+  // Reuse the narrowly reviewed identities already in this module.
+  if (qualityIdentity(product,2)) return "Fersk";
+  if (qualityIdentity(product,3) || qualityIdentity(product,4)) return "Frossen";
+  return null;
 }
 
 // Returnerer én rad per forskjell som er dokumentert på begge sider (tilstand og
