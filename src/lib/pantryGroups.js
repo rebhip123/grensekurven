@@ -3,6 +3,32 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ // 15 existing identities, Products_export (29).csv, 14 Dec 2026.
+ brie:[
+  ["6ae3416c92f7b4d0f7cffa59","NO","Brie","Dovre ysteri",150,"g","7038010020698","Kjøp Brie. 150g Dovre Ysteri hos MENY - 49,90 kr | MENY","1","Brie"],
+  ["6b1d426bb55eb9e11b978ffb","SE","Brie Vitmögelost 30%","Garant",500,"g","","Fransk brie, 30 % fett, tillverkad i Frankrike. Ingredienser: pastöriserad mjölk, pastöriserad grädde, salt, syrningskultur, mikrobiellt ystenzym.","","30 % fett"],
+  ["6b1d426b93b1fb948f968133","SE","Brie Vitmögelost 31%","Président",200,"g","","Klassisk fransk brie, 31 % fett, tillverkad i Frankrike. Ingredienser: vitmögelost av pastöriserad komjölk.","","31 % fett"],
+  ["6b1d426b5b58640ba94ba682","SE","Brie Vitmögelost 31%","Fraiche D'or",200,"g","","Klassisk fransk brie, 31 % fett, tillverkad i Frankrike. Ingredienser: pastöriserad mjölk, salt, syrningskultur, mikrobiellt ystenzym.","","31 % fett"],
+ ],
+ spaghetti:[
+  ["6b1d4abcfbc0bf426bfb9737","SE","Spaghetti","Barilla",1800,"g","","Barilla Spaghetti n.5, durumvetepasta i storpack 1,8 kg. Tillverkad i Italien.","1","Vanlig tørket spaghetti"],
+  ["6ade5d04eea9ca7edf2a697e","NO","Spaghetti","La molsiana",500,"g","8004690051573","Kjøp Spaghetti. 500g La Molisana hos MENY - 35,90 kr | MENY","1","Vanlig spaghetti"],
+  ["6ade5d04eea9ca7edf2a6979","NO","Spaghetti","First price",1,"kg","7311041013519","Kjøp Spaghetti. 1kg First Price hos MENY - 19,90 kr | MENY","1","Vanlig spaghetti"],
+  ["6ade5d04eea9ca7edf2a6978","NO","Spaghetti","Barilla",1,"kg","8076800105056","Kjøp Spaghetti. 1kg Barilla hos MENY - 34,90 kr | MENY","1","Vanlig spaghetti"],
+  ["6ade5d04eea9ca7edf2a6977","NO","Spaghetti","Sopps",500,"g","7044416013110","Kjøp Spaghetti. 500g Sopps hos MENY - 15,50 kr | MENY","1","Vanlig spaghetti"],
+ ],
+ wholegrainSpaghetti:[
+  ["6ade5d04eea9ca7edf2a697b","NO","Spaghetti Fullkorn","Barilla",1,"kg","8076809531382","Kjøp Spaghetti Fullkorn. 1kg Barilla hos MENY - 56,90 kr | MENY","1","Fullkorn"],
+  ["6b1c7a6579aa55ae358a8b2d","SE","Spaghetti Fullkorn","Barilla",1000,"g","","Spaghetti Fullkorn 1000 g, Barilla","1","Fullkorn"],
+ ],
+ peanutCrunchy:[
+  ["6b1d4abb7c89808d736e6235","NO","Peanøttsmør Crunchy","Skippy",340,"g","","Skippy Crunchy peanøttsmør, 340 g. Peanøtter 91 %, sukker, rapsolje, bomullsfrøolje, salt. Produsert i Nederland.","1","Med biter"],
+  ["6b1d4abb6cf6c0cda9e49ded","SE","Jordnötssmör Crunchy","Skippy",340,"g","","Skippy Jordnötssmör Crunchy, 340 g. Jordnötter 91 %, socker, rapsolja, bomullsfröolja, salt. Tillverkad i Nederländerna.","1","Med biter"],
+ ],
+ peanutSmooth:[
+  ["6b1d4abab0a60fff2312f6b6","NO","Peanøttsmør Creamy","Skippy",340,"g","","Skippy Creamy peanøttsmør, 340 g. Peanøtter 90 %, sukker, rapsolje, bomullsfrøolje, salt. Produsert i Nederland.","1","Uten biter"],
+  ["6adcd49ad03ba28fbf3783f8","SE","Jordnötssmör Creamy","Skippy",340,"g","0037600160421","","","Uten biter"],
+ ],
  mozzarella:[
   ["6b1c20e577d87aa7c2e7b08a","NO","Revet Mozzarella","Delivida",500,"g","","","1","Revet mozzarella · 20,6 % fett"],
   ["6b1c20e6e3ffa2eec376ca7e","SE","Mozzarella Riven Ost","Delivida",500,"g","","","1","Revet mozzarella · 20,6 % fett"],
@@ -65,6 +91,11 @@ const MOZZARELLA_SOURCE={
  "6b1c20e6e3ffa2eec376ca7e":["mathem","69744","https://www.mathem.se/se/products/69744-delivida-mozzarella-riven-ost/"],
 };
 export const PANTRY_GROUPS=[
+ {"key":"brie","title":"Brie","imageName":"Brie","category":"Meieri","aliases":["ost","vitmögelost","dovre","garant","président"],"note":"Vanlig brie fra ulike produsenter. Fettinnhold og pakningsstørrelse kan variere."},
+ {"key":"spaghetti","title":"Spaghetti","imageName":"Spaghetti","category":"Tørrvarer","aliases":["pasta","spagetti","barilla","first price","sopps"],"note":"Vanlig tørket spaghetti. Fersk, glutenfri og fullkorn holdes utenfor."},
+ {"key":"wholegrainSpaghetti","title":"Fullkornsspaghetti","imageName":"Spaghetti","category":"Tørrvarer","aliases":["pasta","spaghetti","fullkorn","barilla"],"note":"Fullkornsspaghetti, sammenlignet per kg."},
+ {"key":"peanutCrunchy","title":"Peanøttsmør – med biter","imageName":"Peanøttsmør","category":"Tørrvarer","aliases":["jordnötssmör","skippy","crunchy"],"note":"Crunchy peanøttsmør. Glatt peanøttsmør er en egen gruppe."},
+ {"key":"peanutSmooth","title":"Peanøttsmør – uten biter","imageName":"Peanøttsmør","category":"Tørrvarer","aliases":["jordnötssmör","skippy","creamy","smooth"],"note":"Glatt peanøttsmør. Med biter er en egen gruppe."},
  {key:"mozzarella",title:"Revet mozzarella",imageName:"Revet mozzarella",category:"Meieri",note:"Revet mozzarella. Fersk mozzarella i lake og osteblandinger holdes utenfor. Delivida har samsvarende deklarasjon, GTIN ikke bekreftet."},
  {key:"philadelphia",title:"Philadelphia Original",imageName:"Kremost",category:"Meieri",note:"Naturell Philadelphia Original. Samme merke og pakningsvekt; andre smaker og Light holdes utenfor."},
  {key:"oats",title:"Havregryn",imageName:"Havregryn",category:"Tørrvarer",note:"Vanlige havregryn, ulike flakstørrelser og pakninger. Spesialvarianter, økologiske og glutenfrie gryn holdes utenfor."},
