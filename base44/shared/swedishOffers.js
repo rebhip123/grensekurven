@@ -45,10 +45,22 @@ export async function syncSwedishOffers(
       const html = await response.text();
       if (html.length > 2_000_000) throw new Error("Tilbudssiden er for stor");
       const parsed = parseSwedishOffers(html, source, load, now);
-      const current = parsed.offers.filter(
+      const active = parsed.offers.filter(
         (o) =>
           campaignStatus({ ...o, source: "store_offers" }, now) === "active",
       );
+      // The existing product key is derived from source_id (store/name/description).
+      // Repeated identical cards are harmless; different cards sharing that key
+      // must not silently overwrite each other's price or purchase conditions.
+      // Abort this source before the first database write on a conflict.
+      const bySourceId = new Map();
+      for (const offer of active) {
+        const previous = bySourceId.get(offer.source_id);
+        if (previous && JSON.stringify(previous) !== JSON.stringify(offer))
+          throw new Error("Motstridende tilbud med samme varenøkkel – ingen tilbud fra denne kilden lagret");
+        if (!previous) bySourceId.set(offer.source_id, offer);
+      }
+      const current = [...bySourceId.values()];
       const storeResult = await base44.entities.Stores.upsert(
         [
           {
@@ -162,7 +174,8 @@ export async function syncSwedishOffers(
         name: source.name,
         status: "ok",
         offers: current.length,
-        expired: parsed.offers.length - current.length,
+        expired: parsed.offers.length - active.length,
+        duplicate_cards: active.length - current.length,
         valid_until: parsed.valid_until,
         warnings: parsed.warnings,
       });
