@@ -22,6 +22,18 @@ try{
    await page.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
    await page.getByTestId("home-compact-card").first().waitFor();
    await within("home");
+   const shortcuts=page.getByTestId("home-category-shortcuts");
+   const links=shortcuts.getByRole("link");
+   assert.equal(await links.count(),4);
+   const destinations=await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("href")));
+   assert.deepEqual(destinations,["/sok?kategori=meat","/sok?kategori=drinks","/sok?kategori=dairy","/sok?kategori=coffee"]);
+   assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
+   await shortcuts.getByText("Flere kategorier",{exact:true}).click();
+   assert.equal(await links.count(),8);
+   await shortcuts.getByText("Flere kategorier",{exact:true}).click();
+   await page.getByRole("button",{name:"Ukens tilbud",exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),"ukens-tilbud");
+   await page.evaluate(()=>window.scrollTo(0,0));
    const count=await page.getByTestId("home-compact-card").evaluateAll(cards=>cards.map(c=>Math.round(c.getBoundingClientRect().height)));
    console.log(width+"px compact card heights:",count);
    await page.getByRole("textbox",{name:"Søk etter vare eller merke"}).fill("Starbucks");

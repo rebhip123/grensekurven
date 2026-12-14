@@ -14,6 +14,8 @@ import { useTabActiveTick } from "@/lib/useTabActiveTick";
 // databasen, ikke fra en fast liste. Krever ingen innlogging.
 export default function HomeComparisons({ onListChange, children }) {
   const [source, setSource] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const tick = useTabActiveTick();
   // Kortene regnes ut på nytt når fanen blir aktiv, slik at et tilbud som er
   // utløpt mens fanen lå i bakgrunnen forsvinner uten ny henting.
@@ -33,20 +35,29 @@ export default function HomeComparisons({ onListChange, children }) {
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
     (async () => {
       try {
         const data = await loadComparisonData();
         if (!cancelled) setSource(data);
       } catch {
-        if (!cancelled) setSource({ matches: [], products: {}, observations: [], rate: null });
+        if (!cancelled) setLoadError(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
-  if (!all) return <>{children}</>;
+  if (loadError) return <>
+    <section className="mt-3 rounded-xl border border-[#E5E0D5] bg-white p-3" aria-label="Prissammenligninger">
+      <p role="status" className="text-sm text-slate-700">Kunne ikke hente prissammenligninger.</p>
+      <button type="button" onClick={() => setAttempt(n => n + 1)}
+        className="mt-1 min-h-[44px] rounded-lg px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prøv igjen</button>
+    </section>
+    {children}
+  </>;
+  if (!all) return <><p role="status" className="mt-3 text-sm text-slate-600">Henter prissammenligninger …</p>{children}</>;
   if (all.length === 0) return <>{children}<HomeCategorySections all={[]} excluded={[]} onListChange={onListChange} /></>;
 
   // Prefer documented equal-quantity purchases, not unrelated kg/l/stk savings.

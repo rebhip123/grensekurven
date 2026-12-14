@@ -164,8 +164,6 @@ export default function Home() {
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
           </h1>
-          {/* Temporary preview identifier. Remove before release. */}
-          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-7</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
@@ -193,12 +191,47 @@ export default function Home() {
         </div>
       </form>
 
-      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        <span>Se varegrupper <span className="font-normal text-slate-600">· pilot</span></span><ArrowRight size={16} aria-hidden="true" />
-      </Link>
+      {/* Direct category links use the existing catalogue filter contract. */}
+      <section aria-label="Varekategorier" className="mt-2" data-testid="home-category-shortcuts">
+        <div className="grid grid-cols-4 gap-1.5">
+          {["meat", "drinks", "dairy", "coffee"].map(id => (
+            <Link key={id} to={`/sok?kategori=${id}`}
+              className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              <CategoryIcon category={id} size={22} className="text-[#165D39]" />
+              {{ meat: "Kjøtt", drinks: "Drikke", dairy: "Ost", coffee: "Kaffe" }[id]}
+            </Link>
+          ))}
+        </div>
+        <details className="mt-1">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-center text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+            Flere kategorier
+          </summary>
+          <div className="grid grid-cols-2 gap-2 pb-2">
+            {CATEGORY_LINKS.filter(category => !["meat", "drinks", "dairy", "coffee"].includes(category.id)).map(category => (
+              <Link key={category.id} to={`/sok?kategori=${category.id}`}
+                className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+                <CategoryIcon category={category.id} size={16} className="shrink-0 text-[#165D39]" />
+                {category.name}
+              </Link>
+            ))}
+          </div>
+        </details>
+      </section>
+      <div className="grid grid-cols-2 gap-2">
+        <Link to="/sammenligninger?visning=grupper" className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Varegrupper <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+        </Link>
+        <button type="button" onClick={() => {
+          const section = document.getElementById("ukens-tilbud");
+          section?.focus({ preventScroll: true });
+          section?.scrollIntoView({ block: "start" });
+        }} className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-left text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Ukens tilbud <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+        </button>
+      </div>
       <HomeComparisons onListChange={refreshListSummary}>
       {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
-      <section id="ukens-tilbud" className="mt-4 scroll-mt-4">
+      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <p className="mt-1 text-[11px] text-slate-500">
           Lokale svenske tilbud – også uten norsk sammenligningspris.
@@ -324,27 +357,6 @@ export default function Home() {
       </section>
 
       </HomeComparisons>
-
-      {/* 3. Kategorier fra det eksisterende utvalget */}
-      <section aria-label="Kategorier" className="mt-4">
-        <h2 className="mb-2 text-base font-bold text-slate-900">Varekategorier</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {[...CATEGORY_LINKS].sort((a, b) => { const order = ["drinks", "meat", "baby", "dairy", "sweets", "coffee", "pantry", "produce"]; return order.indexOf(a.id) - order.indexOf(b.id); }).map((category) => (
-            <Link
-              key={category.id}
-              to={`/sok?kategori=${category.id}`}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-            >
-              <CategoryIcon
-                category={category.id}
-                size={16}
-                className="text-[#165D39]"
-              />
-              {category.id === "drinks" ? "Drikke og brett" : category.name}
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* 6. Din handleliste – samme tall og prisdekning som før */}
       <section className="mt-6">
