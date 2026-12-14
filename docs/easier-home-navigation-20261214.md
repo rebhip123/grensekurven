@@ -12,3 +12,6 @@ No production changes, price calculations, data, images, new dependencies or new
 
 ## Shorter first screen — 2026-12-14
 Previous offer directory head f301647e75da348910c362f989fbccef9bfdd760 passed 772 automated tests, production build and three mobile widths plus guest smoke (49275951423, 49275951413). Default home now shows two lead comparison cards, with the full existing category highlights in a native closed disclosure and all six category links retained. Existing top eight category shortcuts, offer directory, registered offers, comparison rankings, product data and shopping functions unchanged. Browser checks open/close and no overflow. Re-run all tests; no production deployment.
+
+## Search ergonomics — 2026-12-14
+Previous compact home candidate a8c528d965e06a23b5216d915f2fccbbf26413a1 passed both CI workflows (49276957370, 49276957408). Add a 44px clear-search button, actual category headings, and visible reset of category/store filters while retaining country and current typed query. Existing pagination, comparison logic, query scheduling, catalogue data, grouped drink packs and saved shopping flows unchanged. Browser checks clear search and retained query/country after filter reset. No production changes. Guest shopping without login remains a separate future pilot (local storage only, explicit merge after sign-in, no private price leakage).

@@ -5,7 +5,7 @@ import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
-import { Search as SearchIcon, Loader2, SlidersHorizontal } from "lucide-react";
+import { Search as SearchIcon, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CATEGORIES } from "../../base44/shared/catalogPolicy.js";
 import {
@@ -73,6 +73,7 @@ export default function Search() {
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
+  const categoryName = CATEGORIES.find(c => c.id === category)?.name;
   // Filtreringen ligger i URL-en, så den overlever både tilbake-navigasjon
   // og deling av lenke.
   const filterKey = JSON.stringify([q, country, category, storeId]);
@@ -99,6 +100,19 @@ export default function Search() {
     cancelSearchQuery(queryTimer);
     const next = changeFilter(latestParams.current, "q", draftRef.current);
     setParams(changeFilter(next, name, value), { state: { queryOwner } });
+  };
+
+  const clearQuery = () => {
+    draftRef.current = "";
+    setDraft("");
+    commitQuery("");
+  };
+  const resetFilters = () => {
+    cancelSearchQuery(queryTimer);
+    let next = changeFilter(latestParams.current, "q", draftRef.current);
+    next = changeFilter(next, "kategori", "");
+    next = changeFilter(next, "butikk", "");
+    setParams(next, { state: { queryOwner } });
   };
 
   // Hvilket filter svarene som er underveis gjelder for. Et «Vis flere»-svar som
@@ -184,13 +198,13 @@ export default function Search() {
   return (
     <div className="px-2 pb-2 pt-2 sm:px-4">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">
-        {category === "baby" ? "Baby og barn" : "Matvarer"}
+        {categoryName || "Matvarer"}
       </h1>
       <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
       {/* Søk */}
       <div role="search" className="mt-2">
-        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-4 py-2.5 shadow-sm focus-within:border-[#165D39]">
+        <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3 py-1 shadow-sm focus-within:border-[#165D39]">
           <SearchIcon size={20} className="shrink-0 text-[#165D39]" />
           <input
             aria-label="Søk etter matvarer"
@@ -202,13 +216,15 @@ export default function Search() {
             placeholder="Søk etter vare, merke eller strekkode"
             className="min-w-0 w-full rounded-lg bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#165D39]/40"
           />
+          {draft && <button type="button" aria-label="Tøm søket" onClick={clearQuery}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"><X size={18} aria-hidden="true" /></button>}
           {(loading || queryPending) && (
             <Loader2
               size={18}
               className="shrink-0 animate-spin text-[#165D39]"
             />
           )}
-        </label>
+        </div>
       </div>
 
       {/* Land */}
@@ -285,6 +301,11 @@ export default function Search() {
         </select>
       </label>
       </details>
+      {(category || storeId) && <div className="mt-1 flex items-center justify-between gap-2" data-testid="active-catalog-filters">
+        <p className="min-w-0 break-words text-xs text-slate-600">{categoryName || "Alle kategorier"}{storeId ? " · Butikk valgt" : ""}</p>
+        <button type="button" onClick={resetFilters}
+          className="min-h-[44px] shrink-0 rounded-lg px-2 text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Fjern filtre</button>
+      </div>}
 
       {resultsCurrent && error && (
         <div

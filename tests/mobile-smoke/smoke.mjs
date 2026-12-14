@@ -71,6 +71,15 @@ try{
    await page.getByRole("button",{name:"Søk",exact:true}).click();
    await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
    await within("search");
+   await page.getByRole("button",{name:"Tøm søket",exact:true}).click();
+   await page.waitForURL(url=>!url.searchParams.has("q"));
+   assert.equal(await page.getByRole("textbox",{name:"Søk etter matvarer"}).inputValue(),"");
+   await page.goto(root+"/sok?land=SE&kategori=coffee&q=Starbucks");
+   await page.getByTestId("active-catalog-filters").waitFor();
+   await page.getByRole("button",{name:"Fjern filtre",exact:true}).click();
+   await page.waitForURL(url=>!url.searchParams.has("kategori")&&url.searchParams.get("q")==="Starbucks"&&url.searchParams.get("land")==="SE");
+   await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
+   assert.equal(await page.getByRole("textbox",{name:"Søk etter matvarer"}).inputValue(),"Starbucks");
    await page.goto(root+"/produkt/coffee-no");
    await page.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
    const more=page.getByText("Andre godkjente sammenligninger (1)",{exact:true});
