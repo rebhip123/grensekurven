@@ -1,0 +1,89 @@
+{
+  "name": "GroceryPriceFeedback",
+  "type": "object",
+  "properties": {
+    "reporter_id": {
+      "type": "string"
+    },
+    "observation_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "store_id": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "SEK",
+        "NOK"
+      ]
+    },
+    "reported_price": {
+      "type": "number"
+    },
+    "price_basis": {
+      "type": "string"
+    },
+    "confirmed_at_snapshot": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "wrong_price",
+        "expired_offer",
+        "wrong_package",
+        "wrong_store",
+        "missing_terms"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "reviewed"
+      ]
+    },
+    "reviewed_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reporter_id",
+    "observation_id",
+    "product_id",
+    "store_id",
+    "currency",
+    "reported_price",
+    "reason",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
