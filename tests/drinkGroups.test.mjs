@@ -9,8 +9,8 @@ const orig={id:"6ade5f4368f17840d106c251",country:"NO",name:"Coca-cola",brand:"C
 const obs=(p,price,patch={})=>({id:"price-"+p.id,product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_type:"regular",price_basis:"package",is_current:true,confirmed_at:"2026-12-10T05:00:00Z",deposit_extra:true,...patch});
 const noObs=obs(no,94.9,{id:"6b19c298ae52078ba52503ea",store_id:"6adcd4d57ea641c2daf52b2c",source:"oda",channel:"online",confirmed_at:"2026-12-09T21:05:28.305Z",source_url:"https://oda.com/no/products/12592-pepsi-pepsi-max-4-x-15l/",conditions:"Pant 12,00 kr kommer i tillegg og er ikke med i prisen eller literprisen."});
 const seObs=obs(se,79.95,{price_type:"offer",valid_until:"2026-12-20"});
-test("49 distinct identities keep original, zero and other flavours separate",()=>{
- assert.equal(DRINK_IDS.length,49);assert.equal(new Set(DRINK_IDS).size,49);
+test("51 distinct identities keep original, zero and other flavours separate",()=>{
+ assert.equal(DRINK_IDS.length,51);assert.equal(new Set(DRINK_IDS).size,51);
  assert.ok(reviewedDrink("zero",z));assert.equal(reviewedDrink("original",z),null);
  assert.ok(reviewedDrink("original",orig));
  for(const patch of [{name:"Pepsi Max Lime"},{quantity:1.5},{is_variant_group:true},{variant_description:"Pepsi Max/Zingo"},{package_uncertain:true}])assert.equal(reviewedDrink("pepsi",{...se,...patch}),null);
@@ -164,4 +164,18 @@ test("unknown Swedish packaging cannot silently win a split group",()=>{
  assert.equal(reviewedContainer("zero",unknown),null);
  for(const key of ["zero-bottles","zero-cans"])
   assert.equal(drinkGroup(key,[unknown],[obs(unknown,1)],rate,now).se,null);
+});
+
+// Exact exported December 12 product and price snapshots.
+test("Pepsi Max Lime bottles stay separate and retain known deposit",()=>{
+ const products=[{"id":"6b1d66ca79b4b2d3fc2a08e2","country":"NO","name":"Pepsi Max Lime","brand":"Pepsi","quantity":1.5,"unit":"l","barcode":"","variant_description":"Sukkerfri cola med limesmak, 1,5 l. Ingredienser: kullsyreholdig vann, fargestoff (karamell E150d), syrer (fosforsyre, sitronsyre), aromaer (inkludert naturlig limearoma med andre naturlige aromaer, koffein), søtstoffer (aspartam, acesulfam K), surhetsregulerende middel (natriumsitrat). Pant 3 kr. Tappet av Ringnes AS i Norge.","pack_count":1},{"id":"6b1d66ca377408103180ddd2","country":"SE","name":"Pepsi Max Lime","brand":"Pepsi","quantity":1.5,"unit":"l","barcode":"","variant_description":"Sukkerfri cola med limesmak, 1,5 l. Ingredienser: kolsyrat vatten, färgämne (E150d), aromer (koffein, naturlig citron- och limearom med andra naturliga aromer), syror (citronsyra, fosforsyra), sötningsmedel (aspartam, acesulfam K), surhetsregulerande medel (natriumcitrater). Pant 3 kr. Tillverkad av Carlsberg Sverige AB i Sverige.","pack_count":1}];
+ const prices=[{"id":"6b1d66cbd84c6cc9612d81f8","product_id":"6b1d66ca79b4b2d3fc2a08e2","store_id":"6adcd4d57ea641c2daf52b2c","source":"oda","confirmed_at":"2026-12-12T15:22:49.373Z","price":40.5,"currency":"NOK","source_url":"https://oda.com/no/products/28391-pepsi-pepsi-max-lime/","conditions":"Pant 3,00 kr kommer i tillegg.","deposit_extra":true,"store_country":"NO","channel":"online","price_type":"regular","price_basis":"package","is_current":true,"min_packages":1,"membership_required":false},{"id":"6b1d66cbe840b2badf13fb62","product_id":"6b1d66ca377408103180ddd2","store_id":"6b12c90ced0dfd03307d522e","source":"mathem","confirmed_at":"2026-12-12T15:22:49.373Z","price":17.95,"currency":"SEK","source_url":"https://www.mathem.se/se/products/4788-pepsi-pepsi-max-lime/","conditions":"Pant 3,00 kr kommer i tillegg. Mathem merker prisen som prismatch; én flaske kan kjøpes uten medlemskap eller mengdekrav.","deposit_extra":true,"store_country":"SE","channel":"online","price_type":"regular","price_basis":"package","is_current":true,"min_packages":1,"membership_required":false}];
+ const date=new Date("2026-12-14T12:00:00Z");
+ const g=drinkGroup("pepsiLime",products,prices,null,date);
+ assert.equal(g.no.unitPrice,27);assert.ok(Math.abs(g.se.unitPrice-17.95/1.5)<1e-9);
+ assert.equal(g.no.checkout.total,43.5);assert.equal(g.se.checkout.total,20.95);
+ assert.equal(drinkGroup("pepsi",products,prices,null,date).no,null);
+ assert.equal(drinkGroup("pepsiLime",products,[{...prices[1],membership_required:true}],null,date).se,null);
+ assert.equal(drinkGroup("pepsiLime",products,[{...prices[1],conditions:"Medlem"}],null,date).se,null);
+ assert.equal(drinkGroup("pepsiLime",products,prices,null,new Date("2026-12-22T12:00:00Z")).se,null);
 });
