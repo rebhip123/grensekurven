@@ -46,6 +46,48 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(group(product(name="Bryggkaffe Mellanrost")),"coffee")
         self.assertEqual(group(product(name="Pizzarull med mozzarella")),"other")
 
+    def test_refresh_intervals_and_due_dates(self):
+        ps=[product("meat"),product("fresh"),product("paired",name="Pasta"),product("other",name="Mel"),product("old",name="Mel")]
+        obs=[observation("a","meat",confirmed_at="2026-12-07"),
+             observation("b","fresh",confirmed_at="2026-12-08"),
+             observation("c","paired",confirmed_at="2026-11-30"),
+             observation("d","other",confirmed_at="2026-11-15"),
+             observation("e","old",confirmed_at="2026-11-14")]
+        matches=[dict(id="m",status="approved",is_sample="false",no_product_id="paired",se_product_id="se")]
+        q=audit(ps,obs,matches,TODAY)["refresh_queue"]
+        self.assertEqual(q["not_due"],2)
+        self.assertEqual(q["selected"],3)
+        self.assertEqual({x["product_id"]:x["interval_days"] for x in q["entries"]},{"meat":7,"paired":14,"old":30})
+        self.assertTrue(all(x["due_date"]=="2026-12-14" for x in q["entries"]))
+        self.assertEqual(q["automatic_fetch_count"],0)
+        self.assertTrue(all(not x["automatic_fetch"] and not x["automatic_write"] for x in q["entries"]))
+
+    def test_refresh_ambiguous_scope_never_falls_back(self):
+        obs=[observation("old",confirmed_at="2026-11-01"),
+             observation("new",confirmed_at="2026-12-12",price_type="offer")]
+        q=audit([product()],obs,[],TODAY)["refresh_queue"]
+        self.assertEqual(q["selected"],0)
+        self.assertEqual(q["ambiguous_current_scope"],1)
+
+    def test_refresh_bounded_country_budget_and_one_product_per_batch(self):
+        ps=[product(c+str(i),country=c) for c in ("NO","SE") for i in range(20)]
+        obs=[observation(p["id"],p["id"],country=p["country"],confirmed_at="2026-11-01") for p in ps]
+        obs.append(observation("extra","NO0",confirmed_at="2026-10-01",store_id="another"))
+        q=audit(ps,obs,[],TODAY)["refresh_queue"]
+        self.assertEqual(q["selected"],30)
+        self.assertEqual(q["due_by_country"],{"NO":21,"SE":20})
+        self.assertEqual(len({x["product_id"] for x in q["entries"]}),30)
+        self.assertEqual(q["entries"][0]["observation_id"],"extra")
+        self.assertEqual(sum(x["country"]=="SE" for x in q["entries"]),15)
+
+    def test_refresh_is_deterministic(self):
+        ps=[product("a"),product("b")]
+        obs=[observation("a","a",confirmed_at="2026-11-01"),observation("b","b",confirmed_at="2026-10-01")]
+        one=audit(ps,obs,[],TODAY)["refresh_queue"]
+        two=audit(list(reversed(ps)),list(reversed(obs)),[],TODAY)["refresh_queue"]
+        self.assertEqual(one,two)
+        self.assertEqual(one["entries"][0]["product_id"],"b")
+
     def test_duplicate_id_fails_closed(self):
         with self.assertRaises(ValueError):
             audit([product(),product()],[observation()],[],TODAY)

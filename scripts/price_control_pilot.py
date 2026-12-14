@@ -6,7 +6,7 @@ import csv
 import json
 import re
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -63,6 +63,59 @@ def positive(value):
         return n.is_finite() and n > 0
     except (InvalidOperation, TypeError):
         return False
+
+def plan_refresh(eligible, current, today):
+    """Review queue only: a due date is not permission to fetch or write."""
+    scopes = {}
+    for row in current:
+        # A newer or conflicting current row must not be silently ignored.
+        key = (row["product_id"], row["source"], row["store_id"])
+        scopes.setdefault(key, []).append(row)
+    by_id = {row["observation_id"]: row for row in eligible}
+    due = {"NO": [], "SE": []}
+    summary = Counter()
+    for rows in scopes.values():
+        if not any(row["id"] in by_id for row in rows):
+            continue
+        # Multiple current observations in this scope need reconciliation,
+        # not another fetch. Never promote an old eligible observation.
+        if len(rows) != 1:
+            summary["ambiguous_current_scope"] += 1
+            continue
+        row = by_id.get(rows[0]["id"])
+        if row is None:
+            continue
+        interval = 7 if row["group"] != "other" or row["priority"] else 14 if row["approved_pair"] else 30
+        confirmed = day(row["confirmed_at"])
+        next_due = confirmed + timedelta(days=interval)
+        if next_due > today:
+            summary["not_due"] += 1
+            continue
+        due[row["country"]].append({**row, "interval_days": interval,
+            "due_date": next_due.isoformat(), "overdue_days": (today-next_due).days,
+            "automatic_fetch": False, "automatic_write": False,
+            "queue_status": "review_only_source_permission_unverified"})
+    selected = []
+    for country in ("NO", "SE"):
+        # Oldest due date wins, then approved pairs; one source/store
+        # candidate per product per batch to spread coverage.
+        ordered = sorted(due[country], key=lambda x: (
+            x["due_date"], not x["approved_pair"], x["interval_days"],
+            x["product_id"], x["source"], x["store_id"], x["observation_id"]))
+        seen = set()
+        for row in ordered:
+            if row["product_id"] in seen:
+                continue
+            seen.add(row["product_id"])
+            selected.append(row)
+            if len(seen) >= 15:
+                break
+    return {"mode": "review_only", "budget_per_country": 15,
+        "due_by_country": {c:len(rows) for c, rows in due.items()},
+        "selected": len(selected), "automatic_fetch_count": 0,
+        "not_due": summary["not_due"],
+        "ambiguous_current_scope": summary["ambiguous_current_scope"],
+        "entries": selected}
 
 def audit(products, observations, matches, today):
     by_id = index_unique(products)
@@ -135,7 +188,7 @@ def audit(products, observations, matches, today):
         "counts":{"products":len(products),"observations":len(observations),"matches":len(matches),"current_non_demo":len(current),"age":dict(ages),
             "expired_current":len(expired),"eligible_observations":len(eligible),"selected":len(selected)},
         "excluded":dict(blocked),"expired_observation_ids":expired,
-        "sources":{k:{"permission":v[3],"automatic_fetch":False} for k,v in SOURCES.items()},"pilot":selected}
+        "sources":{k:{"permission":v[3],"automatic_fetch":False} for k,v in SOURCES.items()},"pilot":selected,"refresh_queue":plan_refresh(eligible,current,today)}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
