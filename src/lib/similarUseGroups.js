@@ -52,7 +52,7 @@ function readRow(r,products,observations,now){
    typeof o.price!=="number"||!Number.isFinite(o.price)||o.price<=0||
    campaignStatus(o,now)!=="active")return null;
  }else if(!rollingCheese&&(o.id!==oid||o.price!==price))return null;
- if(o.store_name!==storeName||o.store_country!==country||o.source!==source||o.source_url!==url||
+ if(!o.id||o.store_name!==storeName||o.store_country!==country||o.source!==source||o.source_url!==url||
  o.channel!==(country==="NO"?"online":"store")||o.location_verified!==(country==="SE")||
  o.currency!==(country==="NO"?"NOK":"SEK")||o.price_basis!==basis||
  o.unit_price_unit!=="kg"||o.membership_required!==false||o.deposit_extra!==false||Number(o.min_packages??1)!==1||
