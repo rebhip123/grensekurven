@@ -1,12 +1,18 @@
+import { CUSTOM_PRODUCT_ID, normalizeCustomName } from "./customShoppingItem.js";
 // Local-only guest shopping: never forward private entity operations.
 export const GUEST_KEY = "grensekurven-guest-list-v1";
 export const GUEST_USER = "local-guest";
 export const GUEST_LIST = "local-guest-list";
 const list = {id:GUEST_LIST,created_by_id:GUEST_USER,name:"Min handleliste",destination_country:"SE"};
-const fields = ["id","list_id","product_id","quantity","checked","desired_quantity","desired_unit","personal_no_price","personal_no_price_recorded_at"];
+const fields = ["id","list_id","product_id","quantity","checked","desired_quantity","desired_unit","personal_no_price","personal_no_price_recorded_at","custom_name"];
 function clean(row){
  if(!row || typeof row.id!=="string" || !row.id || row.list_id!==GUEST_LIST || typeof row.product_id!=="string" || !row.product_id || row.product_id.length>128 || !Number.isInteger(row.quantity) || row.quantity<1 || row.quantity>99)throw Error("Ugyldig lokal vare");
  const result=Object.fromEntries(fields.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
+ if(row.product_id===CUSTOM_PRODUCT_ID){
+  result.custom_name=normalizeCustomName(result.custom_name);
+  if(!result.custom_name)throw Error("Ugyldig varenavn");
+  if(result.desired_quantity!=null||result.desired_unit!=null||result.personal_no_price!=null)throw Error("Egne varer har ikke prisgrunnlag");
+ }else if(result.custom_name!=null)throw Error("Ugyldig egen vare");
  if(result.checked!==undefined && typeof result.checked!=="boolean")throw Error("Ugyldig avkryssing");
  for(const k of ["desired_quantity","personal_no_price"])if(result[k]!=null&&(!Number.isFinite(result[k])||result[k]<=0))throw Error("Ugyldig mengde eller pris");
  if(result.desired_unit!=null&&!["kg","g","l","ml","stk"].includes(result.desired_unit))throw Error("Ugyldig enhet");
