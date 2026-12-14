@@ -168,7 +168,17 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     const min = description.match(
       /(?:^|[,\s])(\d+)\s*(?:brett|stk|st)?\s+for\b/i,
     );
-    const max = fullText.match(/maks\s+(\d+)\s*(?:stk|st|brett)/i);
+    // Recognize pack limits as well as piece/tray limits. The Norwegian
+    // "pk" badge is used on coffee offers. Conflicting or unknown explicit
+    // limits must not be silently treated as unrestricted.
+    const limits = [...fullText.matchAll(/\b(?:maks|max)\s+(\d+)\s*(?:stk|st|brett|pk|pakker?|förpackningar?)\b/gi)];
+    const counts = [...new Set(limits.map(m => Number(m[1])))];
+    if (counts.length > 1 || counts.some(n => !Number.isSafeInteger(n) || n < 1) ||
+        (/\bmaks\s+\d+/i.test(fullText) && !counts.length)) {
+      warnings.push(`Kort ${index + 1}: ukjent eller motstridende kjøpsgrense`);
+      return;
+    }
+    const maxPackages = counts[0] ?? null;
     const membership = /appdeal|app-brukere|medlems|medlem|stammis/i.test(
       fullText,
     );
@@ -181,6 +191,10 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     // kjøpet, og enhetsprisen regnes ut av min_packages.
     const isBundle = Boolean(bundleCount || min);
     const minPackages = bundleCount || (min ? Number(min[1]) : 1);
+    if (maxPackages !== null && maxPackages < minPackages) {
+      warnings.push(`Kort ${index + 1}: kjøpsgrensen er mindre enn flerkjøpet`);
+      return;
+    }
     offers.push({
       name,
       brand,
@@ -189,13 +203,13 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
       is_variant_group:
         !!pack.is_variant_group ||
         /\//.test(name) ||
-        /\b(?:ulike|olika|varianter)\b/i.test(description),
+        /\b(?:ulike|olika|varianter|(?:flere|flera)\s+(?:smaker|varianter))\b/i.test(description),
       source_id: `${source.id}:${name.toLowerCase()}:${description.toLowerCase()}`,
       price,
       price_basis: isBundle ? "bundle" : weighted ? "unit" : "package",
       price_type: isBundle ? "multiprice" : membership ? "member" : "offer",
       min_packages: minPackages,
-      max_packages: max ? Number(max[1]) : null,
+      max_packages: maxPackages,
       membership_required: membership,
       deposit_extra: /\+\s*PANT/i.test(fullText),
       conditions:
