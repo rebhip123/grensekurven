@@ -194,6 +194,23 @@ try{
   await guestPage.reload();
   await guestCheck.waitFor();
   assert.equal(await guestCheck.isChecked(),true);
+  // Guest reuse must preserve the product and quantity while hiding or resetting check-offs.
+  const checkedGuestRows=await guestPage.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]"));
+  assert.equal(checkedGuestRows.length,1);
+  await guestPage.getByRole("button",{name:"Skjul handlet",exact:true}).click();
+  await guestCheck.waitFor({state:"hidden"});
+  assert.equal(await guestPage.getByTestId("shopping-progress").innerText(),"1 av 1 handlet");
+  await guestPage.getByRole("button",{name:"Vis alle varer",exact:true}).click();
+  await guestCheck.waitFor();
+  assert.equal(await guestCheck.isChecked(),true);
+  await guestPage.getByRole("button",{name:"Nullstill avkryssing",exact:true}).click();
+  await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0]?.checked===false);
+  assert.deepEqual(await guestPage.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")),checkedGuestRows.map(row=>({...row,checked:false})));
+  await guestPage.reload();
+  await guestCheck.waitFor();
+  assert.equal(await guestCheck.isChecked(),false);
+  await guestCheck.check();
+  await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0]?.checked===true);
   await guestPage.getByRole("button",{name:"Flere pakker"}).click();
   await guestPage.waitForFunction(()=>{const row=JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0];return row?.quantity===2&&row.checked===false});
   // Simulate a checked authenticated session in the same browser. No guest
