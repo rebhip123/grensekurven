@@ -165,7 +165,7 @@ test("ordinary feta compares budget brands from both countries",()=>{
  const n={id:"6b1d4abb34e6dbd6f7a6d0fd",country:"NO",name:"Fetaost",brand:"REMA 1000",quantity:200,unit:"g",pack_count:1,variant_description:"Gresk fetaost av pasteurisert sauemelk og geitemelk, 200 g. Fett 23 g per 100 g. Produsert i Hellas."};
  const s={id:"6b1d4abba5474cc1b121b723",country:"SE",name:"Fetaost 25%",brand:"Garant",quantity:150,unit:"g",pack_count:1,variant_description:"Grekisk fetaost av pastöriserad får- och getmjölk, 150 g. Namnet anger 25 % fett i torrsubstansen, næringsdeklarasjonen oppgir 23 g fett per 100 g. Tillverkad i Grekland."};
  const g=pantryGroup("feta",[n,s],[newObs(n,49.9),newObs(s,25.5)],newRate,newClock);
- assert.equal(g.no.kg,249.5);assert.equal(g.se.kg,170);assert.equal(g.percent,35);
+ assert.ok(Math.abs(g.no.kg-249.5)<1e-8);assert.equal(g.se.kg,170);assert.equal(g.percent,35);
  assert.equal(reviewedPantry("feta",{...s,name:"Salladsost"}),null);
 });
 test("lasagne sheets choose cheaper Norwegian alternative",()=>{
