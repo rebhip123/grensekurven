@@ -151,3 +151,27 @@ test("unknown or contradictory purchase limits skip the card",()=>{
   assert.equal(result.offers.length,1);
   assert.equal(result.warnings.length,4);
 });
+
+test("identical repeated offer cards produce only one price row",async()=>{
+  const db=memoryClient();
+  const card=offerCard();
+  const result=await syncSwedishOffers(db,{load,now,sourceIds:[source.id],
+    fetcher:async()=>new Response(page([card,card]))});
+  assert.equal(result.summary.status,"ok");
+  assert.equal(result.summary.sources[0].duplicate_cards,1);
+  assert.equal(result.summary.sources[0].expired,0);
+  assert.equal(db.data.Products.length,1);
+  assert.equal(db.data.PriceObservations.length,1);
+});
+test("conflicting price or purchase conditions preserve existing product and price rows",async()=>{
+  const db=memoryClient();
+  const options={load,now,sourceIds:[source.id]};
+  await syncSwedishOffers(db,{...options,fetcher:async()=>new Response(page())});
+  const before=structuredClone({Products:db.data.Products,Stores:db.data.Stores,PriceObservations:db.data.PriceObservations});
+  for(const card of [offerCard({price:29.95}),offerCard({badge:"Maks 6 pk"})]){
+    const result=await syncSwedishOffers(db,{...options,fetcher:async()=>new Response(page([offerCard(),card]))});
+    assert.equal(result.summary.status,"error");
+    assert.match(result.summary.errors[0],/Motstridende tilbud/);
+    assert.deepEqual({Products:db.data.Products,Stores:db.data.Stores,PriceObservations:db.data.PriceObservations},before);
+  }
+});
