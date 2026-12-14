@@ -8,15 +8,20 @@ import ShoppingRowControls from "./ShoppingRowControls";
 
 // Default is a small shopping row. Keep exact calculations and controls
 // available without a different save path or changing the stored list.
-export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice }) {
+export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice, checked = false, onCheck }) {
   const reference = referenceImageFor(view.product);
   const hasTerms = Boolean(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative));
   return (
-    <article className="rounded-xl border border-[#E5E0D5] bg-white p-2">
+    <article className={`rounded-xl border border-[#E5E0D5] p-2 ${checked ? "bg-[#F1F4EE]" : "bg-white"}`}>
       <div className="flex items-start gap-2">
+        {onCheck && <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+          <input type="checkbox" aria-label={`Handlet ${view.name}`} checked={checked}
+            onChange={e => onCheck(e.target.checked)}
+            className="h-6 w-6 cursor-pointer accent-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]" />
+        </label>}
         <ShoppingItemThumb product={view.product} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-bold leading-snug text-slate-900">{view.name}</h3>
+          <h3 className={`break-words text-sm font-bold leading-snug ${checked ? "text-slate-600 line-through" : "text-slate-900"}`}>{view.name}</h3>
           <p className="break-words text-xs leading-snug text-slate-600">
             {[view.brand, view.packageLabel].filter(Boolean).join(" · ")}
           </p>

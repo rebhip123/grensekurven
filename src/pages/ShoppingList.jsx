@@ -108,7 +108,7 @@ export default function ShoppingList() {
         if (status === "error") {
           clearSaving(id);
           setMessage(
-            "Endringen ble ikke lagret. Antallet er hentet på nytt fra listen.",
+            "Endringen ble ikke lagret. Handlelisten hentes på nytt.",
           );
           reloadItems().catch(() => {});
         }
@@ -189,6 +189,11 @@ export default function ShoppingList() {
   // Skjermen oppdateres med en gang, skrivingen går gjennom køen. Da teller
   // hvert aksepterte trykk, og den nyeste verdien er den som lagres.
   const updateItem = (id, patch) => {
+    // A changed shopping quantity needs a new check-off, not a stale completion.
+    const current = itemsRef.current.find(row => row.id === id);
+    if (current?.checked === true && ["quantity", "desired_quantity", "desired_unit"].some(key => Object.hasOwn(patch, key) && patch[key] !== current[key])) {
+      patch = { ...patch, checked: false };
+    }
     applyLocal(id, patch);
     setMessage(null);
     writes.current.queue(id, patch);
@@ -198,7 +203,7 @@ export default function ShoppingList() {
     const current = itemsRef.current.find((row) => row.id === item.id) || item;
     const next = Math.max(1, Math.min(99, (current.quantity || 1) + delta));
     if (next === (current.quantity || 1)) return;
-    updateItem(item.id, { quantity: next });
+    updateItem(item.id, { quantity: next, ...(current.checked === true ? { checked: false } : {}) });
   };
 
   const setMode = (item, mode) => {
@@ -289,6 +294,8 @@ export default function ShoppingList() {
   );
   // Samme summering som forsiden bruker, slik at de to aldri kan vise ulike tall.
   const okTotals = savingTotals(rows);
+  const checkedCount = rows.filter(r => r.item.checked === true).length;
+  const orderedRows = [...rows].sort((a,b) => Number(a.item.checked === true) - Number(b.item.checked === true));
   const comparable = (r) =>
     r.noReferenceCost != null && r.seReferenceCost != null;
   const okRows = rows.filter((r) => r.cmp.status === "ok" && comparable(r));
@@ -400,7 +407,7 @@ export default function ShoppingList() {
 
       {rows.length > 0 && (
         <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-slate-700">Varer</span>
+          <span className="text-sm font-semibold text-slate-700" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
           <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
             className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
             {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
@@ -409,7 +416,7 @@ export default function ShoppingList() {
       )}
       {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
       <div className="mt-2 space-y-1.5">
-        {(groupByStore ? shoppingStoreGroups(rows) : [{key:"all", rows}]).map(group => (
+        {(groupByStore ? shoppingStoreGroups(orderedRows) : [{key:"all", rows:orderedRows}]).map(group => (
           <section key={group.key} className="space-y-1.5">
             {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
         {group.rows.map((r) => {
@@ -418,6 +425,8 @@ export default function ShoppingList() {
             <ShoppingRow
               key={r.item.id}
               view={view}
+              checked={r.item.checked === true}
+              onCheck={(checked) => updateItem(r.item.id, { checked })}
               saving={Boolean(savingIds[r.item.id])}
               onRemove={() => removeItem(r.item)}
               controls={{

@@ -35,6 +35,10 @@ on:
       - 'src/lib/shopping.js'
       - 'src/lib/homeListSummary.js'
       - 'src/pages/ShoppingList.jsx'
+      - 'src/components/shopping/ShoppingRow.jsx'
+      - 'src/lib/listSave.js'
+      - 'tests/homeAddToList.test.mjs'
+      - 'base44/entities/ShoppingListItems.jsonc'
       - 'src/lib/comparisonPagination.js'
       - '.github/workflows/grocery-illustrations.yml'
 permissions:

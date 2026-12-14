@@ -14,6 +14,10 @@
       "type": "number",
       "description": "Antall hele pakker"
     },
+    "checked": {
+      "type": "boolean",
+      "description": "Varen er krysset av som handlet. Manglende felt betyr ikke handlet."
+    },
     "desired_quantity": {
       "type": "number",
       "description": "Ønsket mengde i desired_unit (valgfritt)"

@@ -97,6 +97,8 @@ async function savePackages(
     (Number(existing?.quantity) || 0) + wanted,
   );
   const fields = { list_id: list.id, product_id: productId, quantity };
+  // Adding more to a previously completed row reopens it.
+  if (existing?.checked === true && quantity > Number(existing.quantity || 0)) fields.checked = false;
   const personal = validPersonalPrice(personalPrice);
   if (personal != null) {
     fields.personal_no_price = personal;

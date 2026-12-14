@@ -451,3 +451,10 @@ test("det faktiske kortet har kompakt handlelisteknapp utenfor produktlenkene", 
     await server.close();
   }
 });
+ test("adding more packages reopens a checked row, without changing its own price", async()=>{
+ const {entities,data}=memoryClient({ShoppingLists:[{id:"l1",created_by_id:"u1"}],ShoppingListItems:[{id:"i1",list_id:"l1",product_id:"se_kjott",quantity:2,checked:true,personal_no_price:49.9}]});
+ await addProductToList(owned(entities,"u1"),{userId:"u1",productId:"se_kjott",packages:1});
+ assert.equal(data.ShoppingListItems[0].checked,false);
+ assert.equal(data.ShoppingListItems[0].quantity,3);
+ assert.equal(data.ShoppingListItems[0].personal_no_price,49.9);
+ });
