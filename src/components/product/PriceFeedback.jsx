@@ -31,7 +31,7 @@ export default function PriceFeedback({prices}) {
     <form onSubmit={send} className="space-y-2 pb-3 text-sm">
       <label className="block">Prispost
         <select disabled={busy} value={observation?.id||""} onChange={e=>{setSelected(e.target.value);setMessage("");}} className="mt-1 block min-h-[44px] w-full rounded-lg border p-2">
-          {available.map(o=><option key={o.id} value={o.id}>{o.store_name||"Butikk"} · {o.currency} {o.price} ({o.price_basis==="bundle"?"flerkjøp":o.price_basis==="unit"?"enhetspris":"pakkepris"})</option>)}
+          {available.map(o=><option key={o.id} value={o.id}>{o.store_name||"Butikk"} · {o.currency} {o.price} ({o.price_basis==="bundle"?"flerkjøp":o.price_basis==="unit"?"enhetspris":o.price_basis==="package"?"pakkepris":"ukjent prisgrunnlag"})</option>)}
         </select>
       </label>
       <label className="block">Hva er feil?
