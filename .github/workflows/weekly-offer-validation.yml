@@ -1,0 +1,20 @@
+name: Weekly offer validation
+on:
+  pull_request:
+    paths:
+      - 'scripts/weekly_offer_validation.py'
+      - 'scripts/test_weekly_offer_validation.py'
+      - '.github/workflows/weekly-offer-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts -p test_weekly_offer_validation.py -v
