@@ -496,3 +496,12 @@ test("expired but recently confirmed prices cannot win product or basket price s
   assert.equal(expired.is_current,true);
  }
 });
+
+import { compactOfferConditions } from "../src/lib/offersView.js";
+test("compact cards shorten simple limits but preserve other terms",()=>{
+ const original=["Maks 6 pakker per husholdning","Maks 6 pakker per husholdning.","Krever butikkens app/medlemskap","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK","Maks 3 pakker per husholdning; gjelder kun utvalgte varianter."];
+ const before=[...original];
+ assert.deepEqual(compactOfferConditions(original),["Begrenset antall","App-/medlemstilbud","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK",original[5]]);
+ assert.deepEqual(original,before);
+ assert.deepEqual(compactOfferConditions([]),[]);
+});

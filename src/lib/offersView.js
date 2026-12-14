@@ -86,6 +86,17 @@ export function offerCurrency(obs) {
   return value ? value.toUpperCase() : null;
 }
 
+// Compact offer cards only. Retain the original terms for the detail view and
+// purchase calculations. Never abbreviate mixed/unknown free-text conditions.
+export function compactOfferConditions(conditions = []) {
+  return [...new Set(conditions.map(text => {
+    if (/^Maks\s+\d+\s+pakker?\s+per\s+husholdning\.?$/i.test(text.trim()))
+      return "Begrenset antall";
+    if (text === "Krever butikkens app/medlemskap") return "App-/medlemstilbud";
+    return text;
+  }))];
+}
+
 // Beløpet står alltid i prisens egen valuta. En rå flerkjøpspris er totalen for
 // hele kjøpet og merkes aldri «per pakke»; pakkeprisen vises som egen linje.
 // Kontrolltidspunktet `now` styrer prisen, kampanjen og valutavurderingen.
