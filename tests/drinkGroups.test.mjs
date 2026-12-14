@@ -129,7 +129,7 @@ test("reviewed Pepsi labels show bottle count and total volume without changing 
 });
 
 test("held energy drink groups cannot appear in public group definitions",()=>{
- assert.equal(DRINK_GROUPS.length,6);assert.deepEqual(HELD_DRINK_GROUPS,["monsterOriginal","monsterWhite"]);
+ assert.equal(DRINK_GROUPS.length,7);assert.ok(DRINK_GROUPS.some(g=>g.key==="pepsiLime"));assert.deepEqual(HELD_DRINK_GROUPS,["monsterOriginal","monsterWhite"]);
  assert.ok(DRINK_GROUPS.every(g=>!HELD_DRINK_GROUPS.includes(g.key)));
  assert.equal(DRINK_IDS.length,49);
 });
