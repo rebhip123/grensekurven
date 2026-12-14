@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'base44/shared/swedishOfferParsing.js'
+      - 'base44/shared/swedishOffers.js'
       - 'tests/offers.test.mjs'
       - '.github/workflows/swedish-offer-conditions.yml'
 permissions:
