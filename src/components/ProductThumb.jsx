@@ -42,7 +42,7 @@ export default function ProductThumb({
   const reference = referenceImageFor(product);
   const showingReference = Boolean(reference && reference.url !== failedSource);
   const choice = showingReference ? { kind: "photo", url: reference.url } : productImageChoice(product, failedSource);
-  const referenceLabel = showingReference ? `Referansebilde: ${reference.label}. Annen emballasje eller størrelse. ${reference.credit} · ${reference.license}` : null;
+  const referenceLabel = showingReference ? `Referansebilde: ${reference.label}. ${reference.exactPackage ? "Samme navngitte pakning." : "Annen emballasje eller størrelse."} ${reference.credit} · ${reference.license}` : null;
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;

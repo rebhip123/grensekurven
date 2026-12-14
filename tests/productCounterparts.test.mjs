@@ -175,3 +175,23 @@ test("single approved counterpart has no redundant alternative panel", () => {
   const a = args();
   assert.deepEqual(productPackOptions(a.product, rankProductCounterparts({ ...a, matches: [match(large)] }), a.rate), []);
 });
+
+test("legacy approved demo edges never enter counterpart ranking or the shopping index",()=>{
+ const a=args();
+ a.matches=[match(large,{match_method:"demo"}),match(small,{match_method:"manual"})];
+ assert.deepEqual(rankProductCounterparts(a).map(x=>x.other.id),["small"]);
+ assert.deepEqual(indexApprovedMatches(a.matches).no,[a.matches[1]]);
+ assert.equal(indexApprovedMatches(a.matches).large,undefined);
+ const banana={id:"6adcd4d5d110bf71f72e0972",name:"Bananer 300 g",country:"NO",quantity:300,unit:"g",is_demo:true};
+ const plantain={id:"6adcd437a929146f5c8c4913",name:"Matbanan",country:"SE",quantity:300,unit:"g"};
+ const legacy={id:"6adcd4d5fa47f3aefbfb24e8",no_product_id:banana.id,se_product_id:plantain.id,status:"approved",match_method:"demo"};
+ const b={product:banana,obs:[price(banana,30)],others:[plantain],otherObs:[price(plantain,10)],matches:[legacy],rate:rateRow(95.1)};
+ assert.deepEqual(rankProductCounterparts(b),[]);
+ assert.deepEqual(rankProductCounterparts({...b,product:plantain,obs:b.otherObs,others:[banana],otherObs:b.obs}),[]);
+ assert.deepEqual(Object.keys(indexApprovedMatches([legacy])),[]);
+ // Also protect direct shopping input that has not passed through the index.
+ const rows=buildShoppingRows([{id:"item",product_id:banana.id,quantity:1}],{[banana.id]:banana,[plantain.id]:plantain},{[banana.id]:b.obs,[plantain.id]:b.otherObs},{[banana.id]:[legacy]},b.rate);
+ assert.equal(savingTotals(rows).count,0);
+ assert.equal(savingTotals(rows).saving,null);
+ assert.equal(legacy.status,"approved");
+});

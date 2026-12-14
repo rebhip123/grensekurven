@@ -67,10 +67,10 @@ export default function ProductHero({ product }) {
       )}
       {reference && (
         <div className="mt-1 text-xs leading-snug text-slate-600">
-          <p>Referansebilde: {reference.label}. Faktisk pakning kan avvike.</p>
+          <p>Referansebilde: {reference.label}. {reference.exactPackage ? "Samme navngitte pakning; strekkode ikke verifisert." : "Faktisk pakning kan avvike."}</p>
           <details>
             <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-[#165D39]">Bildekreditering</summary>
-            <p className="break-words"><a href={reference.source} target="_blank" rel="noreferrer noopener" className="underline">Open Food Facts</a> · {reference.credit} · <a href={reference.licenseUrl} target="_blank" rel="noreferrer noopener" className="underline">{reference.license}</a></p>
+            <p className="break-words">{reference.source && <><a href={reference.source} target="_blank" rel="noreferrer noopener" className="underline">{reference.sourceLabel || "Open Food Facts"}</a> · </>}{reference.credit} · {reference.licenseUrl ? <a href={reference.licenseUrl} target="_blank" rel="noreferrer noopener" className="underline">{reference.license}</a> : reference.license}</p>
           </details>
         </div>
       )}

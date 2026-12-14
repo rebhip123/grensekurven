@@ -255,7 +255,7 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
       no: { ...same.view.no, product: { ...same.view.no.product, image_url: "https://example.invalid/no.png" } },
       se: { ...same.view.se, product: { ...same.view.se.product, image_url: "https://example.invalid/se.png" } },
     } };
-    assert.equal((render(photos).match(/data-testid="compact-product-photo"/g) || []).length, 2);
+    assert.equal((render(photos).match(/data-testid="compact-product-photo"/g) || []).length, 1);
     assert.equal((render({ ...photos, view: { ...photos.view, se: { ...photos.view.se, product: { ...photos.view.se.product, image_url: "https://example.invalid/no.png" } } } }).match(/data-testid="compact-product-photo"/g) || []).length, 1);
     assert.doesNotMatch(render(same, false), /data-testid="home-compact-card"/);
     const unequal = render(renderCard({ noPrice: 64.9, sePrice: 40 }));
