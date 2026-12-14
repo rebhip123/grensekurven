@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { visibleGroceryGroups, equivalentPackageSaving, groupPriceDirection } from "../src/lib/groceryGroupView.js";
+import { visibleGroceryGroups, equivalentPackageSaving, groupPriceDirection, groupSearchHref } from "../src/lib/groceryGroupView.js";
 const cards=Object.freeze([
  {key:"mince",title:"Kjøttdeig",category:"Kjøtt",aliases:["nötfärs"],result:{percent:30}},
  {key:"bacon",title:"Bacon",category:"Kjøtt",result:{percent:61}},
@@ -56,4 +56,15 @@ test("kroner sort ranks high-value multipack ahead of small high-percent item",(
  const rows=[{key:"tiny",title:"A",result:group(100,10,0.1)},{key:"large",title:"B",result:group(20,10,12,"l")},{key:"unknown",title:"C",result:{percent:null}}];
  assert.deepEqual(keys(visibleGroceryGroups(rows,{sort:"package"})),["large","tiny","unknown"]);
  assert.deepEqual(keys(visibleGroceryGroups(rows)),["tiny","large","unknown"]);
+});
+
+test("catalogue group shortcut preserves the search text without copying store or country filters",()=>{
+ for(const query of ["kjøttdeig","Tärnat bacon","Pepsi Max & Cola","  kaffe  ","a".repeat(100)]){
+  const url=new URL(groupSearchHref(query),"https://example.invalid");
+  assert.equal(url.pathname,"/sammenligninger");
+  assert.equal(url.searchParams.get("visning"),"grupper");
+  assert.equal(url.searchParams.get("gruppesok"),query.trim().slice(0,80));
+  assert.equal([...url.searchParams].length,2);
+ }
+ assert.equal(groupSearchHref(" "),"/sammenligninger?visning=grupper");
 });

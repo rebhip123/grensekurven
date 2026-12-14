@@ -43,3 +43,11 @@ export function visibleGroceryGroups(cards,{query="",category="",sort="saving",d
   return compareTitle(a,b);
  });
 }
+
+// Link from ordinary search to the existing curated groups. Search text is not a match approval or a price filter.
+export function groupSearchHref(query="") {
+ const params=new URLSearchParams({visning:"grupper"});
+ const q=String(query??"").trim().slice(0,80);
+ if(q)params.set("gruppesok",q);
+ return "/sammenligninger?"+params.toString();
+}

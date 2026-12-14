@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Scale, ShoppingBasket } from "lucide-react";
@@ -27,6 +29,14 @@ import { compactNokText } from "@/lib/compactPriceDisplay";
 import { formatKr } from "@/lib/pricing";
 
 export default function ShoppingList() {
+  const { user, isAuthenticated, authChecked, authError } = useAuth();
+  const guest = !isAuthenticated;
+  const entities = useMemo(() => guest ? guestEntities(base44.entities) : base44.entities, [guest]);
+  if (authError || !authChecked) return <p role="status" className="p-4 text-sm">Kunne ikke kontrollere økten. Last siden på nytt for å prøve igjen.</p>;
+  return <ShoppingListBody key={guest ? GUEST_USER : user?.id} entities={entities} guest={guest} />;
+}
+
+function ShoppingListBody({ entities, guest }) {
   const [lists, setLists] = useState([]);
   const [list, setList] = useState(null);
   const [items, setItems] = useState([]);
@@ -40,6 +50,7 @@ export default function ShoppingList() {
   const [savingIds, setSavingIds] = useState({});
   const [creating, setCreating] = useState(false);
   const [groupByStore, setGroupByStore] = useState(false);
+  const [hideChecked, setHideChecked] = useState(false);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -83,7 +94,7 @@ export default function ShoppingList() {
     if (!current) return;
     const token = ++reloadToken.current;
     const startedAt = localSeq.current;
-    const rows = await loadAll(base44.entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
+    const rows = await loadAll(entities.ShoppingListItems, { list_id: current.id }, { limit: 100 });
     // En nyere gjeninnlasting har allerede tatt over svaret.
     if (token !== reloadToken.current) return;
     setLoadedItems(
@@ -99,7 +110,7 @@ export default function ShoppingList() {
   const writes = useRef(null);
   if (!writes.current) {
     writes.current = createWriteQueue({
-      save: (id, patch) => base44.entities.ShoppingListItems.update(id, patch),
+      save: (id, patch) => entities.ShoppingListItems.update(id, patch),
       onStatus: (id, status, detail) => {
         if (status === "saving")
           setSavingIds((prev) => ({ ...prev, [id]: true }));
@@ -108,7 +119,7 @@ export default function ShoppingList() {
         if (status === "error") {
           clearSaving(id);
           setMessage(
-            "Endringen ble ikke lagret. Antallet er hentet på nytt fra listen.",
+            "Endringen ble ikke lagret. Handlelisten hentes på nytt.",
           );
           reloadItems().catch(() => {});
         }
@@ -119,10 +130,10 @@ export default function ShoppingList() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await base44.auth.me();
+        const me = guest ? { id: GUEST_USER } : await base44.auth.me();
         const listItems =
           (
-            await base44.entities.ShoppingLists.filter(
+            await entities.ShoppingLists.filter(
               { created_by_id: me.id },
               { limit: 20 },
             )
@@ -148,7 +159,7 @@ export default function ShoppingList() {
     }
     let cancelled = false;
     (async () => {
-      const raw = await loadShoppingData(base44.entities, list.id);
+      const raw = await loadShoppingData(entities, list.id);
       if (cancelled) return;
       setLoadedItems(raw.items);
       setProductsById(raw.productsById);
@@ -171,7 +182,7 @@ export default function ShoppingList() {
     if (!claimOnce(submitting)) return;
     setCreating(true);
     try {
-      const created = await base44.entities.ShoppingLists.create({
+      const created = await entities.ShoppingLists.create({
         name: "Min handleliste",
         destination_country: "SE",
       });
@@ -189,16 +200,29 @@ export default function ShoppingList() {
   // Skjermen oppdateres med en gang, skrivingen går gjennom køen. Da teller
   // hvert aksepterte trykk, og den nyeste verdien er den som lagres.
   const updateItem = (id, patch) => {
+    // A changed shopping quantity needs a new check-off, not a stale completion.
+    const current = itemsRef.current.find(row => row.id === id);
+    if (current?.checked === true && ["quantity", "desired_quantity", "desired_unit"].some(key => Object.hasOwn(patch, key) && patch[key] !== current[key])) {
+      patch = { ...patch, checked: false };
+    }
     applyLocal(id, patch);
     setMessage(null);
     writes.current.queue(id, patch);
+  };
+
+  const resetChecked = () => {
+    // Only completion changes; preserve every product, quantity and price.
+    // The existing per-row queue also serializes this against rapid check-offs.
+    const checkedIds = itemsRef.current.filter(row => row.checked === true).map(row => row.id);
+    for (const id of checkedIds) updateItem(id, { checked: false });
+    setHideChecked(false);
   };
 
   const updateQty = (item, delta) => {
     const current = itemsRef.current.find((row) => row.id === item.id) || item;
     const next = Math.max(1, Math.min(99, (current.quantity || 1) + delta));
     if (next === (current.quantity || 1)) return;
-    updateItem(item.id, { quantity: next });
+    updateItem(item.id, { quantity: next, ...(current.checked === true ? { checked: false } : {}) });
   };
 
   const setMode = (item, mode) => {
@@ -246,7 +270,7 @@ export default function ShoppingList() {
 
   const removeItem = async (item) => {
     try {
-      await base44.entities.ShoppingListItems.delete(item.id);
+      await entities.ShoppingListItems.delete(item.id);
       setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
     } catch {
       setMessage("Varen ble ikke fjernet. Prøv igjen.");
@@ -289,6 +313,9 @@ export default function ShoppingList() {
   );
   // Samme summering som forsiden bruker, slik at de to aldri kan vise ulike tall.
   const okTotals = savingTotals(rows);
+  const checkedCount = rows.filter(r => r.item.checked === true).length;
+  const orderedRows = [...rows].sort((a,b) => Number(a.item.checked === true) - Number(b.item.checked === true));
+  const visibleRows = hideChecked ? orderedRows.filter(r => r.item.checked !== true) : orderedRows;
   const comparable = (r) =>
     r.noReferenceCost != null && r.seReferenceCost != null;
   const okRows = rows.filter((r) => r.cmp.status === "ok" && comparable(r));
@@ -321,6 +348,7 @@ export default function ShoppingList() {
         </Link>
       </div>
 
+      {guest && <p className="mt-2 text-xs text-slate-600">Lagres i denne nettleseren. Ingen konto nødvendig. Listen er separat fra en eventuell kontoliste.</p>}
       {message && (
         <p
           role="alert"
@@ -399,17 +427,34 @@ export default function ShoppingList() {
       )}
 
       {rows.length > 0 && (
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-slate-700">Varer</span>
-          <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
-            className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-            {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
-          </button>
-        </div>
+        <section className="mt-3 space-y-1.5" aria-label="Handlefremdrift">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-slate-700" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
+            <span className="text-xs font-semibold text-slate-600">{rows.length - checkedCount} igjen</span>
+          </div>
+          <progress aria-label="Varer handlet" max={rows.length} value={checkedCount}
+            className="block h-2 w-full overflow-hidden rounded-full accent-[#165D39]" />
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" aria-pressed={hideChecked} onClick={() => setHideChecked(v => !v)}
+              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              {hideChecked ? "Vis alle varer" : "Skjul handlet"}
+            </button>
+            <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
+              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
+            </button>
+            {checkedCount > 0 && <button type="button" onClick={resetChecked}
+              className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              Nullstill avkryssing
+            </button>}
+          </div>
+          {checkedCount === rows.length && <p className="text-sm font-semibold text-[#165D39]">Alle varer handlet!</p>}
+          {hideChecked && checkedCount > 0 && <p className="text-xs text-slate-600">Handlet er skjult, men inngår fortsatt i totalprisen.</p>}
+        </section>
       )}
       {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
       <div className="mt-2 space-y-1.5">
-        {(groupByStore ? shoppingStoreGroups(rows) : [{key:"all", rows}]).map(group => (
+        {(groupByStore ? shoppingStoreGroups(visibleRows) : [{key:"all", rows:visibleRows}]).map(group => (
           <section key={group.key} className="space-y-1.5">
             {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
         {group.rows.map((r) => {
@@ -418,6 +463,8 @@ export default function ShoppingList() {
             <ShoppingRow
               key={r.item.id}
               view={view}
+              checked={r.item.checked === true}
+              onCheck={(checked) => updateItem(r.item.id, { checked })}
               saving={Boolean(savingIds[r.item.id])}
               onRemove={() => removeItem(r.item)}
               controls={{

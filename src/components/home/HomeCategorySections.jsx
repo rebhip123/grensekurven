@@ -57,7 +57,11 @@ function MiniCard({ card, onListChange }) {
 
 export default function HomeCategorySections({ all, excluded, onListChange }) {
   const sections = categoryHighlights(all, excluded);
-  return <div className="mt-3 space-y-2">
+  return <details data-testid="home-more-picks" className="mt-3 rounded-xl border border-[#E5E0D5] bg-white">
+    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] [&::-webkit-details-marker]:hidden">
+      Flere gode kjøp <ArrowRight size={16} aria-hidden="true" />
+    </summary>
+    <div className="space-y-2 border-t border-[#E5E0D5] px-2 pb-2">
     {sections.map(section => <section key={section.id} aria-label={section.title}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
@@ -72,5 +76,6 @@ export default function HomeCategorySections({ all, excluded, onListChange }) {
         </div> :
         <p className="text-xs text-slate-600">Se vareutvalget og tilgjengelige priser.</p>}
     </section>)}
-  </div>;
+    </div>
+  </details>;
 }

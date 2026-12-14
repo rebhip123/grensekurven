@@ -22,7 +22,7 @@ export default function HomeListCard({ summary }) {
         className={`mt-3 flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 ${FOCUS}`}
       >
         <ListPlus size={18} />
-        Lag din første handleliste
+        {summary?.count === null ? "Åpne handleliste" : "Lag din første handleliste"}
       </Link>
     );
 
@@ -35,6 +35,7 @@ export default function HomeListCard({ summary }) {
   return (
     <Link
       to="/handleliste"
+      data-testid="home-list-summary"
       className={`mt-3 flex min-h-[64px] items-start gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
     >
       <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">

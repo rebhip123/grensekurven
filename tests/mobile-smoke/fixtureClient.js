@@ -1,4 +1,13 @@
 // CI-only fixture. This replaces the SDK ONLY in the disposable runner checkout.
+import { MINCE_IDS } from "../lib/minceGroup.js";
+import { MEAT_IDS } from "../lib/meatGroups.js";
+import { PANTRY_IDS } from "../lib/pantryGroups.js";
+import { DRINK_IDS } from "../lib/drinkGroups.js";
+import { COFFEE_CAMPAIGN_ID } from "../lib/coffeeCampaign.js";
+import { SIMILAR_IDS } from "../lib/similarUseGroups.js";
+import { COLA_OFFER_ID } from "../lib/colaLocalOffer.js";
+const reviewedIds=new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS,COFFEE_CAMPAIGN_ID,...SIMILAR_IDS,COLA_OFFER_ID]);
+
 const user = { id: "mobile-fixture-user", role: "user", email: "fixture@example.invalid" };
 const today = new Date().toLocaleDateString("en-CA", {timeZone:"Europe/Oslo"});
 const rate = { id:"fx", currency:"SEK", rate:95.1, rate_date:today, source:"norges-bank" };
@@ -32,7 +41,15 @@ const rowsFor=name=>{
 const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
- async filter(query,opts={}){const rows=rowsFor(name).filter(row=>accepts(row,query));const start=Number(opts.cursor||0),limit=opts.limit||100;return {items:structuredClone(rows.slice(start,start+limit)),has_more:start+limit<rows.length,next_cursor:start+limit<rows.length?String(start+limit):null}},
+ async filter(query,opts={}){const rows=rowsFor(name).filter(row=>accepts(row,query));
+ // The real loader demands every reviewed ID. These inert placeholders exist
+ // only for exact reviewed-ID requests, never catalogue search or price data.
+ if(name==="Products" && Array.isArray(query?.id?.$in)){
+  const found=new Set(rows.map(row=>row.id));
+  for(const id of new Set(query.id.$in))if(reviewedIds.has(id)&&!found.has(id))
+   rows.push({id,name:"CI placeholder",country:"SE",is_sample:true});
+ }
+ const start=Number(opts.cursor||0),limit=opts.limit||100;return {items:structuredClone(rows.slice(start,start+limit)),has_more:start+limit<rows.length,next_cursor:start+limit<rows.length?String(start+limit):null}},
  async list(opts){return this.filter({},opts)},
  async get(id){const row=rowsFor(name).find(r=>r.id===id);if(!row)throw Error("Fixture product missing: "+id);return structuredClone(row)},
  async create(fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row={...fields,id:crypto.randomUUID(),created_by_id:user.id};rows.push(row);save(rows);return row},

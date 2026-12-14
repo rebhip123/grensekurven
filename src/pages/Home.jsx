@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
@@ -18,6 +20,14 @@ const PIG_URL =
   "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 export default function Home() {
+  const { user, isAuthenticated, authChecked, authError } = useAuth();
+  const userId = isAuthenticated ? user?.id : GUEST_USER;
+  const sessionReady = authChecked && !authError && Boolean(userId);
+  // A changed account gets a new view, with no previous account summary.
+  return <HomeBody key={isAuthenticated ? "account:" + userId : "guest"} userId={userId} guest={!isAuthenticated} sessionReady={sessionReady} />;
+}
+
+function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
@@ -118,21 +128,25 @@ export default function Home() {
     const run = ++summaryRun.current;
     const current = () => summaryRun.current === run;
     try {
-      const me = await base44.auth.me();
+      if (!sessionReady) throw Error("Uavklart økt");
       const { summary, raw } = await loadListSummary(
-        base44.entities,
-        me.id,
+        guest ? guestEntities(base44.entities) : base44.entities,
+        userId,
       );
       if (!current()) return;
       listRaw.current = raw;
       setListSummary(summary);
     } catch {
-      if (current()) setListSummary({ count: null });
+      if (current()) {
+        listRaw.current = null;
+        setListSummary({ count: null });
+      }
     }
-  }, []);
+  }, [guest, userId, sessionReady]);
 
   useEffect(() => {
     refreshListSummary();
+    return () => { summaryRun.current += 1; };
   }, [refreshListSummary]);
 
   // Blir fanen aktiv igjen, vurderes de samme råvarene på nytt. Har en pris
@@ -164,8 +178,6 @@ export default function Home() {
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
           </h1>
-          {/* Temporary preview identifier. Remove before release. */}
-          <span data-testid="mobile-preview-revision" className="text-[10px] font-medium text-slate-500">Mobilvisning M09-7</span>
           <p className="text-sm font-medium text-[#165D39]">
             Planlegg. Sammenlign. Spar.
           </p>
@@ -193,16 +205,60 @@ export default function Home() {
         </div>
       </form>
 
-      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        <span>Se varegrupper <span className="font-normal text-slate-600">· pilot</span></span><ArrowRight size={16} aria-hidden="true" />
+      {/* Direct category links use the existing catalogue filter contract. */}
+      <section aria-label="Varekategorier" className="mt-2" data-testid="home-category-shortcuts">
+        <div className="grid grid-cols-4 gap-1.5">
+          {["meat", "drinks", "dairy", "coffee"].map(id => (
+            <Link key={id} to={`/sok?kategori=${id}`}
+              className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              <CategoryIcon category={id} size={22} className="text-[#165D39]" />
+              {{ meat: "Kjøtt", drinks: "Drikke", dairy: "Ost", coffee: "Kaffe" }[id]}
+            </Link>
+          ))}
+        </div>
+        <details className="mt-1">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-center text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+            Flere kategorier
+          </summary>
+          <div className="grid grid-cols-2 gap-2 pb-2">
+            {CATEGORY_LINKS.filter(category => !["meat", "drinks", "dairy", "coffee"].includes(category.id)).map(category => (
+              <Link key={category.id} to={`/sok?kategori=${category.id}`}
+                className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+                <CategoryIcon category={category.id} size={16} className="shrink-0 text-[#165D39]" />
+                {category.name}
+              </Link>
+            ))}
+          </div>
+        </details>
+      </section>
+      <Link to="/tilbud" className="mt-1 flex min-h-[64px] items-center gap-3 rounded-xl bg-[#165D39] px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+        <Tag size={24} className="shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold">Tilbud og kundeaviser</span>
+          <span className="block text-xs text-white/90">Se grensebutikkenes egne tilbud</span>
+        </span>
+        <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
       </Link>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Link to="/sammenligninger?visning=grupper" className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Varegrupper <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+        </Link>
+        <button type="button" onClick={() => {
+          const section = document.getElementById("ukens-tilbud");
+          section?.focus({ preventScroll: true });
+          section?.scrollIntoView({ block: "start" });
+        }} className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-left text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Ukens tilbud <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+        </button>
+      </div>
       <HomeComparisons onListChange={refreshListSummary}>
       {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
-      <section id="ukens-tilbud" className="mt-4 scroll-mt-4">
+      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Lokale svenske tilbud – også uten norsk sammenligningspris.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <p className="text-xs text-slate-600">Registrerte lokale tilbud</p>
+          <Link to="/tilbud" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Kundeaviser <ArrowRight size={14} aria-hidden="true" /></Link>
+        </div>
 
         {offers && offers.stores.length > 0 && (
           <div
@@ -249,7 +305,7 @@ export default function Home() {
 
           {offers && offers.items.length > 0 && (
             <>
-              {(showAllOffers ? offers.items : offers.items.slice(0, 3)).map(({ obs, view, product }) => (
+              {(showAllOffers ? offers.items : offers.items.slice(0, 2)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
                   view={view}
@@ -265,10 +321,10 @@ export default function Home() {
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud.`}
+                    ? `Viser ${Math.min(2, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${Math.min(2, offers.shown)} av ${offers.total} gyldige tilbud.`}
               </p>
-              {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
+              {(offers.hasMore || (!showAllOffers && offers.items.length > 2)) && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(true)}
@@ -277,7 +333,7 @@ export default function Home() {
                   Se alle {offers.total} tilbud
                 </button>
               )}
-              {offers.expanded && offers.total > 3 && (
+              {offers.expanded && offers.total > 2 && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(false)}
@@ -324,27 +380,6 @@ export default function Home() {
       </section>
 
       </HomeComparisons>
-
-      {/* 3. Kategorier fra det eksisterende utvalget */}
-      <section aria-label="Kategorier" className="mt-4">
-        <h2 className="mb-2 text-base font-bold text-slate-900">Varekategorier</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {[...CATEGORY_LINKS].sort((a, b) => { const order = ["drinks", "meat", "baby", "dairy", "sweets", "coffee", "pantry", "produce"]; return order.indexOf(a.id) - order.indexOf(b.id); }).map((category) => (
-            <Link
-              key={category.id}
-              to={`/sok?kategori=${category.id}`}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-            >
-              <CategoryIcon
-                category={category.id}
-                size={16}
-                className="text-[#165D39]"
-              />
-              {category.id === "drinks" ? "Drikke og brett" : category.name}
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {/* 6. Din handleliste – samme tall og prisdekning som før */}
       <section className="mt-6">

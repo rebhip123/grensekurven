@@ -26,7 +26,7 @@ const groupIds=[...new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS]
 const loadedIds=[...groupIds,COFFEE_CAMPAIGN_ID];
 const aliases={
  mince:["nötfärs","storfe","kjøttdeig"],
- diced:["bacontärningar","bacon"],sliced:["skivat bacon","bacon"],turkeyBacon:["kalkonbacon","kalkunbacon","bacon"],
+ diced:["bacontärningar","tärnat bacon","tärnad bacon","bacon"],sliced:["skivat bacon","bacon"],turkeyBacon:["kalkonbacon","kalkunbacon","bacon"],
  chicken:["kycklingfilé","kycklingbryst","kyllingbryst"],
  oats:["havregryn","gryn"],jarlsberg:["gulost","ost"],
  coffee:["bryggkaffe","kaffe","löfbergs","kharisma","mellanrost"],philadelphia:["ost","kremost","ferskost","färskost"],feta:["ost","feta"],mozzarella:["ost","mozzarella","revet ost","riven ost","pizzaost"],pepsi:["brus","cola","pepsi"],original:["brus","cola","coca cola"],zero:["brus","cola","coca cola","sukkerfri"],sprite:["brus","sitrus","sitron lime"],exoticZero:["brus","fanta","exotic","sukkerfri"],tonicZero:["schweppes","tonic","sukkerfri"],monsterOriginal:["monster","energidrikk","green"],monsterWhite:["monster","energidrikk","ultra","sukkerfri"]
@@ -38,12 +38,12 @@ const definitions=[
  ...DRINK_GROUPS.map(g=>({...g,calculate:drinkGroup,describe:description}))
 ].map(g=>({...g,aliases:aliases[g.key]||[]}));
 const categories=["Kjøtt","Meieri","Drikke","Kaffe","Tørrvarer","Godteri"];
-export default function MeatGroupsPilot(){
+export default function MeatGroupsPilot({initialQuery=""}){
  const [data,setData]=useState(null);
  const [failed,setFailed]=useState(false);
  const [similarData,setSimilarData]=useState(null);
  const [colaData,setColaData]=useState(null);
- const [query,setQuery]=useState("");
+ const [query,setQuery]=useState(initialQuery);
  const [category,setCategory]=useState("");
  const [sort,setSort]=useState("saving");
  const [direction,setDirection]=useState("");
@@ -95,7 +95,7 @@ export default function MeatGroupsPilot(){
  if(failed)return <p role="status" className="mt-4 text-sm text-slate-600">Kunne ikke hente varegruppene. Enkeltvarene er fortsatt tilgjengelige.</p>;
  if(!cards)return <p role="status" className="mt-4 text-sm text-slate-600">Henter varegrupper …</p>;
  return <section aria-label="Samlede varegrupper" className="mt-2 min-w-0">
-  <input type="search" aria-label="Søk i varegrupper" placeholder="Søk etter varegruppe" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-[#E5E0D5] bg-white px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"/>
+  <input type="search" aria-label="Søk i varegrupper" placeholder="Søk etter varegruppe" value={query} maxLength={80} onChange={e=>setQuery(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-[#E5E0D5] bg-white px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"/>
   <div role="group" aria-label="Varegruppekategori" className="mt-2 flex min-w-0 gap-1.5 overflow-x-auto pb-1">
    {["",...categories].map(cat=><button key={cat} type="button" aria-pressed={cat===category} onClick={()=>setCategory(cat)} className={`min-h-[44px] shrink-0 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${cat===category?"border-[#165D39] bg-[#EBF1E6] text-[#165D39]":"border-[#E5E0D5] bg-white text-slate-700"}`}>{cat||"Alle"}</button>)}
   </div>

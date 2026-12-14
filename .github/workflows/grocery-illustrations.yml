@@ -2,6 +2,18 @@ name: Grocery illustration regression
 on:
   pull_request:
     paths:
+      - 'src/pages/Home.jsx'
+      - 'src/pages/Search.jsx'
+      - 'src/pages/Comparisons.jsx'
+      - 'src/components/MeatGroupsPilot.jsx'
+      - 'src/lib/groceryGroupView.js'
+      - 'tests/groceryGroupView.test.mjs'
+      - 'src/components/home/HomeComparisons.jsx'
+      - 'src/components/home/HomeCategorySections.jsx'
+      - 'src/pages/StoreOffers.jsx'
+      - 'src/lib/storeOfferLinks.js'
+      - 'tests/storeOfferLinks.test.mjs'
+      - 'src/App.jsx'
       - 'src/lib/productIllustration.js'
       - 'src/lib/illustrationImages.js'
       - 'src/components/product/ProductHero.jsx'
@@ -23,6 +35,12 @@ on:
       - 'src/lib/shopping.js'
       - 'src/lib/homeListSummary.js'
       - 'src/pages/ShoppingList.jsx'
+      - 'src/lib/guestList.js'
+      - 'tests/guestList.test.mjs'
+      - 'src/components/shopping/ShoppingRow.jsx'
+      - 'src/lib/listSave.js'
+      - 'tests/homeAddToList.test.mjs'
+      - 'base44/entities/ShoppingListItems.jsonc'
       - 'src/lib/comparisonPagination.js'
       - '.github/workflows/grocery-illustrations.yml'
 permissions:

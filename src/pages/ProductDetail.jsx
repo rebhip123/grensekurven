@@ -25,7 +25,8 @@ import {
   priceListAmount,
   sidePriceView,
 } from "@/lib/productSideView";
-import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
+import { takeProductDraft } from "@/lib/productDraft";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { rankProductCounterparts } from "@/lib/productCounterparts";
 import { loadAll } from "@/lib/comparisonPagination";
 import { productPackOptions } from "@/lib/productPackOptions";
@@ -207,20 +208,10 @@ export default function ProductDetail() {
     setSaving(true);
     setActionError(null);
     try {
-      // Handleliste er privat: gjester sendes til innlogging med retur til varen.
-      if (!(await base44.auth.isAuthenticated())) {
-        // Ta vare på antall og egen pris gjennom innloggingsrunden.
-        saveProductDraft(id, { qty, personalPrice });
-        base44.auth.redirectToLogin(
-          window.location.pathname + window.location.search,
-        );
-        return;
-      }
-      const me = await base44.auth.me();
-      // Samme felles lagringsflyt som forsiden bruker, med sidens antall og
-      // brukerens egen norske pris. Egen liste, eksisterende rad og taket på
-      // 99 pakker følger de samme reglene på begge flater.
-      await addProductToList(base44.entities, {
+      const authenticated = await base44.auth.isAuthenticated();
+      const me = authenticated ? await base44.auth.me() : { id: GUEST_USER };
+      const entities = authenticated ? base44.entities : guestEntities(base44.entities);
+      await addProductToList(entities, {
         userId: me.id,
         productId: id,
         packages: qty,

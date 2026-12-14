@@ -52,6 +52,7 @@ export default function Comparisons() {
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useSearchParams();
   const groupView = params.get("visning") === "grupper";
+  const groupQuery = (params.get("gruppesok") || "").slice(0,80);
   const tick = useTabActiveTick();
   const category = params.get("kategori") || "";
   const store = params.get("butikk") || "";
@@ -124,11 +125,11 @@ export default function Comparisons() {
 
       <div role="group" aria-label="Visning" className="mt-3 flex flex-wrap gap-2">
         <Chip active={!groupView} onClick={() => choose("visning", null)}>Enkeltvarer</Chip>
-        <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper (pilot)</Chip>
+        <Chip active={groupView} onClick={() => choose("visning", "grupper")}>Varegrupper</Chip>
       </div>
       {groupView ? <>{(query || scope || category || store || confirmedOnly) && <p className="mt-2 text-xs text-slate-600">Filtre gjelder enkeltvarer, ikke varegruppene.</p>}<GroupViewBoundary onExit={() => choose("visning", null)}>
         <Suspense fallback={<p role="status" className="mt-4 text-sm text-slate-600">Henter varegruppevisningen …</p>}>
-          <MeatGroupsPilot />
+          <MeatGroupsPilot key={groupQuery} initialQuery={groupQuery} />
         </Suspense>
       </GroupViewBoundary></> : <>
       {all == null && (
