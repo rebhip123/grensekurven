@@ -11,6 +11,7 @@ import { loadAll } from "@/lib/comparisonPagination";
 import { mergeReloadedItems } from "@/lib/itemsReload";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import { removedItemSnapshot, restoreRemovedItem } from "@/lib/shoppingUndo";
+import { guestChecklistRows, readGuestNames, rememberGuestNames } from "@/lib/guestChecklist";
 import {
   buildShoppingRows,
   savingTotals,
@@ -54,6 +55,8 @@ function ShoppingListBody({ entities, guest }) {
   const [groupByStore, setGroupByStore] = useState(false);
   const [hideChecked, setHideChecked] = useState(false);
   const [itemsReady, setItemsReady] = useState(false);
+  const [priceState, setPriceState] = useState("loading");
+  const [guestNames, setGuestNames] = useState({});
   const [customName, setCustomName] = useState("");
   const [addingCustom, setAddingCustom] = useState(false);
   const customSubmit = useRef(false);
@@ -173,15 +176,38 @@ function ShoppingListBody({ entities, guest }) {
   useEffect(() => {
     setItemsReady(false);
     setItemsReadError(false);
+    setPriceState("loading");
     if (!list) {
       setLoadedItems([]);
       return;
     }
     let cancelled = false;
     (async () => {
-      const raw = await loadShoppingData(entities, list.id);
+      let knownItems = null;
+      if (guest) {
+        // Local checklist is authoritative even if catalogue or FX reads fail.
+        knownItems = await loadAll(entities.ShoppingListItems, { list_id: list.id }, { limit: 100 });
+        if (cancelled) return;
+        setLoadedItems(knownItems);
+        setGuestNames(readGuestNames());
+        setItemsReady(true);
+      }
+      let raw;
+      try {
+        raw = await loadShoppingData(entities, list.id, knownItems);
+      } catch (error) {
+        if (!guest) throw error;
+        if (!cancelled) setPriceState("unavailable");
+        return;
+      }
       if (cancelled) return;
-      setLoadedItems(raw.items);
+      // Do not overwrite guest changes made while prices were being fetched.
+      if (!guest) setLoadedItems(raw.items);
+      if (guest) {
+        rememberGuestNames(itemsRef.current, raw.productsById);
+        setGuestNames(readGuestNames());
+      }
+      setPriceState("ready");
       setProductsById(raw.productsById);
       setObsByProduct(raw.obsByProduct);
       setMatchByProduct(raw.matchByProduct);
@@ -193,7 +219,7 @@ function ShoppingListBody({ entities, guest }) {
     return () => {
       cancelled = true;
     };
-  }, [list, readAttempt]);
+  }, [list, readAttempt, guest]);
 
   const createList = async () => {
     // Et dobbeltklikk skal aldri gi to lister.
@@ -313,7 +339,7 @@ function ShoppingListBody({ entities, guest }) {
     setMessage(null);
     try {
       const snapshot = removedItemSnapshot(current, listRef.current?.id);
-      const name = normalizeCustomName(current.custom_name) || productsById[current.product_id]?.name || "Varen";
+      const name = normalizeCustomName(current.custom_name) || productsById[current.product_id]?.name || (Object.hasOwn(guestNames,current.product_id) ? guestNames[current.product_id] : "Varen");
       await entities.ShoppingListItems.delete(item.id);
       removedVersions.current[item.id] = ++localSeq.current;
       setLoadedItems(itemsRef.current.filter((i) => i.id !== item.id));
@@ -378,7 +404,8 @@ function ShoppingListBody({ entities, guest }) {
     );
   }
 
-  const rows = buildShoppingRows(
+  const checklistOnly = guest && priceState !== "ready";
+  const rows = checklistOnly ? guestChecklistRows(items, guestNames) : buildShoppingRows(
     items,
     productsById,
     obsByProduct,
@@ -438,6 +465,7 @@ function ShoppingListBody({ entities, guest }) {
         <button type="button" disabled={removing} onClick={undoRemove} className="min-h-[44px] shrink-0 px-2 font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39] disabled:opacity-50">Angre</button>
         <button type="button" disabled={removing} aria-label="Lukk melding om sletting" onClick={() => setLastRemoved(null)} className="min-h-[44px] min-w-[44px] shrink-0 text-slate-600">×</button>
       </div>}
+      {guest && itemsReady && checklistOnly && <div role="status" className="mt-2 rounded-xl border bg-white p-3 text-sm"> {priceState === "loading" ? "Henter priser. Du kan bruke handlelisten imens." : "Prisene er ikke tilgjengelige. Handlelisten kan fortsatt brukes."} {priceState === "unavailable" && <button type="button" onClick={() => setReadAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Hent priser på nytt</button>}</div>}
       {itemsReadError && <div role="alert" className="mt-2 rounded-xl border bg-white p-3 text-sm">Kunne ikke hente varene. Listen er ikke bekreftet tom. <button type="button" onClick={() => setReadAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>}
       {!itemsReady && !itemsReadError && <p role="status" className="mt-2 text-sm text-slate-600">Laster varer …</p>}
 
@@ -455,7 +483,7 @@ function ShoppingListBody({ entities, guest }) {
         </button>
       </form>
 
-      {rows.length > 0 && (
+      {!checklistOnly && rows.length > 0 && (
         <section className="mt-2 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
           <p className="text-xs font-semibold text-[#17482E]">{rows.length} {rows.length === 1 ? "vare" : "varer"} i handlelisten</p>
           {estimate.estimate != null ? <p className="break-words text-lg font-bold text-[#17482E]">
@@ -536,10 +564,10 @@ function ShoppingListBody({ entities, guest }) {
               className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
               {hideChecked ? "Vis alle varer" : "Skjul handlet"}
             </button>
-            <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
+            {!checklistOnly && <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
               className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
               {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
-            </button>
+            </button>}
             {checkedCount > 0 && <button type="button" onClick={resetChecked}
               className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
               Nullstill avkryssing
@@ -549,14 +577,14 @@ function ShoppingListBody({ entities, guest }) {
           {hideChecked && checkedCount > 0 && <p className="text-xs text-slate-600">Handlet er skjult, men inngår fortsatt i totalprisen.</p>}
         </section>
       )}
-      {groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
+      {!checklistOnly && groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
       <div className="mt-2 space-y-1.5">
-        {(groupByStore ? shoppingStoreGroups(visibleRows) : [{key:"all", rows:visibleRows}]).map(group => (
+        {(!checklistOnly && groupByStore ? shoppingStoreGroups(visibleRows) : [{key:"all", rows:visibleRows}]).map(group => (
           <section key={group.key} className="space-y-1.5">
-            {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
+            {!checklistOnly && groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
         {group.rows.map((r) => {
-          if (r.custom) {
-            const name = normalizeCustomName(r.item.custom_name) || "Egen vare";
+          if (r.custom || r.offline) {
+            const name = r.custom ? normalizeCustomName(r.item.custom_name) || "Egen vare" : r.name;
             const checked = r.item.checked === true;
             const saving = Boolean(savingIds[r.item.id]);
             return (
@@ -569,16 +597,17 @@ function ShoppingListBody({ entities, guest }) {
                   </label>
                   <div className="min-w-0 flex-1">
                     <h3 className={`break-words text-sm font-bold ${checked ? "text-slate-600 line-through" : "text-slate-900"}`}>{name}</h3>
-                    <p className="text-xs text-slate-600">Egen vare · uten pris</p>
+                    <p className="text-xs text-slate-600">{r.custom ? "Egen vare · uten pris" : "Pris ikke tilgjengelig"}</p>
+                    {!r.custom && r.item.desired_quantity != null && <p className="text-xs text-slate-600">Ønsket: {r.item.desired_quantity} {r.item.desired_unit}</p>}
                   </div>
                   <button type="button" onClick={() => removeItem(r.item)} disabled={saving || removing}
                     aria-label={`Fjern ${name}`} className="min-h-[44px] rounded-full px-2 text-sm text-slate-600 disabled:opacity-50">Fjern</button>
                 </div>
-                <div className="flex items-center gap-2 pl-12">
+                {(!r.offline || r.custom || r.item.desired_quantity == null) && <div className="flex items-center gap-2 pl-12">
                   <button type="button" aria-label={`Færre av ${name}`} disabled={removing || r.item.quantity <= 1} onClick={() => updateQty(r.item,-1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">−</button>
                   <span className="text-sm font-semibold" aria-label={`Antall ${name}`}>{r.item.quantity}</span>
                   <button type="button" aria-label={`Flere av ${name}`} disabled={removing || r.item.quantity >= 99} onClick={() => updateQty(r.item,1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">+</button>
-                </div>
+                </div>}
               </article>
             );
           }
