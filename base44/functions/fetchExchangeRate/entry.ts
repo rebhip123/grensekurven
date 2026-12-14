@@ -7,9 +7,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
     if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
-    const body = await req.json().catch(() => ({}));
-    if(body?.mode!==undefined&&!["preview","apply"].includes(body.mode))return Response.json({error:"Ugyldig modus"},{status:400});
-    const rate = await fetchAndStoreRate(base44,{preview:body?.mode==="preview"});
+    const rate = await fetchAndStoreRate(base44);
     return Response.json({ status: "ok", ...rate });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
