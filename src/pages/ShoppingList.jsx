@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
+import { addCustomShoppingItem, normalizeCustomName } from "@/lib/customShoppingItem";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Plus, Scale, ShoppingBasket } from "lucide-react";
@@ -51,6 +52,10 @@ function ShoppingListBody({ entities, guest }) {
   const [creating, setCreating] = useState(false);
   const [groupByStore, setGroupByStore] = useState(false);
   const [hideChecked, setHideChecked] = useState(false);
+  const [itemsReady, setItemsReady] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [addingCustom, setAddingCustom] = useState(false);
+  const customSubmit = useRef(false);
   // Sannheten for raske trykk: raden oppdateres lokalt med en gang, og skrives
   // gjennom en kø som garanterer at siste antall vinner – også når svar kommer
   // tilbake i en annen rekkefølge enn de ble sendt.
@@ -153,6 +158,7 @@ function ShoppingListBody({ entities, guest }) {
   }, []);
 
   useEffect(() => {
+    setItemsReady(false);
     if (!list) {
       setLoadedItems([]);
       return;
@@ -166,6 +172,7 @@ function ShoppingListBody({ entities, guest }) {
       setObsByProduct(raw.obsByProduct);
       setMatchByProduct(raw.matchByProduct);
       setRate(raw.rateRow);
+      setItemsReady(true);
     })().catch(() => {
       if (!cancelled)
         setMessage(
@@ -268,6 +275,23 @@ function ShoppingListBody({ entities, guest }) {
       );
   };
 
+  const addCustom = async (event) => {
+    event.preventDefault();
+    if (!itemsReady || !listRef.current || !normalizeCustomName(customName) || !claimOnce(customSubmit)) return;
+    setAddingCustom(true);
+    setMessage(null);
+    try {
+      const item = await addCustomShoppingItem(entities, listRef.current.id, customName);
+      setLoadedItems([...itemsRef.current.filter(row => row.id !== item.id), item]);
+      setCustomName("");
+    } catch {
+      setMessage("Varen ble ikke lagret. Prøv igjen.");
+    } finally {
+      releaseOnce(customSubmit);
+      setAddingCustom(false);
+    }
+  };
+
   const removeItem = async (item) => {
     try {
       await entities.ShoppingListItems.delete(item.id);
@@ -357,6 +381,20 @@ function ShoppingListBody({ entities, guest }) {
           {message}
         </p>
       )}
+
+      <form onSubmit={addCustom} className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
+          Egen vare
+          <input type="text" value={customName} maxLength={80}
+            onChange={event => setCustomName(event.target.value)} placeholder="F.eks. egg eller brød"
+            disabled={!itemsReady || addingCustom}
+            className="mt-1 block min-h-[44px] w-full rounded-xl border border-[#D5DFC4] px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]" />
+        </label>
+        <button type="submit" disabled={!itemsReady || addingCustom || !normalizeCustomName(customName)}
+          className="min-h-[44px] rounded-xl bg-[#165D39] px-4 text-sm font-bold text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          {addingCustom ? "Lagrer …" : "Legg til"}
+        </button>
+      </form>
 
       {rows.length > 0 && (
         <section className="mt-2 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
@@ -458,6 +496,33 @@ function ShoppingListBody({ entities, guest }) {
           <section key={group.key} className="space-y-1.5">
             {groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
         {group.rows.map((r) => {
+          if (r.custom) {
+            const name = normalizeCustomName(r.item.custom_name) || "Egen vare";
+            const checked = r.item.checked === true;
+            const saving = Boolean(savingIds[r.item.id]);
+            return (
+              <article key={r.item.id} className={`rounded-xl border border-[#E5E0D5] p-2 ${checked ? "bg-[#F1F4EE]" : "bg-white"}`}>
+                <div className="flex items-center gap-2">
+                  <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                    <input type="checkbox" aria-label={`Handlet ${name}`} checked={checked}
+                      onChange={event => updateItem(r.item.id, { checked: event.target.checked })}
+                      className="h-6 w-6 cursor-pointer accent-[#165D39]" />
+                  </label>
+                  <div className="min-w-0 flex-1">
+                    <h3 className={`break-words text-sm font-bold ${checked ? "text-slate-600 line-through" : "text-slate-900"}`}>{name}</h3>
+                    <p className="text-xs text-slate-600">Egen vare · uten pris</p>
+                  </div>
+                  <button type="button" onClick={() => removeItem(r.item)} disabled={saving}
+                    aria-label={`Fjern ${name}`} className="min-h-[44px] rounded-full px-2 text-sm text-slate-600 disabled:opacity-50">Fjern</button>
+                </div>
+                <div className="flex items-center gap-2 pl-12">
+                  <button type="button" aria-label={`Færre av ${name}`} disabled={r.item.quantity <= 1} onClick={() => updateQty(r.item,-1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">−</button>
+                  <span className="text-sm font-semibold" aria-label={`Antall ${name}`}>{r.item.quantity}</span>
+                  <button type="button" aria-label={`Flere av ${name}`} disabled={r.item.quantity >= 99} onClick={() => updateQty(r.item,1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">+</button>
+                </div>
+              </article>
+            );
+          }
           const view = shoppingRowView(r, { obsByProduct, rate });
           return (
             <ShoppingRow
@@ -517,7 +582,7 @@ function ShoppingListBody({ entities, guest }) {
               Listen er tom
             </p>
             <p className="mt-1 break-words text-sm text-slate-600">
-              Søk etter varer og legg dem til.
+              Søk etter varer eller legg til en egen vare.
             </p>
             <Link
               to="/sok"

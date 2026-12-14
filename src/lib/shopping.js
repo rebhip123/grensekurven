@@ -1,3 +1,4 @@
+import { isCustomShoppingItem } from "./customShoppingItem.js";
 import {
   priceInfo,
   comparePair,
@@ -103,6 +104,11 @@ export function buildShoppingRows(
   rate,
 ) {
   return items.map((item) => {
+    if (isCustomShoppingItem(item)) return {
+      item, custom: true, cmp: { status: "missing" }, mode: "packages",
+      noCost: null, seCost: null, noReferenceCost: null, seReferenceCost: null,
+      personal: false,
+    };
     const product = productsById[item.product_id];
      const personal =
       product?.country === "SE" &&

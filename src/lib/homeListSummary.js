@@ -1,3 +1,4 @@
+import { isCustomShoppingItem } from "./customShoppingItem.js";
 import {
   buildShoppingRows,
   savingTotals,
@@ -12,7 +13,7 @@ export async function loadShoppingData(entities, listId) {
     loadAll(entities.ShoppingListItems, { list_id: listId }, { limit: 100 }),
     entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 }),
   ]);
-  const ids = [...new Set(items.map(i => i.product_id).filter(Boolean))];
+  const ids = [...new Set(items.filter(i => !isCustomShoppingItem(i)).map(i => i.product_id).filter(Boolean))];
   const [prods, matches] = ids.length ? await Promise.all([
     loadAll(entities.Products, { id: { $in: ids } }, { limit: 100 }),
     loadAll(entities.ProductMatches, {

@@ -8,7 +8,11 @@
     },
     "product_id": {
       "type": "string",
-      "description": "ID til Products"
+      "description": "ID til Products, eller custom:manual for en egen vare"
+    },
+    "custom_name": {
+      "type": "string",
+      "description": "Eget varenavn, kun i privat handleliste. Ingen produkt- eller prisregistrering."
     },
     "quantity": {
       "type": "number",
