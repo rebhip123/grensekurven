@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { loadReviewedRows } from "@/lib/comparisonPagination";
 import { MINCE_IDS, minceGroup } from "@/lib/minceGroup";
 import { MEAT_GROUPS, MEAT_IDS, meatGroup } from "@/lib/meatGroups";
-import { DRINK_GROUPS, DRINK_IDS, drinkGroup } from "@/lib/drinkGroups";
+import { DRINK_DISPLAY_GROUPS, DRINK_IDS, drinkGroup } from "@/lib/drinkGroups";
 import { PANTRY_GROUPS, PANTRY_IDS, pantryGroup } from "@/lib/pantryGroups";
 import { COFFEE_CAMPAIGN_ID, reviewedCoffeeCampaign } from "@/lib/coffeeCampaign";
 import { borderGroupResult } from "@/lib/borderGroupView";
@@ -35,8 +35,8 @@ const definitions=[
  {key:"mince",title:"Kjøttdeig av storfe",imageName:"Kjøttdeig",category:"Kjøtt",calculate:(_key,p,o,r,n)=>minceGroup(p,o,r,n),describe:minceDescription,note:"Ulike fettprosenter, kjøttandel, merker og pakninger. Pris per kg av varen, ikke rent kjøtt."},
  ...MEAT_GROUPS.map(g=>({...g,calculate:meatGroup,category:"Kjøtt",describe:description})),
  ...PANTRY_GROUPS.map(g=>({...g,calculate:pantryGroup,describe:description})),
- ...DRINK_GROUPS.map(g=>({...g,calculate:drinkGroup,describe:description}))
-].map(g=>({...g,aliases:aliases[g.key]||[]}));
+ ...DRINK_DISPLAY_GROUPS.map(g=>({...g,calculate:drinkGroup,describe:description}))
+].map(g=>({...g,aliases:aliases[g.baseKey||g.key]||[]}));
 const categories=["Kjøtt","Meieri","Drikke","Kaffe","Tørrvarer","Godteri"];
 export default function MeatGroupsPilot({initialQuery=""}){
  const [data,setData]=useState(null);
