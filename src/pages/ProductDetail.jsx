@@ -44,6 +44,7 @@ import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
+import FavoriteButton from "@/components/FavoriteButton";
 import PriceSide from "@/components/product/PriceSide";
 
 export default function ProductDetail() {
@@ -308,6 +309,7 @@ export default function ProductDetail() {
 
       {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
       <ProductHero product={product} />
+      <div className="mt-2"><FavoriteButton productId={product.id} /></div>
       <ColaPacks key={product.id} product={product} rate={rate} />
 
       {compact ? (

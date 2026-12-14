@@ -198,9 +198,10 @@ export default function Search() {
 
   return (
     <div className="px-2 pb-2 pt-2 sm:px-4">
-      <h1 className="text-xl font-bold tracking-tight text-slate-900">
-        {categoryName || "Matvarer"}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{categoryName || "Matvarer"}</h1>
+        <Link to="/favoritter" className="flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">♡ Favoritter</Link>
+      </div>
       <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
       {/* Søk */}

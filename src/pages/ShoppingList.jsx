@@ -372,6 +372,7 @@ function ShoppingListBody({ entities, guest }) {
         </Link>
       </div>
 
+      <Link to="/favoritter" className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">♡ Mine favoritter</Link>
       {guest && <p className="mt-2 text-xs text-slate-600">Lagres i denne nettleseren. Ingen konto nødvendig. Listen er separat fra en eventuell kontoliste.</p>}
       {message && (
         <p
