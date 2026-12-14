@@ -15,6 +15,7 @@ import {
 } from "./pricing.js";
 import { amountUnitSuffix, formatAmount } from "./comparisonPreview.js";
 import { priceNoticeFor, priceSourceLine } from "./priceLabels.js";
+import { storageLabel } from "./productDifferences.js";
 
 // Mengden en pris gjelder, som tekst: «per pakke», «per kg» eller «per enhet».
 // Samme etikett brukes i prisfeltet, beregningsforklaringen og prislisten, slik
@@ -93,6 +94,7 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
   return {
     label,
     available: true,
+    storageLabel: storageLabel(product),
     unitText: unit
       ? formatUnitPrice(unit.value, unit.unit, { approximate: swedish })
       : null,
