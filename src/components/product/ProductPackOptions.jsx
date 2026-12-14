@@ -15,7 +15,7 @@ export default function ProductPackOptions({ options }) {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <div className="min-w-0 break-words">
                 <p className="text-sm font-bold text-slate-900">{option.title}</p>
-                <p className="text-xs text-slate-600">{option.pack}</p>
+                <p className="text-xs text-slate-600">{option.pack}{option.view.storageLabel ? ` · ${option.view.storageLabel}` : ""}</p>
                 <p className="break-words text-xs text-slate-600">{option.view.sourceLine}</p>
               </div>
               <div className="max-w-[9rem] break-words text-right text-sm">
