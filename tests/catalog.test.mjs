@@ -102,3 +102,36 @@ test("all categories retain unpriced products after priced rows; store filter ex
  const shop=await readCatalog(db,{category:"dairy",store_id:"shop"},now);
  assert.deepEqual(shop.items.map(p=>p.id),["milk"]);
 });
+
+test("Norwegian grocery terms find precise Swedish names without widening to unrelated products", async () => {
+ const rows = [
+  ["diced", "Tärnat bacon"], ["diced2", "Bacontärningar"], ["sliced", "Skivat bacon"],
+  ["cream", "Vispgrädde 40%"], ["cooking", "Matlagningsgrädde 15%"], ["sour", "Crème fraîche"],
+  ["meatballs", "Köttbullar"], ["mince", "Nötfärs"],
+  ["flour", "Vetemjöl"], ["rye", "Rågmjöl"],
+  ["mash", "Potatismos"], ["potatoes", "Potatis"],
+  ["chicken", "Kycklingfilé"], ["diapers", "Blöjor"],
+ ].map(([id,name])=>({id,name,country:"SE"}));
+ const db=memoryClient({Products:rows, PriceObservations:[], ProductMatches:[], ExchangeRates:[]});
+ for(const [q,expected] of [
+  ["baconterninger",["diced","diced2"]],
+  ["kremfløte",["cream"]],
+  ["matfløte",["cooking"]],
+  ["kjøttboller",["meatballs"]],
+  ["hvetemel",["flour"]],
+  ["potetmos",["mash"]],
+  ["kjøttdeig",["mince"]],
+  ["kyllingfilet",["chicken"]],
+  ["bleier",["diapers"]],
+  ["kremfløte 40",["cream"]],
+  ["kremfløte 15",[]],
+  ["baconterninger skivet",[]],
+ ]){
+  const result=await readCatalog(db,{q,country:"SE"},now);
+  assert.deepEqual(result.items.map(p=>p.id).sort(),expected.sort(),q);
+  assert.equal(result.matches.length,0);
+  assert.equal(result.observations.length,0);
+ }
+ assert.equal((await readCatalog(db,{q:"kremfløte",country:"NO"},now)).total,0);
+ assert.equal((await readCatalog(db,{q:"kremfløte",category:"meat"},now)).total,0);
+});

@@ -104,6 +104,13 @@ const SYNONYMS = {
   godteri: ["godis", "choklad"],
   flote: ["gradde"],
   gulrot: ["morot"],
+  // Discovery only: precise grocery names, not equivalent product mappings.
+  baconterninger: ["tarnat bacon", "tarnad bacon", "bacontarningar", "bacon tarningar"],
+  kremflote: ["vispgradde"],
+  matflote: ["matlagningsgradde"],
+  kjottboller: ["kottbullar"],
+  hvetemel: ["vetemjol"],
+  potetmos: ["potatismos"],
 };
 
 // Søkeord hjelper bare med å finne varer. De dokumenterer aldri at to varer
