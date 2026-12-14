@@ -16,6 +16,8 @@ SOURCES = {
     "oda": ("NO", "NOK", {"oda.com", "www.oda.com"}, "permission_unverified"),
     "mathem": ("SE", "SEK", {"mathem.se", "www.mathem.se"}, "permission_unverified"),
 }
+REFRESH_BUDGET = {"SE": 22, "NO": 8}
+
 PRIORITY = re.compile(r"kjøttdeig|nötfärs|kyllingfil|kycklingfil|bacon|jarlsberg|norvegia|gräddost|gouda|kaffe|coffee|espresso|pepsi|coca.cola|monster", re.I)
 
 def group(product):
@@ -85,7 +87,8 @@ def plan_refresh(eligible, current, today):
         row = by_id.get(rows[0]["id"])
         if row is None:
             continue
-        interval = 7 if row["group"] != "other" or row["priority"] else 14 if row["approved_pair"] else 30
+        priority = row["group"] != "other" or row["priority"]
+        interval = (7 if priority else 14) if row["country"] == "SE" else (14 if priority else 30)
         confirmed = day(row["confirmed_at"])
         next_due = confirmed + timedelta(days=interval)
         if next_due > today:
@@ -96,7 +99,7 @@ def plan_refresh(eligible, current, today):
             "automatic_fetch": False, "automatic_write": False,
             "queue_status": "review_only_source_permission_unverified"})
     selected = []
-    for country in ("NO", "SE"):
+    for country in ("SE", "NO"):
         # Oldest due date wins, then approved pairs; one source/store
         # candidate per product per batch to spread coverage.
         ordered = sorted(due[country], key=lambda x: (
@@ -108,9 +111,10 @@ def plan_refresh(eligible, current, today):
                 continue
             seen.add(row["product_id"])
             selected.append(row)
-            if len(seen) >= 15:
+            if len(seen) >= REFRESH_BUDGET[country]:
                 break
-    return {"mode": "review_only", "budget_per_country": 15,
+    return {"mode": "review_only", "budget_per_country": dict(REFRESH_BUDGET),
+        "selected_by_country": dict(Counter(x["country"] for x in selected)),
         "due_by_country": {c:len(rows) for c, rows in due.items()},
         "selected": len(selected), "automatic_fetch_count": 0,
         "not_due": summary["not_due"],
