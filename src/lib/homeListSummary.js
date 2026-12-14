@@ -8,9 +8,9 @@ import { loadAll } from "./comparisonPagination.js";
 import { indexApprovedMatches } from "./productCounterparts.js";
 
 // Both the home card and shopping list use the same complete read path.
-export async function loadShoppingData(entities, listId) {
+export async function loadShoppingData(entities, listId, knownItems = null) {
   const [items, ratePage] = await Promise.all([
-    loadAll(entities.ShoppingListItems, { list_id: listId }, { limit: 100 }),
+    knownItems ?? loadAll(entities.ShoppingListItems, { list_id: listId }, { limit: 100 }),
     entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 }),
   ]);
   const ids = [...new Set(items.filter(i => !isCustomShoppingItem(i)).map(i => i.product_id).filter(Boolean))];
