@@ -22,6 +22,8 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
+  const [offerError, setOfferError] = useState(false);
+  const [offerRetry, setOfferRetry] = useState(0);
   // «Vis alle» utvider tilbudsutvalget til alle gyldige tilbud, inkludert
   // medlems- og flerkjøpstilbud.
   const [showAllOffers, setShowAllOffers] = useState(false);
@@ -38,6 +40,8 @@ export default function Home() {
   // forsvinner uten ny henting.
   useEffect(() => {
     let cancelled = false;
+    setOfferError(false);
+    setOfferData(null);
     (async () => {
       try {
         const [ratePage, offerPage] = await Promise.all([
@@ -74,13 +78,13 @@ export default function Home() {
           productsById: Object.fromEntries(prods.map((p) => [p.id, p])),
         });
       } catch {
-        if (!cancelled) setOfferData({ observations: [], productsById: {} });
+        if (!cancelled) setOfferError(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [offerRetry]);
 
   // Butikkvalget ligger i URL-en, så en retur fra en vare beholder filteret.
   const storeId = readStoreParam(params);
@@ -244,7 +248,9 @@ export default function Home() {
       {/* 7. Ukens tilbud – butikkvalg hentes fra allerede hentede data */}
       <section id="ukens-tilbud" className="mt-8 scroll-mt-4">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
-        <p className="mt-1 text-xs text-slate-500">Velg butikk</p>
+        {offers && offers.stores.length > 0 && (
+          <p className="mt-1 text-xs text-slate-500">Velg butikk</p>
+        )}
 
         {offers && offers.stores.length > 0 && (
           <div
@@ -283,15 +289,24 @@ export default function Home() {
         )}
 
         <div className="mt-3 space-y-3">
-          {offers == null && (
+          {offers == null && !offerError && (
             <p className="py-4 text-center text-xs text-slate-400" role="status">
               Henter tilbud …
             </p>
           )}
 
+          {offerError && (
+            <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4" role="status">
+              <p className="text-sm text-slate-600">Kunne ikke hente tilbud akkurat nå.</p>
+              <button type="button" onClick={() => setOfferRetry((n) => n + 1)} className="mt-2 min-h-[44px] rounded-xl bg-[#EBF1E6] px-4 text-sm font-bold text-[#165D39]">
+                Prøv igjen
+              </button>
+            </div>
+          )}
+
           {offers && offers.items.length > 0 && (
             <>
-              <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 items-stretch gap-2 sm:gap-3">
               {offers.items.map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
