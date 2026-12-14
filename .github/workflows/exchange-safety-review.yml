@@ -5,6 +5,10 @@ on:
       - 'base44/shared/exchange*'
       - 'base44/functions/fetchExchangeRate/**'
       - 'tests/exchangeSafety.test.mjs'
+      - 'base44/shared/rateOnlySync.js'
+      - 'base44/functions/syncAllPrices/**'
+      - 'base44/workflows/DailyPriceSync.jsonc'
+      - 'tests/rateOnlySync.test.mjs'
       - '.github/workflows/exchange-safety-review.yml'
 permissions:
   contents: read
@@ -19,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/exchangeSafety.test.mjs
+      - run: node --test tests/exchangeSafety.test.mjs tests/rateOnlySync.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
