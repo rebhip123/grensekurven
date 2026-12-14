@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("forty-three pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,43);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,69);
+test("fifty-one pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,51);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,77);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -159,4 +159,28 @@ test("Fullkorn and peanut butter textures remain distinct",()=>{
  assert.ok(reviewedPantry("wholegrainSpaghetti",whole));assert.equal(reviewedPantry("spaghetti",whole),null);
  assert.ok(reviewedPantry("peanutSmooth",smooth));assert.ok(reviewedPantry("peanutCrunchy",crunchy));
  assert.equal(reviewedPantry("peanutCrunchy",smooth),null);assert.equal(reviewedPantry("peanutSmooth",crunchy),null);
+});
+
+test("ordinary feta compares budget brands from both countries",()=>{
+ const n={id:"6b1d4abb34e6dbd6f7a6d0fd",country:"NO",name:"Fetaost",brand:"REMA 1000",quantity:200,unit:"g",pack_count:1,variant_description:"Gresk fetaost av pasteurisert sauemelk og geitemelk, 200 g. Fett 23 g per 100 g. Produsert i Hellas."};
+ const s={id:"6b1d4abba5474cc1b121b723",country:"SE",name:"Fetaost 25%",brand:"Garant",quantity:150,unit:"g",pack_count:1,variant_description:"Grekisk fetaost av pastöriserad får- och getmjölk, 150 g. Namnet anger 25 % fett i torrsubstansen, næringsdeklarasjonen oppgir 23 g fett per 100 g. Tillverkad i Grekland."};
+ const g=pantryGroup("feta",[n,s],[newObs(n,49.9),newObs(s,25.5)],newRate,newClock);
+ assert.equal(g.no.kg,249.5);assert.equal(g.se.kg,170);assert.equal(g.percent,35);
+ assert.equal(reviewedPantry("feta",{...s,name:"Salladsost"}),null);
+});
+test("lasagne sheets choose cheaper Norwegian alternative",()=>{
+ const n={id:"6ade5d04eea9ca7edf2a697a",country:"NO",name:"Lasagneplater",brand:"Eldorado",quantity:500,unit:"g",pack_count:1,barcode:"7035620041624",variant_description:"Kjøp Lasagneplater. 500g Eldorado hos MENY - 33,90 kr | MENY"};
+ const expensive={...n,id:"6ade5d04eea9ca7edf2a6973",name:"Lasagne Gul",brand:"Barilla",barcode:"8076809523738",variant_description:"Kjøp Lasagne Gul. 500g Barilla hos MENY - 46,90 kr | MENY"};
+ const s={id:"6b1c7a6579aa55ae358a8b2e",country:"SE",name:"Lasagneplattor",brand:"Barilla",quantity:500,unit:"g",pack_count:1,variant_description:"Lasagneplattor 500 g, Barilla"};
+ const g=pantryGroup("lasagne",[n,expensive,s],[newObs(n,33.9),newObs(expensive,46.9),newObs(s,29.5)],newRate,newClock);
+ assert.equal(g.no.product.id,n.id);assert.equal(g.se.kg,59);assert.equal(g.percent,17);
+ assert.equal(reviewedPantry("lasagne",{...s,name:"Lasagneplattor Glutenfri"}),null);
+});
+test("basil sauce compares reviewed packages but not other sauce flavours",()=>{
+ const n={id:"6b12f9ae38054a59bfaad906",country:"NO",name:"Pastasaus basilikum",brand:"Barilla",quantity:400,unit:"g",pack_count:1,variant_description:"Basilico pastasaus, 400 g"};
+ const s={id:"6add044aa1bbb99de4fbced4",country:"SE",name:"Pastasås Basilika",brand:"Barilla",quantity:400,unit:"g",barcode:"8076809513739"};
+ const g=pantryGroup("basilSauce",[n,s],[newObs(n,26.5),newObs(s,19.95)],newRate,newClock);
+ assert.equal(g.percent,28);assert.ok(Math.abs(g.se.kg-49.875)<1e-8);
+ assert.equal(reviewedPantry("basilSauce",{...s,name:"Pastasås Classico"}),null);
+ assert.equal(pantryGroup("basilSauce",[n,s],[newObs(n,26.5),newObs(s,1,{price_type:"offer",valid_until:"2026-12-13"})],newRate,newClock).se,null);
 });
