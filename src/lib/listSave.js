@@ -1,3 +1,4 @@
+import { CUSTOM_PRODUCT_ID } from "./customShoppingItem.js";
 // Felles lagringsflyt for handlelisten. Produktsiden og «+ Legg til 1 pakke» på
 // forsiden bruker nøyaktig samme regler for egen liste, eksisterende rad og
 // antall. Ingen privat norsk pris utledes noe sted – den lagres bare når
@@ -61,7 +62,7 @@ export async function addProductToList(
   entities,
   { userId, productId, packages = 1, personalPrice = null },
 ) {
-  if (!userId || !productId) throw new Error("Mangler bruker eller vare");
+  if (!userId || !productId || productId === CUSTOM_PRODUCT_ID) throw new Error("Mangler bruker eller vare");
   const key = `${userId}::${productId}`;
   // Køen registreres før første await, så to kall i samme tikk havner i riktig
   // rekkefølge. Den venter bare på at forrige kjøring er ferdig: en feil skal
