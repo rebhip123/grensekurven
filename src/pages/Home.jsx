@@ -193,6 +193,9 @@ export default function Home() {
         </div>
       </form>
 
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+        <span>Se varegrupper <span className="font-normal text-slate-600">· pilot</span></span><ArrowRight size={16} aria-hidden="true" />
+      </Link>
       <HomeComparisons onListChange={refreshListSummary}>
       {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
       <section id="ukens-tilbud" className="mt-4 scroll-mt-4">

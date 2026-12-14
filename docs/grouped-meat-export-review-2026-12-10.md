@@ -1,0 +1,9 @@
+# Grouped meat pilot — export review 2026-12-10
+Owner supplied Products_export (20).csv (973 products, 406 with image_url), PriceObservations_export (16).csv (1617 rows), ProductMatches_export (16).csv (215 rows), Stores_export (7).csv (218 rows), SyncLogs_export (1).csv (215 rows). Read only. No Base44 data changes.
+22 reviewed product snapshots: 7 diced bacon, 2 sliced bacon, 13 whole chicken fillet, in addition to 18 existing mince IDs. Excluded poultry bacon, bacon snacks, bacon cheese, ambiguous bacon cuts, sliced/stripped chicken, seasoned variants, loose-weight and unspecified placeholders. Historical records remain in the original catalogue. Store-specific Majesty and Guldfågeln records retain distinct IDs.
+A scoped export screen (Dec 3–10, latest current observation per product/store/type, unconditional package/unit prices, campaign date and currency checks) gives:
+- Diced bacon: 1 NO and 7 SE price alternatives, NO 195.60 NOK/kg, SE 79.90 SEK/kg, MaxiMat Nordby and Svinesund, valid until Dec 13/20 respectively per export. Swedish composition not verified.
+- Sliced bacon: 1 NO and 1 SE, NO 313.57 NOK/kg (Gilde), SE 91.67 SEK/kg (Garant, City Gross chain reference, not border store).
+- Whole chicken fillet: 5 NO and 11 SE, NO 132.64 NOK/kg (Ytterøy), SE 84.975 SEK/kg (Guldfågeln, MaxiMat Nordby, until Dec 13). Kronfågeln 87% with water and salt is explicitly labelled. Unknown composition stays unknown.
+Approximate savings 61%, 72%, 39% using historical example rate 95.81 NOK/100 SEK dated Dec 7; export contains no exchange-rate table. Not a live price confirmation or full-market comparison. The actual app uses its own valid exchange rate and freshness guard.
+15 scoped calculation/identity test cases passed in direct JS harness, 3 earlier static card tests passed. Not full Node runner, CI, deployed Base44 read or mobile rendering. No merge or publish. Pilot remains optional alongside the individual catalogue.

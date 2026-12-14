@@ -2,7 +2,7 @@ import { KILDE_LABELS, freshnessStatus, rateGuard } from "./pricing.js";
 
 // Nettbutikkpris er en nettpris – aldri en dokumentert lokal butikkpris.
 export function isOnlinePrice(obs) {
-  return obs?.channel === "online" || ["meny", "oda"].includes(obs?.source);
+  return obs?.channel === "online" || ["meny", "oda", "mathem"].includes(obs?.source);
 }
 
 // Kildemerkingen følger prisens eget grunnlag. Den norske siden kalles alltid
@@ -15,6 +15,7 @@ export function sourceLabelFor(obs, country) {
       ? "Dokumentert butikkpris"
       : "Butikkens tilbudsside (referanse)";
   if (country === "NO") return "Norsk referansepris";
+  if (isOnlinePrice(obs)) return "Svensk nettpris";
   if (obs.source === "primat") return "Svensk kjede-/referansepris";
   return KILDE_LABELS[obs.source] || "Referansepris";
 }
