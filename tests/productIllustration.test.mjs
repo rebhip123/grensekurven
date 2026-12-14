@@ -38,9 +38,14 @@ test("every selector type has a local drawing and illustrations are marked discr
   const drawings=readFileSync(new URL("../src/components/GroceryIllustration.jsx",import.meta.url),"utf8");
   const thumb=readFileSync(new URL("../src/components/ProductThumb.jsx",import.meta.url),"utf8");
   const hero=readFileSync(new URL("../src/components/product/ProductHero.jsx",import.meta.url),"utf8");
-  const keys=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
-  assert.equal(keys.length,42);
-  for (const key of keys) assert.ok(drawings.includes("  "+key+": "),key);
+  // Both declarative rules and specialized early returns can select a drawing.
+  // Compare the complete sets rather than an outdated fixed rule count.
+  const rules=[...selector.matchAll(/\["([a-z]+)",\s*\//g)].map(m=>m[1]);
+  const explicit=[...selector.matchAll(/return "([a-z]+)"/g)].map(m=>m[1]);
+  const keys=new Set([...rules,...explicit]);
+  const drawingKeys=new Set([...drawings.matchAll(/^  ([a-z]+): /gm)].map(m=>m[1]));
+  assert.equal(keys.size,47);
+  assert.deepEqual([...drawingKeys].sort(),[...keys].sort());
   // Den lille teksten under bildet er fjernet; igjen står en diskret markering
   // på miniatyren og forklaringen på produktsiden.
   assert.doesNotMatch(thumb,/Illustrasjons<wbr\/>bilde/);
@@ -108,7 +113,8 @@ test("additional Nordic sodas reuse the existing image only with beverage eviden
     "Pommac","Champis","Mountain Dew","Schweppes Tonic","Påskmust","Sockerdricka","7 Up Free",
     "Fanta Exotic","Sprite Zero"]) {
     const choice=productImageChoice({name,category:"Drikke"});
-    assert.deepEqual(choice,{kind:"illustration",type:"soda"},name);
+    const expectedType=name === "Fanta Exotic" ? "tropicalsoda" : "soda";
+    assert.deepEqual(choice,{kind:"illustration",type:expectedType},name);
     assert.ok(illustrationImage(choice.type),name);
   }
   assert.equal(illustrationFor({name:"Trocadero",category:"other"}),null);

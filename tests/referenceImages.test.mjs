@@ -117,7 +117,15 @@ test("Gyllenhammars own photo is restricted to reviewed ordinary 1 kg oats, not 
  assert.equal(p.image_url,"");
  assert.equal(ref.credit,"Eget innsendt produktfoto");
  assert.deepEqual(compactPhotoSides({product:{id:"no"}},{product:p}),[{product:p}]);
- for(const patch of [{id:"6add044aa1bbb99de4fbcebd",brand:"GYLLENHAMARS",quantity:500,package_label:"500 g",barcode:"7310130007453"},{brand:"ICA"},{name:"Havregryn Eko"},{barcode:"7310130007453"},{quantity:500},{variant_description:"Ekologiska"},{image_url:"https://example.org/new.jpg"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ // The reviewed 500 g variant now has a different, generic licensed reference.
+ const organic=referenceImageFor({...p,...{id:"6add044aa1bbb99de4fbcebd",brand:"GYLLENHAMARS",quantity:500,package_label:"500 g",barcode:"7310130007453"}});
+ assert.ok(organic,"reviewed 500 g variant has a generic reference");
+ assert.notEqual(organic.url,ref.url,"never reuse the 1 kg branded photo");
+ assert.notEqual(organic.exactPackage,true);
+ assert.equal(organic.sourceLabel,"Wikimedia Commons");
+ assert.equal(organic.license,"CC BY-SA 4.0");
+ assert.equal(referenceImageFor({...p,...{id:"6add044aa1bbb99de4fbcebd",brand:"GYLLENHAMARS",quantity:500,package_label:"500 g",barcode:"7310130007453"},image_url:"https://example.org/organic.jpg"}),null);
+ for(const patch of [{brand:"ICA"},{name:"Havregryn Eko"},{barcode:"7310130007453"},{quantity:500},{variant_description:"Ekologiska"},{image_url:"https://example.org/new.jpg"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{country:"NO"}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
  const image=readFileSync(new URL("../public/illustrations/gyllenhammars-havregryn.webp",import.meta.url));
  assert.equal(image.subarray(0,4).toString(),"RIFF");
  assert.equal(image.subarray(8,12).toString(),"WEBP");
