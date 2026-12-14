@@ -25,10 +25,10 @@ export default function PriceFeedback({prices}) {
     }catch {setMessage("Kunne ikke sende rapporten. Prøv igjen senere.");}
     finally {lock.current=false;setBusy(false);}
   }
-  return <details className="mt-3 rounded-xl border border-[#E5E0D5] bg-white px-3 py-1">
-    <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-700">Meld fra om feil pris</summary>
-    {!isAuthenticated ? <p className="pb-3 text-sm text-slate-600"><Link to="/login" className="font-semibold text-[#165D39] underline">Logg inn</Link> for å sende en rapport. Du kan fortsatt se priser uten konto.</p> :
-    <form onSubmit={send} className="space-y-2 pb-3 text-sm">
+  return <details className="mt-1">
+    <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded px-1 text-xs font-medium text-slate-600 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] [&::-webkit-details-marker]:hidden" aria-label="Feil pris? Åpne rapportskjema">Feil pris?</summary>
+    {!isAuthenticated ? <p className="rounded-xl border border-[#E5E0D5] bg-white p-3 text-sm text-slate-600"><Link to="/login" className="font-semibold text-[#165D39] underline">Logg inn</Link> for å melde fra.</p> :
+    <form onSubmit={send} className="space-y-2 rounded-xl border border-[#E5E0D5] bg-white p-3 text-sm">
       <label className="block">Prispost
         <select disabled={busy} value={observation?.id||""} onChange={e=>{setSelected(e.target.value);setMessage("");}} className="mt-1 block min-h-[44px] w-full rounded-lg border p-2">
           {available.map(o=><option key={o.id} value={o.id}>{o.store_name||"Butikk"} · {o.currency} {o.price} ({o.price_basis==="bundle"?"flerkjøp":o.price_basis==="unit"?"enhetspris":o.price_basis==="package"?"pakkepris":"ukjent prisgrunnlag"})</option>)}
