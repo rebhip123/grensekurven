@@ -1,4 +1,4 @@
-import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pricing.js";
+import { campaignStatus, freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pricing.js";
 
 // Separate reviewed similar-use comparisons, not exact matches or ordinary rankings.
 // NO identity and observation IDs were reported by the owner after approved creation.
@@ -31,14 +31,32 @@ function readRow(r,products,observations,now){
  p.sold_by_weight!==weight||p.is_variant_group!==variant||p.source!==source||p.source_product_id!==sourceId||p.source_url!==url||p.variant_description!==desc||
  p.is_demo||p.is_sample||p.package_uncertain||!empty(p.barcode)||(country==="NO"&&p.dedup_key!=="oda:"+sourceId)||
  (country==="NO"&&!weight?p.pack_count!==1:!empty(p.pack_count)))return null;
- const active=observations.filter(o=>o.product_id===id&&o.store_id===store&&o.price_type===type&&o.is_current===true&&!o.is_demo&&!o.is_sample);
+ // The reviewed Gouda/Edamer products recur in weekly store offers.
+ // An expired row may still have is_current=true; it must not suppress the
+ // new week's single documented offer. Other ambiguous rows still fail closed.
+ const rollingCheese=country==="SE"&&name==="Gouda/Edamer"&&source==="store_offers";
+ const active=observations.filter(o=>o.product_id===id&&o.store_id===store&&o.price_type===type&&o.is_current===true&&!o.is_demo&&!o.is_sample&&
+ (!rollingCheese||campaignStatus(o,now)!=="expired"));
  if(active.length!==1)return null;
  const o=active[0];
- if(o.id!==oid||o.store_name!==storeName||o.store_country!==country||o.source!==source||o.source_url!==url||
+ const exact=o.id===oid&&o.price===price&&o.valid_until===until;
+ if(rollingCheese&&!exact){
+  // Reuse the verified product/store identity; accept new price/date only
+  // with a matching structured source record and unchanged purchase terms.
+  let raw;
+  try{raw=typeof o.raw==="string"?JSON.parse(o.raw):o.raw;}catch{return null;}
+  if(!raw||raw.name!==name||raw.description!==desc||raw.url!==url||
+   raw.valid_until!==o.valid_until||typeof o.valid_until!=="string"||
+   !/^\d{4}-\d{2}-\d{2}$/.test(o.valid_until)||
+   !Number.isFinite(Date.parse(o.valid_until))||
+   typeof o.price!=="number"||!Number.isFinite(o.price)||o.price<=0||
+   campaignStatus(o,now)!=="active")return null;
+ }else if(!rollingCheese&&(o.id!==oid||o.price!==price))return null;
+ if(!o.id||o.store_name!==storeName||o.store_country!==country||o.source!==source||o.source_url!==url||
  o.channel!==(country==="NO"?"online":"store")||o.location_verified!==(country==="SE")||
- o.currency!==(country==="NO"?"NOK":"SEK")||o.price!==price||o.price_basis!==basis||
+ o.currency!==(country==="NO"?"NOK":"SEK")||o.price_basis!==basis||
  o.unit_price_unit!=="kg"||o.membership_required!==false||o.deposit_extra!==false||Number(o.min_packages??1)!==1||
- !empty(o.valid_from)||(until===null?!empty(o.valid_until):o.valid_until!==until)||
+ !empty(o.valid_from)||(!rollingCheese&&(until===null?!empty(o.valid_until):o.valid_until!==until))||
  (max===null?!empty(o.max_packages):o.max_packages!==max)||(conditions===null?!empty(o.conditions):o.conditions!==conditions)||
  !Number.isFinite(Date.parse(o.confirmed_at))||Date.parse(o.confirmed_at)<Date.parse("2026-12-11T00:00:00Z")||
  Date.parse(o.confirmed_at)>new Date(now).getTime()||freshnessStatus(o,new Date(now).getTime()).key!=="fresh")return null;
