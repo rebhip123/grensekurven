@@ -6,7 +6,7 @@ import csv
 import json
 import re
 from collections import Counter
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,6 +17,23 @@ SOURCES = {
     "mathem": ("SE", "SEK", {"mathem.se", "www.mathem.se"}, "permission_unverified"),
 }
 PRIORITY = re.compile(r"kjøttdeig|nötfärs|kyllingfil|kycklingfil|bacon|jarlsberg|norvegia|gräddost|gouda|kaffe|coffee|espresso|pepsi|coca.cola|monster", re.I)
+
+def group(product):
+    text = product["name"] + " " + product["brand"]
+    if re.search(r"pizza|lasagn|suppe|soppa|godis|godteri|sjokolade|choklad", product["name"], re.I):
+        return "other"
+    for label, pattern in (
+        ("mince", r"kjøttdeig|nötfärs|karbonadedeig"),
+        ("chicken", r"kyllingfil|kycklingfil"),
+        ("bacon", r"bacon"),
+        ("cheese", r"jarlsberg|norvegia|gräddost|gouda|mozzarella|brie|cheddar|färskost|fetaost|\bost\b"),
+        ("cola", r"pepsi|coca.cola"),
+        ("energy", r"monster|red bull"),
+        ("coffee", r"kaffe|coffee|espresso"),
+    ):
+        if re.search(pattern, text, re.I):
+            return label
+    return "other"
 
 def read_csv(path):
     with open(path, encoding="utf-8-sig", newline="") as f:
@@ -94,7 +111,7 @@ def audit(products, observations, matches, today):
             "source":o["source"],"source_url":o["source_url"],"store_id":o["store_id"],"currency":currency,
             "previous_price":o["price"],"confirmed_at":o["confirmed_at"],"age_days":age,
             "approved_pair":p["id"] in approved,"priority":bool(PRIORITY.search(p["name"]+" "+p["brand"])),
-            "status":permission,"automatic_fetch":False,
+            "status":permission,"automatic_fetch":False,"group":group(p),
         })
     # 15 unique existing products per country. Prefer priority products already
     # in approved pairs, then oldest observations. No new product creation.
@@ -103,11 +120,15 @@ def audit(products, observations, matches, today):
         seen = set()
         candidates = sorted((x for x in eligible if x["country"] == country),
             key=lambda x:(not (x["priority"] and x["approved_pair"]),not x["approved_pair"],not x["priority"],-x["age_days"],x["product_id"],x["observation_id"]))
-        for x in candidates:
-            if x["product_id"] in seen:
-                continue
-            seen.add(x["product_id"])
-            selected.append(x)
+        group_order = ("mince","chicken","bacon","cheese","cola","coffee","energy","other")
+        for _ in range(4):
+            for label in group_order:
+                x = next((x for x in candidates if x["group"] == label and x["product_id"] not in seen), None)
+                if x is not None:
+                    seen.add(x["product_id"])
+                    selected.append(x)
+                if len(seen) == 15:
+                    break
             if len(seen) == 15:
                 break
     return {"as_of":today.isoformat(),"mode":"read_only","production_writes":0,"network_requests":0,
