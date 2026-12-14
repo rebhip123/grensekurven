@@ -3,6 +3,16 @@ import { reviewedKgGroup } from "./reviewedKgGroup.js";
 // Reviewed exact snapshots in Products_export (20).csv, 2026-12-10.
 // These are existing catalogue IDs, not new records or approved exact pairs.
 const rows={
+ // Reviewed from Products_export (29).csv, 14 December 2026.
+ lasagne:[
+  ["6ade5d04eea9ca7edf2a697a","NO","Lasagneplater","Eldorado",500,"g","7035620041624","Kjøp Lasagneplater. 500g Eldorado hos MENY - 33,90 kr | MENY","1","Vanlige lasagneplater"],
+  ["6ade5d04eea9ca7edf2a6973","NO","Lasagne Gul","Barilla",500,"g","8076809523738","Kjøp Lasagne Gul. 500g Barilla hos MENY - 46,90 kr | MENY","1","Vanlige lasagneplater"],
+  ["6b1c7a6579aa55ae358a8b2e","SE","Lasagneplattor","Barilla",500,"g","","Lasagneplattor 500 g, Barilla","1","Vanlige lasagneplater"],
+ ],
+ basilSauce:[
+  ["6b12f9ae38054a59bfaad906","NO","Pastasaus basilikum","Barilla",400,"g","","Basilico pastasaus, 400 g","1","Tomat og basilikum"],
+  ["6add044aa1bbb99de4fbced4","SE","Pastasås Basilika","Barilla",400,"g","8076809513739","","","Tomat og basilikum"],
+ ],
  // 15 existing identities, Products_export (29).csv, 14 Dec 2026.
  brie:[
   ["6ae3416c92f7b4d0f7cffa59","NO","Brie","Dovre ysteri",150,"g","7038010020698","Kjøp Brie. 150g Dovre Ysteri hos MENY - 49,90 kr | MENY","1","Brie"],
@@ -64,6 +74,9 @@ const rows={
   ["6ade5f5d0dd372777cb21edd","NO","Costa Rica Tres","Jacobs utvalgte",200,"g","7040913336936","Kjøp Costa Rica Tres. Rios Filtermalt 200g Jacobs hos MENY - 105,00 kr | MENY","1","Filtermalt · brenningsgrad ikke oppgitt"],
  ],
  feta:[
+  ["6b1d4abb34e6dbd6f7a6d0fd","NO","Fetaost","REMA 1000",200,"g","","Gresk fetaost av pasteurisert sauemelk og geitemelk, 200 g. Fett 23 g per 100 g. Produsert i Hellas.","1","Gresk feta · 23 g fett per 100 g"],
+  ["6b1d4abc82fe0cbb0eba19d3","SE","Fetaost Original 23%","Fontana",150,"g","","Grekisk fetaost av pastöriserad får- och getmjölk, 150 g. Fett 23 g per 100 g. Tillverkad i Grekland.","1","Gresk feta · 23 g fett per 100 g"],
+  ["6b1d4abba5474cc1b121b723","SE","Fetaost 25%","Garant",150,"g","","Grekisk fetaost av pastöriserad får- och getmjölk, 150 g. Namnet anger 25 % fett i torrsubstansen, næringsdeklarasjonen oppgir 23 g fett per 100 g. Tillverkad i Grekland.","1","Gresk feta · 23 g fett per 100 g"],
   ["6ae3416c92f7b4d0f7cffa5a","NO","Fetaost Gresk","Jacobs utvalgte",150,"g","7035620059087","Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY","1","Gresk feta · PDO ifølge varebeskrivelsen"],
   ["6add8d7bacf929552cd7f154","SE","Fetaost","Olympus",100,"g","5202178005060","","","Feta · fettinnhold ikke oppgitt"],
   ["6add04183bc06e0c9aca4f33","SE","Fetaost","Kassos",100,"g","5202277806131","","","Feta · fettinnhold ikke oppgitt"],
@@ -91,6 +104,8 @@ const MOZZARELLA_SOURCE={
  "6b1c20e6e3ffa2eec376ca7e":["mathem","69744","https://www.mathem.se/se/products/69744-delivida-mozzarella-riven-ost/"],
 };
 export const PANTRY_GROUPS=[
+ {"key":"lasagne","title":"Lasagneplater","imageName":"Lasagneplater","category":"Tørrvarer","aliases":["lasagne","lasagneplattor","pasta"],"note":"Vanlige tørkede lasagneplater fra ulike produsenter."},
+ {"key":"basilSauce","title":"Pastasaus – tomat og basilikum","imageName":"Pastasaus","category":"Tørrvarer","aliases":["basilico","basilika","basilikum","pastasås","barilla"],"note":"Tomatbasert pastasaus med basilikum. Kjøttsaus og andre smaker holdes utenfor."},
  {"key":"brie","title":"Brie","imageName":"Brie","category":"Meieri","aliases":["ost","vitmögelost","dovre","garant","président"],"note":"Vanlig brie fra ulike produsenter. Fettinnhold og pakningsstørrelse kan variere."},
  {"key":"spaghetti","title":"Spaghetti","imageName":"Spaghetti","category":"Tørrvarer","aliases":["pasta","spagetti","barilla","first price","sopps"],"note":"Vanlig tørket spaghetti. Fersk, glutenfri og fullkorn holdes utenfor."},
  {"key":"wholegrainSpaghetti","title":"Fullkornsspaghetti","imageName":"Spaghetti","category":"Tørrvarer","aliases":["pasta","spaghetti","fullkorn","barilla"],"note":"Fullkornsspaghetti, sammenlignet per kg."},
