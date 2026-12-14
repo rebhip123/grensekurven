@@ -14,10 +14,10 @@ export async function submitGroceryPriceFeedback({user, body, reports, observati
   if (!user?.id || !validId(user.id)) return fail(401,"Logg inn for å melde fra.");
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       Object.keys(body).length !== 2 || !validId(body.observation_id) ||
-      !Object.hasOwn(FEEDBACK_REASONS,body.reason))
+      typeof body.reason !== "string" || !Object.hasOwn(FEEDBACK_REASONS,body.reason))
     return fail(400,"Velg en pris og årsak.");
   const page=await reports.filter({reporter_id:user.id},{sort:"-created_date",limit:6});
-  if (!Array.isArray(page?.items) || page.items.length>6 ||
+  if (!Array.isArray(page?.items) || page.items.length>6 || (page.next_cursor && page.items.length<5) ||
       page.items.some(r=>r.reporter_id!==user.id || !Number.isFinite(Date.parse(r.created_date))))
     return fail(503,"Rapportkontrollen er utilgjengelig.");
   const recent=page.items.filter(r=>Date.parse(r.created_date)>now-86400000);
