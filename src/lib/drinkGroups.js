@@ -4,6 +4,7 @@ import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pr
 // caffeine-free and flavoured cola, ambiguous counts, and bundle-only rows
 // are deliberately not assigned to a single-flavour group.
 const rows={
+ pepsiLime:[["6b1d66ca79b4b2d3fc2a08e2","NO","Pepsi Max Lime","Pepsi","1.5","l","","Sukkerfri cola med limesmak, 1,5 l. Ingredienser: kullsyreholdig vann, fargestoff (karamell E150d), syrer (fosforsyre, sitronsyre), aromaer (inkludert naturlig limearoma med andre naturlige aromaer, koffein), søtstoffer (aspartam, acesulfam K), surhetsregulerende middel (natriumsitrat). Pant 3 kr. Tappet av Ringnes AS i Norge.","1"],["6b1d66ca377408103180ddd2","SE","Pepsi Max Lime","Pepsi","1.5","l","","Sukkerfri cola med limesmak, 1,5 l. Ingredienser: kolsyrat vatten, färgämne (E150d), aromer (koffein, naturlig citron- och limearom med andra naturliga aromer), syror (citronsyra, fosforsyra), sötningsmedel (aspartam, acesulfam K), surhetsregulerande medel (natriumcitrater). Pant 3 kr. Tillverkad av Carlsberg Sverige AB i Sverige.","1"]],
  tonicZero:[["6b171cb0e717a1a288447814","NO","Schweppes Tonic Zero","Schweppes","1","l","","1 l, Schweppes – sukkerfri tonic med kinin","1"],["6b17178c80b9185499566f34","SE","Schweppes Indian Tonic Zero","Schweppes","1.5","l","","Sockerfri tonic med kinin, 1,5 l flaske","1"]],
  monsterOriginal:[["6b1336dddc1eefa8470fb089","NO","Monster Energy","Monster","0.5","l","","","1"],["6b17077191d9941196faf017","SE","Monster Energy","Monster","0.5","l","","Energidryck Green, 500 ml – Mathem","1"]],
  monsterWhite:[["6b1336e0cbf9dd2f7dad6885","NO","Monster Ultra White","Monster","2","l","","","4"],["6b1336dff161886384397076","NO","Monster Ultra White","Monster","0.5","l","","","1"],["6b17077191d9941196faf018","SE","Monster Ultra White","Monster","2","l","","Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem","4"],["6b17077191d9941196faf016","SE","Monster Ultra White","Monster","0.5","l","","Energidryck Ultra Zero, 500 ml – Mathem","1"]],
@@ -60,6 +61,7 @@ export const DRINK_IDS=Object.values(rows).flat().map(r=>r[0]);
 // https://www.mattilsynet.no/tilbakekallinger/tilbakekalling-av-monster-med-innhold-av-stoffet-l-karnitin-l-tartrat
 export const HELD_DRINK_GROUPS=Object.freeze(["monsterOriginal","monsterWhite"]);
 export const DRINK_GROUPS=[
+ {key:"pepsiLime",title:"Pepsi Max Lime – flasker",imageName:"Pepsi Max Lime",category:"Drikke",aliases:["pepsi","lime","brus","cola"]},
  {key:"pepsi",title:"Pepsi Max",imageName:"Pepsi Max",category:"Drikke"},
  {key:"original",title:"Coca-Cola Original",imageName:"Coca-Cola Original",category:"Drikke"},
  {key:"zero",title:"Coca-Cola Zero",imageName:"Coca-Cola Zero",category:"Drikke"},
@@ -112,6 +114,8 @@ export function reviewedDrink(key,p){
 }
 // Exact, already reviewed source notes, not purchase requirements.
 const notes=[
+ ["6b1d66cbd84c6cc9612d81f8","6b1d66ca79b4b2d3fc2a08e2","6adcd4d57ea641c2daf52b2c","oda","2026-12-12T15:22:49.373Z",40.5,"NOK","https://oda.com/no/products/28391-pepsi-pepsi-max-lime/","Pant 3,00 kr kommer i tillegg.",3],
+ ["6b1d66cbe840b2badf13fb62","6b1d66ca377408103180ddd2","6b12c90ced0dfd03307d522e","mathem","2026-12-12T15:22:49.373Z",17.95,"SEK","https://www.mathem.se/se/products/4788-pepsi-pepsi-max-lime/","Pant 3,00 kr kommer i tillegg. Mathem merker prisen som prismatch; én flaske kan kjøpes uten medlemskap eller mengdekrav.",3],
  ["6b171cb02cd3fd248ccfcc24","6b171cb0e717a1a288447814","6adcd4d57ea641c2daf52b2c","oda","2026-12-07T20:53:04.010Z",44.5,"NOK","https://oda.com/no/products/25361-schweppes-tonic-zero/","Nettpris hos Oda. Pant 3,00 NOK kommer i tillegg. Lokal lagerstatus er ikke verifisert.",3],
  ["6b17178c93cb62e51fac6012","6b17178c80b9185499566f34","6b12c90ced0dfd03307d522e","mathem","2026-12-07T20:31:06.856Z",26.5,"SEK","https://www.mathem.se/se/products/64129-schweppes-indian-tonic-zero/","Pant 3,00 SEK per enhet – kommer i tillegg",3],
  ["6b1707716b1e6097c1e8363f","6b17077191d9941196faf017","6b12c90ced0dfd03307d522e","mathem","2026-12-07T19:22:25.316Z",21.5,"SEK","https://www.mathem.se/se/products/5171-monster-energy-energidryck-green/","Pant 2,00 SEK per burk – kommer i tillegg",2],
