@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DRINK_IDS, DRINK_GROUPS, HELD_DRINK_GROUPS, reviewedDrink, drinkGroup } from "../src/lib/drinkGroups.js";
+import { DRINK_IDS, DRINK_GROUPS, DRINK_DISPLAY_GROUPS, HELD_DRINK_GROUPS, reviewedDrink, reviewedContainer, drinkGroup } from "../src/lib/drinkGroups.js";
 const now=new Date("2026-12-10T20:00:00Z"), rate={rate:95.81,rate_date:"2026-12-07"};
 const no={id:"6b1301cd2a5d16d0b3f89c34",country:"NO",name:"Pepsi Max 4 x 1,5 l",brand:"Pepsi",quantity:6,unit:"l",pack_count:1};
 const se={id:"6b163df272ae8f61a58947e6",country:"SE",name:"Pepsi Max",brand:"",quantity:12,unit:"l",variant_description:"8x1,5 liter"};
@@ -132,4 +132,36 @@ test("held energy drink groups cannot appear in public group definitions",()=>{
  assert.equal(DRINK_GROUPS.length,6);assert.deepEqual(HELD_DRINK_GROUPS,["monsterOriginal","monsterWhite"]);
  assert.ok(DRINK_GROUPS.every(g=>!HELD_DRINK_GROUPS.includes(g.key)));
  assert.equal(DRINK_IDS.length,49);
+});
+
+test("display separates reviewed cans and bottles without deleting legacy identities",()=>{
+ for(const key of ["pepsi","original","zero"]){
+  assert.ok(DRINK_DISPLAY_GROUPS.some(g=>g.key===key+"-cans"));
+  assert.ok(DRINK_DISPLAY_GROUPS.some(g=>g.key===key+"-bottles"));
+  assert.ok(!DRINK_DISPLAY_GROUPS.some(g=>g.key===key));
+ }
+ assert.ok(DRINK_DISPLAY_GROUPS.every(g=>!HELD_DRINK_GROUPS.includes(g.key)));
+ assert.equal(reviewedContainer("pepsi",no),"bottles");
+ assert.equal(reviewedContainer("pepsi",se),"bottles");
+ assert.equal(reviewedContainer("pepsi",{...se,quantity:6}),null);
+});
+test("cheaper Norwegian can cannot win bottle comparison",()=>{
+ const can={id:"6ae1829f5510754a93d43049",country:"NO",name:"Pepsi Max",brand:"Pepsi",quantity:3.3,unit:"l",barcode:"7044614876173",pack_count:10,variant_description:"Kjøp Pepsi Max. 0,33lx10 boks hos MENY - 109,00 kr | MENY"};
+ assert.equal(reviewedContainer("pepsi",can),"cans");
+ const observations=[noObs,seObs,obs(can,10)];
+ const bottles=drinkGroup("pepsi-bottles",[no,se,can],observations,rate,now);
+ assert.equal(bottles.no.product.id,no.id);
+ assert.equal(bottles.se.product.id,se.id);
+ assert.equal(bottles.alternatives.NO.length,1);
+ const cans=drinkGroup("pepsi-cans",[no,se,can],observations,rate,now);
+ assert.equal(cans.no.product.id,can.id);
+ assert.equal(cans.se,null);
+ assert.equal(cans.percent,null);
+});
+test("unknown Swedish packaging cannot silently win a split group",()=>{
+ const unknown={id:"6add04310d48451d913300ad",country:"SE",name:"Coca-Cola Zero",brand:"COCA-COLA ZERO",quantity:1000,unit:"ml",barcode:"5000112689839"};
+ assert.ok(reviewedDrink("zero",unknown));
+ assert.equal(reviewedContainer("zero",unknown),null);
+ for(const key of ["zero-bottles","zero-cans"])
+  assert.equal(drinkGroup(key,[unknown],[obs(unknown,1)],rate,now).se,null);
 });
