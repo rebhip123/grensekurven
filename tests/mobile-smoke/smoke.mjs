@@ -343,4 +343,36 @@ try{
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-failure.png",fullPage:true}).catch(()=>{});
   throw error;
  }finally{await guestContext.close()}
+ // Real browser offline reload, isolated from the fixture and all external sites.
+ const offlineContext=await browser.newContext({viewport:{width:320,height:844},isMobile:true,hasTouch:true,serviceWorkers:"allow"});
+ await offlineContext.route("**/*",route=>route.request().url().startsWith(root+"/")?route.continue():route.abort());
+ const offlinePage=await offlineContext.newPage();
+ const offlineErrors=[];offlinePage.on("pageerror",err=>offlineErrors.push(err.message));
+ try{
+  await offlinePage.goto(root+"/offline/index.html");
+  const rows=[{id:"one",list_id:"local-guest-list",product_id:"coffee-no",quantity:2,checked:false,personal_no_price:50},{id:"two",list_id:"local-guest-list",product_id:"custom:manual",custom_name:"Brød",quantity:1,checked:false}];
+  await offlinePage.evaluate(rows=>{
+   localStorage.setItem("grensekurven-guest-list-v1",JSON.stringify(rows));
+   localStorage.setItem("grensekurven-guest-product-names-v1",JSON.stringify([["coffee-no","Espresso Roast"]]));
+   localStorage.setItem("grensekurven-ci-fixture-items",JSON.stringify([{id:"private",custom_name:"PRIVATE_ACCOUNT_ROW"}]));
+  },rows);
+  await offlinePage.reload();
+  await offlinePage.getByText("Klar til bruk uten nett. Bokmerk denne siden.",{exact:true}).waitFor();
+  await offlinePage.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+  await offlineContext.setOffline(true);
+  await offlinePage.reload();
+  await offlinePage.getByRole("checkbox",{name:"Handlet Espresso Roast"}).check();
+  await offlinePage.getByRole("checkbox",{name:"Handlet Brød"}).waitFor();
+  assert.equal(await offlinePage.getByText("1 av 2 handlet",{exact:true}).count(),1);
+  assert.equal(await offlinePage.getByText("PRIVATE_ACCOUNT_ROW").count(),0);
+  await offlinePage.reload();
+  assert.equal(await offlinePage.getByRole("checkbox",{name:"Handlet Espresso Roast"}).isChecked(),true);
+  assert.deepEqual(await offlinePage.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1"))),rows.map((r,i)=>i===0?{...r,checked:true}:r));
+  await offlinePage.getByRole("checkbox",{name:"Skjul handlet"}).check();
+  assert.equal(await offlinePage.getByRole("checkbox",{name:"Handlet Espresso Roast"}).count(),0);
+  assert.deepEqual(offlineErrors,[]);
+  const bounds=await offlinePage.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
+  assert.ok(bounds.scroll<=bounds.client+1,"offline horizontal overflow");
+  await offlinePage.screenshot({path:"mobile-smoke-results/320-offline-guest.png",fullPage:true});
+ }finally{await offlineContext.close()}
 }finally{await browser.close()}
