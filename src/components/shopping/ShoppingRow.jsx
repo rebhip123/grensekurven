@@ -1,3 +1,4 @@
+import ReferenceCredit from "@/components/ReferenceCredit";
 import { compactNokText } from "@/lib/compactPriceDisplay";
 import { Trash2 } from "lucide-react";
 import { referenceImageFor } from "@/lib/referenceImages";
@@ -49,7 +50,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </div>
         <ShoppingRowDiff diff={view.diff} />
         {view.memberNote && <p className="mt-2 break-words text-[13px] text-amber-800">{view.memberNote}</p>}
-        {reference && <p className="mt-2 break-words text-xs text-slate-600">Referansebilde: {reference.label} · <a href={reference.source} target="_blank" rel="noreferrer noopener" className="underline">Open Food Facts</a> · {reference.credit} · <a href={reference.licenseUrl} target="_blank" rel="noreferrer noopener" className="underline">{reference.license}</a></p>}
+        {reference && <p className="mt-2 break-words text-xs text-slate-600">Referansebilde: {reference.label} · <ReferenceCredit reference={reference} /></p>}
         {ownPrice}
         </details>
       </div>
