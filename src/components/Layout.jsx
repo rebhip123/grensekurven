@@ -33,7 +33,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-[#F9F7F2]">
-      <main className="mx-auto max-w-2xl pb-24">
+      <main className="mx-auto max-w-2xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {/* Innlogget bruker: kontomeny øverst til høyre. Lukket viser den bare
             Konto-knappen; gjester ser den ikke i det hele tatt. */}
         {isAuthenticated && (
@@ -66,7 +66,7 @@ export default function Layout() {
           )}
         </p>
       </main>
-      <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5E0D5] bg-white/95 backdrop-blur">
+      <nav aria-label="Hovedmeny" className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5E0D5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div
           className="mx-auto max-w-2xl grid grid-cols-4"
           style={{
@@ -79,10 +79,10 @@ export default function Layout() {
               to={path}
               end={path === "/"}
               className={({ isActive }) =>
-                "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors " +
+                "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] " +
                 (isActive
-                  ? "text-[#165D39]"
-                  : "text-slate-400 hover:text-slate-600")
+                  ? "bg-[#EAF0DC] font-bold text-[#165D39]"
+                  : "font-medium text-slate-600 hover:text-slate-900")
               }
             >
               <Icon size={22} strokeWidth={1.6} />
