@@ -1,6 +1,7 @@
 import ProductThumb from "@/components/ProductThumb";
 import AddToListButton from "@/components/home/AddToListButton";
 import { quickAddProduct } from "@/lib/mobileCards";
+import { compactOfferConditions } from "@/lib/offersView";
 
 // Ett tilbudskort. All tekst og merking kommer ferdig vurdert fra offersView –
 // her bestemmes bare oppsettet: 64 px bilde eller kategoriikon, navn, pakning,
@@ -8,6 +9,7 @@ import { quickAddProduct } from "@/lib/mobileCards";
 export default function OfferRow({ view, product, obs, onClick, onAdded }) {
   if (!view) return null;
   const details = [view.packageLabel, view.storeLabel].filter(Boolean);
+  const conditions = compactOfferConditions(view.conditions);
   const quick = quickAddProduct({ product, display: obs });
   return (
     <div className="flex items-center gap-1 rounded-xl border border-[#E5E0D5] bg-white pr-1">
@@ -35,9 +37,9 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
           )}
           {view.expiry.dateText}
         </p>
-        {view.conditions.length > 0 && (
+        {conditions.length > 0 && (
           <p className="mt-1 break-words text-[13px] font-medium leading-snug text-slate-600">
-            {view.conditions.join(" · ")}
+            {conditions.join(" · ")}
           </p>
         )}
 
