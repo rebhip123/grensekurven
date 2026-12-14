@@ -73,9 +73,28 @@ def coverage(rows, today, catalogue=None):
             continue
         stat["last_7_days"] += 1
         code = gtin(row.get("product_code"))
-        if (row.get("type") != "PRODUCT" or not code or row.get("currency") != COUNTRIES[c]
-            or row.get("price_is_discounted") is not False or row.get("price_per") != "UNIT"
-            or not valid_price(row.get("price")) or not row.get("location_id") or not row.get("proof_id")):
+        # A null price_per is allowed by the upstream schema but is not
+        # proof of a package price. Count it separately, never approve it.
+        gates = {
+            "not_product": row.get("type") != "PRODUCT",
+            "invalid_gtin": not code,
+            "wrong_currency": row.get("currency") != COUNTRIES[c],
+            "discount_or_unknown": row.get("price_is_discounted") is not False,
+            "invalid_price": not valid_price(row.get("price")),
+            "missing_location": not row.get("location_id"),
+            "missing_proof": not row.get("proof_id"),
+        }
+        for reason, failed in gates.items():
+            if failed:
+                stat["excluded_"+reason] += 1
+        if any(gates.values()):
+            continue
+        basis = row.get("price_per")
+        if basis is None or basis == "":
+            stat["fresh_unknown_basis_review_only"] += 1
+            continue
+        if basis != "UNIT":
+            stat["excluded_nonunit_basis"] += 1
             continue
         stat["fresh_regular_unit_candidates"] += 1
         products[c].add(code)
@@ -88,6 +107,8 @@ def coverage(rows, today, catalogue=None):
     for c in COUNTRIES:
         report[c] = {k: counts[c][k] for k in ("all_observations","last_30_days","last_7_days","fresh_regular_unit_candidates","border_name_candidates","invalid_or_future_date","missing_or_duplicate_id")}
         report[c].update(unique_fresh_gtins=len(products[c]), unique_fresh_locations=len(stores[c]))
+        report[c]["fresh_unknown_basis_review_only"] = counts[c]["fresh_unknown_basis_review_only"]
+        report[c]["exclusion_reasons_nonexclusive"] = {k.removeprefix("excluded_"):v for k,v in counts[c].items() if k.startswith("excluded_")}
         if catalogue is not None:
             report[c]["exact_catalogue_gtins"] = len(matched[c])
             report[c]["catalogue_gtins"] = len(catalogue.get(c,set()))
