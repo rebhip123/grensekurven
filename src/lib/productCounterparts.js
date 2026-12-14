@@ -13,7 +13,8 @@ export function rankProductCounterparts({ product, obs = [], others = [], otherO
     : desiredAmount;
   const options = [];
   for (const match of matches) {
-    if (match.status !== "approved") continue;
+    // A legacy demo edge may be approved but must never drive a real price comparison.
+    if (match.status !== "approved" || match.match_method === "demo") continue;
     if ((ownIsNo ? match.no_product_id : match.se_product_id) !== product.id) continue;
     const otherId = ownIsNo ? match.se_product_id : match.no_product_id;
     const other = byId.get(otherId);
@@ -61,7 +62,7 @@ export function rankProductCounterparts({ product, obs = [], others = [], otherO
 export function indexApprovedMatches(matches) {
   const indexed = Object.create(null);
   for (const match of matches || []) {
-    if (match.status !== "approved" || !match.no_product_id || !match.se_product_id) continue;
+    if (match.status !== "approved" || match.match_method === "demo" || !match.no_product_id || !match.se_product_id) continue;
     (indexed[match.no_product_id] ||= []).push(match);
     (indexed[match.se_product_id] ||= []).push(match);
   }

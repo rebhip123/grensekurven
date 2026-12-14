@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { campaignStatus, isUsablePrice, priceInfo, reservePrice } from "../src/lib/pricing.js";
 import {
   OFFERS_MAX,
   OFFERS_PER_STORE,
@@ -451,4 +452,47 @@ test("standalone offers show kg/l prices only for documented fixed packs", () =>
     assert.equal(offerCardView(obs(patch), pack, RATE, NOW).unitPriceLine, null);
   }
   assert.equal(offerCardView(obs(), { ...pack, quantity: 0 }, RATE, NOW).unitPriceLine, null);
+});
+
+test("expired offers marked current in December export cannot appear in weekly offers",()=>{
+ // Synthetic rows reproduce the 62 date/type/source combinations counted
+ // in the 14 December 2026 read-only export; no production rows copied.
+ const date=new Date("2026-12-14T09:00:00Z");
+ const groups=[
+ ["2026-12-06","member","store_offers",3],
+ ["2026-12-06","multiprice","store_offers",5],
+ ["2026-12-06","offer","store_offers",25],
+ ["2026-12-12","multiprice","mathem",3],
+ ["2026-12-12","offer","oda",2],
+ ["2026-12-13","member","store_offers",2],
+ ["2026-12-13","multiprice","store_offers",3],
+ ["2026-12-13","offer","oda",1],
+ ["2026-12-13","offer","store_offers",18],
+ ];
+ const rows=groups.flatMap(([valid_until,price_type,source,count])=>Array.from({length:count},()=>Object.freeze(obs({valid_until,price_type,source,confirmed_at:"2026-12-14T08:00:00Z",membership_required:price_type==="member",min_packages:price_type==="multiprice"?2:1}))));
+ assert.equal(rows.length,62);
+ for(const row of rows){
+  assert.equal(campaignStatus(row,date),"expired");
+  assert.equal(isUsablePrice(row,date.getTime()),false);
+  assert.equal(row.is_current,true);
+ }
+ assert.equal(selectOffers({observations:rows,now:date}).total,0);
+ const current=obs({valid_until:"2026-12-14",confirmed_at:"2026-12-14T08:00:00Z"});
+ assert.equal(selectOffers({observations:[...rows,current],now:date}).total,1);
+});
+test("expired but recently confirmed prices cannot win product or basket price selection",()=>{
+ const now=Date.now();
+ const expiredDate=new Date(now-2*86400000).toISOString();
+ const freshTime=new Date(now-60000).toISOString();
+ const current=obs({price:80,price_type:"regular",source:"mathem",valid_until:null,confirmed_at:freshTime});
+ for(const type of ["offer","member","multiprice"]){
+  const expired=Object.freeze(obs({price:1,price_type:type,valid_until:expiredDate,confirmed_at:freshTime,membership_required:type==="member",min_packages:type==="multiprice"?2:1}));
+  for(const packages of [1,2,4]){
+   assert.equal(priceInfo([expired],"SE",{packages}).obs,null);
+   assert.equal(priceInfo([expired],"SE",{packages}).preview,null);
+   assert.equal(priceInfo([expired,current],"SE",{packages}).obs.id,current.id);
+  }
+  assert.equal(reservePrice([expired],"SE"),null);
+  assert.equal(expired.is_current,true);
+ }
 });

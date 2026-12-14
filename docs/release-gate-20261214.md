@@ -14,3 +14,9 @@ Scope: draft PR #50 based on draft PR #45. Do not merge or deploy without explic
 - [ ] Review actual PR diff and branch dependency/order. No direct merge of the stacked image PR into production. Obtain explicit user approval for each production merge/deployment.
 
 No production database connection or backup has been verified by this change. The fixture SDK is copied into the disposable CI checkout only. Previous mobile smoke PR #46 remains untouched.
+
+## Follow-up review: 14 December 2026
+- Candidate a31206806bee375766413d4ee6ef38318b7c1e69 passed 767 automated tests and the production build (49255909463), and isolated browser smoke at 320/375/390 px (49255909424). New changes require fresh results.
+- Read-only exports contain 62 expired rows still marked current (55 products). Shared price policy checks campaign dates independently of the active flag. New synthetic regression fixtures reproduce the export's nine date/type/source groups; no production data is committed.
+- The reviewed banana/plantain edge has match_method=demo despite approved status. The draft now excludes demo edges from shared counterpart ranking and indexing, consistent with front page rules. No database row changed.
+- CI is isolated; real Base44 test versus production app IDs and restore remain unverified.
