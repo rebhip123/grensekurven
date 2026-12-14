@@ -10,9 +10,9 @@ const dark={...se,id:"6b17310bfd48f4950a991bce",name:"Bryggkaffe Kharisma",varia
 const fetaNO={id:"6ae3416c92f7b4d0f7cffa5a",country:"NO",name:"Fetaost Gresk",brand:"Jacobs utvalgte",quantity:150,unit:"g",barcode:"7035620059087",pack_count:1,variant_description:"Kjøp Fetaost Gresk. Pdo 150g Jacobs Utvalgte hos MENY - 65,50 kr | MENY"};
 const fetaSE={id:"6add8d7bacf929552cd7f154",country:"SE",name:"Fetaost",brand:"Olympus",quantity:100,unit:"g",barcode:"5202178005060"};
 const obs=(p,price,patch={})=>({id:p.id+"-obs",product_id:p.id,store_id:"store-"+p.country,store_country:p.country,currency:p.country==="NO"?"NOK":"SEK",price,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:"2026-12-07T22:20:02.753Z",...patch});
-test("twenty-eight pantry identities are unique, separate from meat, and roast is visible",()=>{
- assert.equal(PANTRY_IDS.length,28);
- assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,54);
+test("forty-three pantry identities are unique, separate from meat, and roast is visible",()=>{
+ assert.equal(PANTRY_IDS.length,43);
+ assert.equal(new Set([...PANTRY_IDS,...MEAT_IDS]).size,69);
  assert.match(reviewedPantry("coffee",dark).detail,/Mørkbrent/);
  for(const patch of [{name:"Kaffekapslar"},{name:"Kaffebönor"},{quantity:500},{is_variant_group:true},{variant_description:"450 g, hela bönor"}])assert.equal(reviewedPantry("coffee",{...se,...patch}),null);
  assert.equal(reviewedPantry("coffee",fetaSE),null);
@@ -128,4 +128,35 @@ test("imported Delivida mozzarella compares reviewed 500 g products and excludes
  for(const patch of [{name:"Mozzarella i lake"},{name:"Pizzaost 4 oster"},{quantity:250},{package_label:"250 g"},{source_product_id:"other"},{source_url:"https://example.invalid"},{dedup_key:"other"},{source:"manual"},{id:"other"},{is_variant_group:true},{is_demo:true}])assert.equal(reviewedPantry("mozzarella",{...s,...patch}),null);
  assert.equal(reviewedPantry("mozzarella",{...s,id:"6adedeba2012d3943144a03d"}),null);
  assert.equal(pantryGroup("mozzarella",[n,s],[noObs,{...seObs,membership_required:true}],rate,clock).se,null);
+});
+
+const newClock=new Date("2026-12-14T16:00:00Z");
+const newRate={rate:95.1,rate_date:"2026-12-11"};
+const newObs=(p,price,patch={})=>obs(p,price,{confirmed_at:"2026-12-12T15:00:00Z",channel:"online",...patch});
+test("Brie compares different brands and sizes on kg basis",()=>{
+ const n={id:"6ae3416c92f7b4d0f7cffa59",country:"NO",name:"Brie",brand:"Dovre ysteri",quantity:150,unit:"g",barcode:"7038010020698",variant_description:"Kjøp Brie. 150g Dovre Ysteri hos MENY - 49,90 kr | MENY",pack_count:1};
+ const s={id:"6b1d426bb55eb9e11b978ffb",country:"SE",name:"Brie Vitmögelost 30%",brand:"Garant",quantity:500,unit:"g",variant_description:"Fransk brie, 30 % fett, tillverkad i Frankrike. Ingredienser: pastöriserad mjölk, pastöriserad grädde, salt, syrningskultur, mikrobiellt ystenzym."};
+ const g=pantryGroup("brie",[n,s],[newObs(n,49.9),newObs(s,58.5)],newRate,newClock);
+ assert.equal(g.se.kg,117);assert.ok(Math.abs(g.no.kg-49.9/.15)<1e-8);
+ assert.equal(g.percent,67);
+ assert.equal(reviewedPantry("brie",{...s,name:"Camembert"}),null);
+ assert.equal(pantryGroup("brie",[n,s],[newObs(n,49.9),newObs(s,1,{membership_required:true})],newRate,newClock).se,null);
+});
+test("Spaghetti compares lowest eligible Norwegian reference instead of expensive brand",()=>{
+ const n={id:"6ade5d04eea9ca7edf2a6979",country:"NO",name:"Spaghetti",brand:"First price",quantity:1,unit:"kg",barcode:"7311041013519",pack_count:1,variant_description:"Kjøp Spaghetti. 1kg First Price hos MENY - 19,90 kr | MENY"};
+ const expensive={...n,id:"6ade5d04eea9ca7edf2a6978",brand:"Barilla",barcode:"8076800105056",variant_description:"Kjøp Spaghetti. 1kg Barilla hos MENY - 34,90 kr | MENY"};
+ const s={id:"6b1d4abcfbc0bf426bfb9737",country:"SE",name:"Spaghetti",brand:"Barilla",quantity:1800,unit:"g",pack_count:1,variant_description:"Barilla Spaghetti n.5, durumvetepasta i storpack 1,8 kg. Tillverkad i Italien."};
+ const g=pantryGroup("spaghetti",[n,expensive,s],[newObs(n,19.9),newObs(expensive,30.5),newObs(s,30.5)],newRate,newClock);
+ assert.equal(g.no.product.id,n.id);assert.ok(Math.abs(g.se.kg-30.5/1.8)<1e-8);
+ assert.equal(g.percent,19);
+ for(const variant of ["Fersk","Glutenfri","Fullkorn"])
+  assert.equal(reviewedPantry("spaghetti",{...s,name:"Spaghetti "+variant}),null);
+});
+test("Fullkorn and peanut butter textures remain distinct",()=>{
+ const whole={id:"6b1c7a6579aa55ae358a8b2d",country:"SE",name:"Spaghetti Fullkorn",brand:"Barilla",quantity:1000,unit:"g",pack_count:1,variant_description:"Spaghetti Fullkorn 1000 g, Barilla"};
+ const smooth={id:"6adcd49ad03ba28fbf3783f8",country:"SE",name:"Jordnötssmör Creamy",brand:"Skippy",quantity:340,unit:"g",barcode:"0037600160421"};
+ const crunchy={id:"6b1d4abb6cf6c0cda9e49ded",country:"SE",name:"Jordnötssmör Crunchy",brand:"Skippy",quantity:340,unit:"g",pack_count:1,variant_description:"Skippy Jordnötssmör Crunchy, 340 g. Jordnötter 91 %, socker, rapsolja, bomullsfröolja, salt. Tillverkad i Nederländerna."};
+ assert.ok(reviewedPantry("wholegrainSpaghetti",whole));assert.equal(reviewedPantry("spaghetti",whole),null);
+ assert.ok(reviewedPantry("peanutSmooth",smooth));assert.ok(reviewedPantry("peanutCrunchy",crunchy));
+ assert.equal(reviewedPantry("peanutCrunchy",smooth),null);assert.equal(reviewedPantry("peanutSmooth",crunchy),null);
 });
