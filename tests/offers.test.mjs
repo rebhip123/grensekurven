@@ -126,3 +126,28 @@ test("source failures preserve previous data and report errors; expired offers a
   assert.equal(old.summary.products_fetched, 0);
   assert.equal(old.summary.sources[0].expired, 1);
 });
+
+test("preserves Norwegian pk household limits and multi-flavour offer groups", () => {
+  const result = parseSwedishOffers(page([
+    offerCard({name:"Kaffe",description:"Testmerke, filtermalt, ulike smaker, 450 g",badge:"Maks 6 pk pr husholdning"}),
+    offerCard({name:"Sild i glass",description:"Testmerke, 250 g, flere smaker, 3 for",price:49.95}),
+    offerCard({name:"Pepsi Max",description:"24 x 0,33 liter, 2 for",price:199.95}),
+  ]),source,load,now);
+  assert.equal(result.offers[0].max_packages,6);
+  assert.equal(result.offers[0].is_variant_group,true);
+  assert.equal(result.offers[1].is_variant_group,true);
+  assert.equal(result.offers[1].min_packages,3);
+  assert.equal(result.offers[2].max_packages,null);
+  assert.equal(result.offers[2].min_packages,2);
+});
+test("unknown or contradictory purchase limits skip the card",()=>{
+  const result=parseSwedishOffers(page([
+    offerCard({badge:"Maks 6 ukjent"}),
+    offerCard({badge:"Maks 6 pk",description:"Testmerke, 500 g, maks 2 stk"}),
+    offerCard({badge:"Maks 2 stk",description:"Testmerke, 500 g, 3 for"}),
+    offerCard({badge:"Maks 0 pk"}),
+    offerCard(),
+  ]),source,load,now);
+  assert.equal(result.offers.length,1);
+  assert.equal(result.warnings.length,4);
+});
