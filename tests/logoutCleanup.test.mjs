@@ -86,13 +86,13 @@ test("vellykket innlogging rydder ikke gjesteutkastet", () => {
   assert.doesNotMatch(successPath, /clearPrivateSessionData|clearProductDrafts/);
 });
 
-test("utkastet lagres før gjesten sendes til innlogging", () => {
-  const guestBranch = detail.slice(
-    detail.indexOf("if (!(await base44.auth.isAuthenticated()))"),
-    detail.indexOf("const me = await base44.auth.me()"),
-  );
-  assert.match(guestBranch, /saveProductDraft\(id, \{ qty, personalPrice \}\)/);
-  assert.match(guestBranch, /redirectToLogin/);
+test("gjesten lagrer lokalt, mens kontoen bruker egne private data", () => {
+  const add = detail.slice(detail.indexOf("const addToList = async"), detail.indexOf("// Prisfeltene"));
+  assert.match(add, /const authenticated = await base44\.auth\.isAuthenticated\(\)/);
+  assert.match(add, /authenticated \? await base44\.auth\.me\(\) : \{ id: GUEST_USER \}/);
+  assert.match(add, /authenticated \? base44\.entities : guestEntities\(base44\.entities\)/);
+  assert.match(add, /await addProductToList\(entities,/);
+  assert.doesNotMatch(add, /redirectToLogin/);
   assert.match(detail, /takeProductDraft\(id\)/);
 });
 

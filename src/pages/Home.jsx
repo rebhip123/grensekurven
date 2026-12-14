@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
@@ -18,6 +20,14 @@ const PIG_URL =
   "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 export default function Home() {
+  const { user, isAuthenticated, authChecked, authError } = useAuth();
+  const userId = isAuthenticated ? user?.id : GUEST_USER;
+  const sessionReady = authChecked && !authError && Boolean(userId);
+  // A changed account gets a new view, with no previous account summary.
+  return <HomeBody key={isAuthenticated ? "account:" + userId : "guest"} userId={userId} guest={!isAuthenticated} sessionReady={sessionReady} />;
+}
+
+function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
@@ -118,21 +128,25 @@ export default function Home() {
     const run = ++summaryRun.current;
     const current = () => summaryRun.current === run;
     try {
-      const me = await base44.auth.me();
+      if (!sessionReady) throw Error("Uavklart økt");
       const { summary, raw } = await loadListSummary(
-        base44.entities,
-        me.id,
+        guest ? guestEntities(base44.entities) : base44.entities,
+        userId,
       );
       if (!current()) return;
       listRaw.current = raw;
       setListSummary(summary);
     } catch {
-      if (current()) setListSummary({ count: null });
+      if (current()) {
+        listRaw.current = null;
+        setListSummary({ count: null });
+      }
     }
-  }, []);
+  }, [guest, userId, sessionReady]);
 
   useEffect(() => {
     refreshListSummary();
+    return () => { summaryRun.current += 1; };
   }, [refreshListSummary]);
 
   // Blir fanen aktiv igjen, vurderes de samme råvarene på nytt. Har en pris

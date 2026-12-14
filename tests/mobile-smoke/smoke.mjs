@@ -157,7 +157,7 @@ try{
  }
  // Independently test a first-time guest, without touching authenticated fixture storage.
  const guestContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,serviceWorkers:"block"});
- await guestContext.addInitScript(()=>sessionStorage.setItem("grensekurven-ci-guest","1"));
+ await guestContext.addInitScript(()=>{if(sessionStorage.getItem("grensekurven-ci-guest")===null)sessionStorage.setItem("grensekurven-ci-guest","1");});
  await guestContext.route("**/*",route=>route.request().url().startsWith(root+"/")?route.continue():route.abort());
  const guestPage=await guestContext.newPage();
  const guestErrors=[];
@@ -182,7 +182,10 @@ try{
   assert.equal(new URL(guestPage.url()).pathname,"/produkt/coffee-no");
   await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).click();
   await guestPage.getByRole("button",{name:"Lagt til",exact:true}).waitFor();
-  await guestPage.getByRole("link",{name:"Handleliste",exact:true}).click();
+  await guestPage.goto(root+"/");
+  const guestSummary=guestPage.getByTestId("home-list-summary");
+  await guestSummary.getByText("1 vare i listen",{exact:true}).waitFor();
+  await guestSummary.click();
   await guestPage.waitForURL("**/handleliste");
   const guestCheck=guestPage.getByRole("checkbox",{name:/Handlet Espresso Roast/});
   await guestCheck.waitFor();
@@ -193,7 +196,27 @@ try{
   assert.equal(await guestCheck.isChecked(),true);
   await guestPage.getByRole("button",{name:"Flere pakker"}).click();
   await guestPage.waitForFunction(()=>{const row=JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0];return row?.quantity===2&&row.checked===false});
+  // Simulate a checked authenticated session in the same browser. No guest
+  // data may be imported or shown in the private account automatically.
+  const beforeSwitch=await guestPage.evaluate(()=>localStorage.getItem("grensekurven-guest-list-v1"));
+  await guestPage.evaluate(()=>sessionStorage.setItem("grensekurven-ci-guest","0"));
+  await guestPage.reload();
+  await guestPage.getByText("Listen er tom",{exact:true}).waitFor();
+  assert.equal(await guestPage.evaluate(()=>localStorage.getItem("grensekurven-guest-list-v1")),beforeSwitch);
+  await guestPage.evaluate(()=>sessionStorage.setItem("grensekurven-ci-guest","1"));
+  await guestPage.reload();
+  await guestCheck.waitFor();
+  assert.equal(await guestPage.evaluate(()=>localStorage.getItem("grensekurven-guest-list-v1")),beforeSwitch);
   await guestPage.getByRole("button",{name:/Fjern Espresso Roast/}).click();
+  await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]").length===0);
+  // The compact front page button must use the same guest storage.
+  await guestPage.goto(root+"/");
+  const quick=guestPage.getByTestId("home-compact-card").first().getByRole("button",{name:/Legg til 1 pakke/});
+  await quick.click();
+  await guestPage.getByTestId("home-list-summary").getByText("1 vare i listen",{exact:true}).waitFor();
+  await guestPage.getByTestId("home-list-summary").click();
+  await guestPage.getByRole("checkbox",{name:/Handlet /}).waitFor();
+  await guestPage.getByRole("button",{name:/Fjern /}).click();
   await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]").length===0);
   for(const route of ["/admin","/pristest"]){
    await guestPage.goto(root+route);
