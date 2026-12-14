@@ -1,0 +1,31 @@
+// CI-only fixture. This replaces the SDK ONLY in the disposable runner checkout.
+const user = { id: "mobile-fixture-user", role: "user", email: "fixture@example.invalid" };
+const today = new Date().toLocaleDateString("en-CA", {timeZone:"Europe/Oslo"});
+const rate = { id:"fx", currency:"SEK", rate:95.1, rate_date:today, source:"norges-bank" };
+const mk = (id,country,name,quantity,unit,category,brand) => ({id,country,name,quantity,unit,category,brand,package_label:quantity+" "+unit,pack_count:1,source:country==="NO"?"meny":"mathem"});
+const products = [
+ mk("coffee-no","NO","Espresso Roast",10,"stk","Drikke","Starbucks"),
+ mk("coffee-se10","SE","Espresso Roast",10,"stk","Drikke","Starbucks"),
+ mk("coffee-se36","SE","Espresso Roast",36,"stk","Drikke","Starbucks"),
+ mk("oats-no","NO","Havregryn",1000,"g","Tørrvarer","Testmerke"),
+ mk("oats-se","SE","Havregryn",1000,"g","Tørrvarer","Testmerke"),
+ mk("cheese-no","NO","Mozzarella",500,"g","Meieri & egg","Testmerke"),
+ mk("cheese-se","SE","Mozzarella",500,"g","Meieri & egg","Testmerke"),
+];
+const amounts=[63.9,54.42,146.7,30,20,89.9,47.95];
+const prices=products.map((p,i)=>({id:"price-"+p.id,product_id:p.id,store_id:"fixture-"+p.country,store_name:p.country==="SE"?"Mathem":"MENY",store_country:p.country,currency:p.country==="SE"?"SEK":"NOK",source:p.source,channel:"online",location_verified:false,price:amounts[i],price_basis:"package",price_type:"regular",is_current:true,confirmed_at:new Date().toISOString()}));
+const matches=[["coffee-no","coffee-se10"],["coffee-no","coffee-se36"],["oats-no","oats-se"],["cheese-no","cheese-se"]].map(([no_product_id,se_product_id],i)=>({id:"match-"+i,no_product_id,se_product_id,status:"approved",match_method:"manual",confidence:0.95}));
+const staticRows={Products:products,PriceObservations:prices,ProductMatches:matches,ExchangeRates:[rate],ShoppingLists:[{id:"fixture-list",name:"Min handleliste",created_by_id:user.id}]};
+const listKey="grensekurven-ci-fixture-items";
+const rowsFor=name=>name==="ShoppingListItems"?JSON.parse(localStorage.getItem(listKey)||"[]"):(staticRows[name]||[]);
+const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
+const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
+const entities=new Proxy({}, {get(_,name){return {
+ async filter(query,opts={}){const rows=rowsFor(name).filter(row=>accepts(row,query));const start=Number(opts.cursor||0),limit=opts.limit||100;return {items:structuredClone(rows.slice(start,start+limit)),has_more:start+limit<rows.length,next_cursor:start+limit<rows.length?String(start+limit):null}},
+ async list(opts){return this.filter({},opts)},
+ async get(id){const row=rowsFor(name).find(r=>r.id===id);if(!row)throw Error("Fixture product missing: "+id);return structuredClone(row)},
+ async create(fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row={...fields,id:crypto.randomUUID(),created_by_id:user.id};rows.push(row);save(rows);return row},
+ async update(id,fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row=rows.find(r=>r.id===id);if(!row)throw Error("Missing fixture item");Object.assign(row,fields);save(rows);return row},
+ async delete(id){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);save(rowsFor(name).filter(r=>r.id!==id))}
+}}});
+export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",public_settings:{}})},auth:{me:async()=>user,isAuthenticated:async()=>true,redirectToLogin:()=>{throw Error("Unexpected login redirect")}},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};
