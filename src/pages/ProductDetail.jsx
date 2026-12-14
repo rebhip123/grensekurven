@@ -318,7 +318,7 @@ export default function ProductDetail() {
           <div className="grid grid-cols-2 gap-2">
             {[[noView, noPack, noProduct], [seView, sePack, seProduct]].map(([view, pack, item]) => (
               <div key={view.label} className="min-w-0 break-words">
-                <strong>{view.label}</strong>
+                <strong>{view.label}{view.storageLabel ? ` · ${view.storageLabel}` : ""}</strong>
                 <div className="mt-1 flex items-start gap-1.5">
                   <div className="min-w-0">
                     <p className="font-semibold">{item.name}</p>

@@ -5,7 +5,7 @@ export default function PriceSide({ view }) {
   return (
     <div className="min-w-0 rounded-2xl bg-[#F9F7F2] p-3">
       <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
-        {view.label}
+        {view.label}{view.storageLabel ? ` · ${view.storageLabel}` : ""}
       </p>
       {!view.available ? (
         <>
