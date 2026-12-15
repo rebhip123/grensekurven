@@ -32,7 +32,7 @@ const TONE_AMOUNT = {
   none: "text-amber-800",
 };
 
-function Side({ country, view, emphasizeUnit, detailed = false }) {
+function Side({ country, view, emphasizeUnit, detailed = false, compact = false }) {
   if (!view.available)
     return (
       <div className="min-w-0">
@@ -57,7 +57,7 @@ function Side({ country, view, emphasizeUnit, detailed = false }) {
         to={`/produkt/${view.product.id}`}
         className="mt-1 flex items-start gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
       >
-        <ProductThumb product={view.product} size={56} alt={view.name} />
+        {!compact && <ProductThumb product={view.product} size={56} alt={view.name} />}
         <span className="min-w-0"><span className="block break-words text-sm font-semibold leading-snug text-slate-900">
           {view.name}
         </span>
@@ -115,9 +115,16 @@ function Side({ country, view, emphasizeUnit, detailed = false }) {
         </p>
       )}
       {view.alternative && (
-        <p className="mt-0.5 break-words text-sm leading-snug text-amber-800">
-          {view.alternative}
-        </p>
+        compact && view.alternative.length > 100 ? (
+          <details className="mt-1 text-xs text-amber-800">
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Andre tilbud og vilkår</summary>
+            <p className="break-words leading-snug">{view.alternative}</p>
+          </details>
+        ) : (
+          <p className="mt-0.5 break-words text-sm leading-snug text-amber-800">
+            {view.alternative}
+          </p>
+        )
       )}
       {!view.hasRegular && (
         <p className="break-words text-sm font-medium leading-snug text-amber-800">
@@ -222,6 +229,8 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
   return (
     <article className="rounded-2xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
       {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}
+      <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0 flex-1">
       <span
         className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}
       >
@@ -235,6 +244,10 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
           {view.pairText}
         </p>
       )}
+
+      </div>
+      {compact && <CardPhotos no={view.no} se={view.se} />}
+      </div>
 
       {/* Dokumenterte vareforskjeller, så en besparelse ikke leses som lik vare */}
       {view.differences?.length > 0 && (
@@ -287,8 +300,8 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
 
       {/* De to prisene, med riktig bilde eller kategoriikon per vare */}
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
-        <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
+        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} compact={compact} />
+        <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} compact={compact} />
       </div>
 
       {/* Direkte lagring nederst: den svenske varen og den svenske pakningen.

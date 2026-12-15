@@ -218,6 +218,18 @@ function HomeBody({userId, guest, sessionReady}) {
           </div>
         </details>
       </section>
+      {/* Din handleliste – tidlig på forsiden, samme beregning som før */}
+      <section className="mt-3">
+        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+        {listSummary == null ? (
+          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
+            Henter handlelisten …
+          </p>
+        ) : (
+          <HomeListCard summary={listSummary} />
+        )}
+      </section>
+
       <Link to="/tilbud" className="mt-1 flex min-h-[64px] items-center gap-3 rounded-xl bg-[#165D39] px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
         <Tag size={24} className="shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -238,8 +250,7 @@ function HomeBody({userId, guest, sessionReady}) {
           Ukens tilbud <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
         </button>
       </div>
-      <HomeComparisons onListChange={refreshListSummary}>
-      {/* Ukens tilbud – fortsatt tilgjengelig rett etter sammenligningene */}
+      {/* Ukens tilbud – synlig før sammenligningene */}
       <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -374,19 +385,7 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </section>
 
-      </HomeComparisons>
-
-      {/* 6. Din handleliste – samme tall og prisdekning som før */}
-      <section className="mt-6">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
-      </section>
+      <HomeComparisons onListChange={refreshListSummary} />
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk

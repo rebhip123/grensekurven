@@ -64,7 +64,10 @@ export default function ProductRow({ vm, onClick }) {
     >
       {dense ? <CompactPairBody pair={vm.pair} /> : vm.pair ? (
         <>
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex items-start justify-between gap-2">
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-bold text-slate-900">{product.name}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-1">
             <span
               className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[vm.pair.kind] || BADGE.similar}`}
             >
@@ -80,6 +83,14 @@ export default function ProductRow({ vm, onClick }) {
                 Eksempeldata
               </span>
             )}
+              </span>
+            </span>
+            {compactPhotoSides(vm.pair.no, vm.pair.se).map(v => (
+              <span key={v.product.id} data-testid="search-pair-photo" className="flex shrink-0 flex-col items-center">
+                <ProductThumb product={v.product} size={56} alt={v.name || ""} />
+                <span className="text-[10px] text-slate-600">{v.product.country}</span>
+              </span>
+            ))}
           </span>
           {vm.pair.variantText && (
             <span className="mt-1 block break-words text-xs leading-snug text-slate-600">
@@ -87,8 +98,8 @@ export default function ProductRow({ vm, onClick }) {
             </span>
           )}
           <span className="mt-2 grid grid-cols-2 gap-2">
-            <ProductRowSide country="Norge" view={vm.pair.no} />
-            <ProductRowSide country="Sverige" view={vm.pair.se} />
+            <ProductRowSide country="Norge" view={vm.pair.no} showPhoto={false} />
+            <ProductRowSide country="Sverige" view={vm.pair.se} showPhoto={false} />
           </span>
           <PairDiffBox pair={vm.pair} />
           <span className="mt-1 flex items-center justify-end gap-1 text-sm font-semibold text-[#165D39]">Se detaljer <ChevronRight size={15} aria-hidden="true" /></span>

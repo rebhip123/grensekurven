@@ -109,6 +109,13 @@ try{
    const baconCard=page.getByTestId("grocery-group-card").filter({has:page.getByRole("heading",{name:"Baconterninger",exact:true})});
    await baconCard.waitFor();
    await baconCard.getByText("Mangler grunnlag for besparelse",{exact:true}).waitFor();
+   const sortFilter = page.getByText("Sorter og filtrer",{exact:true});
+   await sortFilter.click();
+   await page.getByLabel("Sorter varegrupper").selectOption("name");
+   await page.getByText("Viser: Alle priser · Navn A–Å",{exact:true}).waitFor();
+   await page.getByLabel("Sorter varegrupper").selectOption("saving");
+   await sortFilter.click();
+   await baconCard.waitFor();
    await within("groups");
    await page.goto(root+"/sok?q=Starbucks");
    await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
@@ -125,6 +132,10 @@ try{
    await page.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
    const more=page.getByText("Andre godkjente sammenligninger (1)",{exact:true});
    await more.waitFor();
+   const addBox = await page.getByTestId("product-quick-add").boundingBox();
+   const moreBox = await more.boundingBox();
+   assert.ok(addBox && moreBox && addBox.y + addBox.height <= moreBox.y,
+     "Handleliste skal stå foran valgfrie pakningsdetaljer");
    await more.click();
    await page.getByRole("link",{name:"Åpne denne varen"}).waitFor();
    assert.match(await page.getByRole("link",{name:"Åpne denne varen"}).getAttribute("href"),/coffee-se10$/);

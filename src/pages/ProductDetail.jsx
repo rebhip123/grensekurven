@@ -268,7 +268,7 @@ export default function ProductDetail() {
       />
 
       {/* Norge og Sverige side ved side, med én fremhevet prisforskjell */}
-      <section className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+      <section className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900">Priser</h2>
           {comparison.unit && (
@@ -277,7 +277,7 @@ export default function ProductDetail() {
             </p>
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <PriceSide view={noView} />
           <PriceSide view={seView} />
         </div>
@@ -310,11 +310,9 @@ export default function ProductDetail() {
 
       {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
       <ProductHero product={product} />
-      <div className="mt-2"><FavoriteButton productId={product.id} /></div>
-      <ColaPacks key={product.id} product={product} rate={rate} />
 
       {compact ? (
-        <section className="mt-3 rounded-2xl border bg-white p-3 text-sm">
+        <section className="mt-2 rounded-xl border bg-white p-2.5 text-sm">
           <div className="grid grid-cols-2 gap-2">
             {[[noView, noPack, noProduct], [seView, sePack, seProduct]].map(([view, pack, item]) => (
               <div key={view.label} className="min-w-0 break-words">
@@ -349,7 +347,7 @@ export default function ProductDetail() {
       ) : details}
 
       {/* Antall og legg i handleliste, tidlig */}
-      <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-2.5">
+      <div data-testid="product-quick-add" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 rounded-full border border-[#E5E0D5] px-2 py-1">
             <button
@@ -386,7 +384,7 @@ export default function ProductDetail() {
             {saving ? "Lagrer …" : added ? "Lagt til" : "Legg i handleliste"}
           </button>
         </div>
-        <p className="mt-2 text-sm leading-snug text-slate-600">
+        <p className="mt-1 text-xs leading-snug text-slate-600">
           {product.sold_by_weight
             ? "Antall kg. Endre ønsket mengde i listen."
             : "Antall hele pakker. Kontroller eventuelle flerkjøpskrav."}
@@ -398,7 +396,9 @@ export default function ProductDetail() {
         )}
       </div>
 
+      <ColaPacks key={product.id} product={product} rate={rate} />
       <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
+      <div className="mt-2"><FavoriteButton productId={product.id} /></div>
       <PriceFeedback key={product.id} prices={[seInfo.preview, noInfo.preview]} />
 
       {/* Egen norsk pris, valgfritt felt */}
