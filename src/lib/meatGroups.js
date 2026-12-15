@@ -1,4 +1,5 @@
 import { reviewedKgGroup } from "./reviewedKgGroup.js";
+import { campaignStatus, freshnessStatus } from "../../base44/shared/pricePolicy.js";
 
 // Exact reviewed snapshots from Products_export (20).csv, 10 Dec 2026.
 // Separate store-specific records are preserved. No new products or matches.
@@ -56,6 +57,30 @@ export function reviewedMeat(key,p) {
  variant(p.variant_description)!==variant(r[7])||norm(p.pack_count)!==r[8]) return null;
  return {detail:r[9]||"Kjøttinnhold ikke oppgitt"};
 }
+// Existing, manually reviewed Mathem offer, verified again 15 Dec 2026.
+// Display only; never admitted to the ordinary price comparison, quick-add,
+// or savings ranking. The original control timestamp is not changed.
+const SLICED_OFFER=Object.freeze({
+ id:"6b1d3d6e0b76166fdd00378b",product_id:"6ae576df15f349849f7c656c",
+ store_id:"6b12c90ced0dfd03307d522e",store_name:"Mathem",store_country:"SE",
+ source:"mathem",channel:"online",location_verified:false,currency:"SEK",
+ price:37.95,price_type:"offer",price_basis:"package",min_packages:1,
+ membership_required:false,deposit_extra:false,valid_until:"2026-12-31",
+ confirmed_at:"2026-12-12T12:26:22.367Z",
+ source_url:"https://www.mathem.se/se/products/64338-garant-bacon-skivat-3x140g/",
+ conditions:"Kampanje til 31.12.2026 eller så lenge lageret rekker."
+});
+function slicedOffer(products,observations,now){
+ const items=Object.values(products||{}).filter(p=>p?.id===SLICED_OFFER.product_id);
+ if(items.length!==1||!reviewedMeat("sliced",items[0]))return null;
+ const rows=(observations||[]).filter(o=>o.product_id===SLICED_OFFER.product_id&&o.store_id===SLICED_OFFER.store_id&&o.price_type==="offer"&&o.is_current===true&&!o.is_demo&&!o.is_sample&&campaignStatus(o,now)!=="expired");
+ if(rows.length!==1)return null;
+ const o=rows[0],at=new Date(now).getTime();
+ if(!Object.entries(SLICED_OFFER).every(([k,v])=>o[k]===v)||o.max_packages||o.valid_from||
+ !Number.isFinite(at)||Date.parse(o.confirmed_at)>at||freshnessStatus(o,at).key!=="fresh")return null;
+ return {product:items[0],obs:o,kg:o.price/0.42,packageDisplay:"3 × 140 g (420 g)"};
+}
 export function meatGroup(key,products,observations,rate,now=new Date()){
- return reviewedKgGroup(products,observations,rate,p=>reviewedMeat(key,p),now);
+ const result=reviewedKgGroup(products,observations,rate,p=>reviewedMeat(key,p),now);
+ return key==="sliced"?{...result,conditionalOffer:slicedOffer(products,observations,now)}:result;
 }
