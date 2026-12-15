@@ -24,15 +24,15 @@ export default function StoreOffers(){
   </div>
   <section aria-label={area.name} className="mt-4">
    <h2 className="text-base font-bold text-slate-900">{area.name}</h2>
-   <div className="mt-2 space-y-2">
+   <div className="mt-2 grid grid-cols-2 gap-2">
     {area.stores.map(store=><a key={store.id} href={store.url} target="_blank" rel="noopener noreferrer" data-testid="store-offer-link"
-     className="flex min-h-[68px] items-center gap-3 rounded-xl border border-[#E5E0D5] bg-white p-3 focus-visible:ring-2 focus-visible:ring-[#165D39]">
+     className="flex min-h-[112px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2 text-center focus-visible:ring-2 focus-visible:ring-[#165D39]">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF1E6] text-[#165D39]"><Store size={21} aria-hidden="true"/></span>
-      <span className="min-w-0 flex-1"><span className="block break-words text-sm font-bold text-slate-900">{store.name}</span><span className="block text-xs text-slate-600">{store.kind} · Åpnes i ny fane</span></span>
+      <span className="min-w-0"><span className="block break-words text-sm font-bold text-slate-900">{store.name}</span><span className="mt-1 block break-words text-xs text-slate-600">{store.kind}</span></span>
       <ExternalLink size={17} className="shrink-0 text-[#165D39]" aria-hidden="true"/>
     </a>)}
    </div>
   </section>
-  <p className="mt-4 text-xs leading-relaxed text-slate-600">Butikkene oppdaterer selv tilbud og vilkår. Dette er eksterne lenker, ikke betalt reklame.</p>
+  <p className="mt-4 text-xs leading-relaxed text-slate-600">Butikkene oppdaterer selv tilbud og vilkår. Lenkene åpnes i ny fane. Dette er ikke betalt reklame.</p>
  </div>;
 }
