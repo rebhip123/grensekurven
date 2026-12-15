@@ -41,7 +41,23 @@ const rowsFor=name=>{
 const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
- async filter(query,opts={}){const rows=rowsFor(name).filter(row=>accepts(row,query));
+ async filter(query,opts={}){
+ // Opt-in campaign fixtures: only the home offer query sees these rows.
+ // Other smoke scenarios keep their exact existing catalogue and prices.
+ if(name==="PriceObservations" && query?.store_country==="SE" && query?.price_type?.$in?.includes("offer") && sessionStorage.getItem("grensekurven-ci-offers")==="1"){
+  if(sessionStorage.getItem("grensekurven-ci-offer-fail")==="1"){
+   sessionStorage.removeItem("grensekurven-ci-offer-fail");
+   throw Error("Simulated offer read failure");
+  }
+  const until=offset=>new Date(Date.now()+offset*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Stockholm"});
+  const local=(id,product_id,store_id,store_name,extra={})=>({id,product_id,store_id,store_name,store_country:"SE",currency:"SEK",source:"store_offers",channel:"store",location_verified:true,price:39.95,price_basis:"package",price_type:"offer",min_packages:1,is_current:true,confirmed_at:new Date().toISOString(),valid_until:until(2),...extra});
+  return {items:[
+   local("fixture-offer-oats","oats-se","fixture-nordby","Nordby testbutikk"),
+   local("fixture-offer-cheese","cheese-se","fixture-svinesund","Svinesund testbutikk",{price:99,price_basis:"bundle",price_type:"multiprice",min_packages:3}),
+   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)})
+  ].filter(row=>accepts(row,query)),has_more:false,next_cursor:null};
+ }
+ const rows=rowsFor(name).filter(row=>accepts(row,query));
  // The real loader demands every reviewed ID. These inert placeholders exist
  // only for exact reviewed-ID requests, never catalogue search or price data.
  if(name==="Products" && Array.isArray(query?.id?.$in)){

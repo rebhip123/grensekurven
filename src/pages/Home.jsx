@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag } from "lucide-react";
+import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
+import { loadHomeOffers } from "@/lib/homeOffersData";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
@@ -30,8 +31,11 @@ export default function Home() {
 function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [logoFailed, setLogoFailed] = useState(false);
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
+  const [offerError, setOfferError] = useState(false);
+  const [offerRetry, setOfferRetry] = useState(0);
   // «Vis alle» utvider tilbudsutvalget til alle gyldige tilbud, inkludert
   // medlems- og flerkjøpstilbud.
   const [showAllOffers, setShowAllOffers] = useState(false);
@@ -48,49 +52,25 @@ function HomeBody({userId, guest, sessionReady}) {
   // forsvinner uten ny henting.
   useEffect(() => {
     let cancelled = false;
+    setOfferError(false);
+    setOfferData(null);
     (async () => {
       try {
-        const [ratePage, offerPage] = await Promise.all([
-          base44.entities.ExchangeRates.filter(
-            { currency: "SEK" },
-            { sort: "-rate_date", limit: 1 },
-          ),
-          base44.entities.PriceObservations.filter(
-            {
-              is_current: true,
-              store_country: "SE",
-              price_type: { $in: ["offer", "member", "multiprice"] },
-            },
-            { limit: 400 },
-          ),
-        ]);
+        const data = await loadHomeOffers(base44.entities);
         if (cancelled) return;
-        setRate(ratePage.items?.[0] || null);
-        const observations = offerPage.items || [];
-        const ids = [
-          ...new Set(observations.map((o) => o.product_id).filter(Boolean)),
-        ];
-        const prods = ids.length
-          ? (
-              await base44.entities.Products.filter(
-                { id: { $in: ids } },
-                { limit: 250 },
-              )
-            ).items || []
-          : [];
-        if (cancelled) return;
+        setRate(data.rate);
         setOfferData({
-          observations,
-          productsById: Object.fromEntries(prods.map((p) => [p.id, p])),
+          observations: data.observations,
+          productsById: data.productsById,
         });
       } catch {
-        if (!cancelled) setOfferData({ observations: [], productsById: {} });
+        if (!cancelled) setOfferError(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [offerRetry]);
 
   // Butikkvalget ligger i URL-en, så en retur fra en vare beholder filteret.
   const storeId = readStoreParam(params);
@@ -168,12 +148,19 @@ function HomeBody({userId, guest, sessionReady}) {
     <div className="px-2 pt-2 sm:px-4">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
-        <Image
-          src={PIG_URL}
-          alt="Grensekurven-gris med kr-mynt og strikkelue"
-          className="h-10 w-10 shrink-0"
-          fittingType="fit"
-        />
+        {logoFailed ? (
+          <span data-testid="home-logo-fallback" aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6] text-[#165D39]">
+            <PiggyBank size={27} strokeWidth={1.7} />
+          </span>
+        ) : (
+          <Image
+            src={PIG_URL}
+            alt=""
+            className="h-10 w-10 shrink-0"
+            fittingType="fit"
+            onError={() => setLogoFailed(true)}
+          />
+        )}
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
@@ -264,13 +251,13 @@ function HomeBody({userId, guest, sessionReady}) {
           <div
             role="group"
             aria-label="Filtrer tilbud på butikk"
-            className="mt-3 flex gap-2 overflow-x-auto pb-1"
+            className="mt-2 grid grid-cols-2 gap-2"
           >
             <button
               type="button"
               onClick={() => chooseStore(null)}
               aria-pressed={!offers.selectedStoreId}
-              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+              className={`col-span-2 min-h-[44px] rounded-xl border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
                 offers.selectedStoreId
                   ? "border-[#E5E0D5] bg-white text-slate-700"
                   : "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
@@ -284,7 +271,7 @@ function HomeBody({userId, guest, sessionReady}) {
                 type="button"
                 onClick={() => chooseStore(store.id)}
                 aria-pressed={offers.selectedStoreId === store.id}
-                className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
+                className={`min-h-[56px] min-w-0 break-words rounded-xl border px-2 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
                   offers.selectedStoreId === store.id
                     ? "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
                     : "border-[#E5E0D5] bg-white text-slate-700"
@@ -297,14 +284,21 @@ function HomeBody({userId, guest, sessionReady}) {
         )}
 
         <div className="mt-2 space-y-2">
-          {offers == null && (
+          {offers == null && !offerError && (
             <p className="py-4 text-center text-xs text-slate-400" role="status">
               Henter tilbud …
             </p>
           )}
 
+          {offerError && (
+            <div className="rounded-xl border border-[#E5E0D5] bg-white p-3" role="status">
+              <p className="text-sm text-slate-600">Kunne ikke hente tilbud akkurat nå.</p>
+              <button type="button" onClick={() => setOfferRetry(n => n + 1)} className="mt-1 min-h-[44px] rounded-lg bg-[#EBF1E6] px-3 text-sm font-bold text-[#165D39]">Prøv igjen</button>
+            </div>
+          )}
           {offers && offers.items.length > 0 && (
             <>
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 items-stretch gap-2">
               {(showAllOffers ? offers.items : offers.items.slice(0, 2)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
@@ -317,6 +311,7 @@ function HomeBody({userId, guest, sessionReady}) {
                   }
                 />
               ))}
+              </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`

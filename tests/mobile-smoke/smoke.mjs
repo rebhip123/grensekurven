@@ -20,6 +20,8 @@ try{
   try{
    await page.goto(root+"/");
    await page.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
+   // The external logo is deliberately blocked; the local icon must take over.
+   await page.getByTestId("home-logo-fallback").waitFor();
    await page.getByTestId("home-compact-card").first().waitFor();
    await within("home");
    assert.equal(await page.getByTestId("home-compact-card").count(),2);
@@ -60,6 +62,34 @@ try{
    await page.reload();
    await page.getByRole("heading",{name:"Töcksfors",exact:true}).waitFor();
    assert.equal(await areaButtons.getByRole("button",{name:"Töcksfors",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.evaluate(()=>{
+    sessionStorage.setItem("grensekurven-ci-offers","1");
+    sessionStorage.setItem("grensekurven-ci-offer-fail","1");
+   });
+   await page.goto(root+"/");
+   const offerSection=page.locator("#ukens-tilbud");
+   await offerSection.getByText("Kunne ikke hente tilbud akkurat nå.",{exact:true}).waitFor();
+   assert.equal(await offerSection.getByText(/Ingen gjeldende tilbud/).count(),0);
+   await offerSection.getByRole("button",{name:"Prøv igjen",exact:true}).click();
+   const offerCards=offerSection.locator("article");
+   await offerCards.first().waitFor();
+   assert.equal(await offerCards.count(),2);
+   await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
+   assert.equal(await offerSection.getByText("Espresso Roast",{exact:true}).count(),0);
+   assert.equal(await offerSection.getByRole("button",{name:"Legg til 1 pakke Havregryn i handlelisten"}).count(),1);
+   assert.equal(await offerSection.getByRole("button",{name:"Legg til 1 pakke Mozzarella i handlelisten"}).count(),0);
+   const rects=await offerCards.evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return {x:r.x,y:r.y}}));
+   if(width<340){assert.ok(Math.abs(rects[0].x-rects[1].x)<2);assert.ok(rects[1].y>rects[0].y);}
+   else{assert.ok(rects[1].x>rects[0].x);assert.ok(Math.abs(rects[0].y-rects[1].y)<2);}
+   await within("active-offers");
+   await offerSection.getByRole("button",{name:"Svinesund testbutikk",exact:true}).click();
+   await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-svinesund");
+   assert.equal(await offerCards.count(),1);
+   await page.reload();
+   await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
+   assert.equal(await offerCards.count(),1);
+   assert.equal(await offerSection.getByRole("button",{name:"Svinesund testbutikk",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-offers"));
    await page.goto(root+"/");
    await page.getByTestId("home-compact-card").first().waitFor();
    await page.getByRole("button",{name:"Ukens tilbud",exact:true}).click();
