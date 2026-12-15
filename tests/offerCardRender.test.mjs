@@ -175,7 +175,7 @@ test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkå
     React.createElement(Row, { view: items[0].view, product, obs: observation, onClick() {} }),
   );
   assert.match(markup, /h-10 w-10/);
-  assert.match(markup, /grid-cols-\[40px_minmax\(0,1fr\)_minmax\(0,auto\)\]/);
+  assert.match(markup, /grid-cols-\[40px_minmax\(0,1fr\)_88px\]/);
   assert.equal((markup.match(/<button\b/g) || []).length, 1);
   const text = cardText(markup);
   assert.match(text, /Testost/);
@@ -227,4 +227,21 @@ test("offer reference photos have a clear caption while existing real images are
  assert.match(reference,/Referansebilde:/);
  assert.doesNotMatch(reference,/>Ref\.<\/span>/);
  assert.doesNotMatch(render({...p,image_url:"https://example.invalid/exact.png"}),/data-testid="offer-reference-caption"/);
+});
+
+test("offer price columns reserve the same action space with and without quick-add", async()=>{
+ const Row=await loadOfferRow();
+ const now=new Date();
+ const o=obs({confirmed_at:now.toISOString(),valid_until:new Date(now.getTime()+2*86400000).toISOString().slice(0,10)});
+ const p={id:o.product_id,country:"SE",name:"Testvare",quantity:500,unit:"g",package_label:"500 g"};
+ const render=observation=>renderToStaticMarkup(React.createElement(Row,{view:selectOffers({observations:[observation],productsById:{[p.id]:p},now}).items[0].view,product:p,obs:observation,onClick(){}}));
+ const ordinary=render(o),bundle=render({...o,price_type:"multiprice",price_basis:"bundle",min_packages:3});
+ for(const html of [ordinary,bundle]){
+  assert.match(html,/grid-cols-\[minmax\(0,1fr\)_44px\]/);
+  assert.match(html,/data-testid="offer-price-column"/);
+  assert.doesNotMatch(html,/col-span-2/);
+ }
+ assert.match(ordinary,/data-testid="offer-quick-add"/);
+ assert.doesNotMatch(bundle,/data-testid="offer-quick-add"/);
+ assert.match(cardText(bundle),/Kjøp 3 pakker/);
 });

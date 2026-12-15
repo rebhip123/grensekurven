@@ -11,9 +11,9 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
   const conditions = compactOfferConditions(view.conditions);
   const quick = quickAddProduct({ product, display: obs });
   return (
-    <article data-testid="compact-offer-row" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-xl border border-[#E5E0D5] bg-white p-1">
+    <article data-testid="compact-offer-row" className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px] items-center rounded-xl border border-[#E5E0D5] bg-white p-1">
       <button type="button" onClick={onClick}
-        className={`grid min-h-[72px] w-full min-w-0 grid-cols-[40px_minmax(0,1fr)_minmax(0,auto)] items-start gap-1.5 rounded-lg p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${quick?"":"col-span-2"}`}>
+        className="grid min-h-[72px] w-full min-w-0 grid-cols-[40px_minmax(0,1fr)_88px] items-start gap-1.5 rounded-lg p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] sm:grid-cols-[40px_minmax(0,1fr)_104px]">
         <ProductThumb product={product} alt={view.title} size={40} referenceCaption />
         <div className="min-w-0">
           <p className="break-words text-sm font-bold leading-tight text-slate-900">{view.title}</p>
@@ -23,7 +23,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
           </p>
           {view.expiry.label && <p className="text-xs font-medium text-amber-800">{view.expiry.label}</p>}
         </div>
-        <div className="min-w-0 max-w-[104px] text-right">
+        <div data-testid="offer-price-column" className="min-w-0 text-right">
           <p className="break-words text-sm font-bold leading-tight tabular-nums text-slate-900">{view.priceHeadline}</p>
           {view.nokLine && <p className="mt-0.5 break-words text-xs leading-tight text-slate-600">{view.nokLine}</p>}
           {view.pricePerPackage && <p className="break-words text-xs leading-tight text-slate-600">{view.pricePerPackage}</p>}
@@ -34,7 +34,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
         </p>}
         <span className="sr-only">Se varen</span>
       </button>
-      {quick && <div data-testid="offer-quick-add" className="shrink-0 self-center pr-1"><AddToListButton productId={quick.id} productName={quick.name} onAdded={onAdded} compact iconOnly /></div>}
+      {quick && <div data-testid="offer-quick-add" className="min-w-0 self-center"><AddToListButton productId={quick.id} productName={quick.name} onAdded={onAdded} compact iconOnly /></div>}
     </article>
   );
 }

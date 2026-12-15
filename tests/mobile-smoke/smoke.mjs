@@ -93,6 +93,11 @@ try{
    const rects=await offerCards.evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return {x:r.x,y:r.y}}));
    assert.ok(Math.abs(rects[0].x-rects[1].x)<2);
    assert.ok(rects[1].y>rects[0].y);
+   const prices=await offerSection.getByTestId("offer-price-column").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,scroll:n.scrollWidth,client:n.clientWidth}}));
+   assert.equal(prices.length,2);
+   assert.ok(Math.abs(prices[0].right-prices[1].right)<2,"offer prices align regardless of quick-add");
+   assert.ok(Math.abs(prices[0].left-prices[1].left)<2,"offer columns have consistent width");
+   assert.ok(prices.every(p=>p.scroll<=p.client+1),"offer prices do not overflow");
    await within("active-offers");
    const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
    await shopSelect.selectOption({label:"Svinesund testbutikk"});
