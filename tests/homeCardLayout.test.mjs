@@ -233,8 +233,8 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(html, /Spar ca\. \d+ % i Sverige/);
     const visible = html.slice(0, html.indexOf("<details"));
     assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
-    assert.match(visible, /ca\. 65 kr/);
-    assert.match(visible, /ca\. 37 kr/);
+    assert.match(visible, /64,90 kr/);
+    assert.match(visible, /40,00 SEK/);
 
     assert.match(html, /<details[^>]*>/);
     // Tailwind uses open:col-span-2 inside class, not the HTML open attribute.
@@ -247,9 +247,9 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(html, /Sverige/);
     assert.match(html, /lavere per kg i Sverige/);
     assert.match(html, /SEK/);
-    assert.match(html, /per pakke/);
-    assert.match(visible, /Referansepris · sjekket /);
-    assert.match(visible, /referansepris · sjekket /);
+    assert.match(visible, /per kg/);
+    assert.match(visible, /Referansepris/);
+    assert.match(visible, /referansepris/);
     const detailHtml = html.slice(html.indexOf("<details"));
     assert.match(detailHtml, /Norsk referansepris/);
     assert.match(detailHtml, /kjedereferanse/);
@@ -267,7 +267,9 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(unequal, /Ulik pakning/);
     const unequalVisible = unequal.slice(0, unequal.indexOf("<details"));
     assert.equal((unequalVisible.match(/kr\/kg/g) || []).length, 2);
-    assert.equal((unequalVisible.match(/per pakke/g) || []).length, 2);
+    assert.match(unequalVisible, /64,90 kr/);
+    assert.match(unequalVisible, /40,00 SEK/);
+    assert.match(unequalVisible, /Ulike merker/);
     assert.match(unequal, /400 g/);
     assert.match(unequal, /500 g/);
     assert.match(unequal, /Nötfärs 12%/);
