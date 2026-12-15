@@ -127,7 +127,7 @@ try{
    assert.equal(await storeLinks.count(),3);
    const areaGeometry=await areaButtons.getByRole("button").evaluateAll(nodes=>nodes.map(node=>({y:Math.round(node.getBoundingClientRect().top),h:node.getBoundingClientRect().height,scroll:node.scrollWidth,client:node.clientWidth})));
    assert.equal(new Set(areaGeometry.map(rect=>rect.y)).size,width>=360?2:3);
-   assert.ok(areaGeometry.every(rect=>rect.h>=44&&rect.scroll<=rect.client+1),"area buttons fit and have comfortable touch targets");
+   assert.ok(areaGeometry.every(rect=>rect.h>=44&&rect.scroll<=rect.client+1),"area buttons fit and have comfortable touch targets: "+JSON.stringify(areaGeometry));
    await within("area-offers-nordby");
    await areaButtons.getByRole("button",{name:"Svinesund",exact:true}).click();
    await regionOffers.getByText("3 for 99,00 SEK",{exact:true}).waitFor();

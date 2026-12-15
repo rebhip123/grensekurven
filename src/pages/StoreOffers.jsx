@@ -58,7 +58,7 @@ export default function StoreOffers(){
    <div role="group" aria-label="Handelsområde" className="mt-1.5 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3">
     {[...OFFER_AREAS,{id:ALL_OFFER_AREAS,name:"Alle områder"}].map(item=><button key={item.id} type="button" aria-pressed={selected===item.id}
      onClick={()=>choose(item.id)}
-     className={`min-h-[44px] min-w-0 rounded-xl border px-1 py-1 text-[13px] font-semibold leading-tight focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${selected===item.id?"border-[#165D39] bg-[#165D39] text-white":"border-[#E5E0D5] bg-white text-slate-800"}`}>{item.name}</button>)}
+     className={`min-h-[44px] min-w-0 rounded-xl border px-1 py-1 break-words text-[13px] font-semibold leading-tight min-[360px]:text-xs min-[400px]:text-[13px] focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${selected===item.id?"border-[#165D39] bg-[#165D39] text-white":"border-[#E5E0D5] bg-white text-slate-800"}`}>{item.name}</button>)}
    </div>
   </div>
 
