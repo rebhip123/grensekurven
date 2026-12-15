@@ -286,7 +286,15 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
       alternative: longAlternative, conditions: ["Krever medlemskap"] } } };
     const offerHtml = render(offerCard);
     assert.equal((offerHtml.match(/data-testid="compact-product-photo"/g) || []).length, 1);
+    assert.match(offerHtml, /data-testid="home-special-card"/);
+    const visibleOffer = offerHtml.slice(0, offerHtml.indexOf("<details"));
+    assert.match(visibleOffer, /Krever medlemskap/);
+    assert.doesNotMatch(visibleOffer, /Flerkjøp: 2 pakker for 139 SEK/);
     assert.match(offerHtml, /Andre tilbud og vilkår/);
+    assert.doesNotMatch(offerHtml, /Legg til 1 pakke/);
+    const guided = render(renderCard({ noPrice: 64.9, sePrice: 40, sameProduct: true, noAge: 10 }));
+    assert.match(guided, /data-testid="home-special-card"/);
+    assert.match(guided.slice(0,guided.indexOf("<details")), /Veiledende prisforskjell – ikke bekreftet/);
     assert.match(offerHtml, /Flerkjøp: 2 pakker for 139 SEK/);
     assert.ok(offerHtml.indexOf("Krever medlemskap") < offerHtml.indexOf("<details"));
 
