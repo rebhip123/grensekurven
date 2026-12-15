@@ -216,3 +216,15 @@ test("short offer date preserves year across New Year and unknown date stays exp
  const text=await renderCard({observations:[obs({valid_until:"2027-01-03",confirmed_at:yearEnd.toISOString()})],now:yearEnd});
  assert.match(text,/Til 03\.01\.2027/);
 });
+
+test("offer reference photos have a clear caption while existing real images are unmarked",async()=>{
+ const Row=await loadOfferRow();
+ const p={id:"6adcd49ad03ba28fbf3783eb",country:"SE",name:"Smördeg Fryst",brand:"ICA",quantity:400,unit:"g",package_label:"400 g",barcode:"7318690094562",image_url:""};
+ const observation=obs({product_id:p.id});
+ const render=product=>renderToStaticMarkup(React.createElement(Row,{view:selectOffers({observations:[observation],productsById:{[p.id]:product},rate:RATE,now:NOW}).items[0].view,product,obs:observation,onClick(){}}));
+ const reference=render(p);
+ assert.match(reference,/data-testid="offer-reference-caption"/);
+ assert.match(reference,/Referansebilde:/);
+ assert.doesNotMatch(reference,/>Ref\.<\/span>/);
+ assert.doesNotMatch(render({...p,image_url:"https://example.invalid/exact.png"}),/data-testid="offer-reference-caption"/);
+});

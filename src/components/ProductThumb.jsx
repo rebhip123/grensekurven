@@ -30,6 +30,7 @@ export default function ProductThumb({
   size = 64,
   alt,
   className = "",
+  referenceCaption = false,
 }) {
   const [failedSource, setFailedSource] = useState(null);
   const [failedIllustration, setFailedIllustration] = useState(null);
@@ -46,7 +47,7 @@ export default function ProductThumb({
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;
-  return (
+  const image = (
     <span
       title={referenceLabel || undefined}
       className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
@@ -85,7 +86,7 @@ export default function ProductThumb({
           className="text-[#165D39]"
         />
       )}
-      {showingReference && (
+      {showingReference && !referenceCaption && (
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/95 px-0.5 text-center text-[9px] font-bold leading-tight text-slate-700" aria-hidden="true">
           {size >= 56 ? "Ref.bilde" : "Ref."}
         </span>
@@ -102,4 +103,10 @@ export default function ProductThumb({
       )}
     </span>
   );
+  return referenceCaption && showingReference ? (
+    <span className="flex min-w-0 flex-col items-center gap-0.5">
+      {image}
+      <span data-testid="offer-reference-caption" className="w-full break-words text-center text-[9px] leading-tight text-slate-600">Referanse&shy;bilde</span>
+    </span>
+  ) : image;
 }

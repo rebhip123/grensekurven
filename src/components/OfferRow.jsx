@@ -14,7 +14,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
     <article data-testid="compact-offer-row" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-xl border border-[#E5E0D5] bg-white p-1">
       <button type="button" onClick={onClick}
         className={`grid min-h-[72px] w-full min-w-0 grid-cols-[40px_minmax(0,1fr)_minmax(0,auto)] items-start gap-1.5 rounded-lg p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${quick?"":"col-span-2"}`}>
-        <ProductThumb product={product} alt={view.title} size={40} />
+        <ProductThumb product={product} alt={view.title} size={40} referenceCaption />
         <div className="min-w-0">
           <p className="break-words text-sm font-bold leading-tight text-slate-900">{view.title}</p>
           {view.packageLabel && <p className="mt-0.5 break-words text-xs leading-tight text-slate-600">{view.packageLabel}</p>}
