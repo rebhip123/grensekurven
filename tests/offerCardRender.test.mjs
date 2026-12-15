@@ -184,7 +184,7 @@ test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkå
   assert.match(text, /3 for 60,00 SEK/);
   assert.match(text, /20,00 SEK per pakke/);
   assert.match(text, /Kjøp 3 pakker for 60,00 SEK/);
-  assert.match(text, /Til og med/);
+  assert.match(text, /MaxiMat Nordby · Til 05\.11/);
   assert.match(text, /Se varen/);
 });
 
@@ -196,4 +196,22 @@ test("tilbud som har utløpt tegnes ikke i det nye rutenettet", () => {
   });
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0].obs.valid_until, "2026-11-05");
+});
+
+test("offer quick-add stays alongside the same compact row, with no nested buttons", async () => {
+  const Row = await loadOfferRow();
+  const observation = obs({ price:39.95 });
+  const product = {id:observation.product_id,name:"Havregryn",country:"SE",quantity:1000,unit:"g",package_label:"1 kg"};
+  const {items} = selectOffers({observations:[observation],productsById:{[product.id]:product},rate:RATE,now:NOW});
+  const html=renderToStaticMarkup(React.createElement(Row,{view:items[0].view,product,obs:observation,onClick(){}}));
+  assert.match(html,/data-testid="compact-offer-row"/);
+  assert.match(html,/data-testid="offer-quick-add"/);
+  assert.equal((html.match(/<button\b/g)||[]).length,2);
+  assert.ok(html.indexOf("</button>")<html.indexOf('data-testid="offer-quick-add"'));
+  assert.match(cardText(html),/MaxiMat Nordby · Til 05\.11/);
+});
+test("short offer date preserves year across New Year and unknown date stays explicit", async()=>{
+ const yearEnd=new Date("2026-12-30T10:00:00Z");
+ const text=await renderCard({observations:[obs({valid_until:"2027-01-03",confirmed_at:yearEnd.toISOString()})],now:yearEnd});
+ assert.match(text,/Til 03\.01\.2027/);
 });

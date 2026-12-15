@@ -71,6 +71,7 @@ export function offerExpiry(obs, now = new Date()) {
     status,
     expiresToday,
     label: expiresToday ? "Utløper i dag" : null,
+    shortDateText: endDay ? `Til ${endDay.slice(8, 10)}.${endDay.slice(5, 7)}${endDay.slice(0,4) !== stockholmDate(now).slice(0,4) ? "." + endDay.slice(0,4) : ""}` : null,
     dateText: valid
       ? `Til og med ${fmtDate(value)}`
       : value

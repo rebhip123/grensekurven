@@ -24,7 +24,10 @@ try{
    await page.getByTestId("home-compact-card").first().waitFor();
    await within("home");
    const carousel=page.getByTestId("home-comparison-carousel");
-   assert.equal(await carousel.locator("article").count(),3);
+   assert.equal(await carousel.locator("article").count(),2);
+   assert.equal(await carousel.getByTestId("home-package-saving").count(),2);
+   await carousel.getByRole("link",{name:"Havregryn",exact:true}).waitFor();
+   await carousel.getByRole("link",{name:"Mozzarella",exact:true}).waitFor();
    assert.ok(await carousel.evaluate(el=>el.scrollWidth>el.clientWidth));
    await carousel.evaluate(el=>{el.scrollLeft=el.scrollWidth});
    await carousel.evaluate(el=>{el.scrollLeft=0});
@@ -80,6 +83,9 @@ try{
    const offerCards=offerSection.locator("article");
    await offerCards.first().waitFor();
    assert.equal(await offerCards.count(),2);
+   assert.equal(await offerSection.getByTestId("compact-offer-row").count(),2);
+   assert.equal(await offerSection.getByTestId("offer-store-date").count(),2);
+   assert.equal(await offerSection.getByTestId("offer-quick-add").count(),1);
    await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
    assert.equal(await offerSection.getByText("Espresso Roast",{exact:true}).count(),0);
    assert.equal(await offerSection.getByRole("button",{name:"Legg til 1 pakke Havregryn i handlelisten"}).count(),1);
