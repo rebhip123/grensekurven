@@ -190,18 +190,16 @@ function CompactCard({ card, onListChange }) {
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
+          <span className="sr-only">{view.status.label}: </span>{headline}
+          {unitBasis && <span className="text-xs font-medium"> per {saving.unit}</span>}
+        </p>
       </div>
-      <p data-testid="home-price-difference" className="min-w-0 max-w-[40%] break-words text-right text-sm font-bold leading-tight text-[#165D39]">
-        <span className="sr-only">{view.status.label}: </span>{headline}
-        {unitBasis && <span className="block text-xs font-medium">per {saving.unit}</span>}
-      </p>
       <CardPhotos no={view.no} se={view.se} />
     </div>
-    <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2">
-      <div className="contents">
-        <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
-        <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
-      </div>
+    <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
+      <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
+      <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
     <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 border-t border-[#F1EEE6]">
@@ -231,10 +229,8 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
       <div className="min-w-0 flex-1">
       <h3 className="break-words text-base font-bold leading-tight text-slate-900">{card.title}</h3>
       <span className={compact ? "text-xs text-slate-600" : `inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}>{pair.label}</span>
-      {view.pairText && (
-        <p className="mt-0.5 break-words text-sm leading-snug text-slate-600">
-          {view.pairText}
-        </p>
+      {view.pairText && (!compact || !/^Pakning [^·]+$/.test(view.pairText)) && (
+        <p className="mt-0.5 break-words text-xs leading-snug text-slate-600">{view.pairText}</p>
       )}
 
       </div>
