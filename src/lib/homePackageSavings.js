@@ -1,5 +1,6 @@
 import { toBaseUnit } from "./pricing.js";
 import { reviewedMeatDifference } from "./productDifferences.js";
+import { homeDrinkPairAllowed } from "./homeDrinkComparison.js";
 
 // Rank only an actual Swedish sale package against an integer number of
 // Norwegian packages of equal total quantity. Never change the price guard.
@@ -7,7 +8,7 @@ export function packageSaving(card) {
   if (card?.match?.status !== "approved" || card.match.match_method === "demo" ||
       card.match.is_demo || card.match.is_sample || card.pair?.suitable !== true ||
       card.price?.status !== "confirmed" || !(card.price.saving?.kr > 0)) return null;
-  if (reviewedMeatDifference(card.noSide?.product, card.seSide?.product)) return null;
+  if (reviewedMeatDifference(card.noSide?.product, card.seSide?.product) || !homeDrinkPairAllowed(card.noSide?.product, card.seSide?.product)) return null;
   const sides = [card.noSide, card.seSide];
   const quantities = [];
   for (let i = 0; i < sides.length; i++) {

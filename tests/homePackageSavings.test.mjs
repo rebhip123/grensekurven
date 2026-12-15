@@ -60,3 +60,8 @@ test("reviewed materially different meat pairs never rank as package savings",()
     assert.equal(packageSaving(c),null);
   }
 });
+
+test("whole-quantity promotion refuses known can versus bottle packaging",()=>{
+ const c=card(.33,6.6,22,70);c.noSide.product.variant_description="0,33 l boks";c.seSide.product.variant_description="20 flaskor";
+ assert.equal(packageSaving(c),null);
+});

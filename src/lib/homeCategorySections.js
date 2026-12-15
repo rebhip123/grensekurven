@@ -1,5 +1,6 @@
 import { categoryFor } from "../../base44/shared/catalogPolicy.js";
 import { categoryLabel } from "./comparisonFilters.js";
+import { homeDrinkPairAllowed } from "./homeDrinkComparison.js";
 
 export const HOME_CATEGORY_SECTIONS = [
   { id: "drinks", title: "Drikke og brett" },
@@ -24,7 +25,7 @@ export function categoryHighlights(cards, excluded = []) {
         card.pair?.suitable === false || card.price?.status !== "confirmed" ||
         !Number.isFinite(card.price.saving?.kr) || card.price.saving.kr <= 0 ||
         !card.view?.diffText || !no?.id || !se?.id ||
-        no.country !== "NO" || se.country !== "SE" ||
+        no.country !== "NO" || se.country !== "SE" || !homeDrinkPairAllowed(no,se) ||
         [no, se].some(p => p.is_demo || p.is_sample || p.package_uncertain || p.is_variant_group) ||
         [card.noSide, card.seSide].some(side => !side.primary?.obs ||
           side.primary.obs.is_demo || side.primary.obs.is_sample ||

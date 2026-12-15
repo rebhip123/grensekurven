@@ -5,6 +5,7 @@ import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons"
 import { loadComparisonData } from "@/lib/comparisonData";
 import { rankedPackageCards } from "@/lib/homePackageSavings";
 import { reviewedMeatDifference } from "@/lib/productDifferences";
+import { homeDrinkPairAllowed } from "@/lib/homeDrinkComparison";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
 import HomeCategorySections from "@/components/home/HomeCategorySections";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -23,7 +24,7 @@ export default function HomeComparisons({ onListChange, children }) {
     () =>
       source
         ? buildAllCards(
-            source.matches,
+            source.matches.filter(m => homeDrinkPairAllowed(source.products[m.no_product_id], source.products[m.se_product_id])),
             source.products,
             source.observations,
             source.rate,

@@ -25,6 +25,7 @@ export default function HomeListCard({ summary }) {
     total: items,
   });
 
+  const partial = view.hasBasis && summary.compared < items;
   const cheaperInSweden = view.hasBasis && !view.equal && summary.saving > 0;
   return (
     <Link
@@ -37,12 +38,12 @@ export default function HomeListCard({ summary }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold text-slate-600">Din handleliste · <span>{items} {items === 1 ? "vare" : "varer"} i listen</span></span>
+        {partial && <span className="mt-1 block text-xs font-semibold text-slate-800">Delvis sammenligning · {view.coverage}</span>}
         <span className={`mt-1 block break-words text-xl font-bold leading-tight tabular-nums ${cheaperInSweden ? "text-[#165D39]" : "text-slate-800"}`}>
           {view.headline}
         </span>
-        <span className="mt-1 block break-words text-xs font-medium text-slate-700">
-          {view.coverage}
-        </span>
+        {!partial && <span className="mt-1 block break-words text-xs font-medium text-slate-700">{view.coverage}</span>}
+        {partial && <span className="mt-1 block text-xs font-medium text-slate-700">Beløpet gjelder bare de sammenlignede varene.</span>}
       </span>
       <ArrowRight size={18} className="mt-1 shrink-0 text-slate-400" />
     </Link>
