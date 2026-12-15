@@ -81,13 +81,14 @@ try{
    if(width<340){assert.ok(Math.abs(rects[0].x-rects[1].x)<2);assert.ok(rects[1].y>rects[0].y);}
    else{assert.ok(rects[1].x>rects[0].x);assert.ok(Math.abs(rects[0].y-rects[1].y)<2);}
    await within("active-offers");
-   await offerSection.getByRole("button",{name:"Svinesund testbutikk",exact:true}).click();
+   const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
+   await shopSelect.selectOption({label:"Svinesund testbutikk"});
    await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-svinesund");
    assert.equal(await offerCards.count(),1);
    await page.reload();
    await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
    assert.equal(await offerCards.count(),1);
-   assert.equal(await offerSection.getByRole("button",{name:"Svinesund testbutikk",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.equal(await offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"}).locator("option:checked").textContent(),"Svinesund testbutikk");
    await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-offers"));
    await page.goto(root+"/");
    await page.getByTestId("home-compact-card").first().waitFor();
