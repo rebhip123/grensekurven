@@ -85,9 +85,9 @@ export default function HomeComparisons({ onListChange, children }) {
           className="flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-[#165D39]">Se alle <ArrowRight size={14}/></Link>
       </div>
       <div data-testid="home-comparison-carousel" aria-label="Utvalgte sammenligninger" tabIndex={0}
-        style={{display:"flex", width:"100%", maxWidth:"100%", minWidth:0, overflowX:"auto", contain:"inline-size", scrollSnapType:"x mandatory"}}
+        style={{position:"relative", display:"flex", width:"100%", maxWidth:"100%", minWidth:0, overflowX:"auto", contain:"inline-size layout paint", scrollSnapType:"x mandatory"}}
         className="gap-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        {cards.map(card => <div key={card.match_id} style={{flex:"0 0 85%", maxWidth:340, minWidth:0, scrollSnapAlign:"start"}}>
+        {cards.map(card => <div key={card.match_id} style={{position:"relative", flex:"0 0 85%", maxWidth:340, minWidth:0, scrollSnapAlign:"start"}}>
           {savingLabel(card)}
           <HomeComparisonCard card={card} onListChange={onListChange} compact />
         </div>)}
