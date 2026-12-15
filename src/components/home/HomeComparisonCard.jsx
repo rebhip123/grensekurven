@@ -151,17 +151,19 @@ function simpleCompact(card) {
       !side.conditions.length && !side.alternative && side.unitValue != null);
 }
 
-function CompactSide({ country, view, unitBasis }) {
+function CompactSide({ country, view }) {
+  const unitAmount = /^\s*\//.test(view.amountSuffix || "");
+  const source = (view.compactBasis || view.storeLine || view.sourceLabel || "").replace(/ · sjekket \d{2}\.\d{2}\.?$/, "");
   return <Link to={`/produkt/${view.product.id}`}
     aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
     className="block min-h-[44px] min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-    <span className="block text-xs font-medium text-slate-600">{country}</span>
-    <span className="block break-words text-base font-bold leading-tight text-slate-900">
-      {unitBasis ? compactUnitNok(view.unitValue, view.unit, view.approximated) : compactNokText(view.amountText)}
+    <span className="block break-words text-xs font-medium text-slate-600">{country === "Norge" ? "🇳🇴" : "🇸🇪"} {view.packageLabel}</span>
+    <span className="block break-words text-lg font-bold leading-tight text-slate-900">
+      {view.original || view.amountText}{view.amountSuffix}
     </span>
-    <span className="block break-words text-xs font-medium text-slate-600">{view.packageLabel}</span>
-    <span className="block break-words text-xs text-slate-600">{unitBasis ? (/^\s*\//.test(view.amountSuffix || "") ? null : `${compactNokText(view.amountText)} per pakke`) : compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>
-    <span className="block break-words text-xs text-slate-600">{view.compactBasis || (country === "Norge" ? "Referansepris" : view.storeLine || view.sourceLabel)}</span>
+    {!unitAmount && <span className="block break-words text-xs text-slate-600">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>}
+    {view.original && <span className="block break-words text-xs text-slate-600">{view.amountText}{view.amountSuffix}</span>}
+    <span className="block break-words text-xs text-slate-600">{source}</span>
   </Link>;
 }
 
@@ -180,7 +182,6 @@ function CardPhotos({ no, se }) {
 function CompactCard({ card, onListChange }) {
   const { view, pair } = card;
   const saving = view.saving;
-  const unitBasis = !view.sameAmount || [view.no, view.se].some(side => /^\s*\//.test(side.amountSuffix || ""));
   const pct = Math.abs(saving?.pct);
   const headline = saving?.sameUnitPrice ? "Samme enhetspris"
     : saving?.kr > 0 && pct > 0 ? `Spar ca. ${pct} % i Sverige`
@@ -194,23 +195,24 @@ function CompactCard({ card, onListChange }) {
           <span className="sr-only">{view.status.label}: </span>{headline}
           {!saving?.sameUnitPrice && saving?.unit && <span className="text-xs font-medium"> per {saving.unit}</span>}
         </p>
+        {saving?.kr > 0 && !saving.sameUnitPrice && <p className="text-xs text-slate-600">Ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr lavere per {saving.unit}</p>}
       </div>
       <CardPhotos no={view.no} se={view.se} />
     </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
-      <CompactSide country="Norge" view={view.no} unitBasis={unitBasis} />
-      <CompactSide country="Sverige" view={view.se} unitBasis={unitBasis} />
+      <CompactSide country="Norge" view={view.no} />
+      <CompactSide country="Sverige" view={view.se} />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
     <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 border-t border-[#F1EEE6]">
       <details className="min-w-0 open:col-span-2">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer <span className="ml-2 font-normal text-slate-600">{view.diffText?.split(" · ")[0]}</span></summary>
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Detaljer <span aria-hidden="true" className="ml-1">›</span></summary>
         <p className="break-words text-xs font-semibold">{view.diffText}</p>
         <p className="text-xs text-slate-600">Sammenlignet {view.basis}. Referanse- og nettpriser kan avvike fra butikkpriser.</p>
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
         {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
         <div className="mt-1 space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed />
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact />
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed />
         </div>
       </details>
