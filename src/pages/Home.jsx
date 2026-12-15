@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
+import { Search, ArrowRight, Tag, PiggyBank, ShoppingBasket, ShoppingCart, Fuel } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -11,10 +11,8 @@ import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import HomeListCard from "@/components/home/HomeListCard";
-import CategoryIcon from "@/components/CategoryIcon";
 import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
-import { CATEGORY_LINKS } from "@/lib/categoryLinks";
 
 // Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
 const PIG_URL =
@@ -192,35 +190,9 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </form>
 
-      {/* Direct category links use the existing catalogue filter contract. */}
-      <section aria-label="Varekategorier" className="mt-2" data-testid="home-category-shortcuts">
-        <div className="grid grid-cols-4 gap-1.5">
-          {["meat", "drinks", "dairy", "coffee"].map(id => (
-            <Link key={id} to={`/sok?kategori=${id}`}
-              className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#DCE5D8] bg-[#EBF1E6] p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-              <CategoryIcon category={id} size={22} className="text-[#165D39]" />
-              {{ meat: "Kjøtt", drinks: "Drikke", dairy: "Ost", coffee: "Kaffe" }[id]}
-            </Link>
-          ))}
-        </div>
-        <details className="mt-1">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-center text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-            Flere kategorier
-          </summary>
-          <div className="grid grid-cols-2 gap-2 pb-2">
-            {CATEGORY_LINKS.filter(category => !["meat", "drinks", "dairy", "coffee"].includes(category.id)).map(category => (
-              <Link key={category.id} to={`/sok?kategori=${category.id}`}
-                className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-                <CategoryIcon category={category.id} size={16} className="shrink-0 text-[#165D39]" />
-                {category.name}
-              </Link>
-            ))}
-          </div>
-        </details>
-      </section>
       {/* Din handleliste – tidlig på forsiden, samme beregning som før */}
-      <section className="mt-3">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
+      <section className="mt-2">
+        <h2 className="sr-only">Din handleliste</h2>
         {listSummary == null ? (
           <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
             Henter handlelisten …
@@ -230,26 +202,21 @@ function HomeBody({userId, guest, sessionReady}) {
         )}
       </section>
 
-      <Link to="/tilbud" className="mt-2 flex min-h-[44px] items-center gap-2 rounded-xl bg-[#165D39] px-3 py-1.5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
-        <Tag size={24} className="shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold">Tilbud og kundeaviser</span>
-        </span>
-        <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
-      </Link>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/sammenligninger?visning=grupper" className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Varegrupper <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
-        </Link>
-        <button type="button" onClick={() => {
-          const section = document.getElementById("ukens-tilbud");
-          section?.focus({ preventScroll: true });
-          section?.scrollIntoView({ block: "start" });
-        }} className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-left text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Ukens tilbud <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
-        </button>
-      </div>
-      {/* Ukens tilbud – synlig før sammenligningene */}
+      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-4 gap-1.5">
+        {[
+          {to:"/sok", title:"Matvarer", Icon:ShoppingBasket},
+          {to:"/tilbud", title:"Tilbud", label:"Tilbud og kundeaviser", Icon:Tag},
+          {to:"/handleliste", title:"Handleliste", Icon:ShoppingCart},
+          {to:"/drivstoff", title:"Drivstoff", Icon:Fuel},
+        ].map(({to,title,label,Icon}) => <Link key={to} to={to} aria-label={label || title}
+          className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <Icon size={21} className="text-slate-600" aria-hidden="true"/>{title}
+        </Link>)}
+      </nav>
+
+      <HomeComparisons onListChange={refreshListSummary} />
+
+      {/* Ukens tilbud – etter hovedsammenligningene */}
       <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-2 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -359,8 +326,6 @@ function HomeBody({userId, guest, sessionReady}) {
           )}
         </div>
       </section>
-
-      <HomeComparisons onListChange={refreshListSummary} />
 
       <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
