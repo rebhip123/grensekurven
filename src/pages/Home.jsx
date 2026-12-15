@@ -214,7 +214,7 @@ function HomeBody({userId, guest, sessionReady}) {
         </Link>)}
       </nav>
 
-      <HomeComparisons onListChange={refreshListSummary} />
+      <HomeComparisons onListChange={refreshListSummary}>
 
       {/* Ukens tilbud – etter hovedsammenligningene */}
       <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-2 scroll-mt-4 focus:outline-none">
@@ -251,8 +251,8 @@ function HomeBody({userId, guest, sessionReady}) {
           )}
           {offers && offers.items.length > 0 && (
             <>
-              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 items-stretch gap-2">
-              {(showAllOffers ? offers.items : offers.items.slice(0, 2)).map(({ obs, view, product }) => (
+              <div className="space-y-1.5">
+              {(showAllOffers ? offers.items : offers.items.slice(0, 3)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
                   view={view}
@@ -269,10 +269,10 @@ function HomeBody({userId, guest, sessionReady}) {
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${Math.min(2, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${Math.min(2, offers.shown)} av ${offers.total} gyldige tilbud.`}
+                    ? `Viser ${Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud.`}
               </p>
-              {(offers.hasMore || (!showAllOffers && offers.items.length > 2)) && (
+              {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(true)}
@@ -281,7 +281,7 @@ function HomeBody({userId, guest, sessionReady}) {
                   Se alle {offers.total} tilbud
                 </button>
               )}
-              {offers.expanded && offers.total > 2 && (
+              {offers.expanded && offers.total > 3 && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(false)}
@@ -290,11 +290,7 @@ function HomeBody({userId, guest, sessionReady}) {
                   Vis færre
                 </button>
               )}
-              <p className="text-[10px] leading-relaxed text-slate-500">
-                Beløp i SEK med omtrentlig NOK-verdi. Medlemspriser og flerkjøp
-                vises med vilkårene sine. Svenske kjedepriser uten verifisert
-                sted vises ikke her, kun i Matvarer.
-              </p>
+
             </>
           )}
 
@@ -326,15 +322,19 @@ function HomeBody({userId, guest, sessionReady}) {
           )}
         </div>
       </section>
-
-      <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
+      </HomeComparisons>
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-semibold text-slate-700">Varegrupper <ArrowRight size={14}/></Link>
+      <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-600">Om prisene</summary>
+        <p className="pb-2 text-xs leading-relaxed text-slate-600">
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
         og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
         godkjent og nylig kontrollert varesammenligning. Produktbilder er hentet
         fra Open Food Facts og Open Products Facts under lisensen CC BY-SA 3.0;
-        kreditering står på produktsiden.
-      </p>
+        kreditering står på produktsiden. Norsk pris er en referansepris, ikke nødvendigvis den laveste i Norge. Svenske nettpriser og kjedereferanser kan avvike fra lokale butikkpriser. Mest å spare prioriterer dokumenterte hele pakker med lik totalmengde. Eventuell tilleggspant er ikke med i sparebeløpet. Utløpte og utdaterte priser gir ingen bekreftet besparelse. Medlems- og flerkjøpsvilkår gjelder som oppgitt.
+        </p>
+      </details>
     </div>
   );
 }
