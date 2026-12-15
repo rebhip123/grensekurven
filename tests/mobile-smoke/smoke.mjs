@@ -36,15 +36,13 @@ try{
    await summary.click();
    assert.equal(await extra.evaluate(el=>el.open),false);
    await page.evaluate(()=>window.scrollTo(0,0));
-   const shortcuts=page.getByTestId("home-category-shortcuts");
+   assert.equal(await page.getByTestId("home-category-shortcuts").count(),0);
+   const shortcuts=page.getByTestId("home-quick-links");
    const links=shortcuts.getByRole("link");
    assert.equal(await links.count(),4);
    const destinations=await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("href")));
-   assert.deepEqual(destinations,["/sok?kategori=meat","/sok?kategori=drinks","/sok?kategori=dairy","/sok?kategori=coffee"]);
+   assert.deepEqual(destinations,["/sok","/tilbud","/handleliste","/drivstoff"]);
    assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
-   await shortcuts.getByText("Flere kategorier",{exact:true}).click();
-   assert.equal(await links.count(),8);
-   await shortcuts.getByText("Flere kategorier",{exact:true}).click();
    const offerLink=page.getByRole("link",{name:/Tilbud og kundeaviser/});
    assert.ok(await offerLink.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
    await offerLink.click();
@@ -84,6 +82,7 @@ try{
    const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
    await shopSelect.selectOption({label:"Svinesund testbutikk"});
    await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-svinesund");
+   await page.waitForFunction(()=>document.querySelectorAll("#ukens-tilbud article").length===1);
    assert.equal(await offerCards.count(),1);
    await page.reload();
    await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
@@ -92,8 +91,8 @@ try{
    await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-offers"));
    await page.goto(root+"/");
    await page.getByTestId("home-compact-card").first().waitFor();
-   await page.getByRole("button",{name:"Ukens tilbud",exact:true}).click();
-   assert.equal(await page.evaluate(()=>document.activeElement.id),"ukens-tilbud");
+   const homeOrder=await page.evaluate(()=>["home-quick-links","utvalgte-sammenligninger","ukens-tilbud"].map(id=>(document.querySelector('[data-testid="'+id+'"]')||document.getElementById(id))?.getBoundingClientRect().top));
+   assert.ok(homeOrder.every(Number.isFinite)&&homeOrder[0]<homeOrder[1]&&homeOrder[1]<homeOrder[2],"Hurtigvalg, sammenligninger, tilbud i ønsket rekkefølge");
    await page.evaluate(()=>window.scrollTo(0,0));
    const count=await page.getByTestId("home-compact-card").evaluateAll(cards=>cards.map(c=>Math.round(c.getBoundingClientRect().height)));
    console.log(width+"px compact card heights:",count);
