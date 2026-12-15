@@ -189,10 +189,10 @@ function CompactCard({ card, onListChange }) {
     <div className="flex min-w-0 items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
-        <p className="text-xs leading-tight text-slate-600">{pair.label}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
-        <p data-testid="home-price-difference" className="mt-1 break-words text-sm font-bold leading-tight text-[#165D39]">
+        <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        <p data-testid="home-price-difference" className={`mt-1 break-words text-lg font-bold leading-tight ${saving?.kr > 0 ? "text-[#165D39]" : "text-slate-800"}`}>
           <span className="sr-only">{view.status.label}: </span>{headline}
-          {unitBasis && <span className="text-xs font-medium"> per {saving.unit}</span>}
+          {!saving?.sameUnitPrice && saving?.unit && <span className="text-xs font-medium"> per {saving.unit}</span>}
         </p>
       </div>
       <CardPhotos no={view.no} se={view.se} />
@@ -228,7 +228,7 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
       <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
       <h3 className="break-words text-base font-bold leading-tight text-slate-900">{card.title}</h3>
-      <span className={compact ? "text-xs text-slate-600" : `inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}>{pair.label}</span>
+      <span className={compact ? "text-xs text-slate-600" : `inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[pair.kind] || BADGE.similar}`}>{pair.label}{compact && view.no.available && view.se.available && view.no.brand !== view.se.brand ? " · Ulike merker" : ""}</span>
       {view.pairText && (!compact || !/^Pakning [^·]+$/.test(view.pairText)) && (
         <p className="mt-0.5 break-words text-xs leading-snug text-slate-600">{view.pairText}</p>
       )}
