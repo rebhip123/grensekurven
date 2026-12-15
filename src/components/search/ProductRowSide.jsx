@@ -3,7 +3,7 @@ import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
 // Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
 // svensk originalpris i SEK og kildelinjen står under.
-export default function ProductRowSide({ country, view }) {
+export default function ProductRowSide({ country, view, showPhoto = true }) {
   const exactAmount = Boolean(view.priceTypeLine || view.conditions?.length);
   return (
     <span className="block min-w-0">
@@ -11,7 +11,7 @@ export default function ProductRowSide({ country, view }) {
         {country}
       </span>
       <span className="mt-1 flex flex-col items-start gap-1">
-        <ProductThumb product={view.product} size={64} alt="" />
+        {showPhoto && <ProductThumb product={view.product} size={64} alt="" />}
         <span className="min-w-0 w-full">
           <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
             {view.name}
