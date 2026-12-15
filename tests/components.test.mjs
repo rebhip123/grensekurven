@@ -217,6 +217,8 @@ test("søkeresultatet viser aldri en umerket grønn forskjell fra veiledende ell
     // Veiledende: merkes, og aldri som grønn besparelse.
     const guided = render({ noConfirmed: old });
     assert.equal(guided.vm.status, "guided");
+    assert.equal((guided.html.match(/data-testid="search-pair-photo"/g) || []).length, 1, "detaljerte kort bruker ett eksisterende bilde");
+
     assert.match(guided.html, /Veiledende – ikke bekreftet · Ca\./);
     assert.doesNotMatch(guided.html, /text-\[#165D39\]">Ca\./);
 

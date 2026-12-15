@@ -139,8 +139,8 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
     const sweden = pairRow({ noPrice: 75, sePrice: 60 });
     const swedenHtml = render(sweden);
     assert.equal(sweden.status, "ok");
-    assert.match(swedenHtml, /75,00 kr\/kg/);
-    assert.match(swedenHtml, /ca\. 5\d,\d{2} kr\/kg/);
+    assert.match(swedenHtml, /ca\. 75 kr\/kg/);
+    assert.match(swedenHtml, /ca\. 56 kr\/kg/);
     assert.match(swedenHtml, /lavere per kg i Sverige/);
     assert.match(swedenHtml, /Bekreftet prisforskjell/);
     // Kilde: norsk referanse uten butikknavn, svensk kjedereferanse navngitt.
@@ -182,9 +182,9 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
       ],
     });
     const packageHtml = render(packageRow);
-    assert.match(packageHtml, /30,00 NOK per pakke/);
+    assert.match(packageHtml, /ca\. 30 NOK per pakke/);
     assert.match(packageHtml, /Enhetspris 75 NOK\/kg/);
-    assert.doesNotMatch(packageHtml, /30,00 NOK\/kg/);
+    assert.doesNotMatch(packageHtml, /30 NOK\/kg/);
 
     const unitRow = row({
       product: NO,
@@ -193,8 +193,8 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
       ],
     });
     const unitHtml = render(unitRow);
-    assert.match(unitHtml, /75,00 NOK \/kg/);
-    assert.doesNotMatch(unitHtml, /75,00 NOK per pakke/);
+    assert.match(unitHtml, /ca\. 75 NOK \/kg/);
+    assert.doesNotMatch(unitHtml, /75 NOK per pakke/);
 
     // 6. Svensk vare uten norsk motpart: vises, med tydelig manglende pris.
     const lonely = row({
@@ -280,4 +280,22 @@ test("enkeltkort merker veiledende grunnlag og svenske nettpriser korrekt", asyn
     assert.doesNotMatch(render(online), /dokumentert butikkpris/);
     assert.match(render(online), /Norsk sammenligningspris mangler/);
   });
+});
+
+
+test("search picks the same confirmed lower unit price regardless of approved match order", () => {
+  const small = {...SE, quantity: 10, unit: "stk", package_label: "10 stk"};
+  const large = {...small, id: "se36", quantity: 36, package_label: "36 stk"};
+  const product = {...NO, quantity: 10, unit: "stk", package_label: "10 stk"};
+  const matches = [{id:"m1",status:"approved",no_product_id:product.id,se_product_id:small.id},{id:"m2",status:"approved",no_product_id:product.id,se_product_id:large.id}];
+  const prices = [seObs(54.42,{price_basis:"package"}),seObs(146.70,{id:"large-price",product_id:large.id,price_basis:"package"})];
+  for(const ordered of [matches,[...matches].reverse()]) {
+    const vm = row({product,observations:[noObs(63.9,{price_basis:"package"})],related_products:[small,large],related_observations:prices,matches:ordered,rate:95.1});
+    assert.equal(vm.pair.se.product.id,"se36");
+    assert.equal(vm.pair.se.packageLabel,"36 stk");
+    assert.equal(vm.status,"ok");
+    assert.equal(vm.saving.pct,39);
+  }
+  const vm = row({product,observations:[noObs(63.9,{price_basis:"package"})],related_products:[small,large],related_observations:[prices[0],{...prices[1],confirmed_at:daysAgo(12)}],matches,rate:95.1});
+  assert.equal(vm.pair.se.product.id,small.id);
 });

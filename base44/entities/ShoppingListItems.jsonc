@@ -8,11 +8,19 @@
     },
     "product_id": {
       "type": "string",
-      "description": "ID til Products"
+      "description": "ID til Products, eller custom:manual for en egen vare"
+    },
+    "custom_name": {
+      "type": "string",
+      "description": "Eget varenavn, kun i privat handleliste. Ingen produkt- eller prisregistrering."
     },
     "quantity": {
       "type": "number",
       "description": "Antall hele pakker"
+    },
+    "checked": {
+      "type": "boolean",
+      "description": "Varen er krysset av som handlet. Manglende felt betyr ikke handlet."
     },
     "desired_quantity": {
       "type": "number",

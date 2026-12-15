@@ -1,0 +1,30 @@
+name: Grocery price feedback review
+on:
+  pull_request:
+    paths:
+      - 'base44/entities/GroceryPriceFeedback.jsonc'
+      - 'base44/shared/groceryPriceFeedback.js'
+      - 'base44/functions/submitGroceryPriceFeedback/**'
+      - 'src/components/product/PriceFeedback.jsx'
+      - 'src/components/admin/GroceryFeedbackAdmin.jsx'
+      - 'src/pages/ProductDetail.jsx'
+      - 'src/pages/AdminPanel.jsx'
+      - 'tests/groceryPriceFeedback.test.mjs'
+      - '.github/workflows/grocery-feedback-review.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/groceryPriceFeedback.test.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build

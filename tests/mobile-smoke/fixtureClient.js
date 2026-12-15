@@ -1,0 +1,82 @@
+// CI-only fixture. This replaces the SDK ONLY in the disposable runner checkout.
+import { MINCE_IDS } from "../lib/minceGroup.js";
+import { MEAT_IDS } from "../lib/meatGroups.js";
+import { PANTRY_IDS } from "../lib/pantryGroups.js";
+import { DRINK_IDS } from "../lib/drinkGroups.js";
+import { COFFEE_CAMPAIGN_ID } from "../lib/coffeeCampaign.js";
+import { SIMILAR_IDS } from "../lib/similarUseGroups.js";
+import { COLA_OFFER_ID } from "../lib/colaLocalOffer.js";
+const reviewedIds=new Set([...MINCE_IDS,...MEAT_IDS,...PANTRY_IDS,...DRINK_IDS,COFFEE_CAMPAIGN_ID,...SIMILAR_IDS,COLA_OFFER_ID]);
+
+const user = { id: "mobile-fixture-user", role: "user", email: "fixture@example.invalid" };
+const today = new Date().toLocaleDateString("en-CA", {timeZone:"Europe/Oslo"});
+const rate = { id:"fx", currency:"SEK", rate:95.1, rate_date:today, source:"norges-bank" };
+const mk = (id,country,name,quantity,unit,category,brand) => ({id,country,name,quantity,unit,category,brand,package_label:quantity+" "+unit,pack_count:1,source:country==="NO"?"meny":"mathem"});
+const products = [
+ mk("coffee-no","NO","Espresso Roast",10,"stk","Drikke","Starbucks"),
+ mk("coffee-se10","SE","Espresso Roast",10,"stk","Drikke","Starbucks"),
+ mk("coffee-se36","SE","Espresso Roast",36,"stk","Drikke","Starbucks"),
+ mk("oats-no","NO","Havregryn",1000,"g","Tørrvarer","Testmerke"),
+ mk("oats-se","SE","Havregryn",1000,"g","Tørrvarer","Testmerke"),
+ mk("cheese-no","NO","Mozzarella",500,"g","Meieri & egg","Testmerke"),
+ mk("cheese-se","SE","Mozzarella",500,"g","Meieri & egg","Testmerke"),
+];
+const amounts=[63.9,54.42,146.7,30,20,89.9,47.95];
+const prices=products.map((p,i)=>({id:"price-"+p.id,product_id:p.id,store_id:"fixture-"+p.country,store_name:p.country==="SE"?"Mathem":"MENY",store_country:p.country,currency:p.country==="SE"?"SEK":"NOK",source:p.source,channel:"online",location_verified:false,price:amounts[i],price_basis:"package",price_type:"regular",is_current:true,confirmed_at:new Date().toISOString()}));
+const matches=[["coffee-no","coffee-se10"],["coffee-no","coffee-se36"],["oats-no","oats-se"],["cheese-no","cheese-se"]].map(([no_product_id,se_product_id],i)=>({id:"match-"+i,no_product_id,se_product_id,status:"approved",match_method:"manual",confidence:0.95}));
+const staticRows={Products:products,PriceObservations:prices,ProductMatches:matches,ExchangeRates:[rate],ShoppingLists:[{id:"fixture-list",name:"Min handleliste",created_by_id:user.id}]};
+const listKey="grensekurven-ci-fixture-items";
+const guest=()=>sessionStorage.getItem("grensekurven-ci-guest")==="1";
+const forbidden=()=>Object.assign(Error("Fixture guest has no private access"),{status:401});
+const assertPrivateAccess=(name)=>{
+ if(guest() && ["ShoppingLists","ShoppingListItems"].includes(name)){
+  sessionStorage.setItem("grensekurven-ci-private-attempt","1");
+  throw forbidden();
+ }
+};
+const rowsFor=name=>{
+ assertPrivateAccess(name);
+ return name==="ShoppingListItems"?JSON.parse(localStorage.getItem(listKey)||"[]"):(staticRows[name]||[]);
+};
+const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="$or"?value.some(q=>accepts(row,q)):value&&typeof value==="object"&&"$in" in value?value.$in.includes(row[key]):row[key]===value);
+const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
+const entities=new Proxy({}, {get(_,name){return {
+ async filter(query,opts={}){
+ // Opt-in campaign fixtures: only the home offer query sees these rows.
+ // Other smoke scenarios keep their exact existing catalogue and prices.
+ if(name==="PriceObservations" && query?.store_country==="SE" && query?.price_type?.$in?.includes("offer") && sessionStorage.getItem("grensekurven-ci-offers")==="1"){
+  if(sessionStorage.getItem("grensekurven-ci-offer-fail")==="1"){
+   sessionStorage.removeItem("grensekurven-ci-offer-fail");
+   throw Error("Simulated offer read failure");
+  }
+  const until=offset=>new Date(Date.now()+offset*86400000).toLocaleDateString("en-CA",{timeZone:"Europe/Stockholm"});
+  const local=(id,product_id,store_id,store_name,extra={})=>({id,product_id,store_id,store_name,store_country:"SE",currency:"SEK",source:"store_offers",channel:"store",location_verified:true,price:39.95,price_basis:"package",price_type:"offer",min_packages:1,is_current:true,confirmed_at:new Date().toISOString(),valid_until:until(2),...extra});
+  return {items:[
+   local("fixture-offer-oats","oats-se","fixture-nordby","Nordby testbutikk"),
+   local("fixture-offer-cheese","cheese-se","fixture-svinesund","Svinesund testbutikk",{price:99,price_basis:"bundle",price_type:"multiprice",min_packages:3}),
+   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)})
+  ].filter(row=>accepts(row,query)),has_more:false,next_cursor:null};
+ }
+ if(guest()&&name==="ExchangeRates"&&sessionStorage.getItem("grensekurven-ci-no-prices")==="1")throw Error("Simulated price connection failure");const rows=rowsFor(name).filter(row=>accepts(row,query));
+ // The real loader demands every reviewed ID. These inert placeholders exist
+ // only for exact reviewed-ID requests, never catalogue search or price data.
+ if(name==="Products" && Array.isArray(query?.id?.$in)){
+  const found=new Set(rows.map(row=>row.id));
+  for(const id of new Set(query.id.$in))if(reviewedIds.has(id)&&!found.has(id))
+   rows.push({id,name:"CI placeholder",country:"SE",is_sample:true});
+ }
+ const start=Number(opts.cursor||0),limit=opts.limit||100;return {items:structuredClone(rows.slice(start,start+limit)),has_more:start+limit<rows.length,next_cursor:start+limit<rows.length?String(start+limit):null}},
+ async list(opts){return this.filter({},opts)},
+ async get(id){const row=rowsFor(name).find(r=>r.id===id);if(!row)throw Error("Fixture product missing: "+id);return structuredClone(row)},
+ async create(fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row={...fields,id:crypto.randomUUID(),created_by_id:user.id};rows.push(row);save(rows);return row},
+ async update(id,fields){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);const rows=rowsFor(name),row=rows.find(r=>r.id===id);if(!row)throw Error("Missing fixture item");Object.assign(row,fields);save(rows);return row},
+ async delete(id){if(name!=="ShoppingListItems")throw Error("Unexpected fixture write: "+name);save(rowsFor(name).filter(r=>r.id!==id))}
+}}});
+export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",public_settings:{}})},auth:{
+ me:async()=>{if(guest())throw forbidden();return user},
+ isAuthenticated:async()=>!guest(),
+ redirectToLogin:(path)=>{
+  if(!guest())throw Error("Unexpected login redirect");
+  location.href="/login?from_url="+encodeURIComponent(new URL(path,location.origin).href);
+ }
+},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};

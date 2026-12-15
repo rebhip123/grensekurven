@@ -5,7 +5,9 @@ import { Link } from "react-router-dom";
 import { fmtDate } from "@/lib/pricing";
 import FuelPriceAdmin from "@/components/FuelPriceAdmin";
 import FuelReportAdmin from "@/components/FuelReportAdmin";
+import GroceryFeedbackAdmin from "@/components/admin/GroceryFeedbackAdmin";
 import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
+import PriceMonitorAdmin from "@/components/admin/PriceMonitorAdmin";
 
 const STATUS_LABELS = {
   ok: "OK",
@@ -266,6 +268,7 @@ export default function AdminPanel() {
         </div>
       )}
 
+      <PriceMonitorAdmin logs={logs} />
       <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">API-status</h2>
@@ -292,16 +295,14 @@ export default function AdminPanel() {
       </h2>
       <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
         <p className="text-sm text-slate-900">
-          Den eksisterende dagsjobben oppdaterer kurs, svenske butikktilbud,
-          Primat og MENY. Kassalapp brukes bare hvis nøkkel allerede er
-          konfigurert.
+          Kodeoppsett: daglig kl. 06.00 for valutakurs, svenske butikktilbud og et avgrenset MENY-utvalg. Sjekk faktisk aktiv jobb i Base44.
         </p>
         <p className="mt-1 text-[10px] text-slate-500">
           Kontroller jobbens kjøringer i Base44. Logger og kildefeil vises
           nedenfor; en manglende kilde erstattes aldri med oppdiktede priser.
         </p>
         <ActionButton id="all" onClick={runAll}>
-          Oppdater alt nå
+          Kjør prissynk nå
         </ActionButton>
       </div>
 
@@ -399,6 +400,7 @@ export default function AdminPanel() {
       <FuelPriceAdmin />
 
       <FuelReportAdmin />
+      <GroceryFeedbackAdmin />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">
         Ventende produktkoblinger ({pending.length})

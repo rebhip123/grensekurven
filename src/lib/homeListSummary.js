@@ -1,8 +1,40 @@
+import { isCustomShoppingItem } from "./customShoppingItem.js";
 import {
   buildShoppingRows,
   savingTotals,
   swedishEstimate,
 } from "./shopping.js";
+import { loadAll } from "./comparisonPagination.js";
+import { indexApprovedMatches } from "./productCounterparts.js";
+
+// Both the home card and shopping list use the same complete read path.
+export async function loadShoppingData(entities, listId, knownItems = null) {
+  const [items, ratePage] = await Promise.all([
+    knownItems ?? loadAll(entities.ShoppingListItems, { list_id: listId }, { limit: 100 }),
+    entities.ExchangeRates.filter({ currency: "SEK" }, { sort: "-rate_date", limit: 1 }),
+  ]);
+  const ids = [...new Set(items.filter(i => !isCustomShoppingItem(i)).map(i => i.product_id).filter(Boolean))];
+  const [prods, matches] = ids.length ? await Promise.all([
+    loadAll(entities.Products, { id: { $in: ids } }, { limit: 100 }),
+    loadAll(entities.ProductMatches, {
+      $or: [{ no_product_id: { $in: ids } }, { se_product_id: { $in: ids } }],
+      status: "approved",
+    }, { limit: 100 }),
+  ]) : [[], []];
+  const allIds = prods.map(p => p.id);
+  const relatedIds = [...new Set(matches.flatMap(m => [m.no_product_id, m.se_product_id])
+    .filter(id => id && !allIds.includes(id)))];
+  const [related, obs] = await Promise.all([
+    relatedIds.length ? loadAll(entities.Products, { id: { $in: relatedIds } }, { limit: 100 }) : [],
+    allIds.length || relatedIds.length ? loadAll(entities.PriceObservations,
+      { product_id: { $in: [...allIds, ...relatedIds] }, is_current: true }, { limit: 200 }) : [],
+  ]);
+  const productsById = Object.fromEntries([...prods, ...related].map(p => [p.id, p]));
+  const obsByProduct = {};
+  for (const o of obs) (obsByProduct[o.product_id] ||= []).push(o);
+  const matchByProduct = indexApprovedMatches(matches);
+  return { items, productsById, obsByProduct, matchByProduct, rateRow: ratePage.items?.[0] || null };
+}
 
 // Oppsummeringen regnes alltid fra råvarene som er hentet, aldri fra et lagret
 // beløp. Da kan aldersgrensene vurderes på nytt uten nye nettverkskall.
@@ -34,82 +66,13 @@ export function summarizeList(raw) {
   };
 }
 
-// Leser brukerens liste og regner oppsummeringen på nytt fra råvarene. Kalles
-// ved innlasting og etter at en vare er lagt til, slik at forsiden alltid viser
-// lagrede rader – også når lagringen nettopp er bekreftet.
+
+// The same persisted list and price data back the home summary.
 export async function loadListSummary(entities, userId) {
-  const lists =
-    (
-      await entities.ShoppingLists.filter(
-        { created_by_id: userId },
-        { limit: 20 },
-      )
-    ).items || [];
+  const lists = (await entities.ShoppingLists.filter({ created_by_id: userId }, { limit: 20 })).items || [];
   const list = lists[0];
   if (!list) return { summary: { count: 0 }, raw: null };
-  const items =
-    (
-      await entities.ShoppingListItems.filter(
-        { list_id: list.id },
-        { limit: 200 },
-      )
-    ).items || [];
-  if (!items.length) return { summary: { count: 0 }, raw: null };
-  const ids = items.map((i) => i.product_id);
-  const [prods, matches, ratePage] = await Promise.all([
-    entities.Products.filter({ id: { $in: ids } }, { limit: 200 }),
-    entities.ProductMatches.filter(
-      {
-        $or: [
-          { no_product_id: { $in: ids } },
-          { se_product_id: { $in: ids } },
-        ],
-        status: "approved",
-      },
-      { limit: 100 },
-    ),
-    entities.ExchangeRates.filter(
-      { currency: "SEK" },
-      { sort: "-rate_date", limit: 1 },
-    ),
-  ]);
-  const allIds = (prods.items || []).map((p) => p.id);
-  const relatedIds = [
-    ...new Set(
-      (matches.items || [])
-        .map((m) =>
-          allIds.includes(m.no_product_id)
-            ? m.se_product_id
-            : m.no_product_id,
-        )
-        .filter(Boolean),
-    ),
-  ];
-  const [related, obs] = await Promise.all([
-    relatedIds.length
-      ? entities.Products.filter({ id: { $in: relatedIds } }, { limit: 100 })
-      : Promise.resolve({ items: [] }),
-    entities.PriceObservations.filter(
-      { product_id: { $in: [...allIds, ...relatedIds] }, is_current: true },
-      { limit: 400 },
-    ),
-  ]);
-  const productsById = Object.fromEntries(
-    [...(prods.items || []), ...(related.items || [])].map((p) => [p.id, p]),
-  );
-  const obsByProduct = {};
-  for (const o of obs.items || []) (obsByProduct[o.product_id] ||= []).push(o);
-  const matchByProduct = {};
-  for (const m of matches.items || []) {
-    matchByProduct[m.no_product_id] = m;
-    matchByProduct[m.se_product_id] = m;
-  }
-  const raw = {
-    items,
-    productsById,
-    obsByProduct,
-    matchByProduct,
-    rateRow: ratePage.items?.[0] || null,
-  };
+  const raw = await loadShoppingData(entities, list.id);
+  if (!raw.items.length) return { summary: { count: 0 }, raw: null };
   return { summary: summarizeList(raw), raw };
 }

@@ -159,3 +159,41 @@ test("kortet bruker kontrolltidspunktet også for valutavurderingen", async () =
   });
   assert.match(valid, /≈ 38,00 NOK/);
 });
+
+test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkår", async () => {
+  const Row = await loadOfferRow();
+  const observation = obs({ price: 60, price_basis: "bundle", min_packages: 3 });
+  const product = { id: observation.product_id, name: "Testost", quantity: 900, unit: "g" };
+  const { items } = selectOffers({
+    observations: [observation],
+    productsById: { [product.id]: product },
+    rate: RATE,
+    now: NOW,
+  });
+  assert.equal(items.length, 1);
+  const markup = renderToStaticMarkup(
+    React.createElement(Row, { view: items[0].view, product, obs: observation, onClick() {} }),
+  );
+  assert.match(markup, /h-10 w-10/);
+  assert.match(markup, /grid-cols-\[40px_minmax\(0,1fr\)_minmax\(0,auto\)\]/);
+  assert.equal((markup.match(/<button\b/g) || []).length, 1);
+  const text = cardText(markup);
+  assert.match(text, /Testost/);
+  assert.match(text, /900 g/);
+  assert.match(text, /MaxiMat Nordby/);
+  assert.match(text, /3 for 60,00 SEK/);
+  assert.match(text, /20,00 SEK per pakke/);
+  assert.match(text, /Kjøp 3 pakker for 60,00 SEK/);
+  assert.match(text, /Til og med/);
+  assert.match(text, /Se varen/);
+});
+
+test("tilbud som har utløpt tegnes ikke i det nye rutenettet", () => {
+  const result = selectOffers({
+    observations: [obs({ valid_until: "2026-10-31" }), obs({ valid_until: "2026-11-05" })],
+    rate: RATE,
+    now: NOW,
+  });
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].obs.valid_until, "2026-11-05");
+});

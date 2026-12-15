@@ -8,6 +8,8 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from "@/pages/Home";
+import Favorites from "@/pages/Favorites";
+import StoreOffers from "@/pages/StoreOffers";
 import Comparisons from "@/pages/Comparisons";
 import Search from "@/pages/Search";
 import ProductDetail from "@/pages/ProductDetail";
@@ -57,15 +59,17 @@ const AuthenticatedApp = () => {
       {/* Offentlige priser: forside, søk, produktdetaljer og drivstoffpriser uten innlogging */}
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/tilbud" element={<StoreOffers />} />
         <Route path="/sammenligninger" element={<Comparisons />} />
         <Route path="/sok" element={<Search />} />
         <Route path="/produkt/:id" element={<ProductDetail />} />
         <Route path="/drivstoff" element={<Fuel />} />
+        <Route path="/handleliste" element={<ShoppingList />} />
+        <Route path="/favoritter" element={<Favorites />} />
       </Route>
-      {/* Innlogging kreves kun for private data: handleliste, prisrapporter og admin */}
+      {/* Innlogging kreves fortsatt for private prisrapporter og admin */}
       <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
         <Route element={<Layout />}>
-          <Route path="/handleliste" element={<ShoppingList />} />
           <Route path="/admin" element={<AdminPanel />} />
           <Route path="/pristest" element={<PriceTest />} />
         </Route>

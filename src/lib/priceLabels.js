@@ -2,7 +2,7 @@ import { KILDE_LABELS, freshnessStatus, rateGuard } from "./pricing.js";
 
 // Nettbutikkpris er en nettpris – aldri en dokumentert lokal butikkpris.
 export function isOnlinePrice(obs) {
-  return obs?.channel === "online" || ["meny", "oda"].includes(obs?.source);
+  return obs?.channel === "online" || ["meny", "oda", "mathem"].includes(obs?.source);
 }
 
 // Kildemerkingen følger prisens eget grunnlag. Den norske siden kalles alltid
@@ -15,6 +15,7 @@ export function sourceLabelFor(obs, country) {
       ? "Dokumentert butikkpris"
       : "Butikkens tilbudsside (referanse)";
   if (country === "NO") return "Norsk referansepris";
+  if (isOnlinePrice(obs)) return "Svensk nettpris";
   if (obs.source === "primat") return "Svensk kjede-/referansepris";
   return KILDE_LABELS[obs.source] || "Referansepris";
 }
@@ -60,4 +61,19 @@ export function priceNoticeFor(obs, country, rate) {
       ? "NOK-omregning mangler – valutakursen kan ikke brukes."
       : null,
   ].filter(Boolean).join(" · ") || null;
+}
+
+// Compact price provenance uses the exact selected observation, never the
+// product's source or the time the page was opened. No price or scope changes.
+export function compactPriceBasis(obs, country, now = Date.now()) {
+  if (!obs) return "Ingen pris registrert";
+  const label = country === "NO" ? "Referansepris" : priceSourceLine(obs, country)
+    .replace(" · dokumentert butikkpris", " · butikkpris")
+    .replace(" – kjedereferanse", " · referansepris")
+    .replace("Kjedereferanse uten dokumentert sted", "Svensk referansepris");
+  const t = Date.parse(obs.confirmed_at || "");
+  const date = Number.isFinite(t) && t <= Number(now)
+    ? new Date(t).toLocaleDateString("nb-NO", {timeZone:"Europe/Oslo", day:"2-digit", month:"2-digit"})
+    : null;
+  return label + (date ? " · sjekket " + date : " · dato mangler");
 }

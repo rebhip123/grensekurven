@@ -5,6 +5,7 @@ import GroceryIllustration from "@/components/GroceryIllustration";
 import { productIconGroup } from "@/lib/productIcon";
 import { productImageChoice } from "@/lib/productIllustration";
 import { illustrationImage } from "@/lib/illustrationImages";
+import { referenceImageFor } from "@/lib/referenceImages";
 
 // Ekte produktbilde er alltid førstevalg. Mangler varen bilde, vises et eget,
 // merkevarefritt varebilde av typen som fyller hele flaten. Finnes ikke det,
@@ -13,6 +14,9 @@ import { illustrationImage } from "@/lib/illustrationImages";
 // produktposten.
 const SIZES = {
   36: { box: "h-9 w-9", icon: 16, badge: "h-3 w-3 text-[7px]" },
+  40: { box: "h-10 w-10", icon: 18, badge: "h-3 w-3 text-[7px]" },
+  44: { box: "h-11 w-11", icon: 20, badge: "h-3.5 w-3.5 text-[8px]" },
+  56: { box: "h-14 w-14", icon: 24, badge: "h-3.5 w-3.5 text-[8px]" },
   64: { box: "h-16 w-16", icon: 26, badge: "h-3.5 w-3.5 text-[8px]" },
   72: { box: "h-[72px] w-[72px]", icon: 30, badge: "h-3.5 w-3.5 text-[8px]" },
   96: { box: "h-24 w-24", icon: 34, badge: "h-4 w-4 text-[9px]" },
@@ -35,19 +39,23 @@ export default function ProductThumb({
     alt ??
     `${product?.brand || ""} ${product?.name || ""}`.trim()
   ).trim();
-  const choice = productImageChoice(product, failedSource);
+  const reference = referenceImageFor(product);
+  const showingReference = Boolean(reference && reference.url !== failedSource);
+  const choice = showingReference ? { kind: "photo", url: reference.url } : productImageChoice(product, failedSource);
+  const referenceLabel = showingReference ? `Referansebilde: ${reference.label}. ${reference.exactPackage ? "Samme navngitte pakning." : "Annen emballasje eller størrelse."} ${reference.credit} · ${reference.license}` : null;
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;
   return (
     <span
+      title={referenceLabel || undefined}
       className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
     >
       {choice.kind === "photo" ? (
         <Image
           key={choice.url}
           src={choice.url}
-          alt={label}
+          alt={referenceLabel || label}
           width={size}
           height={size}
           loading="lazy"
@@ -76,6 +84,11 @@ export default function ProductThumb({
           size={icon}
           className="text-[#165D39]"
         />
+      )}
+      {showingReference && (
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/95 px-0.5 text-center text-[9px] font-bold leading-tight text-slate-700" aria-hidden="true">
+          {size >= 56 ? "Ref.bilde" : "Ref."}
+        </span>
       )}
       {choice.kind === "illustration" && (
         <span

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { campaignStatus, isUsablePrice, priceInfo, reservePrice } from "../src/lib/pricing.js";
 import {
   OFFERS_MAX,
   OFFERS_PER_STORE,
@@ -437,4 +438,70 @@ test("«vis alle» utvider utvalget til alle gyldige tilbud, medlem og flerkjøp
   // Alle pristypene er med i utvalget, ikke bare ordinære tilbud.
   const types = new Set(all.items.map((item) => item.obs.price_type));
   assert.deepEqual([...types].sort(), ["member", "multiprice", "offer"]);
+});
+
+test("standalone offers show kg/l prices only for documented fixed packs", () => {
+  const pack = { name: "Testkylling", quantity: 2, unit: "kg" };
+  assert.equal(offerCardView(obs({ price: 169.95 }), pack, RATE, NOW).unitPriceLine, "84,98 SEK/kg");
+  const drink = { name: "Testdrikke", quantity: 1500, unit: "ml" };
+  assert.equal(offerCardView(obs({ price: 22.5 }), drink, RATE, NOW).unitPriceLine, "15,00 SEK/l");
+  for (const flag of ["sold_by_weight", "package_uncertain", "is_variant_group", "is_demo", "is_sample"]) {
+    assert.equal(offerCardView(obs(), { ...pack, [flag]: true }, RATE, NOW).unitPriceLine, null);
+  }
+  for (const patch of [{ price_basis: "unit" }, { price_basis: "bundle", min_packages: 2 }, { min_packages: 2 }, { currency: "NOK" }]) {
+    assert.equal(offerCardView(obs(patch), pack, RATE, NOW).unitPriceLine, null);
+  }
+  assert.equal(offerCardView(obs(), { ...pack, quantity: 0 }, RATE, NOW).unitPriceLine, null);
+});
+
+test("expired offers marked current in December export cannot appear in weekly offers",()=>{
+ // Synthetic rows reproduce the 62 date/type/source combinations counted
+ // in the 14 December 2026 read-only export; no production rows copied.
+ const date=new Date("2026-12-14T09:00:00Z");
+ const groups=[
+ ["2026-12-06","member","store_offers",3],
+ ["2026-12-06","multiprice","store_offers",5],
+ ["2026-12-06","offer","store_offers",25],
+ ["2026-12-12","multiprice","mathem",3],
+ ["2026-12-12","offer","oda",2],
+ ["2026-12-13","member","store_offers",2],
+ ["2026-12-13","multiprice","store_offers",3],
+ ["2026-12-13","offer","oda",1],
+ ["2026-12-13","offer","store_offers",18],
+ ];
+ const rows=groups.flatMap(([valid_until,price_type,source,count])=>Array.from({length:count},()=>Object.freeze(obs({valid_until,price_type,source,confirmed_at:"2026-12-14T08:00:00Z",membership_required:price_type==="member",min_packages:price_type==="multiprice"?2:1}))));
+ assert.equal(rows.length,62);
+ for(const row of rows){
+  assert.equal(campaignStatus(row,date),"expired");
+  assert.equal(isUsablePrice(row,date.getTime()),false);
+  assert.equal(row.is_current,true);
+ }
+ assert.equal(selectOffers({observations:rows,now:date}).total,0);
+ const current=obs({valid_until:"2026-12-14",confirmed_at:"2026-12-14T08:00:00Z"});
+ assert.equal(selectOffers({observations:[...rows,current],now:date}).total,1);
+});
+test("expired but recently confirmed prices cannot win product or basket price selection",()=>{
+ const now=Date.now();
+ const expiredDate=new Date(now-2*86400000).toISOString();
+ const freshTime=new Date(now-60000).toISOString();
+ const current=obs({price:80,price_type:"regular",source:"mathem",valid_until:null,confirmed_at:freshTime});
+ for(const type of ["offer","member","multiprice"]){
+  const expired=Object.freeze(obs({price:1,price_type:type,valid_until:expiredDate,confirmed_at:freshTime,membership_required:type==="member",min_packages:type==="multiprice"?2:1}));
+  for(const packages of [1,2,4]){
+   assert.equal(priceInfo([expired],"SE",{packages}).obs,null);
+   assert.equal(priceInfo([expired],"SE",{packages}).preview,null);
+   assert.equal(priceInfo([expired,current],"SE",{packages}).obs.id,current.id);
+  }
+  assert.equal(reservePrice([expired],"SE"),null);
+  assert.equal(expired.is_current,true);
+ }
+});
+
+import { compactOfferConditions } from "../src/lib/offersView.js";
+test("compact cards shorten simple limits but preserve other terms",()=>{
+ const original=["Maks 6 pakker per husholdning","Maks 6 pakker per husholdning.","Krever butikkens app/medlemskap","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK","Maks 3 pakker per husholdning; gjelder kun utvalgte varianter."];
+ const before=[...original];
+ assert.deepEqual(compactOfferConditions(original),["Begrenset antall","App-/medlemstilbud","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK",original[5]]);
+ assert.deepEqual(original,before);
+ assert.deepEqual(compactOfferConditions([]),[]);
 });

@@ -11,6 +11,36 @@
 const BASE = "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/";
 
 const IMAGES = {
+  // Existing AI-generated raw thin-sliced breast illustration, not exact packaging.
+  slicedchicken: "/illustrations/tynnskivet-kylling.webp",
+  // Reused AI illustration of raw, unseasoned chicken strips, not a package photo.
+  chickenstrips: "/illustrations/kyllingstrimler.webp",
+  // Existing AI-generated citrus soda illustration; no brand or exact package claim.
+  citrussoda: "/illustrations/sitrusbrus.webp",
+  // AI-generated clear tonic serving illustration, not an exact package or sugar claim.
+  tonic: "/illustrations/tonic.webp",
+  // AI-generated lime cola illustration, not a brand, exact package or sugar claim.
+  colalime: "/illustrations/cola-lime.webp",
+  // AI-generated tropical soda illustration, not a specific package or sugar claim.
+  tropicalsoda: "/illustrations/tropisk-brus.webp",
+  // AI-generated crunchy peanut butter, not an exact brand or package.
+  crunchypeanutbutter: "/illustrations/peanottsmor-crunchy.webp",
+  // AI-generated generic soy sauce; no brand, package size or product photo claim.
+  soysauce: "/illustrations/soyasaus.webp",
+  // AI-generert vareillustrasjon laget i ChatGPT 2026-12-13, komprimert WebP.
+  // Felles lokal fil, ikke et produktfoto. Ingen database- eller Base44-opplasting.
+  shreddedmozzarella: "/illustrations/revet-mozzarella.webp",
+  dicedbacon: "/illustrations/baconterninger.webp",
+  // ChatGPT-generated generic raw turkey breast roast, not actual marinade/pack.
+  turkeyroast: "/illustrations/kalkunbryststek.webp",
+  // ChatGPT illustration of sliced turkey bacon, not a preparation or package claim.
+  turkeybacon: "/illustrations/kalkunbacon.webp",
+  // ChatGPT-generated serving illustration of cooked meatballs, shared by verified products.
+  cookedmeatballs: "/illustrations/stekte-kjottboller.webp",
+  // ChatGPT-generated generic brie wedge, not a specific brand or pack.
+  brie: "/illustrations/brie.webp",
+  // ChatGPT-generated raw whole breast fillets; not sliced chicken or an exact package.
+  wholechickenbreast: "/illustrations/hel-kyllingbrystfilet.webp",
   diaper: BASE + "43e8c0cc52c3322bae998d7ab9a08ea9_generated_image.png",
   coffee: BASE + "fdcab5357fcd89215fd47099e16731a8_generated_image.png",
   capsule: BASE + "ea549e18cb4023e660415206cf0bf0e5_generated_image.png",

@@ -1,3 +1,4 @@
+import { CUSTOM_PRODUCT_ID } from "./customShoppingItem.js";
 // Felles lagringsflyt for handlelisten. Produktsiden og «+ Legg til 1 pakke» på
 // forsiden bruker nøyaktig samme regler for egen liste, eksisterende rad og
 // antall. Ingen privat norsk pris utledes noe sted – den lagres bare når
@@ -61,7 +62,7 @@ export async function addProductToList(
   entities,
   { userId, productId, packages = 1, personalPrice = null },
 ) {
-  if (!userId || !productId) throw new Error("Mangler bruker eller vare");
+  if (!userId || !productId || productId === CUSTOM_PRODUCT_ID) throw new Error("Mangler bruker eller vare");
   const key = `${userId}::${productId}`;
   // Køen registreres før første await, så to kall i samme tikk havner i riktig
   // rekkefølge. Den venter bare på at forrige kjøring er ferdig: en feil skal
@@ -97,6 +98,8 @@ async function savePackages(
     (Number(existing?.quantity) || 0) + wanted,
   );
   const fields = { list_id: list.id, product_id: productId, quantity };
+  // Adding more to a previously completed row reopens it.
+  if (existing?.checked === true && quantity > Number(existing.quantity || 0)) fields.checked = false;
   const personal = validPersonalPrice(personalPrice);
   if (personal != null) {
     fields.personal_no_price = personal;
@@ -118,11 +121,16 @@ export async function addFromCard({
   productId,
   holder = null,
   onStart = null,
+  localGuest = null,
 }) {
   if (holder && !claimOnce(holder)) return { skipped: true };
   onStart?.();
   try {
     if (!(await auth.isAuthenticated())) {
+      if (localGuest) {
+        await addProductToList(localGuest.entities, { userId: localGuest.userId, productId, packages: 1 });
+        return { skipped: false, redirected: false };
+      }
       saveProductDraft(productId, { qty: 1, personalPrice: "" });
       auth.redirectToLogin(`/produkt/${productId}`);
       return { skipped: false, redirected: true };

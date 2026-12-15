@@ -1,3 +1,6 @@
+import { colaPack, colaLabel } from "@/lib/colaPacks";
+import { unitDiffText } from "@/lib/pricing";
+import ColaPacks from "@/components/product/ColaPacks";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -22,7 +25,12 @@ import {
   priceListAmount,
   sidePriceView,
 } from "@/lib/productSideView";
-import { saveProductDraft, takeProductDraft } from "@/lib/productDraft";
+import { takeProductDraft } from "@/lib/productDraft";
+import { guestEntities, GUEST_USER } from "@/lib/guestList";
+import { rankProductCounterparts } from "@/lib/productCounterparts";
+import { loadAll } from "@/lib/comparisonPagination";
+import { productPackOptions } from "@/lib/productPackOptions";
+import ProductPackOptions from "@/components/product/ProductPackOptions";
 import { addProductToList } from "@/lib/listSave";
 import { claimOnce, releaseOnce } from "@/lib/uiGuards";
 import {
@@ -31,11 +39,14 @@ import {
   withoutBrandDifference,
 } from "@/lib/comparisonPreview";
 import { pairAssessment } from "@/lib/pairAssessments";
+import { reviewedMeatDifference } from "@/lib/productDifferences";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 import PairSummary from "@/components/product/PairSummary";
 import ComparisonSaving from "@/components/product/ComparisonSaving";
 import ProductHero from "@/components/product/ProductHero";
+import FavoriteButton from "@/components/FavoriteButton";
 import PriceSide from "@/components/product/PriceSide";
+import PriceFeedback from "@/components/product/PriceFeedback";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -62,13 +73,13 @@ export default function ProductDetail() {
     setPersonalPrice(draft?.personalPrice || "");
     (async () => {
       try {
-        const [product, obsPage, matchPage, ratePage] = await Promise.all([
+        const [product, obs, matches, ratePage] = await Promise.all([
           base44.entities.Products.get(id),
-          base44.entities.PriceObservations.filter(
+          loadAll(base44.entities.PriceObservations,
             { product_id: id },
             { limit: 250 },
           ),
-          base44.entities.ProductMatches.filter(
+          loadAll(base44.entities.ProductMatches,
             {
               $or: [{ no_product_id: id }, { se_product_id: id }],
               status: "approved",
@@ -82,7 +93,7 @@ export default function ProductDetail() {
         ]);
         const otherIds = [
           ...new Set(
-            (matchPage.items || [])
+            matches
               .map((m) =>
                 m.no_product_id === id ? m.se_product_id : m.no_product_id,
               )
@@ -91,23 +102,23 @@ export default function ProductDetail() {
         ];
         const [otherProducts, otherPrices] = otherIds.length
           ? await Promise.all([
-              base44.entities.Products.filter(
+              loadAll(base44.entities.Products,
                 { id: { $in: otherIds } },
                 { limit: 20 },
               ),
-              base44.entities.PriceObservations.filter(
+              loadAll(base44.entities.PriceObservations,
                 { product_id: { $in: otherIds }, is_current: true },
                 { limit: 250 },
               ),
             ])
-          : [{ items: [] }, { items: [] }];
+          : [[], []];
         if (!cancelled)
           setData({
             product,
-            obs: obsPage.items || [],
-            others: otherProducts.items || [],
-            otherObs: otherPrices.items || [],
-            match: matchPage.items?.[0] || null,
+            obs,
+            others: otherProducts,
+            otherObs: otherPrices,
+            matches,
             rate: ratePage.items?.[0] || null,
           });
       } catch {
@@ -139,10 +150,12 @@ export default function ProductDetail() {
         Laster vare …
       </p>
     );
-  const { product, obs, others, otherObs, rate, match } = data;
-  const other = others[0];
-  // Never attribute another approved SKU's price to the selected counterpart.
-  const counterpartPrices = otherObs.filter((o) => o.product_id === other?.id);
+  const { product, obs, rate } = data;
+  const ranked = rankProductCounterparts({ ...data, packages: qty });
+  const selected = ranked[0];
+  const other = selected?.other;
+  const match = selected?.match;
+  const counterpartPrices = selected?.counterpartPrices || [];
   const noProduct = product.country === "NO" ? product : other;
   const seProduct = product.country === "SE" ? product : other;
   // Vurderingen gjelder selve vareparet, ikke pristypen, og vises uansett
@@ -152,24 +165,24 @@ export default function ProductDetail() {
       ? resolveRelation(pairAssessment(match.id), noProduct, seProduct)
       : null;
   const pairDifferences = relation
-    ? withoutBrandDifference(differences(noProduct, seProduct))
+    ? [...withoutBrandDifference(differences(noProduct, seProduct)), reviewedMeatDifference(noProduct, seProduct)].filter(Boolean)
     : [];
   const noInfo = priceInfo(
     product.country === "NO" ? obs : counterpartPrices,
     "NO",
-    { packages: qty, rate },
+    { packages: product.country === "NO" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const seInfo = priceInfo(
     product.country === "SE" ? obs : counterpartPrices,
     "SE",
-    { packages: qty, rate },
+    { packages: product.country === "SE" ? qty : selected?.otherPackages ?? 1, rate },
   );
   const comparison = comparePair(noInfo, seInfo, {
     rate,
     noSize: { qty: noProduct?.quantity, unit: noProduct?.unit },
     seSize: { qty: seProduct?.quantity, unit: seProduct?.unit },
-    noUncertain: !!noProduct?.package_uncertain,
-    seUncertain: !!seProduct?.package_uncertain,
+    noUncertain: !!(noProduct?.package_uncertain || noProduct?.is_variant_group),
+    seUncertain: !!(seProduct?.package_uncertain || seProduct?.is_variant_group),
   });
   // Prisvelgeren avgjør grunnlaget. En pris den avviser, vises som
   // reservepris med forklaring – aldri i en beregning.
@@ -197,20 +210,10 @@ export default function ProductDetail() {
     setSaving(true);
     setActionError(null);
     try {
-      // Handleliste er privat: gjester sendes til innlogging med retur til varen.
-      if (!(await base44.auth.isAuthenticated())) {
-        // Ta vare på antall og egen pris gjennom innloggingsrunden.
-        saveProductDraft(id, { qty, personalPrice });
-        base44.auth.redirectToLogin(
-          window.location.pathname + window.location.search,
-        );
-        return;
-      }
-      const me = await base44.auth.me();
-      // Samme felles lagringsflyt som forsiden bruker, med sidens antall og
-      // brukerens egen norske pris. Egen liste, eksisterende rad og taket på
-      // 99 pakker følger de samme reglene på begge flater.
-      await addProductToList(base44.entities, {
+      const authenticated = await base44.auth.isAuthenticated();
+      const me = authenticated ? await base44.auth.me() : { id: GUEST_USER };
+      const entities = authenticated ? base44.entities : guestEntities(base44.entities);
+      await addProductToList(entities, {
         userId: me.id,
         productId: id,
         packages: qty,
@@ -243,18 +246,19 @@ export default function ProductDetail() {
     product: seProduct,
     rate,
   });
-  return (
-    <div className="px-4 pt-4">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
-      >
-        <ArrowLeft size={16} /> Tilbake
-      </button>
-
-      {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
-      <ProductHero product={product} />
-
+  const noPack = colaPack(noProduct);
+  const sePack = colaPack(seProduct);
+  // Only uncomplicated, confirmed regular comparisons use the compact panel.
+  // Other cases keep the complete price and warning layout visible.
+  const compact = relation && noProduct && seProduct &&
+    [noProduct, seProduct].every(p => !p.is_demo && !p.is_sample && !p.package_uncertain && !p.is_variant_group) &&
+    comparison.status === "ok" && comparison.unit &&
+    [noView, seView].every(v => v.unitText && !v.statusText && !v.notice && !v.foreignNote && !v.basisNote && !v.noNokNote && !v.priceTypeLine) &&
+    [noInfo, seInfo].every(({ obs }) => obs?.price_type === "regular" &&
+      obs.price_basis === "package" && Number(obs.min_packages ?? 1) === 1 && !obs.is_demo && !obs.is_sample &&
+      !obs.membership_required && !obs.max_packages && !obs.conditions);
+  const details = (
+    <>
       {/* Vareparet: begge varer med merke, navn og pakning */}
       <PairSummary
         relation={relation}
@@ -264,7 +268,7 @@ export default function ProductDetail() {
       />
 
       {/* Norge og Sverige side ved side, med én fremhevet prisforskjell */}
-      <section className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+      <section className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900">Priser</h2>
           {comparison.unit && (
@@ -273,7 +277,7 @@ export default function ProductDetail() {
             </p>
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <PriceSide view={noView} />
           <PriceSide view={seView} />
         </div>
@@ -293,8 +297,57 @@ export default function ProductDetail() {
         />
       </section>
 
+    </>
+  );
+  return (
+    <div className="px-3 pt-2 sm:px-4">
+      <button
+        onClick={() => navigate(-1)}
+        className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-600"
+      >
+        <ArrowLeft size={16} /> Tilbake
+      </button>
+
+      {/* Topp: bilde/kategoriikon, navn, merke og pakning */}
+      <ProductHero product={product} />
+
+      {compact ? (
+        <section className="mt-2 rounded-xl border bg-white p-2.5 text-sm">
+          <div className="grid grid-cols-2 gap-2">
+            {[[noView, noPack, noProduct], [seView, sePack, seProduct]].map(([view, pack, item]) => (
+              <div key={view.label} className="min-w-0 break-words">
+                <strong>{view.label}{view.storageLabel ? ` · ${view.storageLabel}` : ""}</strong>
+                <div className="mt-1 flex items-start gap-1.5">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{item.name}</p>
+                    <p>{item.brand}</p>
+                    <p>{pack && !pack.shared ? colaLabel(pack) : packageText(item)}</p>
+                  </div>
+                </div>
+                <p className="mt-1 font-bold">{view.unitText}</p>
+                <p>{view.amountText}{view.amountSuffix}</p>
+                {view.original && <p className="text-slate-600">{view.original}</p>}
+                <p className="text-slate-600">{view.sourceLine}</p>
+                {view.dateLine && !view.dateLine.startsWith("Kontrollert ") && <p>{view.dateLine}</p>}
+                {view.conditions.length > 0 && <p className="text-amber-800">{view.conditions.join(" · ")}</p>}
+                {view.alternative && <p className="text-amber-800">{view.alternative}</p>}
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 rounded-xl bg-emerald-50 p-2 font-bold text-emerald-900">
+            {unitDiffText(comparison)}
+          </p>
+          <p className="mt-1 text-sm">{relation.label}{pairDifferences.length > 0 ? " · " + pairDifferences.join(" · ") : ""}</p>
+          <p className="text-xs text-slate-600">Uten pant, reise og eventuelt valutapåslag.</p>
+          <details>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#165D39]">Se prisdetaljer</summary>
+            {details}
+          </details>
+        </section>
+      ) : details}
+
       {/* Antall og legg i handleliste, tidlig */}
-      <div className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+      <div data-testid="product-quick-add" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 rounded-full border border-[#E5E0D5] px-2 py-1">
             <button
@@ -331,7 +384,7 @@ export default function ProductDetail() {
             {saving ? "Lagrer …" : added ? "Lagt til" : "Legg i handleliste"}
           </button>
         </div>
-        <p className="mt-2 text-sm leading-snug text-slate-600">
+        <p className="mt-1 text-xs leading-snug text-slate-600">
           {product.sold_by_weight
             ? "Antall kg. Endre ønsket mengde i listen."
             : "Antall hele pakker. Kontroller eventuelle flerkjøpskrav."}
@@ -342,6 +395,11 @@ export default function ProductDetail() {
           </p>
         )}
       </div>
+
+      <ColaPacks key={product.id} product={product} rate={rate} />
+      <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
+      <div className="mt-2"><FavoriteButton productId={product.id} /></div>
+      <PriceFeedback key={product.id} prices={[seInfo.preview, noInfo.preview]} />
 
       {/* Egen norsk pris, valgfritt felt */}
       {personalAllowed && (

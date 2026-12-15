@@ -1,0 +1,27 @@
+name: Consolidated release review
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify preserved original price sync
+        run: |
+          test "$(git hash-object 'base44/functions/fetchExchangeRate/entry.ts')" = 'd7a717481e41c6fa7f236e81b03850905dac43da'
+          test "$(git hash-object 'base44/functions/syncAllPrices/entry.ts')" = '36660ea199900b02b1d831b95b5cc854b7736566'
+          test "$(git hash-object 'base44/shared/exchange.ts')" = '7a0babfd9d8809cb8b0c466cd3f7b1d4b10117e2'
+          test "$(git hash-object 'base44/workflows/DailyPriceSync.jsonc')" = '0ed6149102a2227a4557e759a3cc9ccc63860a58'
+          test "$(git hash-object 'tests/syncAlert.test.mjs')" = 'e1b18bc7e545e939a56d3f8afca1fd545f37acd4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build

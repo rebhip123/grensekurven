@@ -12,6 +12,7 @@ import {
   perPackagePrice,
   rateGuard,
   stockholmDate,
+  toBaseUnit,
   unitFamily,
 } from "./pricing.js";
 
@@ -85,6 +86,17 @@ export function offerCurrency(obs) {
   return value ? value.toUpperCase() : null;
 }
 
+// Compact offer cards only. Retain the original terms for the detail view and
+// purchase calculations. Never abbreviate mixed/unknown free-text conditions.
+export function compactOfferConditions(conditions = []) {
+  return [...new Set(conditions.map(text => {
+    if (/^Maks\s+\d+\s+pakker?\s+per\s+husholdning\.?$/i.test(text.trim()))
+      return "Begrenset antall";
+    if (text === "Krever butikkens app/medlemskap") return "App-/medlemstilbud";
+    return text;
+  }))];
+}
+
 // Beløpet står alltid i prisens egen valuta. En rå flerkjøpspris er totalen for
 // hele kjøpet og merkes aldri «per pakke»; pakkeprisen vises som egen linje.
 // Kontrolltidspunktet `now` styrer prisen, kampanjen og valutavurderingen.
@@ -118,7 +130,19 @@ export function offerCardView(obs, product, rate, now = new Date()) {
     ? convertSekToNok(bundle ? bundlePrice(obs) : obs?.price, guard, now)
     : null;
   const status = freshnessStatus(obs, now);
+  // Derive a unit price only for a documented fixed sale package.
+  // No guess for loose weight, uncertain quantities or multi-buy groups.
+  const qty = toBaseUnit(product?.quantity, product?.unit);
+  const packageValue = perPackagePrice(obs);
+  const unitPriceLine = currency === "SEK" &&
+    obs?.price_basis === "package" && min === 1 &&
+    !product?.sold_by_weight && !product?.package_uncertain && !product?.is_variant_group &&
+    !product?.is_demo && !product?.is_sample &&
+    qty && ["kg", "l"].includes(qty.unit) && packageValue != null
+      ? `${amount(packageValue / qty.qty)} SEK/${qty.unit}`
+      : null;
   return {
+    unitPriceLine,
     title: product?.name || "Ukjent vare",
     packageLabel: packageText(product) || null,
     storeLabel: obs?.store_name || null,

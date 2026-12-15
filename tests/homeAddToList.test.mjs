@@ -349,7 +349,7 @@ test("sammendraget på forsiden regnes på nytt etter bekreftet lagring", async 
   assert.equal(afterTwo.summary.estimate, 130);
 });
 
-test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", async () => {
+test("det faktiske kortet har kompakt handlelisteknapp utenfor produktlenkene", async () => {
   const server = await createServer({
     configFile: false,
     server: { middlewareMode: true, watch: null },
@@ -432,7 +432,7 @@ test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", as
         React.createElement(HomeComparisonCard, { card }),
       ),
     );
-    const buttonAt = html.indexOf("+ Legg til 1 pakke");
+    const buttonAt = html.indexOf("+ Handleliste · 1 pakke");
     assert.ok(buttonAt > 0, "knappen mangler");
     assert.match(html, /min-h-\[44px\]/);
     assert.match(html, /focus-visible:ring-2/);
@@ -451,3 +451,10 @@ test("det faktiske kortet har «+ Legg til 1 pakke» utenfor produktlenkene", as
     await server.close();
   }
 });
+ test("adding more packages reopens a checked row, without changing its own price", async()=>{
+ const {entities,data}=memoryClient({ShoppingLists:[{id:"l1",created_by_id:"u1"}],ShoppingListItems:[{id:"i1",list_id:"l1",product_id:"se_kjott",quantity:2,checked:true,personal_no_price:49.9}]});
+ await addProductToList(owned(entities,"u1"),{userId:"u1",productId:"se_kjott",packages:1});
+ assert.equal(data.ShoppingListItems[0].checked,false);
+ assert.equal(data.ShoppingListItems[0].quantity,3);
+ assert.equal(data.ShoppingListItems[0].personal_no_price,49.9);
+ });

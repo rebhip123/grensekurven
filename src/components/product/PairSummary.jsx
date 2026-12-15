@@ -7,7 +7,7 @@ const BADGE = {
 
 function Row({ flag, label, product }) {
   return (
-    <li className="min-w-0 rounded-2xl bg-[#F9F7F2] p-3">
+    <li className="min-w-0 rounded-xl bg-[#F9F7F2] p-2">
       <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
         {flag} {label}
       </p>
@@ -31,7 +31,7 @@ export default function PairSummary({
 }) {
   if (!relation || !noProduct || !seProduct) return null;
   return (
-    <section className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
+    <section className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${BADGE[relation.kind] || BADGE.similar}`}
@@ -42,12 +42,12 @@ export default function PairSummary({
           Vareparet som sammenlignes
         </span>
       </div>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-2 grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
         <Row flag="🇳🇴" label="Norge" product={noProduct} />
         <Row flag="🇸🇪" label="Sverige" product={seProduct} />
       </ul>
       {differences.length > 0 && (
-        <p className="mt-3 break-words text-sm leading-snug text-slate-600">
+        <p className="mt-2 break-words text-xs leading-snug text-slate-600">
           {differences.join(" · ")}
         </p>
       )}

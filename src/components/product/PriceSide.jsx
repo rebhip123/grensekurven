@@ -3,9 +3,9 @@
 // vilkår og dato – bryter linjer i stedet for å bli kuttet.
 export default function PriceSide({ view }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-[#F9F7F2] p-3">
+    <div className="min-w-0 rounded-xl bg-[#F9F7F2] p-2">
       <p className="text-sm font-bold uppercase tracking-wide text-[#165D39]">
-        {view.label}
+        {view.label}{view.storageLabel ? ` · ${view.storageLabel}` : ""}
       </p>
       {!view.available ? (
         <>
@@ -19,7 +19,7 @@ export default function PriceSide({ view }) {
       ) : (
         <>
           {view.unitText && (
-            <p className="mt-1 break-words text-lg font-bold leading-snug text-slate-900">
+            <p className="mt-1 break-words text-base font-bold leading-snug text-slate-900">
               {view.unitText}
             </p>
           )}
