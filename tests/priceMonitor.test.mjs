@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {priceMonitor,loadPriceMonitor} from "../src/lib/priceMonitor.js";
+import {priceMonitor,loadPriceMonitor,latestSourceLog} from "../src/lib/priceMonitor.js";
 const now=Date.parse("2026-12-15T12:00:00Z");
 const prod=(id,country,name)=>({id,country,name,quantity:500,unit:"g"});
 const products=[prod("n","NO","Kjøttdeig"),prod("s","SE","Nötfärs"),prod("s2","SE","Kaffe")];
@@ -27,4 +27,28 @@ test("reader limits scope and rejects missing rows instead of returning partial 
  const entities={Products:e(products),PriceObservations:e(observations),ProductMatches:e(matches)};
  assert.equal((await loadPriceMonitor(entities,now)).approvedPairs,2);
  await assert.rejects(loadPriceMonitor({...entities,Products:e(products.slice(0,1))},now));
+});
+
+test("future-dated rows cannot prevent the renewal alert",()=>{
+ const future=row("future","s","SE",{confirmed_at:"2026-12-16T12:00:00Z"});
+ const r=priceMonitor({products,matches,observations:[...observations,future]},now);
+ assert.equal(r.atRisk,1);
+});
+test("manual links are exact previously stored product URLs, ambiguity and unsafe links blocked",()=>{
+ const prior={...observations[1],source:"mathem",channel:"online",source_url:"https://www.mathem.se/se/products/1234-notfars/"};
+ const report=rows=>priceMonitor({products,matches,observations:[observations[0],...rows]},now).queue.find(x=>x.id==="s");
+ assert.equal(report([prior]).reviewLink.url,prior.source_url);
+ for(const source_url of ["https://evil.test/se/products/1234-notfars/","https://www.mathem.se/se/products/1234-notfars/?x=1","https://www.mathem.se/se/search/","javascript:alert(1)"]){
+  assert.equal(report([{...prior,source_url}]).reviewLink,null);
+ }
+ assert.equal(report([prior,{...prior,id:"other",source_url:"https://www.mathem.se/se/products/4567-notfars/"}]).reviewLink,null);
+});
+test("latest visible source log distinguishes partial, older and missing logs",()=>{
+ const l={source:"store_offers",status:"ok",created_date:"2026-12-12T10:00:00Z"};
+ const later={...l,status:"partial",created_date:"2026-12-15T08:00:00Z"};
+ assert.deepEqual(latestSourceLog([later,l],"store_offers",now),{status:"partial",date:later.created_date,old:false});
+ assert.equal(latestSourceLog([l],"store_offers",now).old,true);
+ assert.equal(latestSourceLog([l],"mathem",now),null);
+ assert.equal(latestSourceLog([later,{...later,status:"error"}],"store_offers",now).status,"unknown");
+ assert.equal(latestSourceLog([{...later,created_date:"2026-12-16"}],"store_offers",now),null);
 });

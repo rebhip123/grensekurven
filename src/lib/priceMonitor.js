@@ -22,6 +22,26 @@ function candidate(o,p,at){
  Number(o.min_packages??1)===1&&!o.max_packages&&Number.isFinite(Number(o.price))&&Number(o.price)>0&&
  Number.isFinite(Date.parse(o.confirmed_at))&&Date.parse(o.confirmed_at)<=at&&freshnessStatus(o,at).key==="fresh";
 }
+// Link only to an exact previously stored product URL, never to a guessed
+// search result. This is a manual review link, not permission to reuse prices.
+function reviewLink(rows,p,at){
+ const candidates=rows.filter(o=>o.product_id===p.id&&o.store_country==="SE"&&o.currency==="SEK"&&o.source==="mathem"&&o.channel==="online"&&Number.isFinite(Date.parse(o.confirmed_at))&&Date.parse(o.confirmed_at)<=at)
+ .filter(o=>{try{const u=new URL(o.source_url);return u.protocol==="https:"&&["mathem.se","www.mathem.se"].includes(u.host)&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/se\/products\/\d+-[^/]+\/?$/.test(u.pathname);}catch{return false;}});
+ const urls=[...new Set(candidates.map(o=>o.source_url))];
+ return urls.length===1?{url:urls[0],label:"Mathem · tidligere produktlenke"}:null;
+}
+// SyncLogs describe recorded executions, not the health of every individual
+// store and not the time a price was successfully rechecked.
+export function latestSourceLog(logs,source,now=Date.now()){
+ const at=Number(now);
+ const rows=(Array.isArray(logs)?logs:[]).filter(l=>l?.source===source&&Number.isFinite(Date.parse(l.created_date))&&Date.parse(l.created_date)<=at)
+ .sort((a,b)=>Date.parse(b.created_date)-Date.parse(a.created_date));
+ const first=rows[0];
+ if(!first)return null;
+ const same=rows.filter(l=>Date.parse(l.created_date)===Date.parse(first.created_date));
+ const status=same.every(l=>l.status===first.status)&&["ok","partial","error","not_configured"].includes(first.status)?first.status:"unknown";
+ return {status,date:first.created_date,old:at-Date.parse(first.created_date)>2*DAY};
+}
 export function priceMonitor({products,observations,matches},now=Date.now()){
  const at=Number(now);
  if(!Number.isFinite(at))throw Error("Ugyldig kontrolltid");
@@ -44,7 +64,7 @@ export function priceMonitor({products,observations,matches},now=Date.now()){
   if(campaignStatus(o,at)==="active"&&campaignStatus(o,at+3*DAY)==="expired")s.expiresSoon++;
   if(scopeOK&&status==="fresh"&&stockholmDate(Date.parse(o.confirmed_at))===stockholmDate(at))s.checkedToday++;
  }
- const has=(id,t)=> (byProduct.get(id)||[]).some(o=>candidate(o,byId.get(id),t));
+ const has=(id,t)=> (byProduct.get(id)||[]).some(o=>Date.parse(o.confirmed_at)<=at&&candidate(o,byId.get(id),t));
  const queue=new Map();
  let both=0,noOnly=0,seOnly=0,neither=0,atRisk=0;
  for(const m of pairs){
@@ -54,7 +74,7 @@ export function priceMonitor({products,observations,matches},now=Date.now()){
   if(n&&(!s||!future)){
    const p=byId.get(m.se_product_id);
    const entry=queue.get(p.id)||{id:p.id,name:p.name,brand:p.brand,packageLabel:p.package_label||"",reason:s?"soon":"missing",pairs:0,priority:priority.test(p.name+" "+(p.brand||""))};
-   entry.pairs++;queue.set(p.id,entry);
+   entry.pairs++;entry.reviewLink=reviewLink(byProduct.get(p.id)||[],p,at);queue.set(p.id,entry);
   }
  }
  const ordered=[...queue.values()].sort((a,b)=>Number(b.reason==="missing")-Number(a.reason==="missing")||Number(b.priority)-Number(a.priority)||b.pairs-a.pairs||a.id.localeCompare(b.id));

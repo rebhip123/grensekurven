@@ -268,7 +268,7 @@ export default function AdminPanel() {
         </div>
       )}
 
-      <PriceMonitorAdmin />
+      <PriceMonitorAdmin logs={logs} />
       <MmeSourcePanel loadPreview={() => base44.functions.invoke("previewMmeSources", {})} />
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">API-status</h2>
