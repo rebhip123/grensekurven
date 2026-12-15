@@ -17,29 +17,29 @@ function CompactPairBody({ pair }) {
   const { no, se } = pair;
   const photos = compactPhotoSides(no, se);
   return <>
-    <span className="block text-sm font-bold leading-snug text-slate-900">{no.name}</span>
-    <span className="block text-xs text-slate-600">{pair.relationLabel}{pair.variantText ? " · " + pair.variantText : ""}</span>
-    <span className="mt-1 flex items-center gap-2">
-      <span className="flex shrink-0 flex-col items-center gap-1">
-        {photos.map(v => <span key={v.product.id} className="flex flex-col items-center">
-          <ProductThumb product={v.product} size={photos.length === 1 ? 72 : 40} alt={v.name} />
-          <span className="text-[10px] text-slate-600">{v.product.country}</span>
-        </span>)}
+    <span className="flex min-w-0 items-start gap-2">
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-base font-bold leading-tight text-slate-900">{no.name}</span>
+        <span className="mt-0.5 block break-words text-xs text-slate-600">{pair.relationLabel}{pair.variantText ? " · " + pair.variantText : ""}</span>
       </span>
-      <span className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-        {[[no,"🇳🇴 Norge"],[se,"🇸🇪 Sverige"]].map(([v,label]) => <span key={v.product.id} className="block min-w-0">
-          <span className="block text-xs font-semibold text-[#165D39]">{label}</span>
-          <span className="block break-words text-xs font-medium">{v.name}</span>
-          <span className="block break-words text-xs text-slate-600">{v.brand} · {v.packageLabel}</span>
-          <span className="block break-words text-sm font-bold">{compactUnitNok(v.unitValue,v.unit,v.approximated)}</span>
-          <span className="block break-words text-xs">{compactNokText(v.amountText)}{v.amountSuffix}</span>
-          {v.original && <span className="block text-xs text-slate-500">{v.original}</span>}
-          <span className="block break-words text-xs text-slate-600">{v.sourceLine}</span>
-        </span>)}
-      </span>
+      {photos.map(v => <span key={v.product.id} data-testid="search-pair-photo" className="flex shrink-0 flex-col items-center">
+        <ProductThumb product={v.product} size={56} alt={v.name} comparisonCaption />
+        <span className="text-[10px] text-slate-600">{v.product.country}</span>
+      </span>)}
+      <ChevronRight size={16} className="mt-1 shrink-0 text-[#165D39]" aria-hidden="true" />
     </span>
     <PairDiffBox pair={pair} />
-    <span className="mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-[#165D39]">Se detaljer <ChevronRight size={15} aria-hidden="true" /></span>
+    <span data-testid="search-pair-prices" className="mt-2 grid min-w-0 grid-cols-2 gap-3">
+      {[[no,"🇳🇴 Norge"],[se,"🇸🇪 Sverige"]].map(([v,label]) => <span key={v.product.id} className="block min-w-0">
+        <span className="block text-xs font-semibold text-[#165D39]">{label}</span>
+        {no.name !== se.name && <span className="block break-words text-xs font-medium">{v.name}</span>}
+        <span className="block break-words text-xs text-slate-600">{[v.brand, v.packageLabel].filter(Boolean).join(" · ")}</span>
+        <span className="mt-0.5 block break-words text-base font-bold tabular-nums text-slate-900">{compactUnitNok(v.unitValue,v.unit,v.approximated)}</span>
+        <span className="block break-words text-xs">{compactNokText(v.amountText)}{v.amountSuffix}</span>
+        {v.original && <span className="block break-words text-xs text-slate-500">{v.original}</span>}
+        <span className="block break-words text-xs text-slate-600">{v.sourceLine}</span>
+      </span>)}
+    </span>
   </>;
 }
 
@@ -87,22 +87,22 @@ export default function ProductRow({ vm, onClick }) {
             </span>
             {compactPhotoSides(vm.pair.no, vm.pair.se).map(v => (
               <span key={v.product.id} data-testid="search-pair-photo" className="flex shrink-0 flex-col items-center">
-                <ProductThumb product={v.product} size={56} alt={v.name || ""} />
+                <ProductThumb product={v.product} size={56} alt={v.name || ""} comparisonCaption />
                 <span className="text-[10px] text-slate-600">{v.product.country}</span>
               </span>
             ))}
+            <ChevronRight size={16} className="mt-1 shrink-0 text-[#165D39]" aria-hidden="true" />
           </span>
           {vm.pair.variantText && (
             <span className="mt-1 block break-words text-xs leading-snug text-slate-600">
               {vm.pair.variantText}
             </span>
           )}
-          <span className="mt-2 grid grid-cols-2 gap-2">
+          <PairDiffBox pair={vm.pair} />
+          <span data-testid="search-pair-prices" className="mt-2 grid min-w-0 grid-cols-2 gap-3">
             <ProductRowSide country="Norge" view={vm.pair.no} showPhoto={false} />
             <ProductRowSide country="Sverige" view={vm.pair.se} showPhoto={false} />
           </span>
-          <PairDiffBox pair={vm.pair} />
-          <span className="mt-1 flex items-center justify-end gap-1 text-sm font-semibold text-[#165D39]">Se detaljer <ChevronRight size={15} aria-hidden="true" /></span>
           {vm.offerText && (
             <span className="mt-2 block break-words text-sm leading-snug text-amber-800">
               {vm.offerText}
@@ -137,7 +137,7 @@ export default function ProductRow({ vm, onClick }) {
         </>
       )}
     </button>
-    {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact iconOnly={Boolean(dense)} />}
+    {quick && <AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact />}
     </article>
   );
 }

@@ -138,6 +138,9 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
     // 1. Sverige billigst: begge enhetspriser i NOK, svensk merket «ca.».
     const sweden = pairRow({ noPrice: 75, sePrice: 60 });
     const swedenHtml = render(sweden);
+    const cardMarkup = renderToStaticMarkup(React.createElement(ProductRow, { vm: sweden, onClick: () => {} }));
+    assert.ok(cardMarkup.indexOf('data-testid="search-price-difference"') < cardMarkup.indexOf('data-testid="search-pair-prices"'));
+    assert.equal((cardMarkup.match(/data-testid="search-pair-photo"/g) || []).length, 1);
     assert.equal(sweden.status, "ok");
     assert.match(swedenHtml, /ca\. 75 kr\/kg/);
     assert.match(swedenHtml, /ca\. 56 kr\/kg/);

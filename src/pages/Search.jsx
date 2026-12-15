@@ -28,6 +28,9 @@ const expanded = new WeakMap();
 
 const PAGE_SIZE = 24;
 
+// Short, scannable labels only; all category IDs and full accessible names stay unchanged.
+const CATEGORY_ORDER = ["drinks", "meat", "dairy", "coffee", "sweets", "baby", "pantry", "produce"];
+const CATEGORY_SHORT = { drinks:"Drikke", meat:"Kjøtt", dairy:"Ost/meieri", coffee:"Kaffe", sweets:"Godteri/snacks", baby:"Baby/barn" };
 const COUNTRY_CHOICES = [
   { id: "SE", label: "Sverige", flag: "🇸🇪" },
   { id: "NO", label: "Norge", flag: "🇳🇴" },
@@ -45,6 +48,8 @@ export default function Search() {
   const draftRef = useRef(q);
   const queryTimer = useRef(null);
   const queryOwner = useId();
+  const storeFilterId = useId();
+  const [storeFilterOpen, setStoreFilterOpen] = useState(false);
   const latestParams = useRef(params);
   latestParams.current = params;
   const queryPending = draft !== q;
@@ -87,6 +92,7 @@ export default function Search() {
   // vare viser hele listen – ikke bare første side.
   const tick = useTabActiveTick();
   const catalog = useMemo(() => mergeCatalogPages(pages), [pages]);
+  const selectedStore = catalog?.stores?.find(store => store.id === storeId);
   // Radene regnes på nytt når fanen blir aktiv igjen, fra de samme sidene som
   // allerede er hentet: en pris eller kurs som har passert aldersgrensen mens
   // fanen lå i bakgrunnen, blir ikke stående som bekreftet. Søkeord, filtre,
@@ -215,7 +221,7 @@ export default function Search() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) commitQuery(draftRef.current);
             }}
-            placeholder="Søk etter vare, merke eller strekkode"
+            placeholder="Søk vare, merke eller strekkode"
             className="min-w-0 w-full rounded-lg bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-[#165D39]/40"
           />
           {draft && <button type="button" aria-label="Tøm søket" onClick={clearQuery}
@@ -229,90 +235,64 @@ export default function Search() {
         </div>
       </div>
 
-      {/* Land */}
-      <div className="mt-3 flex gap-2" role="group" aria-label="Land">
-        {COUNTRY_CHOICES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => change("land", c.id)}
-            aria-pressed={country === c.id}
-            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-              country === c.id
-                ? "bg-[#165D39] text-white"
-                : "border border-[#E5E0D5] bg-white text-slate-700"
-            }`}
-          >
-            <span aria-hidden="true">{c.flag}</span>
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
-        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          <SlidersHorizontal size={17} aria-hidden="true" />
-          Filter{category || storeId ? " · aktivt" : ""}
-          {category && <span className="min-w-0 break-words font-normal">{CATEGORIES.find(c => c.id === category)?.name || category}</span>}
-          {storeId && <span className="font-normal">· Butikk valgt</span>}
-        </summary>
-      {/* Kategorier */}
-      <div
-        className="mt-3 flex gap-2 overflow-x-auto pb-1"
-        aria-label="Varekategorier"
-      >
-        {[{ id: "", name: "Alle varer" }, ...CATEGORIES].map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={category === c.id}
-            onClick={() => change("kategori", c.id)}
-            className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-              category === c.id
-                ? "bg-[#E4EDC8] text-[#17482E]"
-                : "border border-[#E5E0D5] bg-white text-slate-700"
-            }`}
-          >
-            {c.id && (
-              <CategoryIcon
-                category={c.id}
-                size={16}
-                className="text-[#165D39]"
-              />
-            )}
-            {c.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Butikk */}
-      <label className="my-2 flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3.5">
-        <SlidersHorizontal size={18} className="shrink-0 text-[#165D39]" />
-        <span className="sr-only">Velg butikk</span>
-        <select
-          value={storeId}
-          onChange={(e) => change("butikk", e.target.value)}
-          className="min-h-[44px] min-w-0 w-full rounded-lg bg-transparent py-2 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
-        >
-          <option value="">Alle tilgjengelige butikker</option>
-          {(catalog?.stores || []).map((store) => (
-            <option key={store.id} value={store.id}>
-              {storeOptionLabel(store)}
-            </option>
+      {/* Land, butikk og kategori skal nås uten å åpne en ekstra kategorimeny. */}
+      <div className="mt-2 flex min-w-0 items-stretch gap-1.5" data-testid="catalog-country-store">
+        <div className="flex min-w-0 flex-1 gap-1 rounded-xl border border-[#E5E0D5] bg-white p-0.5" role="group" aria-label="Land">
+          {COUNTRY_CHOICES.map(c => (
+            <button key={c.id} type="button" onClick={() => change("land", c.id)}
+              aria-pressed={country === c.id}
+              className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${country === c.id ? "bg-[#165D39] text-white" : "text-slate-700"}`}>
+              <span aria-hidden="true">{c.flag}</span>{c.label}
+            </button>
           ))}
-        </select>
-      </label>
-      </details>
+        </div>
+        <button type="button" aria-expanded={storeFilterOpen} aria-controls={storeFilterId} aria-label="Butikkfilter"
+          onClick={() => setStoreFilterOpen(open => !open)}
+          className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border px-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${storeId || storeFilterOpen ? "border-[#165D39] bg-[#EAF0DC] text-[#165D39]" : "border-[#E5E0D5] bg-white text-slate-700"}`}>
+          <SlidersHorizontal size={16} aria-hidden="true" />Butikk{storeId && <span className="h-1.5 w-1.5 rounded-full bg-[#165D39]" aria-hidden="true" />}
+        </button>
+      </div>
+      <div id={storeFilterId} hidden={!storeFilterOpen}>
+        <label className="mt-1 flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+          <span className="sr-only">Velg butikk</span>
+          <select value={storeId} onChange={e => change("butikk", e.target.value)}
+            className="min-h-[44px] min-w-0 w-full rounded-lg bg-transparent py-2 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+            <option value="">Alle tilgjengelige butikker</option>
+            {(catalog?.stores || []).map(store => (
+              <option key={store.id} value={store.id}>{storeOptionLabel(store)}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div data-testid="catalog-category-rail" role="group" aria-label="Varekategorier"
+        className="mt-2 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        {[{ id:"", name:"Alle varer" }, ...CATEGORY_ORDER.flatMap(id => CATEGORIES.filter(c => c.id === id)), ...CATEGORIES.filter(c => !CATEGORY_ORDER.includes(c.id))].map(c => (
+          <button key={c.id} type="button" aria-label={c.name} aria-pressed={category === c.id}
+            onClick={() => change("kategori", c.id)}
+            className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] ${category === c.id ? "border-[#165D39] bg-[#E4EDC8] text-[#17482E]" : "border-[#E5E0D5] bg-white text-slate-700"}`}>
+            {c.id && <CategoryIcon category={c.id} size={16} className="text-[#165D39]" />}
+            {CATEGORY_SHORT[c.id] || (c.id ? c.name : "Alle")}
+          </button>
+        ))}
+      </div>
       {(category || storeId) && <div className="mt-1 flex items-center justify-between gap-2" data-testid="active-catalog-filters">
-        <p className="min-w-0 break-words text-xs text-slate-600">{categoryName || "Alle kategorier"}{storeId ? " · Butikk valgt" : ""}</p>
+        <p className="min-w-0 break-words text-xs text-slate-600">{categoryName || "Alle kategorier"}{storeId ? ` · ${selectedStore ? storeOptionLabel(selectedStore) : "Butikk valgt"}` : ""}</p>
         <button type="button" onClick={resetFilters}
           className="min-h-[44px] shrink-0 rounded-lg px-2 text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Fjern filtre</button>
       </div>}
 
-      <Link to={groupSearchHref(draft)} className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        <span>Se varegrupper <span className="font-normal text-slate-600">· kg/l</span></span>
-        <span aria-hidden="true">›</span>
-      </Link>
+      <div className="mt-1 flex min-w-0 items-center justify-between gap-2" data-testid="catalog-result-toolbar">
+        {resultsCurrent && !loading && !error && !outdatedBabySearch ? (
+          <p className="min-w-0 flex-1 break-words text-xs text-slate-600">
+            {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
+            {catalog?.truncated ? " · Utvalget er begrenset" : ""}
+          </p>
+        ) : <span className="flex-1" />}
+        <Link to={groupSearchHref(draft)} aria-label="Se varegrupper" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Varegrupper <span className="text-xs font-normal text-slate-600">kg/l</span><span aria-hidden="true">›</span>
+        </Link>
+      </div>
 
       {resultsCurrent && error && (
         <div
@@ -331,12 +311,6 @@ export default function Search() {
       )}
       {resultsCurrent && !loading && !error && outdatedBabySearch && (
         <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Vareoversikten er oppdatert i appen, men serverens varesøk må synkroniseres. Utvalget kan være ufullstendig.</p>
-      )}
-      {resultsCurrent && !loading && !error && !outdatedBabySearch && (
-        <p className="mt-3 text-sm text-slate-600">
-          {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
-          {catalog?.truncated ? " · Utvalget er begrenset" : ""}
-        </p>
       )}
       <div className="mt-2 space-y-2">
         {resultsCurrent && colaGroups(rows).map(({ variant, items }) => {
