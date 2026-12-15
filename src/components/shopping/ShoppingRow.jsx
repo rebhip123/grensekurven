@@ -30,6 +30,11 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           {view.se.outlayText ? (
             <p className="mt-1 break-words text-sm font-bold text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText)} <span className="text-xs font-normal text-slate-600">· {view.product?.sold_by_weight || controls.mode !== "packages" ? view.se.outlayNote || "valgt mengde" : "hele pakker"}</span></p>
           ) : <p className="mt-1 text-xs font-semibold text-amber-800">Svensk pris mangler</p>}
+          {view.se.outlayText && (view.se.priceTypeLine || view.se.conditions?.length > 0) && (
+            <p data-testid="shopping-visible-price-terms" className="break-words text-xs leading-snug text-amber-800">
+              {[view.se.priceTypeLine, ...(view.se.conditions || [])].filter(Boolean).join(" · ")}
+            </p>
+          )}
           {view.diff.tone === "confirmed" && view.diff.text && <p className="break-words text-xs font-medium text-[#165D39]">{view.diff.text}</p>}
           {view.diff.tone !== "confirmed" && <p className="break-words text-xs font-medium text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ikke sammenlignet"}</p>}
         </div>
@@ -40,9 +45,9 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </button>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-start justify-between gap-x-2 border-t border-[#F1EEE6]">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 border-t border-[#F1EEE6]">
         <ShoppingRowControls {...controls} compact />
-        <details className="min-w-0 flex-1 open:basis-full">
+        <details className="min-w-0 flex-1 basis-[80px] open:basis-full">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{hasTerms ? "Pris / vilkår" : "Prisdetaljer"}</summary>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <ShoppingRowSide country="🇳🇴 Norge" side={view.no} />
