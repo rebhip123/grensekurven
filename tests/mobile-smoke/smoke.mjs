@@ -125,6 +125,10 @@ try{
    await page.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
    const more=page.getByText("Andre godkjente sammenligninger (1)",{exact:true});
    await more.waitFor();
+   const addBox = await page.getByTestId("product-quick-add").boundingBox();
+   const moreBox = await more.boundingBox();
+   assert.ok(addBox && moreBox && addBox.y + addBox.height <= moreBox.y,
+     "Handleliste skal stå foran valgfrie pakningsdetaljer");
    await more.click();
    await page.getByRole("link",{name:"Åpne denne varen"}).waitFor();
    assert.match(await page.getByRole("link",{name:"Åpne denne varen"}).getAttribute("href"),/coffee-se10$/);
