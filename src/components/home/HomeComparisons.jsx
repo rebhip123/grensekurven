@@ -78,15 +78,16 @@ export default function HomeComparisons({ onListChange, children }) {
 
   return (
     <>
-    <section id="utvalgte-sammenligninger" className="mt-3 scroll-mt-4">
+    <section id="utvalgte-sammenligninger" className="mt-3 min-w-0 scroll-mt-4" style={{maxWidth:"100%", minWidth:0}}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold text-slate-900">{ranked.length ? "Mest å spare" : "Utvalgte sammenligninger"}</h2>
         <Link to="/sammenligninger" aria-label={`Se alle ${all.length} sammenligninger`}
           className="flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-[#165D39]">Se alle <ArrowRight size={14}/></Link>
       </div>
       <div data-testid="home-comparison-carousel" aria-label="Utvalgte sammenligninger" tabIndex={0}
-        className="flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        {cards.map(card => <div key={card.match_id} className="w-[85%] max-w-[340px] min-w-0 shrink-0 snap-start">
+        style={{display:"flex", width:"100%", maxWidth:"100%", minWidth:0, overflowX:"auto", contain:"inline-size", scrollSnapType:"x mandatory"}}
+        className="gap-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+        {cards.map(card => <div key={card.match_id} style={{flex:"0 0 85%", maxWidth:340, minWidth:0, scrollSnapAlign:"start"}}>
           {savingLabel(card)}
           <HomeComparisonCard card={card} onListChange={onListChange} compact />
         </div>)}
