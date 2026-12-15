@@ -235,6 +235,12 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
     assert.match(visible, /64,90 kr/);
     assert.match(visible, /40,00 SEK/);
+    assert.equal((visible.match(/data-testid="home-price-amount"/g) || []).length, 2);
+    assert.match(visible, /data-testid="home-price-amount"[^>]*>64,90 kr<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
+    assert.match(visible, /data-testid="home-price-amount"[^>]*>40,00 SEK<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
+    assert.match(visible, /data-testid="home-quick-add-top"/);
+    assert.ok(html.indexOf('data-testid="home-quick-add-top"') < html.indexOf('data-testid="home-price-amount"'));
+    assert.doesNotMatch(html.slice(html.indexOf("<details")), /Legg til 1 pakke/);
 
     assert.match(html, /<details[^>]*>/);
     // Tailwind uses open:col-span-2 inside class, not the HTML open attribute.
@@ -289,6 +295,14 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(offerHtml, /data-testid="home-special-card"/);
     const visibleOffer = offerHtml.slice(0, offerHtml.indexOf("<details"));
     assert.match(visibleOffer, /Krever medlemskap/);
+    assert.doesNotMatch(visibleOffer, /data-testid="home-quick-add-top"/);
+    const specialOffer = render({ ...same, view: { ...same.view, se: { ...same.view.se,
+      priceLabel: "Tilbudspris", validUntil: "2026-12-20", hasRegular: false } } });
+    const specialVisible = specialOffer.slice(0, specialOffer.indexOf("<details"));
+    assert.match(specialVisible, /data-testid="home-price-amount"/);
+    assert.match(specialVisible, /Tilbudspris/);
+    assert.doesNotMatch(specialVisible, /Ordinær pris mangler/);
+    assert.match(specialOffer.slice(specialOffer.indexOf("<details")), /Ordinær pris mangler/);
     assert.doesNotMatch(visibleOffer, /Flerkjøp: 2 pakker for 139 SEK/);
     assert.match(offerHtml, /Andre tilbud og vilkår/);
     assert.doesNotMatch(offerHtml, /Legg til 1 pakke/);
