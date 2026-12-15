@@ -3,6 +3,7 @@ import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 import { Link } from "react-router-dom";
 import ProductThumb from "@/components/ProductThumb";
 import { untilLabel } from "@/lib/comparisonPreview";
+import { fmtDate } from "@/lib/pricing";
 import AddToListButton from "@/components/home/AddToListButton";
 
 const BADGE = {
@@ -31,7 +32,7 @@ const TONE_AMOUNT = {
   none: "text-amber-800",
 };
 
-function Side({ country, view, emphasizeUnit }) {
+function Side({ country, view, emphasizeUnit, detailed = false }) {
   if (!view.available)
     return (
       <div className="min-w-0">
@@ -99,7 +100,8 @@ function Side({ country, view, emphasizeUnit }) {
       {/* Norsk side: «Norsk referansepris». Svensk side: navngitt butikk/kjede,
           og kjedereferanse skilles fra dokumentert lokal pris. */}
       <p className="mt-1 break-words text-sm font-medium leading-snug text-slate-600">
-        {view.compactBasis || view.storeLine || view.sourceLabel}
+        {detailed ? (view.storeLine || view.sourceLabel) : (view.compactBasis || view.storeLine || view.sourceLabel)}
+        {detailed && <span> · Sjekket {fmtDate(view.confirmedAt)}</span>}
       </p>
       {showType && (
         <p className="break-words text-sm font-medium leading-snug text-amber-800">
@@ -205,8 +207,8 @@ function CompactCard({ card, onListChange }) {
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
         {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
         <div className="mt-1 space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} />
-          <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} />
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed />
+          <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed />
         </div>
       </details>
       <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />

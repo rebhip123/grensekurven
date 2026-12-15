@@ -110,6 +110,7 @@ function sideView(side) {
     sourceLabel: sideSourceLabel(side),
     storeLine: storeLine(side),
     compactBasis: compactPriceBasis(price.obs, product.country),
+    confirmedAt: price.confirmed,
     nok: price.nok,
     approximated,
     amountText,
