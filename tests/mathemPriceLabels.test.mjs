@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {isOnlinePrice,priceSourceLine,sourceLabelFor} from "../src/lib/priceLabels.js";
+import {compactPriceBasis,isOnlinePrice,priceSourceLine,sourceLabelFor} from "../src/lib/priceLabels.js";
 import {priceScope,storeLabel} from "../src/lib/comparisonFilters.js";
 const card=(sourceLabel,channel,locationVerified,store="Mathem")=>({seSide:{primary:{sourceLabel,channel,locationVerified,store}}});
 test("Mathem source always remains a Swedish online reference even on legacy rows",()=>{
@@ -20,4 +20,16 @@ test("physical local and unverified chain references remain distinct",()=>{
  assert.equal(priceSourceLine(local,"SE"),"Nordby Supermarket · dokumentert butikkpris");
  assert.equal(priceScope(card("primat",null,false,"Willys")),"reference");
  assert.equal(priceSourceLine({source:"oda",store_name:"Oda"},"NO"),"Norsk referansepris · nettpris");
+});
+
+test("compact provenance distinguishes online, chain and verified physical prices and never invents dates",()=>{
+ const now=Date.parse("2026-12-15T12:00:00Z"),confirmed_at="2026-12-14T23:30:00Z";
+ const label=(o,c="SE")=>compactPriceBasis({...o,confirmed_at},c,now);
+ assert.equal(label({source:"ica",channel:"online",store_name:"ICA",location_verified:true}),"ICA · nettpris · sjekket 15.12.");
+ assert.equal(label({source:"primat",channel:"store",store_name:"Willys",location_verified:false}),"Willys · referansepris · sjekket 15.12.");
+ assert.equal(label({source:"store_offers",channel:"store",store_name:"MaxiMat Nordby",location_verified:true}),"MaxiMat Nordby · butikkpris · sjekket 15.12.");
+ assert.equal(label({source:"oda",store_name:"Oda"},"NO"),"Referansepris · sjekket 15.12.");
+ for(const confirmed_at of [undefined,"invalid","2026-12-16T00:00:00Z"]){
+  assert.equal(compactPriceBasis({store_name:"ICA",channel:"online",confirmed_at},"SE",now),"ICA · nettpris · dato mangler");
+ }
 });

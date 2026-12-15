@@ -5,7 +5,7 @@ import {
   withoutBrandDifference,
 } from "./comparisonPreview.js";
 import { offerAlternative, toBaseUnit, unitDiffText } from "./pricing.js";
-import { sourceLabelFor, storeLineFor } from "./priceLabels.js";
+import { compactPriceBasis, sourceLabelFor, storeLineFor } from "./priceLabels.js";
 import { productDifferences } from "./productDifferences.js";
 
 // Forsiden er datadrevet: den viser de godkjente, ikke-demo koblingene som har
@@ -109,6 +109,8 @@ function sideView(side) {
     amountSuffix: amountUnitSuffix(price.obs, product),
     sourceLabel: sideSourceLabel(side),
     storeLine: storeLine(side),
+    compactBasis: compactPriceBasis(price.obs, product.country),
+    confirmedAt: price.confirmed,
     nok: price.nok,
     approximated,
     amountText,

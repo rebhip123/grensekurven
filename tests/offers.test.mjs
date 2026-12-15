@@ -125,6 +125,8 @@ test("source failures preserve previous data and report errors; expired offers a
   });
   assert.equal(old.summary.products_fetched, 0);
   assert.equal(old.summary.sources[0].expired, 1);
+  assert.equal(old.summary.status, "error");
+  assert.match(old.summary.errors[0], /Ingen gjeldende tilbud/);
 });
 
 test("preserves Norwegian pk household limits and multi-flavour offer groups", () => {
@@ -174,4 +176,78 @@ test("conflicting price or purchase conditions preserve existing product and pri
     assert.match(result.summary.errors[0],/Motstridende tilbud/);
     assert.deepEqual({Products:db.data.Products,Stores:db.data.Stores,PriceObservations:db.data.PriceObservations},before);
   }
+});
+
+test("every explicit purchase limit must be understood, while Pepsi Max is a product name",()=>{
+ const result=parseSwedishOffers(page([
+  offerCard({name:"Pepsi Max",description:"24 x 0,33 liter"}),
+  offerCard({name:"Pepsi Max",description:"24 x 0,33 liter",badge:"Max 3 brett"}),
+  offerCard({badge:"Max 6 köp"}),
+  offerCard({badge:"Max 6 pk, max 2 köp"}),
+  offerCard({badge:"Maks 6 pk, maks 2 ukjent"}),
+  offerCard({badge:"Maks. 6 pk pr husholdning"}),
+  offerCard({badge:"Max 2 paket"}),
+ ]),source,load,now);
+ assert.equal(result.offers.length,4);
+ assert.deepEqual(result.offers.map(o=>o.max_packages),[null,3,6,2]);
+ assert.equal(result.warnings.length,3);
+});
+test("weekly coffee rollover reuses one product and records the new explicit limit",async()=>{
+ const db=memoryClient();
+ const card=badge=>offerCard({name:"Kaffe",description:"Löfbergs, filtermalt, ulike smaker, 450 g",price:49.95,badge});
+ const opts={load,sourceIds:[source.id]};
+ const first=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-11T06:00:00Z"),fetcher:async()=>new Response(page([card("Maks 6 pk pr husholdning")],"13. desember 2026"))});
+ assert.equal(first.summary.status,"ok");
+ const second=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-15T06:00:00Z"),fetcher:async()=>new Response(page([card("Maks 4 pk pr husholdning")],"20. desember 2026"))});
+ assert.equal(second.summary.status,"ok");
+ assert.equal(db.data.Products.length,1);
+ assert.equal(db.data.PriceObservations.length,2);
+ assert.deepEqual(db.data.PriceObservations.map(o=>[o.valid_until,o.max_packages]),[["2026-12-13",6],["2026-12-20",4]]);
+ assert.equal(second.summary.products_created,0);
+ const third=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-15T07:00:00Z"),fetcher:async()=>new Response(page([card("Maks 4 pk pr husholdning")],"20. desember 2026"))});
+ assert.equal(third.summary.observations_created,0);
+ assert.equal(db.data.PriceObservations.length,2);
+});
+
+test("three-store weekly renewal feeds home offers, retains history, reports stale source and expires at Swedish midnight",async()=>{
+ const {loadHomeOffers}=await import("../src/lib/homeOffersData.js");
+ const {selectOffers}=await import("../src/lib/offersView.js");
+ const db=memoryClient({ExchangeRates:[{currency:"SEK",rate:95,rate_date:"2026-12-15"}]},1);
+ const clock1=new Date("2026-12-11T06:00:00Z");
+ const clock2=new Date("2026-12-15T06:00:00Z");
+ const cards=[offerCard({name:"Kaffe",description:"Löfbergs, filtermalt, ulike smaker, 450 g",price:49.95,badge:"Maks 6 pk pr husholdning"}),offerCard({name:"Baconterninger",description:"Majesty, 500 g",price:39.95}),offerCard({name:"Pepsi Max",description:"8x1,5 liter",price:79.95,suffix:"+ PANT"})];
+ const sourceIndex=url=>SWEDISH_OFFER_SOURCES.findIndex(s=>s.url===url);
+ const first=await syncSwedishOffers(db,{load,now:clock1,fetcher:async url=>new Response(page([cards[sourceIndex(url)]],"13. desember 2026"))});
+ assert.equal(first.summary.status,"ok");
+ assert.equal(db.data.Products.length,3);
+ assert.equal(db.data.PriceObservations.length,3);
+ const originals=structuredClone(db.data.PriceObservations);
+ const updatedCards=[offerCard({name:"Kaffe",description:"Löfbergs, filtermalt, ulike smaker, 450 g",price:49.95,badge:"Maks 4 pk pr husholdning"}),cards[1],cards[2]];
+ const renew=async time=>syncSwedishOffers(db,{load,now:time,fetcher:async url=>{
+  const i=sourceIndex(url);
+  return new Response(page([updatedCards[i]],i===2?"13. desember 2026":"20. desember 2026"));
+ }});
+ const second=await renew(clock2);
+ assert.equal(second.summary.status,"partial");
+ assert.equal(second.summary.sources[2].status,"error");
+ assert.equal(second.summary.products_created,0);
+ assert.equal(db.data.Products.length,3);
+ assert.equal(db.data.Stores.length,3);
+ assert.equal(db.data.PriceObservations.length,5);
+ for(const original of originals)assert.deepEqual(db.data.PriceObservations.find(o=>o.id===original.id),original);
+ const data=await loadHomeOffers(db.entities,clock2);
+ const show=selectOffers({...data,now:clock2,expandAll:true});
+ assert.equal(show.items.length,2);
+ assert.equal(show.items.find(i=>i.product.name==="Kaffe").obs.max_packages,4);
+ assert.equal(show.items.find(i=>i.product.name==="Kaffe").view.priceHeadline,"49,95 SEK");
+ assert.ok(show.items.every(i=>i.obs.valid_until==="2026-12-20"));
+ assert.equal(show.items.some(i=>i.product.name==="Pepsi Max"),false);
+ const third=await renew(new Date("2026-12-15T07:00:00Z"));
+ assert.equal(third.summary.observations_created,0);
+ assert.equal(db.data.PriceObservations.length,5);
+ assert.equal(selectOffers({...data,now:new Date("2026-12-20T22:59:59Z"),expandAll:true}).items.length,2);
+ assert.equal(selectOffers({...data,now:new Date("2026-12-20T23:00:00Z"),expandAll:true}).items.length,0);
+ assert.equal(db.data.Products.length,3);
+ assert.equal(db.data.PriceObservations.length,5);
+ assert.equal(db.data.SyncLogs.at(-1).status,"partial");
 });

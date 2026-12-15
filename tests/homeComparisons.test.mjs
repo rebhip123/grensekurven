@@ -369,3 +369,12 @@ test("Alle fire kort har vurdering på linje med GTIN-grunnlaget", () => {
   assert.equal(view.unitMain, true);
   assert.match(view.basis, /per kg/);
 });
+test("home source and control date follow the selected price observation",()=>{
+ const base=observations();
+ const old={...base.find(o=>o.id==="o2"),id:"older",confirmed_at:daysAgo(5),price:999};
+ const card=byId(buildFrontPageCards(MATCHES,PRODUCTS,[...base,old],RATE),KJOTT);
+ assert.equal(card.seSide.primary.obs.id,"o2");
+ assert.match(card.view.se.compactBasis,/^Coop · referansepris · sjekket /);
+ assert.match(card.view.no.compactBasis,/^Referansepris · sjekket /);
+ assert.ok(!card.view.no.compactBasis.includes("MENY"));
+});

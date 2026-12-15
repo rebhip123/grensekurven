@@ -61,6 +61,24 @@ export async function syncSwedishOffers(
         if (!previous) bySourceId.set(offer.source_id, offer);
       }
       const current = [...bySourceId.values()];
+      // An expired-only page is not a successful renewal. Keep the existing
+      // catalogue and observations intact, but make the source failure visible.
+      if (!current.length) {
+        const message = "Ingen gjeldende tilbud på siden – tidligere priser ikke fornyet";
+        summary.sources.push({
+          id: source.id,
+          name: source.name,
+          status: "error",
+          offers: 0,
+          expired: parsed.offers.filter(o => campaignStatus({...o, source:"store_offers"},now)==="expired").length,
+          valid_until: parsed.valid_until,
+          warnings: [...parsed.warnings, message],
+        });
+        summary.errors.push(source.name + ": " + message);
+        for (const warning of parsed.warnings)
+          summary.errors.push(source.name + ": " + warning);
+        continue;
+      }
       const storeResult = await base44.entities.Stores.upsert(
         [
           {

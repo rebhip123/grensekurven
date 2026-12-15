@@ -24,6 +24,6 @@ export function borderGroupResult(group,now=new Date()){
  const seNok=se&&rate.key==="valid"?convertSekToNok(value(se),rate,now):null;
  const pantUnclear=isDrink&&no&&se&&(!no.depositKnown||!se.depositKnown);
  const percent=no&&seNok!=null&&!pantUnclear&&value(no)>0?Math.round((value(no)-seNok)/value(no)*100):null;
- return {...group,se,seNok,percent,rate,alternatives:{...group.alternatives,SE},bundleOffers,
+ return {...group,conditionalOffer:null,se,seNok,percent,rate,alternatives:{...group.alternatives,SE},bundleOffers,
  missingReason:pantUnclear?"Ingen spareprosent: pantgrunnlag uavklart.":null,localOnly:true};
 }

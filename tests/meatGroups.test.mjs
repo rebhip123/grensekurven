@@ -59,3 +59,22 @@ test("turkey bacon keeps four reviewed products separate from pork and chicken",
  for(const patch of [{name:"Kycklingbacon"},{name:"Bacon Skivat"},{quantity:100},{pack_count:1},{barcode:"wrong"},{is_demo:true}])assert.equal(reviewedMeat("turkeyBacon",{...triple,...patch}),null);
  assert.equal(meatGroup("turkeyBacon",[triple],[obs(triple,10,{...common,price_type:"multiprice",min_packages:2})],rate,clock).se,null);
 });
+
+test("reviewed sliced bacon online campaign remains separate and expires without timestamp changes",async()=>{
+ const o={id:"6b1d3d6e0b76166fdd00378b",product_id:slicedSE.id,store_id:"6b12c90ced0dfd03307d522e",store_name:"Mathem",store_country:"SE",source:"mathem",channel:"online",location_verified:false,currency:"SEK",price:37.95,price_type:"offer",price_basis:"package",min_packages:1,membership_required:false,deposit_extra:false,valid_until:"2026-12-31",confirmed_at:"2026-12-12T12:26:22.367Z",source_url:"https://www.mathem.se/se/products/64338-garant-bacon-skivat-3x140g/",conditions:"Kampanje til 31.12.2026 eller så lenge lageret rekker.",is_current:true};
+ const at=new Date("2026-12-15T12:00:00Z");
+ const run=(rows=[o],products=[sliced,slicedSE],clock=at)=>meatGroup("sliced",products,[obs(sliced,43.9,{confirmed_at:"2026-12-13T05:00:00Z"}),...rows],rate,clock);
+ const g=run();
+ assert.equal(g.se,null);assert.equal(g.percent,null);assert.equal(g.alternatives.SE.length,0);
+ assert.equal(g.conditionalOffer.obs.id,o.id);assert.equal(g.conditionalOffer.obs.confirmed_at,o.confirmed_at);
+ assert.ok(Math.abs(g.conditionalOffer.kg-37.95/.42)<1e-9);
+ const {borderGroupResult}=await import("../src/lib/borderGroupView.js");
+ assert.equal(borderGroupResult(g,at).conditionalOffer,null);
+ for(const patch of [{price:35},{max_packages:2},{membership_required:true},{deposit_extra:true},{channel:"store"},{confirmed_at:"2026-12-15"},{conditions:"Kun medlem"},{is_demo:true},{is_current:false}]){
+  assert.equal(run([{...o,...patch}]).conditionalOffer,null);
+ }
+ assert.equal(run([o,{...o,id:"conflict"}]).conditionalOffer,null);
+ assert.equal(run([o],[sliced,{...slicedSE,quantity:400}]).conditionalOffer,null);
+ assert.equal(run([o],undefined,new Date("2026-12-21")).conditionalOffer,null);
+ assert.equal(run([o],undefined,new Date("2027-01-01")).conditionalOffer,null);
+});

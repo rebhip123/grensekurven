@@ -248,8 +248,12 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(html, /lavere per kg i Sverige/);
     assert.match(html, /SEK/);
     assert.match(html, /per pakke/);
-    assert.match(html, /Norsk referansepris/);
-    assert.match(html, /kjedereferanse/);
+    assert.match(visible, /Referansepris · sjekket /);
+    assert.match(visible, /referansepris · sjekket /);
+    const detailHtml = html.slice(html.indexOf("<details"));
+    assert.match(detailHtml, /Norsk referansepris/);
+    assert.match(detailHtml, /kjedereferanse/);
+    assert.equal((detailHtml.match(/Sjekket /g) || []).length, 2);
     assert.match(html, /Legg til 1 pakke/);
     const photos = { ...same, view: { ...same.view,
       no: { ...same.view.no, product: { ...same.view.no.product, image_url: "https://example.invalid/no.png" } },

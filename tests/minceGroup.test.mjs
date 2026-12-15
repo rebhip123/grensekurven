@@ -74,3 +74,46 @@ test("Coop unknown-fat products remain comparable without fabricated fat values"
  assert.ok(Math.abs(result.no.kg-124.9/.6)<1e-8);assert.equal(result.no.detail,info.detail);
  assert.equal(reviewedMince(lean).detail,undefined);
  });
+
+test("reviewed variable-weight Mathem observations contribute actual SEK/kg without relaxing other conditions",()=>{
+ const at=new Date("2026-12-15T10:00:00Z"),fx={rate:95.38,rate_date:"2026-12-14"};
+ const garant={id:"6af002e4938fc5b93f2134de",country:"SE",name:"Nötfärs 12% Sverige",brand:"Garant",quantity:1000,unit:"g",barcode:"2355022200005"};
+ const scan={id:"6af002e4938fc5b93f2134d8",country:"SE",name:"Nötfärs 12%",brand:"Scan",quantity:1000,unit:"g",barcode:"7300205389003"};
+ const rows=[
+  {
+    "store_id": "6b12c90ced0dfd03307d522e",
+    "source": "mathem",
+    "channel": "online",
+    "price_type": "regular",
+    "price_basis": "unit",
+    "unit_price_unit": "kg",
+    "confirmed_at": "2026-12-12T15:22:49.373Z",
+    "currency": "SEK",
+    "id": "6b1d66cba6045fb2bce9c8d1",
+    "product_id": "6af002e4938fc5b93f2134de",
+    "source_url": "https://www.mathem.se/se/products/33300-garant-notfars-svensk-12/",
+    "price": 158,
+    "conditions": "Mathem oppgir «ca 1 kg» med varierende vekt, og prisen justeres etter faktisk vekt på leveringsdagen. Registrert som pris per kg, ikke som fast pakkepris."
+  },
+  {
+    "store_id": "6b12c90ced0dfd03307d522e",
+    "source": "mathem",
+    "channel": "online",
+    "price_type": "regular",
+    "price_basis": "unit",
+    "unit_price_unit": "kg",
+    "confirmed_at": "2026-12-12T15:22:49.373Z",
+    "currency": "SEK",
+    "id": "6b1d66ca2f211474cd1874a1",
+    "product_id": "6af002e4938fc5b93f2134d8",
+    "source_url": "https://www.mathem.se/se/products/2239-scan-notfars-12/",
+    "price": 160,
+    "conditions": "Mathem oppgir «ca 1000 g» med varierende vekt, og prisen justeres etter faktisk vekt på leveringsdagen. Registrert som pris per kg, ikke som fast pakkepris."
+  }
+].map(o=>({...o,store_country:"SE",is_current:true}));
+ const result=minceGroup([no,garant,scan],[row(no,64.8,{confirmed_at:"2026-12-13T05:02:39.570Z"}),...rows],fx,at);
+ assert.equal(result.se.kg,158);assert.equal(result.alternatives.SE.length,2);assert.equal(result.percent,7);
+ for(const patch of [{conditions:"Medlemspris"},{price:1},{id:"unreviewed"},{confirmed_at:"2026-12-15T05:00:00Z"},{source:"primat"},{membership_required:true}]){
+  assert.equal(minceGroup([garant],[{...rows[0],...patch}],fx,at).se,null,JSON.stringify(patch));
+ }
+});
