@@ -17,10 +17,10 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
       onClick={onClick}
       className="flex w-full min-w-0 flex-1 flex-col rounded-xl bg-white p-2 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 sm:p-3"
     >
-      <div className="flex w-full justify-center rounded-xl bg-[#F9F7F2] py-1">
-        <ProductThumb product={product} alt={view.title} size={72} />
+      <div className="flex w-full justify-center py-0.5">
+        <ProductThumb product={product} alt={view.title} size={56} />
       </div>
-      <div className="mt-1 flex w-full min-w-0 flex-1 flex-col">
+      <div className="mt-1 flex w-full min-w-0 flex-col">
         <p className="break-words text-sm font-bold leading-snug text-slate-900">
           {view.title}
         </p>
@@ -57,7 +57,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
             {conditions.join(" · ")}
           </p>
         )}
-        <p className="mt-auto pt-1 break-words text-xs leading-snug text-slate-500">
+        <p className="mt-1 break-words text-xs leading-snug text-slate-500">
           {view.expiry.label && (
             <span className="block font-semibold text-amber-800">
               {view.expiry.label}
@@ -70,7 +70,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
         </span>
       </div>
     </button>
-    {quick && <AddToListButton productId={quick.id} productName={quick.name} onAdded={onAdded} compact />}
+    {quick && <AddToListButton productId={quick.id} productName={quick.name} onAdded={onAdded} compact iconOnly />}
     </article>
   );
 }
