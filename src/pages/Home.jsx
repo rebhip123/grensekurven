@@ -197,7 +197,7 @@ function HomeBody({userId, guest, sessionReady}) {
         <div className="grid grid-cols-4 gap-1.5">
           {["meat", "drinks", "dairy", "coffee"].map(id => (
             <Link key={id} to={`/sok?kategori=${id}`}
-              className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#DCE5D8] bg-[#EBF1E6] p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
               <CategoryIcon category={id} size={22} className="text-[#165D39]" />
               {{ meat: "Kjøtt", drinks: "Drikke", dairy: "Ost", coffee: "Kaffe" }[id]}
             </Link>
@@ -230,11 +230,10 @@ function HomeBody({userId, guest, sessionReady}) {
         )}
       </section>
 
-      <Link to="/tilbud" className="mt-1 flex min-h-[64px] items-center gap-3 rounded-xl bg-[#165D39] px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+      <Link to="/tilbud" className="mt-2 flex min-h-[44px] items-center gap-2 rounded-xl bg-[#165D39] px-3 py-1.5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
         <Tag size={24} className="shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold">Tilbud og kundeaviser</span>
-          <span className="block text-xs text-white/90">Se grensebutikkenes egne tilbud</span>
         </span>
         <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
       </Link>
@@ -251,47 +250,23 @@ function HomeBody({userId, guest, sessionReady}) {
         </button>
       </div>
       {/* Ukens tilbud – synlig før sammenligningene */}
-      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
+      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-2 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <p className="text-xs text-slate-600">Registrerte lokale tilbud</p>
-          <Link to="/tilbud" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Kundeaviser <ArrowRight size={14} aria-hidden="true" /></Link>
+          
         </div>
 
         {offers && offers.stores.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filtrer tilbud på butikk"
-            className="mt-2 grid grid-cols-2 gap-2"
-          >
-            <button
-              type="button"
-              onClick={() => chooseStore(null)}
-              aria-pressed={!offers.selectedStoreId}
-              className={`col-span-2 min-h-[44px] rounded-xl border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-                offers.selectedStoreId
-                  ? "border-[#E5E0D5] bg-white text-slate-700"
-                  : "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
-              }`}
-            >
-              Alle butikker
-            </button>
-            {offers.stores.map((store) => (
-              <button
-                key={store.id}
-                type="button"
-                onClick={() => chooseStore(store.id)}
-                aria-pressed={offers.selectedStoreId === store.id}
-                className={`min-h-[56px] min-w-0 break-words rounded-xl border px-2 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-                  offers.selectedStoreId === store.id
-                    ? "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
-                    : "border-[#E5E0D5] bg-white text-slate-700"
-                }`}
-              >
-                {store.label}
-              </button>
-            ))}
-          </div>
+          <label className="mt-1 flex min-w-0 items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2">
+            <span className="text-xs font-semibold text-slate-600">Butikk</span>
+            <select aria-label="Filtrer tilbud på butikk" value={offers.selectedStoreId || ""}
+              onChange={event => chooseStore(event.target.value || null)}
+              className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              <option value="">Alle butikker</option>
+              {offers.stores.map(store => <option key={store.id} value={store.id}>{store.label}</option>)}
+            </select>
+          </label>
         )}
 
         <div className="mt-2 space-y-2">
