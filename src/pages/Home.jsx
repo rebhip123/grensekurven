@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, PiggyBank, ShoppingBasket, ShoppingCart, Fuel } from "lucide-react";
+import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -202,16 +202,13 @@ function HomeBody({userId, guest, sessionReady}) {
         )}
       </section>
 
-      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-4 gap-1.5">
-        {[
-          {to:"/sok", title:"Matvarer", Icon:ShoppingBasket},
-          {to:"/tilbud", title:"Tilbud", label:"Tilbud og kundeaviser", Icon:Tag},
-          {to:"/handleliste", title:"Handleliste", Icon:ShoppingCart},
-          {to:"/drivstoff", title:"Drivstoff", Icon:Fuel},
-        ].map(({to,title,label,Icon}) => <Link key={to} to={to} aria-label={label || title}
-          className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          <Icon size={21} className="text-slate-600" aria-hidden="true"/>{title}
-        </Link>)}
+      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2">
+        <Link to="/tilbud" aria-label="Tilbud og kundeaviser"
+          className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-1.5 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <Tag size={20} className="shrink-0" aria-hidden="true"/>
+          <span className="min-w-0 flex-1">Tilbud og kundeaviser</span>
+          <ArrowRight size={16} className="shrink-0" aria-hidden="true"/>
+        </Link>
       </nav>
 
       <HomeComparisons onListChange={refreshListSummary}>
@@ -323,7 +320,7 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </section>
       </HomeComparisons>
-      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-semibold text-slate-700">Varegrupper <ArrowRight size={14}/></Link>
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm font-semibold text-slate-700"><span className="min-w-0"><span className="block">Varegrupper</span><span className="block text-xs font-normal text-slate-600">Sammenlign tilsvarende varer per kg eller liter.</span></span><ArrowRight size={14} className="shrink-0" aria-hidden="true"/></Link>
       <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-600">Om prisene</summary>
         <p className="pb-2 text-xs leading-relaxed text-slate-600">

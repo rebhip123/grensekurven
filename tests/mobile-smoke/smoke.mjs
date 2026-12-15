@@ -51,9 +51,11 @@ try{
    assert.equal(await page.getByTestId("home-category-shortcuts").count(),0);
    const shortcuts=page.getByTestId("home-quick-links");
    const links=shortcuts.getByRole("link");
-   assert.equal(await links.count(),4);
+   assert.equal(await links.count(),1);
    const destinations=await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("href")));
-   assert.deepEqual(destinations,["/sok","/tilbud","/handleliste","/drivstoff"]);
+   assert.deepEqual(destinations,["/tilbud"]);
+   assert.ok(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).isVisible());
+   assert.ok(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).isVisible());
    assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
    const offerLink=page.getByRole("link",{name:/Tilbud og kundeaviser/});
    assert.ok(await offerLink.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
