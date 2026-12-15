@@ -20,6 +20,8 @@ try{
   try{
    await page.goto(root+"/");
    await page.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
+   // The external logo is deliberately blocked; the local icon must take over.
+   await page.getByTestId("home-logo-fallback").waitFor();
    await page.getByTestId("home-compact-card").first().waitFor();
    await within("home");
    assert.equal(await page.getByTestId("home-compact-card").count(),2);

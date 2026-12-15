@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag } from "lucide-react";
+import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -30,6 +30,7 @@ export default function Home() {
 function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [logoFailed, setLogoFailed] = useState(false);
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
   const [offerError, setOfferError] = useState(false);
@@ -172,12 +173,19 @@ function HomeBody({userId, guest, sessionReady}) {
     <div className="px-2 pt-2 sm:px-4">
       {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
       <header className="flex items-center gap-3">
-        <Image
-          src={PIG_URL}
-          alt="Grensekurven-gris med kr-mynt og strikkelue"
-          className="h-10 w-10 shrink-0"
-          fittingType="fit"
-        />
+        {logoFailed ? (
+          <span data-testid="home-logo-fallback" aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6] text-[#165D39]">
+            <PiggyBank size={27} strokeWidth={1.7} />
+          </span>
+        ) : (
+          <Image
+            src={PIG_URL}
+            alt=""
+            className="h-10 w-10 shrink-0"
+            fittingType="fit"
+            onError={() => setLogoFailed(true)}
+          />
+        )}
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             Grensekurven
