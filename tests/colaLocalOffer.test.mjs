@@ -22,3 +22,20 @@ test("local offer search works for Cola, Zero and Original, not Pepsi or meat",(
  assert.equal(visibleGroceryGroups([g],{query:"Pepsi"}).length,0);
  assert.equal(visibleGroceryGroups([g],{category:"Kjøtt"}).length,0);
 });
+
+test("real Dec 20 successor survives expired historical row; future weeks require exact feed identity",()=>{
+ const key="store_offers:df68631ef8760c2ca4616447bc223cabae589faa6e14f1ec688b034ff06ec8ec";
+ const product={...p,dedup_key:key};
+ const at=new Date("2026-12-15T12:00:00Z");
+ const fresh={...o,id:"6b1f790117d7a2b06cdafe0d",confirmed_at:"2026-12-15T05:03:45.122Z",valid_until:"2026-12-20",dedup_key:key+":2026-12-20:offer",raw:JSON.stringify({name:p.name,description:p.variant_description,valid_until:"2026-12-20",url})};
+ const run=(rows,clock=at,pr=product)=>reviewedColaOffer([pr],rows,clock);
+ const g=run([o,fresh]);assert.ok(g);assert.equal(g.obs.id,fresh.id);assert.equal(g.percent,null);
+ const next={...fresh,id:"next",price:89.95,unit_price:Math.round(89.95/7.92*100)/100,max_packages:3,confirmed_at:"2026-12-21T05:00:00Z",valid_until:"2026-12-27",dedup_key:key+":2026-12-27:offer",raw:JSON.stringify({name:p.name,description:p.variant_description,valid_until:"2026-12-27",url})};
+ assert.equal(run([o,fresh,next],new Date("2026-12-21T12:00:00Z")).obs.max_packages,3);
+ for(const patch of [{raw:"{}"},{raw:"invalid"},{dedup_key:"wrong"},{max_packages:null},{max_packages:0},{deposit_extra:false},{membership_required:undefined},{membership_required:true},{conditions:"Kun medlem"},{min_packages:2},{unit_price:1},{source:"mathem"},{valid_until:"2026-12-21"},{confirmed_at:"2026-12-16"}]){
+  assert.equal(run([o,{...fresh,...patch}]),null,JSON.stringify(patch));
+ }
+ assert.equal(run([o,fresh,{...fresh,id:"conflict"}]),null);
+ assert.equal(run([o,fresh],at,{...product,dedup_key:"wrong"}),null);
+ assert.equal(run([o,fresh],new Date("2026-12-21T12:00:00Z")),null);
+});
