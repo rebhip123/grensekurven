@@ -27,3 +27,27 @@ export const OFFER_AREA_KEY = "grensekurven-offer-area";
 export function resolveOfferArea(id) {
  return OFFER_AREAS.find(a=>a.id===id) || OFFER_AREAS[0];
 }
+
+
+// "Alle områder" er et eksplisitt valg, ikke en butikk eller en antatt lokasjon.
+export const ALL_OFFER_AREAS = "all";
+export function resolveOfferAreaSelection(id) {
+ return id === ALL_OFFER_AREAS ? id : resolveOfferArea(id).id;
+}
+
+// Only assign offers whose verified store name explicitly identifies a place.
+// Ambiguous or unrecognised names stay available under "Alle områder".
+const normalizePlace = value => String(value || "").normalize("NFD")
+ .replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function registeredOfferArea(obs) {
+ const name = normalizePlace(obs?.store_name);
+ const hits = OFFER_AREAS.filter(area =>
+  new RegExp("(^|[^a-z0-9])" + normalizePlace(area.name) + "($|[^a-z0-9])").test(name));
+ return hits.length === 1 ? hits[0].id : null;
+}
+
+export function offersForArea(observations = [], areaId) {
+ return areaId === ALL_OFFER_AREAS ? observations :
+  observations.filter(obs => registeredOfferArea(obs) === areaId);
+}

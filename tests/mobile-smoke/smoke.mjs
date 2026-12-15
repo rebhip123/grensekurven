@@ -112,6 +112,37 @@ try{
    await offerSection.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
    assert.equal(await offerCards.count(),1);
    assert.equal(await offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"}).locator("option:checked").textContent(),"Svinesund testbutikk");
+   // Dedicated offers combines registered prices and official shop links.
+   // A failed registered-offer query must never hide the directory.
+   await page.evaluate(()=>sessionStorage.setItem("grensekurven-ci-offer-fail","1"));
+   await page.goto(root+"/tilbud");
+   const regionOffers=page.getByTestId("area-registered-offers");
+   await regionOffers.getByText("Kunne ikke hente tilbud akkurat nå.",{exact:true}).waitFor();
+   assert.equal(await storeLinks.count(),3);
+   await areaButtons.getByRole("button",{name:"Nordby",exact:true}).click();
+   await regionOffers.getByRole("button",{name:"Prøv igjen",exact:true}).click();
+   await regionOffers.getByText("Havregryn",{exact:true}).waitFor();
+   assert.equal(await regionOffers.getByTestId("compact-offer-row").count(),1);
+   assert.equal(await regionOffers.getByTestId("offer-quick-add").count(),1);
+   assert.equal(await storeLinks.count(),3);
+   await within("area-offers-nordby");
+   await areaButtons.getByRole("button",{name:"Svinesund",exact:true}).click();
+   await regionOffers.getByText("3 for 99,00 SEK",{exact:true}).waitFor();
+   assert.equal(await regionOffers.getByTestId("compact-offer-row").count(),1);
+   assert.equal(await regionOffers.getByTestId("offer-quick-add").count(),0);
+   assert.equal(await storeLinks.count(),2);
+   await within("area-offers-svinesund");
+   await areaButtons.getByRole("button",{name:"Strömstad",exact:true}).click();
+   await regionOffers.getByText("Ingen gjeldende tilbud registrert i Strömstad akkurat nå.",{exact:true}).waitFor();
+   assert.equal(await storeLinks.count(),2);
+   await regionOffers.getByRole("button",{name:"Se tilbud i alle områder",exact:true}).click();
+   assert.equal(await regionOffers.getByTestId("compact-offer-row").count(),2);
+   assert.equal(await storeLinks.count(),12);
+   assert.equal(await regionOffers.getByText("Espresso Roast",{exact:true}).count(),0);
+   await within("area-offers-all");
+   await page.reload();
+   await regionOffers.getByText("Havregryn",{exact:true}).waitFor();
+   assert.equal(await areaButtons.getByRole("button",{name:"Alle områder",exact:true}).getAttribute("aria-pressed"),"true");
    await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-offers"));
    await page.goto(root+"/");
    await page.getByTestId("home-compact-card").first().waitFor();
