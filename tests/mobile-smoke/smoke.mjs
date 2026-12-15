@@ -23,7 +23,11 @@ try{
    await page.getByTestId("home-logo-fallback").waitFor();
    await page.getByTestId("home-compact-card").first().waitFor();
    await within("home");
-   assert.equal(await page.getByTestId("home-compact-card").count(),2);
+   const carousel=page.getByTestId("home-comparison-carousel");
+   assert.equal(await carousel.locator("article").count(),3);
+   assert.ok(await carousel.evaluate(el=>el.scrollWidth>el.clientWidth));
+   await carousel.evaluate(el=>{el.scrollLeft=el.scrollWidth});
+   await carousel.evaluate(el=>{el.scrollLeft=0});
    const extra=page.getByTestId("home-more-picks");
    const summary=extra.getByText("Flere gode kjøp",{exact:true});
    assert.equal(await extra.evaluate(el=>el.open),false);
@@ -33,6 +37,11 @@ try{
    await extra.getByRole("heading",{name:"Kaffe og te",exact:true}).waitFor();
    assert.equal(await extra.getByRole("link",{name:"Se alle",exact:true}).count(),6);
    await within("home-expanded");
+   const about=page.locator("details").filter({has:page.getByText("Om prisene",{exact:true})});
+   assert.equal(await about.evaluate(el=>el.open),false);
+   await about.getByText("Om prisene",{exact:true}).click();
+   assert.equal(await about.evaluate(el=>el.open),true);
+   await about.getByText("Om prisene",{exact:true}).click();
    await summary.click();
    assert.equal(await extra.evaluate(el=>el.open),false);
    await page.evaluate(()=>window.scrollTo(0,0));
@@ -76,8 +85,8 @@ try{
    assert.equal(await offerSection.getByRole("button",{name:"Legg til 1 pakke Havregryn i handlelisten"}).count(),1);
    assert.equal(await offerSection.getByRole("button",{name:"Legg til 1 pakke Mozzarella i handlelisten"}).count(),0);
    const rects=await offerCards.evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return {x:r.x,y:r.y}}));
-   if(width<340){assert.ok(Math.abs(rects[0].x-rects[1].x)<2);assert.ok(rects[1].y>rects[0].y);}
-   else{assert.ok(rects[1].x>rects[0].x);assert.ok(Math.abs(rects[0].y-rects[1].y)<2);}
+   assert.ok(Math.abs(rects[0].x-rects[1].x)<2);
+   assert.ok(rects[1].y>rects[0].y);
    await within("active-offers");
    const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
    await shopSelect.selectOption({label:"Svinesund testbutikk"});
