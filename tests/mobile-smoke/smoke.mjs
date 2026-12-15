@@ -52,7 +52,7 @@ try{
    await page.getByRole("heading",{name:"Tilbud og kundeaviser",exact:true}).waitFor();
    const areaButtons=page.getByRole("group",{name:"Handelsområde"});
    const storeLinks=page.getByTestId("store-offer-link");
-   for(const [area,count] of [["Nordby",3],["Svinesund",2],["Strömstad",1],["Charlottenberg",2],["Töcksfors",3]]){
+   for(const [area,count] of [["Nordby",3],["Svinesund",2],["Strömstad",2],["Charlottenberg",2],["Töcksfors",3]]){
     await areaButtons.getByRole("button",{name:area,exact:true}).click();
     assert.equal(await storeLinks.count(),count);
     assert.ok(await storeLinks.evaluateAll(nodes=>nodes.every(n=>n.href.startsWith("https://")&&n.target==="_blank"&&n.rel.includes("noopener"))));
