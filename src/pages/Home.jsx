@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { rateStatusLine } from "@/lib/pricing";
 import { readStoreParam, selectOffers } from "@/lib/offersView";
+import { loadHomeOffers } from "@/lib/homeOffersData";
 import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
@@ -55,38 +56,12 @@ function HomeBody({userId, guest, sessionReady}) {
     setOfferData(null);
     (async () => {
       try {
-        const [ratePage, offerPage] = await Promise.all([
-          base44.entities.ExchangeRates.filter(
-            { currency: "SEK" },
-            { sort: "-rate_date", limit: 1 },
-          ),
-          base44.entities.PriceObservations.filter(
-            {
-              is_current: true,
-              store_country: "SE",
-              price_type: { $in: ["offer", "member", "multiprice"] },
-            },
-            { limit: 400 },
-          ),
-        ]);
+        const data = await loadHomeOffers(base44.entities);
         if (cancelled) return;
-        setRate(ratePage.items?.[0] || null);
-        const observations = offerPage.items || [];
-        const ids = [
-          ...new Set(observations.map((o) => o.product_id).filter(Boolean)),
-        ];
-        const prods = ids.length
-          ? (
-              await base44.entities.Products.filter(
-                { id: { $in: ids } },
-                { limit: 250 },
-              )
-            ).items || []
-          : [];
-        if (cancelled) return;
+        setRate(data.rate);
         setOfferData({
-          observations,
-          productsById: Object.fromEntries(prods.map((p) => [p.id, p])),
+          observations: data.observations,
+          productsById: data.productsById,
         });
       } catch {
         if (!cancelled) setOfferError(true);
