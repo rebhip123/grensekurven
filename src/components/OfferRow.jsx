@@ -11,16 +11,16 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
   const details = [view.packageLabel, view.storeLabel].filter(Boolean);
   const quick = quickAddProduct({ product, display: obs });
   return (
-    <article className="flex min-w-0 flex-col rounded-2xl border border-[#E5E0D5] bg-white p-1">
+    <article className="flex min-w-0 flex-col rounded-xl border border-[#E5E0D5] bg-white p-1">
     <button
       type="button"
       onClick={onClick}
       className="flex w-full min-w-0 flex-1 flex-col rounded-xl bg-white p-2 text-left transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 sm:p-3"
     >
-      <div className="flex w-full justify-center rounded-xl bg-[#F9F7F2] py-2">
-        <ProductThumb product={product} alt={view.title} size={96} />
+      <div className="flex w-full justify-center rounded-xl bg-[#F9F7F2] py-1">
+        <ProductThumb product={product} alt={view.title} size={72} />
       </div>
-      <div className="mt-2 flex w-full min-w-0 flex-1 flex-col">
+      <div className="mt-1 flex w-full min-w-0 flex-1 flex-col">
         <p className="break-words text-sm font-bold leading-snug text-slate-900">
           {view.title}
         </p>
@@ -29,7 +29,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
             {details.join(" · ")}
           </p>
         )}
-        <div className="mt-2">
+        <div className="mt-1">
           <p className="break-words text-lg font-bold leading-tight text-[#165D39] tabular-nums">
             {view.priceHeadline}
           </p>
@@ -57,7 +57,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
             {conditions.join(" · ")}
           </p>
         )}
-        <p className="mt-auto pt-2 break-words text-xs leading-snug text-slate-500">
+        <p className="mt-auto pt-1 break-words text-xs leading-snug text-slate-500">
           {view.expiry.label && (
             <span className="block font-semibold text-amber-800">
               {view.expiry.label}
@@ -65,8 +65,8 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
           )}
           {view.expiry.dateText}
         </p>
-        <span className="mt-2 flex min-h-[36px] items-center justify-center rounded-lg bg-[#EBF1E6] px-1 text-center text-xs font-bold text-[#165D39]">
-          Se varen
+        <span className="mt-1 flex items-center justify-end gap-1 text-xs font-bold text-[#165D39]">
+          Se varen <span aria-hidden="true">›</span>
         </span>
       </div>
     </button>
