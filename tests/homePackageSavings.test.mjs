@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { packageSaving, rankedPackageCards } from "../src/lib/homePackageSavings.js";
+import { packageSaving, rankedPackageCards, homePackageQuality, featuredPackageCards } from "../src/lib/homePackageSavings.js";
 
 function card(noQty=6, seQty=12, noNok=95, seNok=76) {
   const side=(country, quantity, nok)=>{
@@ -64,4 +64,35 @@ test("reviewed materially different meat pairs never rank as package savings",()
 test("whole-quantity promotion refuses known can versus bottle packaging",()=>{
  const c=card(.33,6.6,22,70);c.noSide.product.variant_description="0,33 l boks";c.seSide.product.variant_description="20 flaskor";
  assert.equal(packageSaving(c),null);
+});
+
+test("featured savings prioritize documented identical packaging then comparable equal quantities",()=>{
+ const exact=card(1,1,40,30);
+ for(const side of [exact.noSide,exact.seSide])Object.assign(side.product,{unit:"kg",quantity:1,barcode:"same",brand:"Same",package_label:"1 kg"});
+ exact.price.saving.unit="kg";
+ exact.pair={suitable:true,kind:"identical",mismatch:false,derived:{sameGtin:true,sameBrand:true,samePackage:true},differences:[]};
+ const equal=structuredClone(exact);
+ equal.pair.kind="similar";equal.pair.derived.sameGtin=false;
+ equal.seSide.product.barcode="other";equal.noSide.base.nok=90;
+ const bulk=structuredClone(equal);bulk.seSide.product.quantity=2;
+ assert.equal(homePackageQuality(exact),0);
+ assert.equal(homePackageQuality(equal),1);
+ assert.equal(homePackageQuality(bulk),2);
+ assert.deepEqual(featuredPackageCards([bulk,equal,exact]).map(r=>r.card),[exact,equal,bulk]);
+ for(const patch of [
+  c=>c.pair.mismatch=true,
+  c=>c.seSide.product.pack_count=2,
+  c=>c.pair.differences=["Fettinnhold 14 % mot 12 %"],
+  c=>{c.noSide.product.name="Fersk kylling";c.seSide.product.name="Fryst kylling";}
+ ]){const c=structuredClone(exact);patch(c);assert.notEqual(homePackageQuality(c),0);}
+});
+test("equal litre volumes alone do not establish comparable container identity",()=>{
+ const c=card(1.5,1.5,40,20);
+ assert.equal(homePackageQuality(c),2);
+ c.noSide.product.variant_description="1,5 l flaske";
+ c.seSide.product.variant_description="1,5 l flaska";
+ assert.equal(homePackageQuality(c),1);
+ c.seSide.product.variant_description="bokser";
+ assert.equal(homePackageQuality(c),2);
+ assert.equal(featuredPackageCards([c]).length,0);
 });

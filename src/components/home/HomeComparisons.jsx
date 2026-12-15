@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { buildAllCards, MAX_FRONT_PAGE_CARDS } from "@/lib/frontPageComparisons";
 import { loadComparisonData } from "@/lib/comparisonData";
-import { rankedPackageCards } from "@/lib/homePackageSavings";
+import { featuredPackageCards } from "@/lib/homePackageSavings";
 import { reviewedMeatDifference } from "@/lib/productDifferences";
 import { homeDrinkPairAllowed } from "@/lib/homeDrinkComparison";
 import HomeComparisonCard from "@/components/home/HomeComparisonCard";
@@ -64,9 +64,10 @@ export default function HomeComparisons({ onListChange, children }) {
   // Prefer documented equal-quantity purchases, not unrelated kg/l/stk savings.
   // Keep the full comparison list and category sections unchanged.
   const eligible = all.filter(card => !reviewedMeatDifference(card.noSide.product, card.seSide.product));
-  const ranked = rankedPackageCards(eligible);
+  const ranked = featuredPackageCards(eligible);
   const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
-  const ordered = [...ranked.map(row => row.card), ...eligible.filter(card => !byMatch.has(card.match_id))];
+  // Do not pad a savings headline with conditional, negative or unrankable prices.
+  const ordered = ranked.length ? ranked.map(row => row.card) : eligible;
   const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   const savingLabel = card => {
     const s = byMatch.get(card.match_id);
@@ -85,6 +86,7 @@ export default function HomeComparisons({ onListChange, children }) {
         <Link to="/sammenligninger" aria-label={`Se alle ${all.length} sammenligninger`}
           className="flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-[#165D39]">Se alle <ArrowRight size={14}/></Link>
       </div>
+      {ranked.length > 0 && <p className="text-xs text-slate-600">Like varer og pakninger først.</p>}
       <div data-testid="home-comparison-carousel" aria-label="Utvalgte sammenligninger" tabIndex={0}
         style={{position:"relative", display:"flex", width:"100%", maxWidth:"100%", minWidth:0, overflowX:"auto", contain:"inline-size layout paint", scrollSnapType:"x mandatory"}}
         className="gap-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">

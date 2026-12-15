@@ -6,6 +6,7 @@ import { untilLabel } from "@/lib/comparisonPreview";
 import { fmtDate } from "@/lib/pricing";
 import AddToListButton from "@/components/home/AddToListButton";
 import { quickAddProduct } from "@/lib/mobileCards";
+import { homePackageQuality } from "@/lib/homePackageSavings";
 
 const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
@@ -198,6 +199,7 @@ function CompactCard({ card, onListChange }) {
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
         <p data-testid="home-price-difference" className={`mt-1 break-words text-lg font-bold leading-tight ${saving?.kr > 0 ? "text-[#165D39]" : "text-slate-800"}`}>
           <span className="sr-only">{view.status.label}: </span>{headline}
           {!saving?.sameUnitPrice && saving?.unit && <span className="text-xs font-medium"> per {saving.unit}</span>}
@@ -260,6 +262,7 @@ function SpecialCompactCard({ card, onListChange }) {
       <div className="min-w-0 flex-1">
         <h3 className="break-words text-sm font-bold leading-tight text-slate-900">{card.title}</h3>
         <p className="break-words text-xs text-slate-600">{pair.label}{view.no.available && view.se.available && view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
         {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}
         <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
           {positive ? `Ca. ${saving.pct} % billigere i Sverige per ${saving.unit}` : view.diffText || view.status.label}
