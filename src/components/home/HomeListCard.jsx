@@ -36,23 +36,23 @@ export default function HomeListCard({ summary }) {
     <Link
       to="/handleliste"
       data-testid="home-list-summary"
-      className={`mt-3 flex min-h-[64px] items-start gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4 transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
+      className={`mt-1 flex min-h-[64px] items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white p-2.5 transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
     >
-      <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#165D39]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#165D39]">
         <ShoppingBasket size={20} strokeWidth={1.7} className="text-white" />
       </span>
       <span className="min-w-0 flex-1">
         {/* Hovedtallet: prisforskjellen for samme valgte mengde. */}
-        <span className="block break-words text-lg font-bold leading-snug text-[#165D39]">
+        <span className="block break-words text-base font-bold leading-tight text-[#165D39]">
           {view.headline}
         </span>
-        <span className="mt-0.5 block break-words text-sm font-semibold text-slate-700">
+        <span className="block break-words text-xs font-medium text-slate-700">
           {view.coverage}
         </span>
-        <span className="mt-1 block break-words text-[13px] leading-relaxed text-slate-500">
+        <span className="mt-0.5 block break-words text-xs leading-tight text-slate-500">
           {estimateLine(summary)}
         </span>
-        <span className="mt-1 block text-sm font-medium text-slate-600">
+        <span className="block text-xs font-medium text-slate-600">
           {items} {items === 1 ? "vare" : "varer"} i listen
         </span>
       </span>
