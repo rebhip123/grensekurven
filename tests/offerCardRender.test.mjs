@@ -174,8 +174,8 @@ test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkå
   const markup = renderToStaticMarkup(
     React.createElement(Row, { view: items[0].view, product, obs: observation, onClick() {} }),
   );
-  assert.match(markup, /h-14 w-14/);
-  assert.match(markup, /min-w-0 flex-col/);
+  assert.match(markup, /h-10 w-10/);
+  assert.match(markup, /grid-cols-\[40px_minmax\(0,1fr\)_minmax\(0,auto\)\]/);
   assert.equal((markup.match(/<button\b/g) || []).length, 1);
   const text = cardText(markup);
   assert.match(text, /Testost/);
