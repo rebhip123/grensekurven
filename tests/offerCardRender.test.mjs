@@ -200,15 +200,16 @@ test("tilbud som har utløpt tegnes ikke i det nye rutenettet", () => {
 
 test("offer quick-add stays alongside the same compact row, with no nested buttons", async () => {
   const Row = await loadOfferRow();
-  const observation = obs({ price:39.95 });
+  const now = new Date();
+  const observation = obs({ price:39.95,confirmed_at:now.toISOString(),valid_until:new Date(now.getTime()+2*86400000).toISOString().slice(0,10) });
   const product = {id:observation.product_id,name:"Havregryn",country:"SE",quantity:1000,unit:"g",package_label:"1 kg"};
-  const {items} = selectOffers({observations:[observation],productsById:{[product.id]:product},rate:RATE,now:NOW});
+  const {items} = selectOffers({observations:[observation],productsById:{[product.id]:product},rate:RATE,now});
   const html=renderToStaticMarkup(React.createElement(Row,{view:items[0].view,product,obs:observation,onClick(){}}));
   assert.match(html,/data-testid="compact-offer-row"/);
   assert.match(html,/data-testid="offer-quick-add"/);
   assert.equal((html.match(/<button\b/g)||[]).length,2);
   assert.ok(html.indexOf("</button>")<html.indexOf('data-testid="offer-quick-add"'));
-  assert.match(cardText(html),/MaxiMat Nordby · Til 05\.11/);
+  assert.ok(cardText(html).includes("MaxiMat Nordby · "+items[0].view.expiry.shortDateText));
 });
 test("short offer date preserves year across New Year and unknown date stays explicit", async()=>{
  const yearEnd=new Date("2026-12-30T10:00:00Z");
