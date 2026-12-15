@@ -99,7 +99,7 @@ function Side({ country, view, emphasizeUnit }) {
       {/* Norsk side: «Norsk referansepris». Svensk side: navngitt butikk/kjede,
           og kjedereferanse skilles fra dokumentert lokal pris. */}
       <p className="mt-1 break-words text-sm font-medium leading-snug text-slate-600">
-        {view.storeLine || view.sourceLabel}
+        {view.compactBasis || view.storeLine || view.sourceLabel}
       </p>
       {showType && (
         <p className="break-words text-sm font-medium leading-snug text-amber-800">
@@ -154,7 +154,7 @@ function CompactSide({ country, view, unitBasis }) {
     </span>
     <span className="block break-words text-xs font-medium text-slate-600">{view.packageLabel}</span>
     <span className="block break-words text-xs text-slate-600">{unitBasis ? (/^\s*\//.test(view.amountSuffix || "") ? null : `${compactNokText(view.amountText)} per pakke`) : compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>
-    <span className="block break-words text-[10px] text-slate-500">{country === "Norge" ? "Referansepris" : view.storeLine || view.sourceLabel}</span>
+    <span className="block break-words text-xs text-slate-600">{view.compactBasis || (country === "Norge" ? "Referansepris" : view.storeLine || view.sourceLabel)}</span>
   </Link>;
 }
 
@@ -201,7 +201,7 @@ function CompactCard({ card, onListChange }) {
       <details className="min-w-0 open:col-span-2">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisdetaljer <span className="ml-2 font-normal text-slate-600">{view.diffText?.split(" · ")[0]}</span></summary>
         <p className="break-words text-xs font-semibold">{view.diffText}</p>
-        <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>
+        <p className="text-xs text-slate-600">Sammenlignet {view.basis}. Referanse- og nettpriser kan avvike fra butikkpriser.</p>
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
         {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
         <div className="mt-1 space-y-2">

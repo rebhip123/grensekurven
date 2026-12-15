@@ -133,3 +133,10 @@ test("mobile group filters fit their columns and optional offers have distinct l
  assert.match(groups,/Henter separate tilbud/);
  assert.match(groups,/if\(cancelled\)return;/);
 });
+
+test("selected group prices show compact source and control date outside details",()=>{
+ const before=card.split("<details")[0];
+ assert.match(before,/compactPriceBasis\(no\.obs,"NO"\)/);
+ assert.match(before,/compactPriceBasis\(se\.obs,"SE"\)/);
+ assert.match(card,/Referanse- og nettpriser kan avvike fra butikkpriser/);
+});

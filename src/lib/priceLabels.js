@@ -62,3 +62,18 @@ export function priceNoticeFor(obs, country, rate) {
       : null,
   ].filter(Boolean).join(" · ") || null;
 }
+
+// Compact price provenance uses the exact selected observation, never the
+// product's source or the time the page was opened. No price or scope changes.
+export function compactPriceBasis(obs, country, now = Date.now()) {
+  if (!obs) return "Ingen pris registrert";
+  const label = country === "NO" ? "Referansepris" : priceSourceLine(obs, country)
+    .replace(" · dokumentert butikkpris", " · butikkpris")
+    .replace(" – kjedereferanse", " · referansepris")
+    .replace("Kjedereferanse uten dokumentert sted", "Svensk referansepris");
+  const t = Date.parse(obs.confirmed_at || "");
+  const date = Number.isFinite(t) && t <= Number(now)
+    ? new Date(t).toLocaleDateString("nb-NO", {timeZone:"Europe/Oslo", day:"2-digit", month:"2-digit"})
+    : null;
+  return label + (date ? " · sjekket " + date : " · dato mangler");
+}
