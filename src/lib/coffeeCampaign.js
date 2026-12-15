@@ -1,4 +1,4 @@
-import { freshnessStatus, rateGuard, convertSekToNok } from "./pricing.js";
+import { campaignStatus, freshnessStatus, rateGuard, convertSekToNok } from "./pricing.js";
 import { reviewedPantry } from "./pantryGroups.js";
 
 // Exact reviewed local campaign from PriceObservations_export (17).csv.
@@ -26,6 +26,25 @@ function matchOffer(expected,observations,now){
  freshnessStatus(o,new Date(now).getTime()).key!=="fresh")return null;
  return o;
 }
+// The reviewed product may recur in the weekly feed. Keep expired history,
+// but refuse competing live rows or incomplete purchase conditions.
+function recurringSwedishOffer(observations,now){
+ const rows=(observations||[]).filter(o=>o.product_id===SE.product_id&&o.store_id===SE.store_id&&o.price_type==="offer"&&o.is_current===true&&!o.is_demo&&!o.is_sample&&campaignStatus(o,now)!=="expired");
+ if(rows.length!==1)return null;
+ const o=rows[0];
+ if(matchOffer(SE,rows,now))return o;
+ const fixed=["product_id","store_id","store_name","store_country","source","channel","location_verified","currency","price_type","price_basis","source_url"];
+ if(!fixed.every(k=>o[k]===SE[k])||!o.id||!Number.isFinite(o.price)||o.price<=0||
+ !Number.isInteger(o.max_packages)||o.max_packages<1||o.min_packages!==1||
+ o.membership_required!==false||o.deposit_extra!==false||o.valid_from||
+ !/^\d{4}-\d{2}-\d{2}$/.test(o.valid_until||"")||
+ !Number.isFinite(Date.parse(o.confirmed_at))||Date.parse(o.confirmed_at)>new Date(now).getTime()||
+ freshnessStatus(o,new Date(now).getTime()).key!=="fresh")return null;
+ if(o.conditions&&o.conditions!==`Maks ${o.max_packages} pakker per husholdning`)return null;
+ let raw;try{raw=JSON.parse(o.raw)}catch{return null}
+ if(raw?.name!=="Kaffe"||raw.description!=="Löfbergs, filtermalt, ulike smaker, 450 g"||raw.url!==SE.source_url||raw.valid_until!==o.valid_until)return null;
+ return o;
+}
 export function reviewedCoffeeCampaign(products,observations,rate,now=new Date()){
  const all=Object.values(products||{});
  const items=all.filter(p=>p?.id===COFFEE_CAMPAIGN_ID);
@@ -35,7 +54,7 @@ export function reviewedCoffeeCampaign(products,observations,rate,now=new Date()
  p.quantity!==450||p.unit!=="g"||p.is_variant_group!==true||p.is_demo||p.is_sample||p.package_uncertain||p.sold_by_weight||
  p.source!=="store_offers"||p.source_url!==SE.source_url||p.barcode||p.pack_count||
  p.variant_description!=="Löfbergs, filtermalt, ulike smaker, 450 g")return null;
- const se=matchOffer(SE,observations,now);
+ const se=recurringSwedishOffer(observations,now);
  if(!se)return null;
  const norwegian=NO.flatMap(({name,expected})=>{
   const matches=all.filter(v=>v?.id===expected.product_id);

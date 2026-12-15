@@ -24,6 +24,41 @@ const rows = [
  ["6add04183bc06e0c9aca4efa","SE","Nötfärs","Coop",800,"7300156573728",null],
 ];
 export const MINCE_IDS = rows.map(r => r[0]);
+// Two exact existing observations reviewed against Mathem and the 15 Dec export.
+// These notes describe variable weight, not a purchase condition. No broad
+// exception for free-text conditions or future unreviewed price snapshots.
+const WEIGHT_NOTES = new Map([
+  {
+    "store_id": "6b12c90ced0dfd03307d522e",
+    "source": "mathem",
+    "channel": "online",
+    "price_type": "regular",
+    "price_basis": "unit",
+    "unit_price_unit": "kg",
+    "confirmed_at": "2026-12-12T15:22:49.373Z",
+    "currency": "SEK",
+    "id": "6b1d66cba6045fb2bce9c8d1",
+    "product_id": "6af002e4938fc5b93f2134de",
+    "source_url": "https://www.mathem.se/se/products/33300-garant-notfars-svensk-12/",
+    "price": 158,
+    "conditions": "Mathem oppgir «ca 1 kg» med varierende vekt, og prisen justeres etter faktisk vekt på leveringsdagen. Registrert som pris per kg, ikke som fast pakkepris."
+  },
+  {
+    "store_id": "6b12c90ced0dfd03307d522e",
+    "source": "mathem",
+    "channel": "online",
+    "price_type": "regular",
+    "price_basis": "unit",
+    "unit_price_unit": "kg",
+    "confirmed_at": "2026-12-12T15:22:49.373Z",
+    "currency": "SEK",
+    "id": "6b1d66ca2f211474cd1874a1",
+    "product_id": "6af002e4938fc5b93f2134d8",
+    "source_url": "https://www.mathem.se/se/products/2239-scan-notfars-12/",
+    "price": 160,
+    "conditions": "Mathem oppgir «ca 1000 g» med varierende vekt, og prisen justeres etter faktisk vekt på leveringsdagen. Registrert som pris per kg, ikke som fast pakkepris."
+  }
+].map(o=>[o.product_id,o]));
 const byId = new Map(rows.map(r=>[r[0],r]));
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function reviewedMince(p) {
@@ -37,7 +72,7 @@ export function reviewedMince(p) {
     !(p.id==="6ae3416c92f7b4d0f7cffa52" && /^Kjøp Kjøttdeig 14% Fett\. 400g First Price hos MENY - [\d,]+ kr \| MENY$/.test(desc))) return null;
  // Oda 67937, reviewed 2026-12-11: 94% beef, water and salt, 14 g fat/100 g.
  const grilstad=p.id==="6b1301cfd2bdc624f21895d5";
- return {fat:r[6],organic:p.id==="6ae3416c92f7b4d0f7cffa53",...(grilstad?{detail:"94 % storfekjøtt, tilsatt vann og salt"}:{})};
+ return {fat:r[6],organic:p.id==="6ae3416c92f7b4d0f7cffa53",...(grilstad?{detail:"94 % storfekjøtt, tilsatt vann og salt"}:{}),...(WEIGHT_NOTES.has(p.id)?{reviewedInfoNote:WEIGHT_NOTES.get(p.id),detail:"Ca. 1 kg · variabel vekt, kilopris"}:{})};
 }
 export function minceGroup(products, observations, rate, now = new Date()) {
  return reviewedKgGroup(products, observations, rate, reviewedMince, now);

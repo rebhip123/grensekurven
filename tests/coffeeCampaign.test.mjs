@@ -30,3 +30,16 @@ test("missing currency rate or unreviewed Norwegian campaign cannot produce infe
  const g=reviewedCoffeeCampaign([p,n],[o,{...no,max_packages:1}],null,now);
  assert.equal(g.nok,null);assert.equal(g.norwegian.length,0);assert.equal(g.percent,undefined);
 });
+
+test("renewed local coffee campaign requires recorded limit, unchanged identity and complete source scope",()=>{
+ const date=new Date("2026-12-15T10:00:00Z"),fx={rate:95.38,rate_date:"2026-12-14"};
+ const next={...o,id:"6b1f790117d7a2b06cdafe07",valid_until:"2026-12-20",confirmed_at:"2026-12-15T05:03:45.122Z",conditions:"Maks 6 pakker per husholdning",raw:JSON.stringify({name:"Kaffe",description:p.variant_description,valid_until:"2026-12-20",url:p.source_url})};
+ const result=reviewedCoffeeCampaign([p],[o,next],fx,date);
+ assert.equal(result.obs.id,next.id);assert.equal(result.kg,111);assert.equal(result.obs.max_packages,6);
+ assert.equal(result.nok,49.95*95.38/100);
+ for(const patch of [{max_packages:null},{max_packages:0},{conditions:"Medlemspris"},{min_packages:2},{price:-1},{raw:"{}"},{valid_until:"2026-12-21"},{membership_required:true},{deposit_extra:true},{location_verified:false}]){
+  assert.equal(reviewedCoffeeCampaign([p],[o,{...next,...patch}],fx,date),null,JSON.stringify(patch));
+ }
+ assert.equal(reviewedCoffeeCampaign([p],[next,{...next,id:"conflict"}],fx,date),null);
+ assert.equal(reviewedCoffeeCampaign([p],[next],fx,new Date("2026-12-21T00:00:00Z")),null);
+});
