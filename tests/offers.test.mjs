@@ -175,3 +175,34 @@ test("conflicting price or purchase conditions preserve existing product and pri
     assert.deepEqual({Products:db.data.Products,Stores:db.data.Stores,PriceObservations:db.data.PriceObservations},before);
   }
 });
+
+test("every explicit purchase limit must be understood, while Pepsi Max is a product name",()=>{
+ const result=parseSwedishOffers(page([
+  offerCard({name:"Pepsi Max",description:"24 x 0,33 liter"}),
+  offerCard({name:"Pepsi Max",description:"24 x 0,33 liter",badge:"Max 3 brett"}),
+  offerCard({badge:"Max 6 köp"}),
+  offerCard({badge:"Max 6 pk, max 2 köp"}),
+  offerCard({badge:"Maks 6 pk, maks 2 ukjent"}),
+  offerCard({badge:"Maks. 6 pk pr husholdning"}),
+  offerCard({badge:"Max 2 paket"}),
+ ]),source,load,now);
+ assert.equal(result.offers.length,4);
+ assert.deepEqual(result.offers.map(o=>o.max_packages),[null,3,6,2]);
+ assert.equal(result.warnings.length,3);
+});
+test("weekly coffee rollover reuses one product and records the new explicit limit",async()=>{
+ const db=memoryClient();
+ const card=badge=>offerCard({name:"Kaffe",description:"Löfbergs, filtermalt, ulike smaker, 450 g",price:49.95,badge});
+ const opts={load,sourceIds:[source.id]};
+ const first=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-11T06:00:00Z"),fetcher:async()=>new Response(page([card("Maks 6 pk pr husholdning")],"13. desember 2026"))});
+ assert.equal(first.summary.status,"ok");
+ const second=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-15T06:00:00Z"),fetcher:async()=>new Response(page([card("Maks 4 pk pr husholdning")],"20. desember 2026"))});
+ assert.equal(second.summary.status,"ok");
+ assert.equal(db.data.Products.length,1);
+ assert.equal(db.data.PriceObservations.length,2);
+ assert.deepEqual(db.data.PriceObservations.map(o=>[o.valid_until,o.max_packages]),[["2026-12-13",6],["2026-12-20",4]]);
+ assert.equal(second.summary.products_created,0);
+ const third=await syncSwedishOffers(db,{...opts,now:new Date("2026-12-15T07:00:00Z"),fetcher:async()=>new Response(page([card("Maks 4 pk pr husholdning")],"20. desember 2026"))});
+ assert.equal(third.summary.observations_created,0);
+ assert.equal(db.data.PriceObservations.length,2);
+});

@@ -171,10 +171,14 @@ export function parseSwedishOffers(html, source, load, now = new Date()) {
     // Recognize pack limits as well as piece/tray limits. The Norwegian
     // "pk" badge is used on coffee offers. Conflicting or unknown explicit
     // limits must not be silently treated as unrestricted.
-    const limits = [...fullText.matchAll(/\b(?:maks|max)\s+(\d+)\s*(?:stk|st|brett|pk|pakker?|förpackningar?)\b/gi)];
+    // "Max" in the Pepsi Max product name is not a quantity limit.
+    // Reject every unparsed explicit limit, even if another limit was parsed.
+    const limitText = fullText.replace(/\bpepsi\s+max\b/gi, "Pepsi");
+    const markers = [...limitText.matchAll(/\b(?:maks|max)\.?\s+\d+/gi)];
+    const limits = [...limitText.matchAll(/\b(?:maks|max)\.?\s+(\d+)\s*(?:stk|st|brett|pk|pakker?|paket|förpackningar?)\b/gi)];
     const counts = [...new Set(limits.map(m => Number(m[1])))];
-    if (counts.length > 1 || counts.some(n => !Number.isSafeInteger(n) || n < 1) ||
-        (/\bmaks\s+\d+/i.test(fullText) && !counts.length)) {
+    if (markers.length !== limits.length ||
+        counts.length > 1 || counts.some(n => !Number.isSafeInteger(n) || n < 1)) {
       warnings.push(`Kort ${index + 1}: ukjent eller motstridende kjøpsgrense`);
       return;
     }
