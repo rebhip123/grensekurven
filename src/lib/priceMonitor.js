@@ -65,6 +65,7 @@ export function priceMonitor({products,observations,matches},now=Date.now()){
   if(scopeOK&&status==="fresh"&&stockholmDate(Date.parse(o.confirmed_at))===stockholmDate(at))s.checkedToday++;
  }
  const has=(id,t)=> (byProduct.get(id)||[]).some(o=>Date.parse(o.confirmed_at)<=at&&candidate(o,byId.get(id),t));
+ const freshSwedishOther=id=>(byProduct.get(id)||[]).some(o=>o.store_country==="SE"&&o.currency==="SEK"&&!!o.store_id&&Number.isFinite(Number(o.price))&&Number(o.price)>0&&Date.parse(o.confirmed_at)<=at&&freshnessStatus(o,at).key==="fresh");
  const queue=new Map();
  let both=0,noOnly=0,seOnly=0,neither=0,atRisk=0;
  for(const m of pairs){
@@ -73,12 +74,13 @@ export function priceMonitor({products,observations,matches},now=Date.now()){
   if(n&&s&&!future)atRisk++;
   if(n&&(!s||!future)){
    const p=byId.get(m.se_product_id);
-   const entry=queue.get(p.id)||{id:p.id,name:p.name,brand:p.brand,packageLabel:p.package_label||"",reason:s?"soon":"missing",pairs:0,priority:priority.test(p.name+" "+(p.brand||""))};
+   const entry=queue.get(p.id)||{id:p.id,name:p.name,brand:p.brand,packageLabel:p.package_label||"",reason:s?"soon":freshSwedishOther(p.id)?"review":"missing",pairs:0,priority:priority.test(p.name+" "+(p.brand||""))};
    entry.pairs++;entry.reviewLink=reviewLink(byProduct.get(p.id)||[],p,at);queue.set(p.id,entry);
   }
  }
- const ordered=[...queue.values()].sort((a,b)=>Number(b.reason==="missing")-Number(a.reason==="missing")||Number(b.priority)-Number(a.priority)||b.pairs-a.pairs||a.id.localeCompare(b.id));
- return {asOf:new Date(at).toISOString(),approvedPairs:pairs.length,excludedApproved:matches.filter(m=>real(m)&&m.status==="approved").length-pairs.length,both,noOnly,seOnly,neither,atRisk,queueTotal:ordered.length,queue:ordered.slice(0,50),sources:[...sources.values()].sort((a,b)=>b.total-a.total||a.source.localeCompare(b.source))};
+ const order={missing:0,soon:1,review:2};
+ const ordered=[...queue.values()].sort((a,b)=>order[a.reason]-order[b.reason]||Number(b.priority)-Number(a.priority)||b.pairs-a.pairs||a.id.localeCompare(b.id));
+ return {asOf:new Date(at).toISOString(),approvedPairs:pairs.length,excludedApproved:matches.filter(m=>real(m)&&m.status==="approved").length-pairs.length,both,noOnly,seOnly,neither,atRisk,queueTotal:ordered.length,queueCounts:{missing:ordered.filter(x=>x.reason==="missing").length,soon:ordered.filter(x=>x.reason==="soon").length,review:ordered.filter(x=>x.reason==="review").length},queue:ordered.slice(0,50),sources:[...sources.values()].sort((a,b)=>b.total-a.total||a.source.localeCompare(b.source))};
 }
 // Only rows tied to existing approved pairs are loaded. Explicit user action,
 // bounded pagination, no third-party requests, no writes or sync invocation.

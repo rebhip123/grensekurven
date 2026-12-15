@@ -11,7 +11,8 @@ test("counts conservative pair coverage, expiry and distinct queue with no mutat
  const input={products,observations,matches};const before=JSON.stringify(input);
  const r=priceMonitor(input,now);
  assert.equal(r.both,1);assert.equal(r.noOnly,1);assert.equal(r.atRisk,1);assert.equal(r.queueTotal,2);
- assert.deepEqual(r.queue.map(x=>[x.id,x.reason]),[["s2","missing"],["s","soon"]]);
+ assert.deepEqual(r.queue.map(x=>[x.id,x.reason]),[["s","soon"],["s2","review"]]);
+ assert.deepEqual(r.queueCounts,{missing:0,soon:1,review:1});
  assert.equal(r.sources[0].expired,1);assert.equal(r.sources[0].checkedToday,1);
  assert.equal(JSON.stringify(input),before);
 });
@@ -51,4 +52,15 @@ test("latest visible source log distinguishes partial, older and missing logs",(
  assert.equal(latestSourceLog([l],"mathem",now),null);
  assert.equal(latestSourceLog([later,{...later,status:"error"}],"store_offers",now).status,"unknown");
  assert.equal(latestSourceLog([{...later,created_date:"2026-12-16"}],"store_offers",now),null);
+});
+
+test("separates true freshness gaps from recent prices requiring basis review",()=>{
+ const make=rows=>priceMonitor({products,matches,observations:[observations[0],...rows]},now);
+ const recent={...observations[1],confirmed_at:"2026-12-15T08:00:00Z",price_basis:"unit"};
+ const r=make([recent]);
+ assert.deepEqual(r.queueCounts,{missing:1,soon:0,review:1});
+ assert.deepEqual(r.queue.map(x=>[x.id,x.reason]),[["s2","missing"],["s","review"]]);
+ for(const patch of [{currency:"NOK"},{store_country:"NO"},{store_id:null},{confirmed_at:"2026-12-16"},{valid_until:"2026-12-14"},{is_demo:true}]){
+  const q=make([{...recent,...patch}]);assert.equal(q.queue.find(x=>x.id==="s").reason,"missing");
+ }
 });
