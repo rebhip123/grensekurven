@@ -277,6 +277,17 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     const conditional = { ...same, view: { ...same.view, se: { ...same.view.se, alternative: "Medlemspris 30 SEK" } } };
     assert.doesNotMatch(render(conditional), /data-testid="home-compact-card"/);
     assert.match(render(conditional), /Medlemspris 30 SEK/);
+    // Lange tekster om alternative priser er tilgjengelige, men tar ikke
+    // hele skjermen. Vilkår på den primære prisen skal fortsatt stå åpent.
+    const longAlternative = "Flerkjøp: 2 pakker for 139 SEK. " + "Tilbudet gjelder utvalgte varianter, til og med 31. desember eller så lenge beholdningen rekker.";
+    const offerCard = { ...same, view: { ...same.view, se: { ...same.view.se,
+      alternative: longAlternative, conditions: ["Krever medlemskap"] } } };
+    const offerHtml = render(offerCard);
+    assert.equal((offerHtml.match(/data-testid="compact-product-photo"/g) || []).length, 1);
+    assert.match(offerHtml, /Andre tilbud og vilkår/);
+    assert.match(offerHtml, /Flerkjøp: 2 pakker for 139 SEK/);
+    assert.ok(offerHtml.indexOf("Krever medlemskap") < offerHtml.indexOf("<details"));
+
   } finally {
     await server.close();
   }
