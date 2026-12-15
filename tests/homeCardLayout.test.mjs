@@ -316,3 +316,33 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     await server.close();
   }
 });
+
+test("kompakte varebilder merkes bare når de er referanser eller illustrasjoner", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule("/src/components/home/HomeComparisonCard.jsx");
+    const { default: ProductThumb } = await server.ssrLoadModule("/src/components/ProductThumb.jsx");
+    const card = renderCard({ noPrice: 64.9, sePrice: 40 });
+    const ref = { ...card.view.se.product, id: "6add04183bc06e0c9aca4f03", barcode: "7300206530008" };
+    const view = { ...card.view, se: { ...card.view.se, product: ref } };
+    const html = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card: { ...card, view }, compact: true })));
+    assert.equal((html.match(/data-testid="comparison-image-caption"/g) || []).length, 1);
+    assert.match(html, /Referanse(?:&shy;|\u00ad)bilde/);
+    const illustration = Object.freeze({id:"6b1301d8e096435911146519",name:"Kyllingfilet skivet naturell",brand:"Ytterøy",country:"NO",category:"Dagligvare",quantity:500,unit:"g",package_label:"500 g",pack_count:1,barcode:"",variant_description:"",image_url:""});
+    const thumb = p => renderToStaticMarkup(React.createElement(ProductThumb, { product:p, size:56, comparisonCaption:true }));
+    const illustrationMarkup = thumb(illustration);
+    assert.match(illustrationMarkup, /data-testid="comparison-image-caption"[^>]*>Illustrasjon<\/span>/);
+    const ownPhoto = thumb({ ...illustration, image_url:"https://example.invalid/actual.png" });
+    assert.match(ownPhoto, /https:\/\/example.invalid\/actual.png/);
+    assert.doesNotMatch(ownPhoto, /data-testid="comparison-image-caption"/);
+    assert.equal(illustration.image_url, "");
+  } finally {
+    await server.close();
+  }
+});

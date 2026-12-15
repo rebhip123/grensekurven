@@ -38,7 +38,9 @@ try{
    await summary.click();
    assert.equal(await extra.evaluate(el=>el.open),true);
    await extra.getByRole("heading",{name:"Kaffe og te",exact:true}).waitFor();
-   assert.equal(await extra.getByRole("link",{name:"Se alle",exact:true}).count(),6);
+   assert.equal(await extra.getByRole("link",{name:/^Se alle – /}).count(),6);
+   assert.equal(await extra.getByRole("link",{name:"Se alle – Kaffe og te",exact:true}).getAttribute("href"),"/sok?kategori=coffee");
+   assert.equal(await extra.getByText("Se vareutvalget og tilgjengelige priser.",{exact:true}).count(),0);
    await within("home-expanded");
    const about=page.locator("details").filter({has:page.getByText("Om prisene",{exact:true})});
    assert.equal(await about.evaluate(el=>el.open),false);

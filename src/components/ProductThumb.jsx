@@ -31,6 +31,7 @@ export default function ProductThumb({
   alt,
   className = "",
   referenceCaption = false,
+  comparisonCaption = false,
 }) {
   const [failedSource, setFailedSource] = useState(null);
   const [failedIllustration, setFailedIllustration] = useState(null);
@@ -47,6 +48,7 @@ export default function ProductThumb({
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;
+  const showComparisonCaption = comparisonCaption && (showingReference || choice.kind === "illustration");
   const image = (
     <span
       title={referenceLabel || undefined}
@@ -86,12 +88,12 @@ export default function ProductThumb({
           className="text-[#165D39]"
         />
       )}
-      {showingReference && !referenceCaption && (
+      {showingReference && !referenceCaption && !showComparisonCaption && (
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/95 px-0.5 text-center text-[9px] font-bold leading-tight text-slate-700" aria-hidden="true">
           {size >= 56 ? "Ref.bilde" : "Ref."}
         </span>
       )}
-      {choice.kind === "illustration" && (
+      {choice.kind === "illustration" && !showComparisonCaption && (
         <span
           role="img"
           aria-label="Illustrasjonsbilde"
@@ -101,6 +103,14 @@ export default function ProductThumb({
           i
         </span>
       )}
+    </span>
+  );
+  if (showComparisonCaption) return (
+    <span className="flex min-w-0 flex-col items-center gap-0.5" style={{ width: size }}>
+      {image}
+      <span data-testid="comparison-image-caption" title={showingReference ? referenceLabel : MARKER_TITLE} className="w-full break-words text-center text-[10px] leading-tight text-slate-600">
+        {showingReference ? <>Referanse&shy;bilde</> : "Illustrasjon"}
+      </span>
     </span>
   );
   return referenceCaption && showingReference ? (

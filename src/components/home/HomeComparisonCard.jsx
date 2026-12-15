@@ -181,7 +181,7 @@ function CardPhotos({ no, se }) {
     {sides.map(side => <Link key={side.product.id} data-testid="compact-product-photo" to={`/produkt/${side.product.id}`}
       aria-label={`Se ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
       className="flex flex-col items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-      <ProductThumb product={side.product} size={56} alt={side.name} />
+      <ProductThumb product={side.product} size={56} alt={side.name} comparisonCaption />
       <span className="text-[10px] text-slate-600">{side.product.country === "SE" ? "SE" : "NO"}</span>
     </Link>)}
   </div>;
