@@ -160,7 +160,7 @@ test("kortet bruker kontrolltidspunktet også for valutavurderingen", async () =
   assert.match(valid, /≈ 38,00 NOK/);
 });
 
-test("mobilkortet bruker stort bilde og beholder hele tilbudsprisen med vilkår", async () => {
+test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkår", async () => {
   const Row = await loadOfferRow();
   const observation = obs({ price: 60, price_basis: "bundle", min_packages: 3 });
   const product = { id: observation.product_id, name: "Testost", quantity: 900, unit: "g" };
@@ -174,7 +174,7 @@ test("mobilkortet bruker stort bilde og beholder hele tilbudsprisen med vilkår"
   const markup = renderToStaticMarkup(
     React.createElement(Row, { view: items[0].view, product, obs: observation, onClick() {} }),
   );
-  assert.match(markup, /h-24 w-24/);
+  assert.match(markup, /h-\[72px\] w-\[72px\]/);
   assert.match(markup, /min-w-0 flex-col/);
   assert.equal((markup.match(/<button\b/g) || []).length, 1);
   const text = cardText(markup);
