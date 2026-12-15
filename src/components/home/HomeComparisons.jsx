@@ -66,9 +66,7 @@ export default function HomeComparisons({ onListChange, children }) {
   const ranked = rankedPackageCards(eligible);
   const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
   const ordered = [...ranked.map(row => row.card), ...eligible.filter(card => !byMatch.has(card.match_id))];
-  const cards = ordered.slice(0, Math.min(2, MAX_FRONT_PAGE_CARDS));
-  const lead = ranked.length ? cards[0] : null;
-  const rest = lead ? cards.slice(1) : cards;
+  const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
   const savingLabel = card => {
     const s = byMatch.get(card.match_id);
     if (!s) return null;
@@ -81,54 +79,18 @@ export default function HomeComparisons({ onListChange, children }) {
   return (
     <>
     <section id="utvalgte-sammenligninger" className="mt-3 scroll-mt-4">
-      {lead && (
-        <>
-          <h2 className="text-base font-bold text-slate-900">Mest å spare</h2>
-          <p className="sr-only">Dokumentert prisforskjell for samme mengde i hele pakninger. Se Slik sammenligner vi.</p>
-          <div className="mt-1.5">
-            {savingLabel(lead)}
-            <HomeComparisonCard card={lead} onListChange={onListChange} compact />
-          </div>
-        </>
-      )}
-
-      {rest.length > 0 && (
-        <>
-          <h2 className={lead ? "sr-only" : "text-base font-bold text-slate-900"}>
-            Utvalgte sammenligninger
-          </h2>
-          <div className="mt-2 grid gap-2 lg:grid-cols-2">
-            {rest.map((card) => (
-              <div key={card.match_id} className="min-w-0">
-                {savingLabel(card)}
-                <HomeComparisonCard card={card} onListChange={onListChange} compact />
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* Hele det godkjente utvalget, med kategori- og butikkfilter */}
-      <Link
-        to="/sammenligninger"
-        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-4 text-sm font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
-      >
-        Se alle {all.length} sammenligninger <ArrowRight size={14} />
-      </Link>
-
-      {/* Den generelle forklaringen samles her, ikke på hvert kort. */}
-      <details className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white px-4">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
-          Slik sammenligner vi
-        </summary>
-        <p className="mb-3 text-sm leading-relaxed text-slate-600">
-          Norsk side er en dokumentert norsk referansepris, ikke en garanti for
-          laveste pris i Norge. Svensk side er en navngitt butikkpris når stedet
-          er dokumentert, ellers en kjedereferanse. Svenske beløp er omregnet med
-          Norges Bank-kurs og derfor merket ca. Utløpte og utdaterte priser gir
-          ingen beregning. Mest å spare rangerer dokumenterte hele pakninger med samme totalmengde. Eventuell tilleggspant vises i prisvilkårene og er ikke med i sparebeløpet.
-        </p>
-      </details>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-slate-900">{ranked.length ? "Mest å spare" : "Utvalgte sammenligninger"}</h2>
+        <Link to="/sammenligninger" aria-label={`Se alle ${all.length} sammenligninger`}
+          className="flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-[#165D39]">Se alle <ArrowRight size={14}/></Link>
+      </div>
+      <div data-testid="home-comparison-carousel" aria-label="Utvalgte sammenligninger" tabIndex={0}
+        className="flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+        {cards.map(card => <div key={card.match_id} className="w-[85%] max-w-[340px] min-w-0 shrink-0 snap-start">
+          {savingLabel(card)}
+          <HomeComparisonCard card={card} onListChange={onListChange} compact />
+        </div>)}
+      </div>
     </section>
     {children}
     <HomeCategorySections all={eligible} excluded={cards.map(card => card.match_id)} onListChange={onListChange} />
