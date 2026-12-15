@@ -104,7 +104,11 @@ export default function MeatGroupsPilot({initialQuery=""}){
   </div>
   {localOnly&&<p className="mt-1 text-xs text-slate-600">Kun dokumenterte lokale priser. Nettpriser og kjedereferanser er utelatt.</p>}
   <p role="status" className="mt-1 text-xs text-slate-600">{shown.length} av {cards.length} ordinære varegrupper{similarShown.length+(colaShown?1:0)>0?` · ${similarShown.length+(colaShown?1:0)} lignende varer og tilbud`:""}</p>
-  <div className="mt-1 grid min-w-0 grid-cols-2 gap-1.5">
+  <details className="mt-1 rounded-xl border border-[#E5E0D5] bg-white px-2">
+   <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+    <span>Sorter og filtrer{direction || sort!=="saving" ? " · aktivt" : ""}</span><span aria-hidden="true">⌄</span>
+   </summary>
+  <div className="grid min-w-0 grid-cols-2 gap-1.5 pb-2">
    <select aria-label="Filtrer etter prisforskjell" value={direction} onChange={e=>setDirection(e.target.value)} className="min-h-[44px] min-w-0 w-full rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm">
     <option value="">Alle priser</option><option value="sweden">Sverige billigst</option><option value="norway">Norsk ref. billigst</option><option value="similar">Omtrent lik pris</option><option value="unknown">Mangler grunnlag</option>
    </select>
@@ -113,6 +117,8 @@ export default function MeatGroupsPilot({initialQuery=""}){
    </select>
   </div>
   {sort==="package"&&<p className="text-xs text-slate-600">Anslag for samme mengde som én svensk pakke, før eventuell pant. Veievarer uten fast pakning rangeres sist.</p>}
+  </details>
+  {(direction || sort!=="saving")&&<p className="mt-1 break-words text-xs text-slate-600">Viser: {({"":"Alle priser",sweden:"Sverige billigst",norway:"Norsk ref. billigst",similar:"Omtrent lik pris",unknown:"Mangler grunnlag"})[direction]} · {({saving:"Spar mest (%)",package:"Spar mest (kr)",name:"Navn A–Å"})[sort]}{sort==="package"?" · Lik mengde, før pant":""}</p>}
   {shown.length===0&&similarShown.length===0&&!colaShown&&(!similarData||!colaData)&&!direction&&<p role="status" className="mt-2 text-xs text-slate-600">Henter separate tilbud …</p>}
   {shown.length===0&&similarShown.length===0&&!colaShown&&((similarData&&colaData)||direction)&&<div className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-3"><p className="text-sm">Ingen varegrupper passer søket.</p><button type="button" onClick={()=>{setQuery("");setCategory("");setLocalOnly(false);setDirection("");}} className="min-h-[44px] text-sm font-bold text-[#165D39] underline">Vis alle varegrupper</button></div>}
   <div className="grid min-w-0 gap-1 lg:grid-cols-2">
