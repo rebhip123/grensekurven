@@ -55,17 +55,17 @@ export default function StoreOffers(){
   <h1 className="text-xl font-bold tracking-tight text-slate-900">Tilbud og kundeaviser</h1>
   <div className="mt-2">
    <p className="text-sm font-medium text-slate-600">Hvor skal du handle?</p>
-   <div role="group" aria-label="Handelsområde" className="mt-1.5 flex flex-wrap gap-1.5">
+   <div role="group" aria-label="Handelsområde" className="mt-1.5 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3">
     {[...OFFER_AREAS,{id:ALL_OFFER_AREAS,name:"Alle områder"}].map(item=><button key={item.id} type="button" aria-pressed={selected===item.id}
      onClick={()=>choose(item.id)}
-     className={`min-h-[44px] rounded-full border px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${selected===item.id?"border-[#165D39] bg-[#165D39] text-white":"border-[#E5E0D5] bg-white text-slate-800"}`}>{item.name}</button>)}
+     className={`min-h-[44px] min-w-0 rounded-xl border px-1 py-1 text-[13px] font-semibold leading-tight focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${selected===item.id?"border-[#165D39] bg-[#165D39] text-white":"border-[#E5E0D5] bg-white text-slate-800"}`}>{item.name}</button>)}
    </div>
   </div>
 
   <section aria-labelledby="registered-offer-title" data-testid="area-registered-offers" className="mt-4">
-   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+   <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
     <h2 id="registered-offer-title" className="flex items-center gap-1.5 text-base font-bold text-slate-900"><Tag size={18} className="text-[#165D39]" aria-hidden="true"/> Registrerte tilbud</h2>
-    <a href="#kundeaviser" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Kundeaviser <BookOpen size={15} aria-hidden="true"/></a>
+    <a href="#kundeaviser" className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39] min-[360px]:text-sm">Kundeaviser <BookOpen size={15} aria-hidden="true"/></a>
    </div>
    {data===null&&!error&&<p role="status" className="rounded-xl border border-[#E5E0D5] bg-white p-3 text-sm text-slate-600">Henter tilbud …</p>}
    {error&&<div role="status" className="rounded-xl border border-[#E5E0D5] bg-white p-3">
@@ -77,7 +77,7 @@ export default function StoreOffers(){
      {items.map(({obs,view,product})=><OfferRow key={obs.id} obs={obs} view={view} product={product} onClick={()=>navigate(product?`/produkt/${product.id}`:"/sok")}/>)}
     </div>
     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">
-     <p className="text-xs text-slate-600">Viser {items.length} av {offers.total} gjeldende tilbud.</p>
+     <p className="text-xs text-slate-600">{items.length===offers.total?`${offers.total} gjeldende tilbud.`:`Viser ${items.length} av ${offers.total} gjeldende tilbud.`}</p>
      {!expanded&&offers.total>items.length&&<button type="button" onClick={()=>setExpanded(true)} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Se alle {offers.total} tilbud</button>}
      {expanded&&offers.total>INITIAL_LIMIT&&<button type="button" onClick={()=>setExpanded(false)} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Vis færre</button>}
     </div>
