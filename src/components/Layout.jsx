@@ -37,7 +37,9 @@ function HomeHeader({ isAuthenticated }) {
         )}
         <h1 className="min-w-0 text-xl font-bold leading-tight tracking-tight text-slate-900">Grensekurven</h1>
       </div>
-      {isAuthenticated && <AccountMenu />}
+      {isAuthenticated && (
+        <AccountMenu />
+      )}
     </header>
   );
 }
