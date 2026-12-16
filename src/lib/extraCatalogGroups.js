@@ -1,0 +1,117 @@
+// Catalogue-only grouping: manually reviewed product snapshots, 16 Dec 2026.
+// No product merges, new matches, or price writes. Preserve names, package sizes
+// and every store-specific product. Capsule source checks:
+// https://www.mathem.se/se/products/67709-starbucks-espresso-roast-kaffekapslar/
+// https://www.mathem.se/se/products/67840-starbucks-espresso-roast-kaffekapslar/
+// https://www.delitea.se/starbucks-espresso-roast-36-st (EAN 8445291367647).
+// The Norwegian 10-pack is already an approved match for the Swedish 10-pack.
+const specs = [
+  {"key":"potatoGratin","title":"Potetgrateng","note":"Samme merke, ulike pakninger. Ingredienser kan variere.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a50724","SE","Potetgrateng","Längta",2,"kg","","","Längta, 2 kg","store_offers","nordby-supermarket:potetgrateng:längta, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6addf2a56417dd3d0c799482","SE","Potetgrateng","Längta",800,"g","","","Längta, 800 g","store_offers","maximat-nordby:potetgrateng:längta, 800 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6addf2a70bac1ab660d132c1","SE","Potetgrateng","Längta",800,"g","","","Längta, 800 g","store_offers","maximat-svinesund:potetgrateng:längta, 800 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6ae819d3cb35504ae6bd1964","SE","Potetgrateng","Längta",800,"g","","","Längta, 800 g","store_offers","nordby-supermarket:potetgrateng:längta, 800 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af15458e97fffe652df51fd","SE","Potetgrateng","Längta",2,"kg","","","Längta, 2 kg (maks 2 stk)","store_offers","maximat-svinesund:potetgrateng:längta, 2 kg (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b03c95443a0f2fbf0762c33","SE","Potetgrateng","Längta",2,"kg","","","Längta, 2 kg","store_offers","maximat-nordby:potetgrateng:längta, 2 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6b163df0f3832bbe70fd341f","SE","Potetgrateng","Längta",2,"kg","","","Längta, 2 kg (maks 2 stk)","store_offers","maximat-nordby:potetgrateng:längta, 2 kg (maks 2 stk)","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"flour","title":"Hvetemel – Möllarens","note":"Möllarens hvetemel 5 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6af15455262933aa958af54c","SE","Hvetemel","Möllarens",5,"kg","","","Möllarens, 5 kg","store_offers","nordby-supermarket:hvetemel:möllarens, 5 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe1f","SE","Hvetemel","Möllarens",5,"kg","","","Möllarens, 5 kg","store_offers","maximat-nordby:hvetemel:möllarens, 5 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6af15458e97fffe652df51fe","SE","Hvetemel","Möllarens",5,"kg","","","Möllarens, 5 kg","store_offers","maximat-svinesund:hvetemel:möllarens, 5 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"sugar","title":"Sukker – Dansukker","note":"Dansukker 2 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6af15455262933aa958af54d","SE","Sukker","Dansukker",2,"kg","","","Dansukker, 2 kg","store_offers","nordby-supermarket:sukker:dansukker, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe20","SE","Sukker","Dansukker",2,"kg","","","Dansukker, 2 kg","store_offers","maximat-nordby:sukker:dansukker, 2 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6af15458e97fffe652df51ff","SE","Sukker","Dansukker",2,"kg","","","Dansukker, 2 kg","store_offers","maximat-svinesund:sukker:dansukker, 2 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"melange","title":"Melange margarin","note":"Melange 500 g. Butikkposter uten strekkode er ikke bekreftet som identisk pakning.","unit":"kg", "rows": [
+    ["6af15455262933aa958af54f","SE","Melange","",500,"g","","","500 g","store_offers","nordby-supermarket:melange:500 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe22","SE","Melange","",500,"g","","","500 g","store_offers","maximat-nordby:melange:500 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6af15458e97fffe652df5201","SE","Melange","",500,"g","","","500 g","store_offers","maximat-svinesund:melange:500 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b129f4ebea9e04792c1a946","NO","Melange margarin","Melange",500,"g","7036110009698",1,"Fast margarin, 500 g","oda","1741","https://oda.com/no/products/1741-melange-melange-margarin/"]
+  ]},
+  {"key":"condensedMilk","title":"Kondensert melk – Tørsleffs","note":"Samme navngitte variant og pakningsvekt; GTIN ikke oppgitt.","unit":"kg", "rows": [
+    ["6af15455262933aa958af550","SE","Kondensert melk","Tørsleffs",397,"g","","","Tørsleffs, 397 g","store_offers","nordby-supermarket:kondensert melk:tørsleffs, 397 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe23","SE","Kondensert melk","Tørsleffs",397,"g","","","Tørsleffs, 397 g","store_offers","maximat-nordby:kondensert melk:tørsleffs, 397 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6af15458e97fffe652df5202","SE","Kondensert melk","Tørsleffs",397,"g","","","Tørsleffs, 397 g","store_offers","maximat-svinesund:kondensert melk:tørsleffs, 397 g","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"grillChips","title":"Grillchips","note":"Vanlige grillchips. Ulike merker, krydder og pakninger.","unit":"kg", "rows": [
+    ["6add04310d48451d913300cb","SE","Grillchips","ESTRELLA",40,"g","7310531022901","","","primat","100601323_ST",""],
+    ["6add04310d48451d913300cf","SE","Grillchips","ESTRELLA",160,"g","7310532305959","","","primat","101884361_ST",""],
+    ["6add04310d48451d913300d0","SE","Grillchips","ESTRELLA",275,"g","7310532106495","","","primat","101250970_ST",""],
+    ["6add04310d48451d913300d1","SE","Grillchips","OLW",275,"g","7340005403592","","","primat","101235685_ST",""],
+    ["6add04310d48451d913300d2","SE","Grillchips","GARANT",250,"g","7311043008216","","","primat","101547474_ST",""]
+  ]},
+  {"key":"mixedMince","title":"Blandet kjøttdeig","note":"Blandfärs av ulike merker. Fettprosent og kjøttblanding kan variere; ikke ren storfekjøttdeig.","unit":"kg", "rows": [
+    ["6add04183bc06e0c9aca4eff","SE","Blandfärs","Scan",500,"g","7300206866008","","","primat","7300206866008",""],
+    ["6add04183bc06e0c9aca4f00","SE","Blandfärs","Scan",800,"g","7300206871002","","","primat","7300206871002",""],
+    ["6add04183bc06e0c9aca4f07","SE","Blandfärs 18%","Scan",1000,"g","7300206089001","","","primat","101776552_ST",""],
+    ["6ae96ab9a2a212db20f07457","SE","Blandfärs","John's",500,"g","7392055078824","","","primat","7392055078824",""],
+    ["6af002e4938fc5b93f2134d9","SE","Blandfärs 20% Sverige","Garant",1000,"g","2355021900005","","","primat","101203648_KG",""],
+    ["6af002e4938fc5b93f2134da","SE","Blandfärs 20% Sverige","Garant",800,"g","7311043001583","","","primat","101476172_ST",""],
+    ["6af002e4938fc5b93f2134db","SE","Blandfärs 20% Sverige","Garant",500,"g","7340045504228","","","primat","101106143_ST",""],
+    ["6af3f7811ee38df462fa2be6","SE","Blandfärs 20% Irland/danmark","",1000,"g","2355022800007","","","primat","101203649_KG",""],
+    ["6b0e54b54dca8735e2a70d35","SE","Blandfärs","GARANT",500,"g","","","","primat","101106152_ST",""]
+  ]},
+  {"key":"carrots","title":"Gulrøtter","note":"Svenske gulrøtter i 1 kg-pakning, ulike butikkposter.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a5072c","SE","Gulrøtter","Sverige",1,"kg","","","Sverige, 1 kg","store_offers","nordby-supermarket:gulrøtter:sverige, 1 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6addf2a56417dd3d0c79948c","SE","Gulrøtter","Sverige",1,"kg","","","Sverige, 1 kg","store_offers","maximat-nordby:gulrøtter:sverige, 1 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6addf2a70bac1ab660d132cb","SE","Gulrøtter","Sverige",1,"kg","","","Sverige, 1 kg","store_offers","maximat-svinesund:gulrøtter:sverige, 1 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"partyWings","title":"Partyvinger – Kronfågel","note":"Fryste partyvinger 1,5 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a50726","SE","Partyvinger","Kronfågel",1.5,"kg","","","Kronfågel, fryst, 1,5 kg","store_offers","nordby-supermarket:partyvinger:kronfågel, fryst, 1,5 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6ae819d936e32d785efb1fb3","SE","Partyvinger","Kronfågel",1.5,"kg","","","Kronfågel, fryst, 1,5 kg","store_offers","maximat-svinesund:partyvinger:kronfågel, fryst, 1,5 kg","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b03c9531e0c3518a474a8c9","SE","Partyvinger","Kronfågel",1.5,"kg","","","Kronfågel, fryst, 1,5 kg (maks 2 stk)","store_offers","nordby-supermarket:partyvinger:kronfågel, fryst, 1,5 kg (maks 2 stk)","https://www.nordbysupermarket.se/ukens-tilbud"]
+  ]},
+  {"key":"nuggets","title":"Kyllingnuggets","note":"Panering, kyllingandel og pakninger kan variere.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a50727","SE","Kyllingnuggets","Kronfågel",2.5,"kg","","","Kronfågel, fryst, 2,5 kg","store_offers","nordby-supermarket:kyllingnuggets:kronfågel, fryst, 2,5 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6ae819d48d75b325268034cf","SE","Kyllingnuggets","Kronfågel",2.5,"kg","","","Kronfågel, fryst, 2,5 kg (maks 2 stk)","store_offers","maximat-nordby:kyllingnuggets:kronfågel, fryst, 2,5 kg (maks 2 stk)","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6b1336e905a0ed33d38aa5bf","NO","Kyllingnuggets XXL","REMA 1000",900,"g","",1,"","oda","","https://oda.com/no/products/69512-rema-1000-kyllingnuggets-xxl/"]
+  ]},
+  {"key":"drumsticks","title":"Kyllingklubber – Guldfågeln","note":"Fryste kyllingklubber 2 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6ae819d3cb35504ae6bd196a","SE","Kyllingklubber","Guldfågeln",2,"kg","","","Guldfågeln, fryst, 2 kg","store_offers","nordby-supermarket:kyllingklubber:guldfågeln, fryst, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6b03c95443a0f2fbf0762c37","SE","Kyllingklubber","Guldfågeln",2,"kg","","","Guldfågeln, fryst, 2 kg","store_offers","maximat-nordby:kyllingklubber:guldfågeln, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6b163df272ae8f61a58947e5","SE","Kyllingklubber","Guldfågeln",2,"kg","","","Guldfågeln, fryst, 2 kg (maks 2 stk)","store_offers","maximat-svinesund:kyllingklubber:guldfågeln, fryst, 2 kg (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"chickenLegs","title":"Kyllingben – Kronfågel","note":"Fryste kyllingben 2 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6addf2a56417dd3d0c799485","SE","Kyllingben","Kronfågel",2,"kg","","","Kronfågel, fryst, 2 kg","store_offers","maximat-nordby:kyllingben:kronfågel, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6b03c95694320956e95e9fd9","SE","Kyllingben","Kronfågel",2,"kg","","","Kronfågel, fryst, 2 kg","store_offers","maximat-svinesund:kyllingben:kronfågel, fryst, 2 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"meatballs","title":"Kjøttboller – Tulip","note":"Fryste Tulip kjøttboller 2 kg, ulike butikkposter.","unit":"kg", "rows": [
+    ["6adedebcee969ed94ad33069","SE","Kjøttboller","Tulip",2,"kg","","","Tulip, 2 kg, fryst","store_offers","maximat-svinesund:kjøttboller:tulip, 2 kg, fryst","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b03c95694320956e95e9fde","SE","Kjøttboller","Tulip",2,"kg","","","Tulip, 2 kg, fryst (maks 2 stk)","store_offers","maximat-svinesund:kjøttboller:tulip, 2 kg, fryst (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b1f79031ed33d0912e8fea8","SE","Kjøttboller","Tulip",2,"kg","","","Tulip, 2 kg, fryst (maks 2 stk)","store_offers","maximat-nordby:kjøttboller:tulip, 2 kg, fryst (maks 2 stk)","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"turkeyMeatballs","title":"Kalkunkjøttboller","note":"Fryste Ingelsta kalkunkjøttboller 400 g. Ikke andre kjøttboller.","unit":"kg", "rows": [
+    ["6b03c9531e0c3518a474a8c6","SE","Kalkunkjøttboller","Ingelsta Kalkon",400,"g","","","Ingelsta Kalkon, fryst, 400 g","store_offers","nordby-supermarket:kalkunkjøttboller:ingelsta kalkon, fryst, 400 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6b0d03b5ffa5c9afdef1e6bf","SE","Kalkunkjøttboller","Ingelsta Kalkon",400,"g","","","Ingelsta Kalkon, fryst, 400 g","store_offers","maximat-nordby:kalkunkjøttboller:ingelsta kalkon, fryst, 400 g","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"espressoRoast","title":"Starbucks Espresso Roast","note":"Mørkbrente Nespresso-kapsler, ulike pakninger. Ikke Blonde, koffeinfri eller Vertuo. Kontroller maskintype.","unit":"stk", "rows": [
+    ["6ae122a065e1c2602a6b1f8f","NO","Starbucks","Starbucks",10,"stk","8445291366329",10,"Kjøp Starbucks. Espresso Roast 10x55g hos MENY - 63,90 kr | MENY","meny","8445291366329","https://meny.no/varer/drikke/kaffe/kaffekapsler/starbucks-8445291366329"],
+    ["6aeabd0d9b7104496fa15aeb","SE","Espresso Roast Kaffekapslar","Starbucks",36,"st","8445291367647","","","primat","101841014_ST",""],
+    ["6b1d08fc3106bdd0f8fa7a33","SE","Espresso Roast Kaffekapslar","Starbucks",10,"stk","",10,"Espresso Roast Kaffekapslar 10 st, STARBUCKS","mathem","67709","https://www.mathem.se/se/products/67709-starbucks-espresso-roast-kaffekapslar/"]
+  ]},
+  {"key":"brie","title":"Brie","note":"Vanlig brie. Ulike merker og pakninger.","unit":"kg", "rows": [
+    ["6addf2a56417dd3d0c799486","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g","store_offers","maximat-nordby:brie:mon ami, 200 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6adedeb8fdd13aa8acf4243d","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g (maks 2 stk)","store_offers","nordby-supermarket:brie:mon ami, 200 g (maks 2 stk)","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6ae819d936e32d785efb1fb5","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g","store_offers","maximat-svinesund:brie:mon ami, 200 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b0d03b77e79729d475b2f03","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g (maks 2 stk)","store_offers","maximat-svinesund:brie:mon ami, 200 g (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"chicken","title":"Kyllingfilet","note":"Fryst eller fersk; kjøttinnhold kan variere.","unit":"kg", "rows": [
+    ["6adedeb8fdd13aa8acf4243c","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","nordby-supermarket:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6ae96abf89ed8eeeeb1c0827","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","maximat-nordby:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"]
+  ]}
+];
+const norm=value=>String(value??"").trim().toLowerCase();
+const variant=value=>norm(value).replace(/ - [\d,.]+ kr \| meny$/, " - pris | meny");
+export const EXTRA_CATALOG_GROUPS = specs.map(({rows,...spec})=>spec);
+export function extraCatalogIdentity(key,p){
+  const r=specs.find(spec=>spec.key===key)?.rows.find(row=>row[0]===p?.id);
+  if(!r||p.is_demo||p.is_sample||p.package_uncertain||p.is_variant_group||p.sold_by_weight||
+     p.country!==r[1]||norm(p.name)!==norm(r[2])||norm(p.brand)!==norm(r[3])||
+     Number(p.quantity)!==r[4]||norm(p.unit)!==r[5]||norm(p.barcode)!==norm(r[6])||
+     norm(p.pack_count)!==norm(r[7])||variant(p.variant_description)!==variant(r[8])||
+     norm(p.source)!==norm(r[9])||norm(p.source_product_id)!==norm(r[10])||norm(p.source_url)!==norm(r[11])) return null;
+  return {rankable:!/(?:maks|max)\s*\d+/i.test(String(p.variant_description||"")),detail:key==="chicken"?"Fryst · kjøttinnhold ikke oppgitt":key==="mixedMince"?(p.name.match(/\d+\s*%/)?.[0]??"Fettprosent ikke oppgitt"):null};
+}

@@ -104,7 +104,7 @@ export default function Search() {
     [catalog, tick],
   );
 
-  const groups = useMemo(() => catalogGroups(rows, catalog?.observations, catalog?.rate, country, selectedStore || storeId), [rows, catalog, country, selectedStore, storeId]);
+  const groups = useMemo(() => catalogGroups(rows, catalog?.observations, catalog?.rate, country, selectedStore || storeId, new Date(), {products:catalog?.related_products,observations:catalog?.related_observations,matches:catalog?.matches}), [rows, catalog, country, selectedStore, storeId]);
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
