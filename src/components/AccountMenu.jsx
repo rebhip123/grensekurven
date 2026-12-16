@@ -21,7 +21,7 @@ export default function AccountMenu() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-3.5 py-2 text-[13px] font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F9F7F2]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#E5E0D5] bg-white px-2.5 py-2 text-[13px] sm:px-3.5 font-bold text-[#165D39] transition-colors hover:border-[#ACC9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F9F7F2]"
         >
           <UserRound size={16} strokeWidth={1.8} />
           Konto

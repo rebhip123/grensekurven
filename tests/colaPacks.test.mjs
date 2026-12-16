@@ -115,3 +115,76 @@ test("reviewed Original six-pack needs normalized total volume; Zero can and Ori
   assert.equal(colaPack(original).variant,"Original");
   assert.equal(colaPack(original).kind,"Flaske");
 });
+
+
+test("Monster Ultra White accepts only reviewed single and four-can packs, never mixed or regular Monster",()=>{
+ const products=[
+  {
+    "id": "6b17077191d9941196faf018",
+    "country": "SE",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 2,
+    "unit": "l",
+    "pack_count": 4,
+    "barcode": null,
+    "variant_description": "Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem",
+    "source": "mathem",
+    "source_product_id": "11143",
+    "source_url": "https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/"
+  },
+  {
+    "id": "6b17077191d9941196faf016",
+    "country": "SE",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 0.5,
+    "unit": "l",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": "Energidryck Ultra Zero, 500 ml – Mathem",
+    "source": "mathem",
+    "source_product_id": "5176",
+    "source_url": "https://www.mathem.se/se/products/5176-monster-energy-energidryck-ultra-zero/"
+  },
+  {
+    "id": "6b1336e0cbf9dd2f7dad6885",
+    "country": "NO",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 2,
+    "unit": "l",
+    "pack_count": 4,
+    "barcode": null,
+    "variant_description": null,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/66987-monster-ultra-white-4x05l/"
+  },
+  {
+    "id": "6b1336dff161886384397076",
+    "country": "NO",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 0.5,
+    "unit": "l",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": null,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/28421-monster-monster-ultra-white/"
+  }
+];
+ for(const p of products){
+  const pack=colaPack(p);assert.equal(pack.variant,"Monster Ultra White");assert.equal(pack.kind,"Boks");assert.equal(pack.total,500*p.pack_count);
+  for(const patch of [{name:"Monster Energy"},{variant_description:"Mango Loco"},{pack_count:9},{source_url:"unknown"},{is_variant_group:true},{barcode:"unreviewed"}]) assert.equal(colaPack({...p,...patch}),null);
+ }
+ const se=products.filter(p=>p.country==="SE");const priceRows=se.map(p=>({...price,product_id:p.id,price:p.pack_count===4?64.5:21.5}));
+ assert.equal(colaGroups(se.map(product=>({product}))).length,1);
+ const options=colaOptions(se,priceRows,rate,"Monster Ultra White","Boks",500,now);
+ assert.equal(bestPerLitre(options).count,4);
+ assert.equal(colaOptions(se,priceRows,rate,"Monster Ultra White","Flaske",500,now).length,0);
+ assert.equal(colaOptions(se,priceRows.map(p=>({...p,conditions:"Utsolgt eller andre vilkår"})),rate,"Monster Ultra White","Boks",500,now).length,0);
+ assert.equal(colaOptions(se,priceRows,rate,"Original","Boks",500,now).length,0);
+});

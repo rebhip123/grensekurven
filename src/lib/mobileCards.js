@@ -40,6 +40,14 @@ export function bestVisibleCola(rows, rate, variant, country, now = Date.now()) 
   return vm ? { ...winner, vm, compared: options.filter(r => !r.shared || r.confirmedTray).length } : null;
 }
 
+// Search cards show the actual Swedish sale currency before an optional NOK conversion.
+// The winner always represents exactly one eligible package (including shared-tray offers).
+export function visibleDrinkAmounts(winner) {
+  const currency=winner?.obs?.currency, pack=Number(winner?.obs?.price), litres=Number(winner?.total)/1000;
+  if(!["SEK","NOK"].includes(currency) || winner.qty!==1 || winner.obs.price_basis!=="package" || !(pack>0) || !(litres>0) || !Number.isFinite(pack/litres))return null;
+  return {currency,pack,perLitre:pack/litres};
+}
+
 // Use the dense overview only when both sides have a usable, confirmed
 // ordinary price. All campaign, reserve and uncertain cases keep their
 // original detailed layout and purchase conditions.

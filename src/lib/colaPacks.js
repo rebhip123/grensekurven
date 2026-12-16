@@ -61,8 +61,70 @@ const redBullCodes = new Map([
   ["9002490241148", { ml: 250, count: 4 }],
   ["9002490215705", { ml: 250, count: 24 }],
 ]);
+// Exact reviewed retailer sale units, not a keyword match or an inferred barcode.
+// The source pages identify single 50 cl cans and a four-can Ultra White pack.
+const monsterUltraRows = new Map([
+  [
+    "6b17077191d9941196faf018",
+    [
+      "SE",
+      2,
+      4,
+      "Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem",
+      "mathem",
+      "11143",
+      "https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/",
+      ""
+    ]
+  ],
+  [
+    "6b17077191d9941196faf016",
+    [
+      "SE",
+      0.5,
+      1,
+      "Energidryck Ultra Zero, 500 ml – Mathem",
+      "mathem",
+      "5176",
+      "https://www.mathem.se/se/products/5176-monster-energy-energidryck-ultra-zero/",
+      ""
+    ]
+  ],
+  [
+    "6b1336e0cbf9dd2f7dad6885",
+    [
+      "NO",
+      2,
+      4,
+      "",
+      "oda",
+      "",
+      "https://oda.com/no/products/66987-monster-ultra-white-4x05l/",
+      ""
+    ]
+  ],
+  [
+    "6b1336dff161886384397076",
+    [
+      "NO",
+      0.5,
+      1,
+      "",
+      "oda",
+      "",
+      "https://oda.com/no/products/28421-monster-monster-ultra-white/",
+      ""
+    ]
+  ]
+]);
+export const monsterUltraFilter={id:{$in:[...monsterUltraRows.keys()]}};
+function monsterUltraPack(p){
+ const r=monsterUltraRows.get(p.id);
+ if(!r || p.is_variant_group || p.sold_by_weight || p.name!=="Monster Ultra White" || p.brand!=="Monster" || p.country!==r[0] || p.unit!=="l" || Number(p.quantity)!==r[1] || Number(p.pack_count)!==r[2] || String(p.variant_description??"")!==r[3] || p.source!==r[4] || String(p.source_product_id??"")!==r[5] || p.source_url!==r[6] || String(p.barcode??"")!==r[7])return null;
+ return {variant:"Monster Ultra White",kind:"Boks",ml:500,count:r[2]};
+}
 export function isSupportedDrinkVariant(variant) {
-  return ["Original", "Zero", "Pepsi Max", "Red Bull Original"].includes(variant) || isSoftDrinkVariant(variant);
+  return ["Original", "Zero", "Pepsi Max", "Red Bull Original", "Monster Ultra White"].includes(variant) || isSoftDrinkVariant(variant);
 }
 function redBullPack(p) {
   if (p.is_variant_group || p.sold_by_weight || p.is_sample) return null;
@@ -93,7 +155,7 @@ export function colaPack(p) {
   const pack = p.id === tray && p.is_variant_group
     ? { variant: "Original / Zero", kind: "Boks", ml: 330, count: 24, shared: true }
     : p.id === odaTen && !p.barcode ? byCode.get("5449000273536")
-    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p) || softDrinkPack(p);
+    : byCode.get(String(p.barcode)) || pepsiPack(p) || redBullPack(p) || monsterUltraPack(p) || softDrinkPack(p);
   if (!pack || (p.is_variant_group && !pack.shared)) return null;
   const total = Math.round(p.quantity * ({ l: 1000, ml: 1 }[p.unit] || 0));
   if (total !== pack.count * pack.ml) return null;

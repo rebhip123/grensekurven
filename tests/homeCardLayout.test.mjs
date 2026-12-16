@@ -133,6 +133,7 @@ test("det faktiske kortet viser prisforskjellen før prisene fra Norge og Sverig
     assert.ok(noAt > 0 && seAt > 0, "begge prisfelt må tegnes");
     assert.ok(diffAt < noAt, "prisforskjellen skal stå før Norge");
     assert.ok(diffAt < seAt, "prisforskjellen skal stå før Sverige");
+    assert.ok(seAt < noAt, "Sverige skal stå til venstre");
     assert.ok(
       html.indexOf("Tilsvarende vare") < diffAt,
       "relasjonen skal stå øverst som kontekst",
@@ -235,6 +236,22 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
     assert.match(visible, /64,90 kr/);
     assert.match(visible, /40,00 SEK/);
+    assert.ok(visible.indexOf("40,00 SEK") < visible.indexOf("64,90 kr"), "Svensk originalpris først");
+    assert.equal((visible.match(/data-testid="home-price-amount"/g) || []).length, 2);
+    assert.match(visible, /data-testid="home-price-amount"[^>]*>64,90 kr<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
+    assert.match(visible, /data-testid="home-price-amount"[^>]*>40,00 SEK<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
+    assert.match(visible, /data-testid="home-quick-add-top"/);
+    assert.match(visible, /data-testid="home-comparison-context"/);
+    assert.match(visible, /Omtrentlig sammenligning|Identisk vare/);
+    assert.ok(visible.indexOf('data-testid="home-price-difference"') < visible.indexOf('data-testid="home-price-amount"'));
+    const featured = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card: same, compact: true, featuredSaving: { kr: 23, quantity: 0.4, unit: "kg", noPackages: 1 } })));
+    assert.match(featured, /Spar ca\. 23 kr i Sverige/);
+    assert.match(featured, /1 pakke i hvert land/);
+    assert.match(featured, /data-testid="home-package-basis"/);
+
+    assert.ok(html.indexOf('data-testid="home-quick-add-top"') < html.indexOf('data-testid="home-price-amount"'));
+    assert.doesNotMatch(html.slice(html.indexOf("<details")), /Legg til 1 pakke/);
 
     assert.match(html, /<details[^>]*>/);
     // Tailwind uses open:col-span-2 inside class, not the HTML open attribute.
@@ -289,6 +306,14 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(offerHtml, /data-testid="home-special-card"/);
     const visibleOffer = offerHtml.slice(0, offerHtml.indexOf("<details"));
     assert.match(visibleOffer, /Krever medlemskap/);
+    assert.doesNotMatch(visibleOffer, /data-testid="home-quick-add-top"/);
+    const specialOffer = render({ ...same, view: { ...same.view, se: { ...same.view.se,
+      priceLabel: "Tilbudspris", validUntil: "2026-12-20", hasRegular: false } } });
+    const specialVisible = specialOffer.slice(0, specialOffer.indexOf("<details"));
+    assert.match(specialVisible, /data-testid="home-price-amount"/);
+    assert.match(specialVisible, /Tilbudspris/);
+    assert.doesNotMatch(specialVisible, /Ordinær pris mangler/);
+    assert.match(specialOffer.slice(specialOffer.indexOf("<details")), /Ordinær pris mangler/);
     assert.doesNotMatch(visibleOffer, /Flerkjøp: 2 pakker for 139 SEK/);
     assert.match(offerHtml, /Andre tilbud og vilkår/);
     assert.doesNotMatch(offerHtml, /Legg til 1 pakke/);
@@ -298,6 +323,44 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(offerHtml, /Flerkjøp: 2 pakker for 139 SEK/);
     assert.ok(offerHtml.indexOf("Krever medlemskap") < offerHtml.indexOf("<details"));
 
+  } finally {
+    await server.close();
+  }
+});
+
+test("kompakte varebilder merkes bare når de er referanser eller illustrasjoner", async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null },
+    plugins: [react()],
+    resolve: { alias: { "@": new URL("../src/", import.meta.url).pathname } },
+  });
+  try {
+    const { default: HomeComparisonCard } = await server.ssrLoadModule("/src/components/home/HomeComparisonCard.jsx");
+    const { default: ProductThumb } = await server.ssrLoadModule("/src/components/ProductThumb.jsx");
+    const card = renderCard({ noPrice: 64.9, sePrice: 40 });
+    const ref = { ...card.view.se.product, id: "6add04183bc06e0c9aca4f03", barcode: "7300206530008" };
+    const view = { ...card.view, se: { ...card.view.se, product: ref } };
+    const html = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card: { ...card, view }, compact: true })));
+    assert.equal((html.match(/data-testid="comparison-image-caption"/g) || []).length, 1);
+    assert.match(html, /data-testid="comparison-image-caption"[^>]*>Ref\.bilde<\/span>/);
+    assert.match(html, /Referansebilde:/);
+    assert.match(html, /h-12 w-12/);
+    const illustration = Object.freeze({id:"6b1301d8e096435911146519",name:"Kyllingfilet skivet naturell",brand:"Ytterøy",country:"NO",category:"Dagligvare",quantity:500,unit:"g",package_label:"500 g",pack_count:1,barcode:"",variant_description:"",image_url:""});
+    const thumb = (p, size = 56) => renderToStaticMarkup(React.createElement(ProductThumb, { product:p, size, comparisonCaption:true }));
+    const illustrationMarkup = thumb(illustration);
+    assert.match(illustrationMarkup, /data-testid="comparison-image-caption"[^>]*>Illustrasjon<\/span>/);
+    for (const size of [44, 48]) {
+      const compactThumb = thumb(illustration, size);
+      assert.match(compactThumb, /data-testid="comparison-image-caption"[^>]*whitespace-nowrap[^>]*>Ill\.bilde<\/span>/);
+      assert.match(compactThumb, /Illustrasjonsbilde – et generelt bilde/);
+      assert.match(compactThumb, size === 44 ? /h-11 w-11/ : /h-12 w-12/);
+    }
+    const ownPhoto = thumb({ ...illustration, image_url:"https://example.invalid/actual.png" });
+    assert.match(ownPhoto, /https:\/\/example.invalid\/actual.png/);
+    assert.doesNotMatch(ownPhoto, /data-testid="comparison-image-caption"/);
+    assert.equal(illustration.image_url, "");
   } finally {
     await server.close();
   }

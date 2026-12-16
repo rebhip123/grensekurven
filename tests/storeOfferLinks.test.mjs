@@ -20,3 +20,22 @@ test("Strömstad directory retains Eurocash and links to the exact ICA store, no
  assert.ok(stores.some(s=>s.id==="eurocash-stromstad"));
  assert.equal(stores.find(s=>s.id==="ica-kvantum-stromstad")?.url,"https://www.ica.se/erbjudanden/ica-kvantum-stromstad-1003740/");
 });
+
+import { ALL_OFFER_AREAS, resolveOfferAreaSelection, registeredOfferArea, offersForArea } from "../src/lib/storeOfferLinks.js";
+test("registered offers are assigned only by an explicit, unambiguous place",()=>{
+ const data=[
+  {id:"a",store_name:"MaxiMat Nordby"},
+  {id:"b",store_name:"MaxiMat Svinesund"},
+  {id:"c",store_name:"ICA Kvantum Strömstad"},
+  {id:"d",store_name:"Eurocash Töcksfors Handelspark"},
+  {id:"e",store_name:"MaxiMat"},
+  {id:"f",store_name:"Nordby / Strömstad"},
+  {id:"g",store_name:"Eurocash Charlottenberg"}
+ ];
+ assert.deepEqual(data.map(registeredOfferArea),["nordby","svinesund","stromstad","tocksfors",null,null,"charlottenberg"]);
+ assert.deepEqual(offersForArea(data,"nordby").map(x=>x.id),["a"]);
+ assert.deepEqual(offersForArea(data,"stromstad").map(x=>x.id),["c"]);
+ assert.deepEqual(offersForArea(data,ALL_OFFER_AREAS),data);
+ assert.equal(resolveOfferAreaSelection(ALL_OFFER_AREAS),ALL_OFFER_AREAS);
+ assert.equal(resolveOfferAreaSelection("unknown"),"nordby");
+});

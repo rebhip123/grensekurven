@@ -113,7 +113,55 @@ test("reviewed variable-weight Mathem observations contribute actual SEK/kg with
 ].map(o=>({...o,store_country:"SE",is_current:true}));
  const result=minceGroup([no,garant,scan],[row(no,64.8,{confirmed_at:"2026-12-13T05:02:39.570Z"}),...rows],fx,at);
  assert.equal(result.se.kg,158);assert.equal(result.alternatives.SE.length,2);assert.equal(result.percent,7);
- for(const patch of [{conditions:"Medlemspris"},{price:1},{id:"unreviewed"},{confirmed_at:"2026-12-15T05:00:00Z"},{source:"primat"},{membership_required:true}]){
+ const reconfirmed={...rows[1],confirmed_at:"2026-12-16T19:05:47.665Z"};
+ const later=new Date("2026-12-16T20:00:00Z");
+ assert.equal(minceGroup([scan],[reconfirmed],fx,later).se.kg,160);
+ assert.equal(minceGroup([scan],[{...reconfirmed,price:1}],fx,later).se,null);
+ for(const patch of [{conditions:"Medlemspris"},{price:1},{id:"unreviewed"},{confirmed_at:"2026-12-12T15:22:48.000Z"},{confirmed_at:"2026-12-15T11:00:00Z"},{confirmed_at:"invalid"},{source:"primat"},{membership_required:true}]){
   assert.equal(minceGroup([garant],[{...rows[0],...patch}],fx,at).se,null,JSON.stringify(patch));
  }
+});
+
+
+test("reviewed Norwegian lean beef mince joins existing beef group, not mixed mince",()=>{
+ const products=[
+  {
+    "id": "6b1d66c9bccf02c5865d3ee3",
+    "country": "NO",
+    "name": "Karbonadedeig av storfe 5%",
+    "brand": "Vår Laveste Pris",
+    "quantity": 400,
+    "unit": "g",
+    "barcode": null,
+    "variant_description": "Karbonadedeig av storfe, 400 g, levert av Grilstad AS. Ingredienser: storfekjøtt (94 %), vann, salt. Næringsdeklarasjonen oppgir 4,7 g fett per 100 g og 1 g salt per 100 g, mens produktnavnet angir 5 %. Produsert i Norge.",
+    "pack_count": 1,
+    "source": "oda",
+    "source_product_id": "63589",
+    "source_url": "https://oda.com/no/products/63589-var-laveste-pris-karbonadedeig-av-storfe-5/"
+  },
+  {
+    "id": "6b1d66c997b2b301930d1ba0",
+    "country": "NO",
+    "name": "Karbonadedeig 100% storfe uten salt og vann",
+    "brand": "Gilde",
+    "quantity": 400,
+    "unit": "g",
+    "barcode": null,
+    "variant_description": "Gilde Karbonadedeig av 100 % storfekjøtt, 400 g. Eneste ingrediens er storfekjøtt, uten tilsatt salt og vann. Næringsdeklarasjonen oppgir 5 g fett per 100 g. Produsert i Norge.",
+    "pack_count": 1,
+    "source": "oda",
+    "source_product_id": "70184",
+    "source_url": "https://oda.com/no/products/70184-gilde-karbonadedeig-100-storfe-uten-salt-og-vann-5/"
+  }
+];
+ for(const p of products){
+  assert.equal(reviewedMince(p).fat,5);
+  for(const patch of [{name:"Blandfärs"},{source:"unknown"},{pack_count:2},{variant_description:"Svinekjøtt"},{quantity:500}]) assert.equal(reviewedMince({...p,...patch}),null);
+ }
+ const [cheap,gilde]=products;
+ const result=minceGroup(products,[row(cheap,75.5),row(gilde,102.5)],rate,now);
+ assert.equal(result.alternatives.NO.length,2);
+ assert.equal(result.no.product.id,cheap.id);
+ assert.equal(result.no.kg,75.5/.4);
+ assert.match(result.no.detail,/94 %/);
 });

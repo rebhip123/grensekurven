@@ -1,19 +1,20 @@
 import ProductThumb from "@/components/ProductThumb";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
-// Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
-// svensk originalpris i SEK og kildelinjen står under.
+// Known original prices in SEK take precedence; converted unit prices and
+// exact conditional price terms remain visible.
 export default function ProductRowSide({ country, view, showPhoto = true }) {
   const exactAmount = Boolean(view.priceTypeLine || view.conditions?.length);
+  const showOriginalFirst = Boolean(view.original && view.unitValue != null && !exactAmount);
   return (
     <span className="block min-w-0">
-      <span className="block text-sm font-bold uppercase tracking-wide text-[#165D39]">
+      <span className="block text-xs font-bold text-[#165D39]">
         {country}
       </span>
-      <span className="mt-1 flex flex-col items-start gap-1">
+      <span className="mt-0.5 flex flex-col items-start gap-1">
         {showPhoto && <ProductThumb product={view.product} size={64} alt="" />}
         <span className="min-w-0 w-full">
-          <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
+          <span className="block break-words text-xs font-semibold leading-tight text-slate-900">
             {view.name}
           </span>
           {view.brand && (
@@ -26,20 +27,25 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
           </span>
         </span>
       </span>
+      {showOriginalFirst && (
+        <span className="mt-1 block break-words text-base font-bold leading-tight text-slate-900">
+          {view.original}<span className="text-xs font-medium text-slate-600">{view.amountSuffix}</span>
+        </span>
+      )}
       {view.unitValue != null && (
-        <span className="mt-1 block break-words text-base font-bold leading-snug text-slate-900">
+        <span className={`${showOriginalFirst ? "text-xs font-semibold text-slate-700" : "mt-1 text-base font-bold text-slate-900"} block break-words leading-tight`}>
           {compactUnitNok(view.unitValue, view.unit, view.approximated)}
         </span>
       )}
       {view.amountText && (
-        <span className="block break-words text-[15px] font-semibold leading-snug text-slate-700">
+        <span className="block break-words text-sm font-semibold leading-tight text-slate-700">
           {exactAmount ? view.amountText : compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.amountSuffix.trim().slice(1) : null })}
-          <span className="text-sm font-medium text-slate-500">
+          <span className="text-xs font-medium text-slate-600">
             {view.amountSuffix}
           </span>
         </span>
       )}
-      {view.original && (
+      {view.original && !showOriginalFirst && (
         <span className="block break-words text-xs leading-snug text-slate-500">
           {view.original}
         </span>
@@ -53,17 +59,17 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
         </span>
       )}
       {view.priceTypeLine && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.priceTypeLine}
         </span>
       )}
       {view.priceNotice && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.priceNotice}
         </span>
       )}
       {view.conditions?.length > 0 && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.conditions.join(" · ")}
         </span>
       )}
