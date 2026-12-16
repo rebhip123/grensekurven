@@ -145,7 +145,7 @@ function HomeBody({userId, guest, sessionReady}) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Søk etter vare eller merke"
+            placeholder="Søk vare eller merke"
             aria-label="Søk etter vare eller merke"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />

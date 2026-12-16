@@ -17,7 +17,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
   const isPackMode = controls.mode === "packages" && !view.product?.sold_by_weight;
   // The list item can be Norwegian, and the number of Swedish packs can differ.
   const outlayBasis = !isPackMode ? view.se.outlayNote || "valgt mengde" : view.product?.country !== "SE"
-    ? (view.se.outlayNote?.replace(/\bpakker?\b/g, "pk.") || (view.se.outlayPackages != null ? `for ${view.se.outlayPackages} pk.` : null))
+    ? (view.se.outlayNote?.replace(/\bpakker?\b/g, "svensk" + (view.se.outlayPackages === 1 ? " pk." : "e pk.")) || (view.se.outlayPackages != null ? `for ${view.se.outlayPackages} ${view.se.outlayPackages === 1 ? "svensk" : "svenske"} pk.` : null))
     : null;
   return (
     <article data-testid="shopping-row" className={`rounded-xl border px-2 py-1.5 ${checked ? "border-[#D5DFC4] bg-[#F1F4EE]" : "border-[#E5E0D5] bg-white"}`}>
@@ -43,7 +43,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
         </div>
       </div>
       <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-[#F1EEE6] pt-0.5">
-        <div className="order-1 min-w-0"><ShoppingRowControls {...controls} compact showModeSwitch={false} /></div>
+        <div className="order-1 min-w-0"><ShoppingRowControls {...controls} packageCaption={view.product?.country === "NO" ? "norske pk." : "pk."} compact showModeSwitch={false} /></div>
         <details data-testid="shopping-row-details" className="order-2 min-w-0 flex-1 open:order-4 open:basis-full">
         <summary className="flex min-h-[44px] cursor-pointer items-center justify-end gap-1 text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{hasTerms ? "Pris / vilkår" : "Prisdetaljer"}<ChevronDown size={14} className="shrink-0" aria-hidden="true" /></summary>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#F1EEE6] pb-1">
