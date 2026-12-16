@@ -383,12 +383,12 @@ function ShoppingListBody({ entities, guest }) {
     );
   }
 
-  if (listReadError) return <div className="p-4"><h1 className="text-2xl font-bold">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
+  if (listReadError) return <div className="p-4"><h1 className="text-xl font-bold tracking-tight text-slate-900">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
 
   if (!list) {
     return (
       <div className="px-2 pt-2 sm:px-4">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
         {message && (

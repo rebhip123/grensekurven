@@ -12,7 +12,7 @@ export default function HomeListCard({ summary }) {
     return (
       <Link
         to="/handleliste"
-        className={`mt-3 flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 ${FOCUS}`}
+        className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#165D39] px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90 ${FOCUS}`}
       >
         <ListPlus size={18} />
         {summary?.count === null ? "Åpne handleliste" : "Lag din første handleliste"}
@@ -31,7 +31,7 @@ export default function HomeListCard({ summary }) {
     <Link
       to="/handleliste"
       data-testid="home-list-summary"
-      className={`flex min-h-[88px] items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-3 transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
+      className={`flex min-h-[76px] items-center gap-2.5 rounded-xl border px-3 py-2.5 ${cheaperInSweden ? "border-[#D5DFC4] bg-[#EBF1E6]" : "border-[#E5E0D5] bg-white"} transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
     >
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cheaperInSweden ? "bg-[#165D39]" : "bg-slate-600"}`}>
         <ShoppingBasket size={20} strokeWidth={1.7} className="text-white" />

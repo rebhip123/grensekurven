@@ -22,6 +22,18 @@ try{
    await page.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
    await page.getByTestId("home-logo-fallback").waitFor();
    await page.getByTestId("home-compact-card").first().waitFor();
+   const homeHeader=page.getByTestId("app-home-header");
+   const accountButton=homeHeader.getByRole("button",{name:"Konto",exact:true});
+   const titleBox=await homeHeader.getByRole("heading",{name:"Grensekurven",exact:true}).boundingBox();
+   const accountBox=await accountButton.boundingBox();
+   const headerBox=await homeHeader.boundingBox();
+   assert.ok(titleBox && accountBox && headerBox && titleBox.x+titleBox.width<=accountBox.x+1 && accountBox.height>=44 && headerBox.height<=56,
+     "Brand and Konto fit in one compact row with a full-size tap target");
+   const mainNav=page.getByRole("navigation",{name:"Hovedmeny"});
+   assert.equal(await mainNav.getByRole("link").count(),4);
+   assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("aria-current"),"page");
+   const navRects=await mainNav.getByRole("link").evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height,scroll:node.scrollWidth,client:node.clientWidth})));
+   assert.ok(navRects.every(r=>r.w>=44&&r.h>=44&&r.scroll<=r.client+1),"Navigation has 44px targets with no clipped labels");
    await within("home");
    const carousel=page.getByTestId("home-comparison-carousel");
    assert.equal(await carousel.locator("article").count(),2);
@@ -211,6 +223,7 @@ try{
    await page.goto(root+"/produkt/coffee-no");
    await page.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
    await page.evaluate(()=>window.scrollTo(0,0));
+   assert.equal(await page.getByRole("navigation",{name:"Hovedmeny"}).getByRole("link",{name:"Matvarer",exact:true}).getAttribute("data-section-active"),"true");
    const detailOverview=page.getByTestId("product-price-overview");
    const detailPriceDifference=await detailOverview.getByTestId("product-price-difference").boundingBox();
    const countryPrices=await detailOverview.getByTestId("product-country-prices").boundingBox();
@@ -335,6 +348,7 @@ try{
   await guestPage.goto(root+"/");
   await guestPage.getByRole("heading",{name:"Grensekurven",exact:true}).waitFor();
   await guestPage.getByTestId("home-compact-card").first().waitFor();
+  assert.equal(await guestPage.getByTestId("app-home-header").getByRole("button",{name:"Konto",exact:true}).count(),0);
   assert.equal(new URL(guestPage.url()).pathname,"/");
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-home.png",fullPage:true});
   await guestPage.getByRole("link",{name:/Tilbud og kundeaviser/}).click();

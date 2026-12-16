@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
+import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -11,12 +11,7 @@ import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import HomeListCard from "@/components/home/HomeListCard";
-import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
-
-// Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
-const PIG_URL =
-  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 export default function Home() {
   const { user, isAuthenticated, authChecked, authError } = useAuth();
@@ -29,7 +24,6 @@ export default function Home() {
 function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [logoFailed, setLogoFailed] = useState(false);
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
   const [offerError, setOfferError] = useState(false);
@@ -143,32 +137,7 @@ function HomeBody({userId, guest, sessionReady}) {
   };
 
   return (
-    <div className="px-2 pt-2 sm:px-4">
-      {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
-      <header className="flex items-center gap-3">
-        {logoFailed ? (
-          <span data-testid="home-logo-fallback" aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6] text-[#165D39]">
-            <PiggyBank size={27} strokeWidth={1.7} />
-          </span>
-        ) : (
-          <Image
-            src={PIG_URL}
-            alt=""
-            className="h-10 w-10 shrink-0"
-            fittingType="fit"
-            onError={() => setLogoFailed(true)}
-          />
-        )}
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Grensekurven
-          </h1>
-          <p className="text-sm font-medium text-[#165D39]">
-            Planlegg. Sammenlign. Spar.
-          </p>
-        </div>
-      </header>
-
+    <div className="px-2 sm:px-4">
       {/* 2. Søk høyt på siden – samme søkeflyt som før */}
       <form onSubmit={submitSearch} role="search" className="mt-2">
         <div className="flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1 shadow-sm focus-within:border-[#165D39]">
