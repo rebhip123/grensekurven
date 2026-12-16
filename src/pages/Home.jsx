@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, Fuel } from "lucide-react";
+import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -168,11 +168,6 @@ function HomeBody({userId, guest, sessionReady}) {
           <span className="text-xs leading-tight text-white/90">Butikker og kundeaviser</span>
         </Link>
         <HomeListCard summary={listSummary ?? { count: null }} />
-        <Link to="/drivstoff" className="col-span-2 flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          <Fuel size={18} className="shrink-0" aria-hidden="true"/>
-          <span className="flex-1">Drivstoffpriser</span>
-          <ArrowRight size={14} className="shrink-0" aria-hidden="true"/>
-        </Link>
       </nav>
 
       <HomeComparisons onListChange={refreshListSummary}>

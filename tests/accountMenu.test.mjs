@@ -56,8 +56,8 @@ test("innlogget bruker ser Konto-knappen, og bare den, når menyen er lukket", a
       assert.match(layoutHtml, />Konto</);
       assert.doesNotMatch(layoutHtml, /Logg ut/);
       assert.doesNotMatch(layoutHtml, new RegExp(LONG_EMAIL));
-      // De fire fanene inkluderer nå Tilbud; kildehenvisningen består.
-      for (const tab of ["Hjem", "Matvarer", "Tilbud", "Handleliste"]) {
+      // De fem fanene inkluderer Drivstoff; kildehenvisningen består.
+      for (const tab of ["Hjem", "Matvarer", "Tilbud", "Handleliste", "Drivstoff"]) {
         assert.match(layoutHtml, new RegExp(`>${tab}<`));
       }
       assert.match(layoutHtml, /Prisdata från primat\.nu/);
@@ -80,6 +80,7 @@ test("gjest ser verken Konto-knapp eller kontomeny", async () => {
     assert.doesNotMatch(html, />Konto</);
     assert.doesNotMatch(html, /Logg ut/);
     assert.match(html, />Hjem</, "fanene er der fortsatt");
+    assert.match(html, /href="\/drivstoff"[^>]*>[\s\S]*?>Drivstoff<\/span>/, "drivstoff er tilgjengelig uten konto");
   });
 });
 

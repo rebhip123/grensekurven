@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   Tag,
   PiggyBank,
+  Fuel,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -18,6 +19,7 @@ const tabs = [
   { label: "Matvarer", path: "/sok", icon: SearchIcon },
   { label: "Tilbud", path: "/tilbud", icon: Tag },
   { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
+  { label: "Drivstoff", path: "/drivstoff", icon: Fuel },
 ];
 
 // The existing brand asset is reused; neither image data nor attribution changes.
@@ -47,7 +49,6 @@ function HomeHeader({ isAuthenticated }) {
 // Keep the relevant section visible in navigation even on related detail pages.
 function sectionPath(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/drivstoff") return "/";
   if (path === "/sammenligninger" || path === "/favoritter" || path.startsWith("/produkt/")) return "/sok";
   return path;
 }
@@ -102,7 +103,7 @@ export default function Layout() {
         </p>
       </main>
       <nav aria-label="Hovedmeny" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E0D5] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-3px_18px_rgba(30,41,59,0.06)]">
-        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-0.5 px-1 py-1">
+        <div className="mx-auto grid max-w-2xl grid-cols-5 gap-0.5 px-1 py-1">
           {tabs.map(({ label, path, icon: Icon }) => {
             const highlighted = activeSection === path;
             return (
@@ -112,7 +113,7 @@ export default function Layout() {
                 end={path === "/"}
                 data-section-active={highlighted ? "true" : "false"}
                 className={
-                  "flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] " +
+                  "flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-center text-[11px] leading-tight min-[375px]:text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] " +
                   (highlighted
                     ? "font-bold text-[#165D39]"
                     : "font-medium text-slate-600 hover:bg-[#F9F7F2] hover:text-slate-900")
@@ -121,7 +122,7 @@ export default function Layout() {
                 <span aria-hidden="true" className={"flex h-7 w-12 items-center justify-center rounded-full " + (highlighted ? "bg-[#EBF1E6]" : "")}>
                   <Icon size={21} strokeWidth={highlighted ? 2.1 : 1.7} />
                 </span>
-                <span>{label}</span>
+                <span className="whitespace-nowrap">{label}</span>
               </NavLink>
             );
           })}
