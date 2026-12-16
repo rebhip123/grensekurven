@@ -164,7 +164,7 @@ test("reviewed capsule packs rank by capsule, not by package; only approved refe
 });
 test("reviewed duplicates retain all rows even when prices expire, and limited product snapshots cannot win",()=>{
  const rows=potatoes.map(product=>({product}));
- assert.equal(EXTRA_CATALOG_GROUPS.length,31);
+ assert.equal(EXTRA_CATALOG_GROUPS.length,32);
  assert.ok(rows.every(v=>extraCatalogIdentity("potatoGratin",v.product)));
  const allStale=rows.map((v,i)=>obs(v,"stale-"+i,10,"shop",{confirmed_at:"2026-11-01T00:00:00Z"}));
  const [g]=catalogGroups(rows,allStale,rate,"SE","",now);
@@ -420,4 +420,108 @@ test("serrano groups different reviewed brands, keeps every store record and exc
  assert.equal(g.items.length,5);assert.equal(g.winner.product.id,normal.product.id);
  const yogurt=additional("turkishYoghurt");assert.equal(yogurt.length,2);
  assert.equal(catalogGroups(yogurt,yogurt.map((v,i)=>obs(v,"y"+i,1)),rate,"SE","",now)[0].winner,null);
+});
+
+
+test("plain chicken strips stay separate from whole or seasoned chicken, with all exact items preserved",()=>{
+ const products=[
+  {
+    "id": "6b1301d50990aadd7e566442",
+    "country": "NO",
+    "name": "Kyllingfilet naturell strimlet",
+    "brand": "Ytterøy",
+    "quantity": 450,
+    "unit": "g",
+    "barcode": null,
+    "variant_description": null,
+    "pack_count": 1,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/64316-ytteroy-kyllingfilet-naturell-strimlet-saktevoksen/"
+  },
+  {
+    "id": "6ae3416c92f7b4d0f7cffa55",
+    "country": "NO",
+    "name": "Kyllingfilet",
+    "brand": "Kyllinggården",
+    "quantity": 600,
+    "unit": "g",
+    "barcode": "7035620069598",
+    "variant_description": "Kjøp Kyllingfilet. Strimlet 600g Kyllinggården hos MENY - 119,00 kr | MENY",
+    "pack_count": 1,
+    "source": "meny",
+    "source_product_id": "7035620069598",
+    "source_url": "https://meny.no/varer/kylling-og-fjaerkre/kylling/kyllingfilet/kyllingfilet-7035620069598"
+  },
+  {
+    "id": "6add04183bc06e0c9aca4f1b",
+    "country": "SE",
+    "name": "Kycklingfilé minutstrimlor",
+    "brand": "Kronfågel",
+    "quantity": 550,
+    "unit": "g",
+    "barcode": "7300328592007",
+    "variant_description": null,
+    "pack_count": null,
+    "source": "primat",
+    "source_product_id": "7300328592007",
+    "source_url": null
+  },
+  {
+    "id": "6add04183bc06e0c9aca4f1a",
+    "country": "SE",
+    "name": "Kycklingfilé Strimlad",
+    "brand": "GARANT",
+    "quantity": 300,
+    "unit": "g",
+    "barcode": "7340083452093",
+    "variant_description": null,
+    "pack_count": null,
+    "source": "primat",
+    "source_product_id": "101258401_ST",
+    "source_url": null
+  },
+  {
+    "id": "6add04183bc06e0c9aca4f24",
+    "country": "SE",
+    "name": "Kyckling Filé Fryst",
+    "brand": "Eldorado",
+    "quantity": 900,
+    "unit": "g",
+    "barcode": "7340083410956",
+    "variant_description": null,
+    "pack_count": null,
+    "source": "primat",
+    "source_product_id": "101266950_ST",
+    "source_url": null
+  },
+  {
+    "id": "6add04183bc06e0c9aca4f1d",
+    "country": "SE",
+    "name": "Kycklingfilé 2-delad Frysta",
+    "brand": "Eldorado",
+    "quantity": 800,
+    "unit": "g",
+    "barcode": "7340083488467",
+    "variant_description": null,
+    "pack_count": null,
+    "source": "primat",
+    "source_product_id": "101337918_ST",
+    "source_url": null
+  }
+];
+ const strips=products.filter(p=>extraCatalogIdentity("plainChickenStrips",p));
+ const fillets=products.filter(p=>extraCatalogIdentity("chicken",p));
+ assert.equal(strips.length,4);assert.equal(fillets.length,2);
+ for(const country of ["NO","SE"]){
+  const views=strips.filter(p=>p.country===country).map(product=>({product}));
+  const prices=views.map((v,i)=>obs(v,"strip-"+i,50,"store-a",{store_country:country,currency:country==="NO"?"NOK":"SEK"}));
+  const groups=catalogGroups(views,prices,rate,country,"",now);
+  assert.equal(groups.length,1);assert.equal(groups[0].key,"plainChickenStrips");assert.equal(groups[0].items.length,2);
+  assert.ok(groups[0].winner);assert.equal(catalogGroups(views,[],rate,country,"",now)[0].winner,null);
+  assert.equal(extraCatalogIdentity("plainChickenStrips",{...views[0].product,variant_description:"Paneng Red Curry"}),null);
+ }
+ const views=fillets.map(product=>({product}));
+ const group=catalogGroups(views,views.map((v,i)=>obs(v,"fillet-"+i,50)),rate,"SE","",now)[0];
+ assert.equal(group.key,"chicken");assert.equal(group.items.length,2);
 });

@@ -6,7 +6,12 @@ import { freshnessStatus, rateGuard, convertSekToNok, sideUnitPrice } from "./pr
 function nonConditional(o,identity) {
  if(!o.conditions) return true;
  const note=identity?.reviewedInfoNote;
- return Boolean(note && Object.entries(note).every(([key,value])=>o[key]===value));
+ // Reconfirming the same exact observation cannot turn its weight note into a promotion.
+ // Keep every other reviewed field exact, require a non-backdated timestamp, and let
+ // usable() enforce freshness and reject invalid or future timestamps.
+ return Boolean(note && Object.entries(note).every(([key,value])=>key==="confirmed_at" && identity.allowReconfirmedInfoNote===true
+   ? Number.isFinite(Date.parse(o.confirmed_at)) && Date.parse(o.confirmed_at)>=Date.parse(value)
+   : o[key]===value));
 }
 function usable(o,p,now,identity,unitName) {
  return o?.id && o.product_id===p.id && o.is_current===true && !o.is_demo && !o.is_sample &&

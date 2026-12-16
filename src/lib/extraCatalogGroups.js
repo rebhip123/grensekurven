@@ -98,9 +98,17 @@ const specs = [
     ["6ae819d936e32d785efb1fb5","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g","store_offers","maximat-svinesund:brie:mon ami, 200 g","https://www.maximatsvinesund.se/ukens-tilbud"],
     ["6b0d03b77e79729d475b2f03","SE","Brie","Mon Ami",200,"g","","","Mon Ami, 200 g (maks 2 stk)","store_offers","maximat-svinesund:brie:mon ami, 200 g (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"]
   ]},
+  {"key":"plainChickenStrips","title":"Kyllingfilet i strimler","note":"Naturelle/vanlige filetsstrimler. Fersk/fryst og kjøttinnhold kan variere; ikke krydret eller ferdigstekt kylling.","unit":"kg", "rows": [
+    ["6b1301d50990aadd7e566442","NO","Kyllingfilet naturell strimlet","Ytterøy",450,"g","",1,"","oda","","https://oda.com/no/products/64316-ytteroy-kyllingfilet-naturell-strimlet-saktevoksen/"],
+    ["6ae3416c92f7b4d0f7cffa55","NO","Kyllingfilet","Kyllinggården",600,"g","7035620069598",1,"Kjøp Kyllingfilet. Strimlet 600g Kyllinggården hos MENY - 119,00 kr | MENY","meny","7035620069598","https://meny.no/varer/kylling-og-fjaerkre/kylling/kyllingfilet/kyllingfilet-7035620069598"],
+    ["6add04183bc06e0c9aca4f1b","SE","Kycklingfilé minutstrimlor","Kronfågel",550,"g","7300328592007","","","primat","7300328592007",""],
+    ["6add04183bc06e0c9aca4f1a","SE","Kycklingfilé Strimlad","GARANT",300,"g","7340083452093","","","primat","101258401_ST",""]
+  ]},
   {"key":"chicken","title":"Kyllingfilet","note":"Fryst eller fersk; kjøttinnhold kan variere.","unit":"kg", "rows": [
     ["6adedeb8fdd13aa8acf4243c","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","nordby-supermarket:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
-    ["6ae96abf89ed8eeeeb1c0827","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","maximat-nordby:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"]
+    ["6ae96abf89ed8eeeeb1c0827","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","maximat-nordby:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6add04183bc06e0c9aca4f24","SE","Kyckling Filé Fryst","Eldorado",900,"g","7340083410956","","","primat","101266950_ST",""],
+    ["6add04183bc06e0c9aca4f1d","SE","Kycklingfilé 2-delad Frysta","Eldorado",800,"g","7340083488467","","","primat","101337918_ST",""]
   ]},
   // Additional exact catalogue snapshots reviewed from the app on 16 Dec 2026.
   {"key":"soyKikkoman","title":"Soyasaus – Kikkoman","note":"Naturlig brygget original soyasaus; ulike pakninger.","unit":"l", "rows": [
