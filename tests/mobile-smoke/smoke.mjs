@@ -275,6 +275,14 @@ try{
    await regionOffers.getByRole("button",{name:"Se alle 8 tilbud",exact:true}).click();
    await densityRows.nth(7).waitFor();
    assert.equal(await densityRows.count(),8);
+   // Common offer amounts should be readable without breaking SEK onto a second line.
+   const headlineFits=await densityRows.getByTestId("offer-price-headline").evaluateAll(nodes=>nodes.map(n=>{
+    const lineHeight=parseFloat(getComputedStyle(n).lineHeight);
+    return n.getBoundingClientRect().height<=lineHeight+1&&n.scrollWidth<=n.clientWidth+1;
+   }));
+   assert.equal(headlineFits.length,8);
+   assert.ok(headlineFits.every(Boolean),width+"px ordinary offer amount and currency fit on a single line");
+
    await densityRows.first().evaluate(el=>el.scrollIntoView({block:"start"}));
    const visibleOffers=await densityRows.evaluateAll(nodes=>{
     const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
@@ -333,6 +341,7 @@ try{
    await page.goto(root+"/sok");
    const catalogRows=page.getByTestId("catalog-product-row");
    await catalogRows.nth(3).waitFor();
+   assert.match(await page.getByTestId("catalog-result-toolbar").innerText(), /4 registrerte varer · 4 med brukbar pris/);
    await catalogRows.first().evaluate(el=>el.scrollIntoView({block:"start"}));
    const visibleCatalogRows=await catalogRows.evaluateAll(nodes=>{
     const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
