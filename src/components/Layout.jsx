@@ -4,7 +4,7 @@ import {
   Search as SearchIcon,
   ShoppingCart,
   ShieldCheck,
-  Fuel as FuelIcon,
+  Tag,
   PiggyBank,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 const tabs = [
   { label: "Hjem", path: "/", icon: HomeIcon },
   { label: "Matvarer", path: "/sok", icon: SearchIcon },
-  { label: "Drivstoff", path: "/drivstoff", icon: FuelIcon },
+  { label: "Tilbud", path: "/tilbud", icon: Tag },
   { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
 ];
 
@@ -47,7 +47,7 @@ function HomeHeader({ isAuthenticated }) {
 // Keep the relevant section visible in navigation even on related detail pages.
 function sectionPath(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/tilbud") return "/";
+  if (path === "/drivstoff") return "/";
   if (path === "/sammenligninger" || path === "/favoritter" || path.startsWith("/produkt/")) return "/sok";
   return path;
 }

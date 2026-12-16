@@ -159,6 +159,7 @@ function CompactAmount({ view }) {
   return <span className="block min-w-0">
     <span data-testid="home-price-amount" className="block text-base font-bold leading-tight tabular-nums text-slate-900 sm:text-lg">{view.original || view.amountText}</span>
     <span data-testid="home-price-basis" className="block text-xs leading-tight text-slate-600">{view.amountSuffix.trim().replace(/^\//, "per ")}</span>
+    {view.original && <span className="block text-xs leading-tight text-slate-600">{view.amountText}</span>}
   </span>;
 }
 
@@ -187,7 +188,18 @@ function CardPhotos({ no, se }) {
   </div>;
 }
 
-function CompactCard({ card, onListChange }) {
+function FeaturedSaving({ saving }) {
+  return <div data-testid="home-package-saving" className="mt-1 min-w-0">
+    <p data-testid="home-price-difference" className="break-words text-base font-bold leading-tight text-[#165D39]">
+      Spar ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr i Sverige
+    </p>
+    <p className="text-xs leading-tight text-slate-600">
+      På {saving.quantity.toLocaleString("nb-NO")} {saving.unit} · {saving.noPackages} norsk{saving.noPackages === 1 ? " pakke" : "e pakker"} mot 1 svensk pakke
+    </p>
+  </div>;
+}
+
+function CompactCard({ card, onListChange, featuredSaving }) {
   const { view, pair } = card;
   const saving = view.saving;
   const pct = Math.abs(saving?.pct);
@@ -200,11 +212,13 @@ function CompactCard({ card, onListChange }) {
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
+        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <>
         <p data-testid="home-price-difference" className={`mt-1 break-words text-lg font-bold leading-tight ${saving?.kr > 0 ? "text-[#165D39]" : "text-slate-800"}`}>
           <span className="sr-only">{view.status.label}: </span>{headline}
           {!saving?.sameUnitPrice && saving?.unit && <span className="text-xs font-medium"> per {saving.unit}</span>}
         </p>
         {saving?.kr > 0 && !saving.sameUnitPrice && <p className="text-xs text-slate-600">Ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr lavere per {saving.unit}</p>}
+        </>}
       </div>
       <CardPhotos no={view.no} se={view.se} />
       <div data-testid="home-quick-add-top" className="shrink-0 self-start">
@@ -252,7 +266,7 @@ function SpecialSide({ country, view, observation }) {
   </Link>;
 }
 
-function SpecialCompactCard({ card, onListChange }) {
+function SpecialCompactCard({ card, onListChange, featuredSaving }) {
   const { view, pair } = card;
   const saving = view.saving;
   const positive = view.status.tone === "confirmed" && saving?.kr > 0 && saving.pct > 0;
@@ -264,9 +278,9 @@ function SpecialCompactCard({ card, onListChange }) {
         <p className="break-words text-xs text-slate-600">{pair.label}{view.no.available && view.se.available && view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
         {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}
-        <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
+        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
           {positive ? `Ca. ${saving.pct} % billigere i Sverige per ${saving.unit}` : view.diffText || view.status.label}
-        </p>
+        </p>}
         {view.status.note && <p className="break-words text-xs text-amber-800">{view.status.note}</p>}
       </div>
       <CardPhotos no={view.no} se={view.se}/>
@@ -295,9 +309,9 @@ function SpecialCompactCard({ card, onListChange }) {
   </article>;
 }
 
-export default function HomeComparisonCard({ card, onListChange, compact = false }) {
+export default function HomeComparisonCard({ card, onListChange, compact = false, featuredSaving }) {
   const { view, pair } = card;
-  if (compact) return simpleCompact(card) ? <CompactCard card={card} onListChange={onListChange} /> : <SpecialCompactCard card={card} onListChange={onListChange} />;
+  if (compact) return simpleCompact(card) ? <CompactCard card={card} onListChange={onListChange} featuredSaving={featuredSaving} /> : <SpecialCompactCard card={card} onListChange={onListChange} featuredSaving={featuredSaving} />;
   return (
     <article className="rounded-xl border border-[#E5E0D5] bg-white p-2 sm:p-3">
       {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}

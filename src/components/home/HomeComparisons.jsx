@@ -68,15 +68,7 @@ export default function HomeComparisons({ onListChange, children }) {
   const byMatch = new Map(ranked.map(row => [row.card.match_id, row.saving]));
   // Do not pad a savings headline with conditional, negative or unrankable prices.
   const ordered = ranked.length ? ranked.map(row => row.card) : eligible;
-  const cards = ordered.slice(0, Math.min(3, MAX_FRONT_PAGE_CARDS));
-  const savingLabel = card => {
-    const s = byMatch.get(card.match_id);
-    if (!s) return null;
-    return <p className="mb-1 text-sm font-bold text-[#165D39]" data-testid="home-package-saving">
-      Spar ca. {Math.floor(s.kr).toLocaleString("nb-NO")} kr på {s.quantity.toLocaleString("nb-NO")} {s.unit}
-      <span className="block text-xs font-normal text-slate-600">{s.noPackages} norsk{ s.noPackages === 1 ? " pakke" : "e pakker"} mot 1 svensk pakke</span>
-    </p>;
-  };
+  const cards = ordered.slice(0, Math.min(2, MAX_FRONT_PAGE_CARDS));
 
   return (
     <>
@@ -86,14 +78,8 @@ export default function HomeComparisons({ onListChange, children }) {
         <Link to="/sammenligninger" aria-label={`Se alle ${all.length} sammenligninger`}
           className="flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-[#165D39]">Se alle <ArrowRight size={14}/></Link>
       </div>
-      {ranked.length > 0 && <p className="text-xs text-slate-600">Like varer og pakninger først.</p>}
-      <div data-testid="home-comparison-carousel" aria-label="Utvalgte sammenligninger" tabIndex={0}
-        style={{position:"relative", display:"flex", width:"100%", maxWidth:"100%", minWidth:0, overflowX:"auto", contain:"inline-size layout paint", scrollSnapType:"x mandatory"}}
-        className="gap-2 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-        {cards.map(card => <div key={card.match_id} style={{position:"relative", flex:"0 0 85%", maxWidth:340, minWidth:0, scrollSnapAlign:"start"}}>
-          {savingLabel(card)}
-          <HomeComparisonCard card={card} onListChange={onListChange} compact />
-        </div>)}
+      <div data-testid="home-comparison-list" className="grid min-w-0 grid-cols-1 gap-2">
+        {cards.map(card => <HomeComparisonCard key={card.match_id} card={card} featuredSaving={byMatch.get(card.match_id)} onListChange={onListChange} compact />)}
       </div>
     </section>
     {children}
