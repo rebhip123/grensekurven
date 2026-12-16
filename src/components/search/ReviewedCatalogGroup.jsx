@@ -9,7 +9,10 @@ import AddToListButton from "@/components/home/AddToListButton";
 import ProductRow from "@/components/ProductRow";
 
 function unitAmount(row,unit){
- return formatKr(unit==="kg"?row.kg:row.unitPrice).replace(/ kr$/," "+row.obs.currency)+"/"+unit;
+ // Normalize only binary floating-point artifacts before displaying two decimals
+ // (146.70 / 36 must be 4.08, not 4.07). Ranking uses the unrounded value.
+ const value=unit==="kg"?row.kg:row.unitPrice;
+ return formatKr(Number(value.toPrecision(14))).replace(/ kr$/," "+row.obs.currency)+"/"+unit;
 }
 
 export default function ReviewedCatalogGroup({cluster,onOpen,open,onToggle}){
