@@ -1,4 +1,4 @@
-import { colaGroups, colaLabel, colaPack, drinkTitle } from "@/lib/colaPacks";
+import { colaLabel, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { bestVisibleCola, quickAddProduct } from "@/lib/mobileCards";
 import AddToListButton from "@/components/home/AddToListButton";
 import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
@@ -19,6 +19,8 @@ import { cancelSearchQuery, scheduleSearchQuery, shouldRestoreSearchDraft } from
 import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
+import ReviewedCatalogGroup from "@/components/search/ReviewedCatalogGroup";
+import { catalogGroups } from "@/lib/catalogGroups";
 import CategoryIcon from "@/components/CategoryIcon";
 import { rateStatusLine } from "@/lib/pricing";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
@@ -101,6 +103,8 @@ export default function Search() {
     () => (catalog ? buildCatalogRows(catalog) : []),
     [catalog, tick],
   );
+
+  const groups = useMemo(() => catalogGroups(rows, catalog?.observations, catalog?.rate, country, storeId), [rows, catalog, country, storeId]);
 
   // Byttes landet, nullstilles butikkvalget (se changeFilter).
   const change = (name, value) => {
@@ -289,8 +293,8 @@ export default function Search() {
             {catalog?.truncated ? " · Utvalget er begrenset" : ""}
           </p>
         ) : <span className="flex-1" />}
-        <Link to={groupSearchHref(draft)} aria-label="Se varegrupper" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-[#E5E0D5] bg-white px-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Varegrupper <span className="text-xs font-normal text-slate-600">kg/l</span><span aria-hidden="true">›</span>
+        <Link to={groupSearchHref(draft)} aria-label="Se varegrupper" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-[#EBF1E6] px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          Varegrupper <span className="text-xs font-normal text-[#45614C]">kg/l</span><span aria-hidden="true">›</span>
         </Link>
       </div>
 
@@ -313,8 +317,20 @@ export default function Search() {
         <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Vareoversikten er oppdatert i appen, men serverens varesøk må synkroniseres. Utvalget kan være ufullstendig.</p>
       )}
       <div className="mt-2 space-y-2">
-        {resultsCurrent && colaGroups(rows).map(({ variant, items }) => {
+        {resultsCurrent && groups.map(cluster => {
+          const {variant,items} = cluster;
           const first = items[0];
+          if (cluster.kind === "reviewed") {
+            const page=pages[0];
+            const key="reviewed:"+cluster.key;
+            return <ReviewedCatalogGroup key={filterKey+key} cluster={cluster} onOpen={openProduct}
+              open={expanded.get(page)?.has(key)||false}
+              onToggle={event=>{
+                const active=expanded.get(page)||new Set();
+                if(event.currentTarget.open)active.add(key);else active.delete(key);
+                expanded.set(page,active);
+              }}/>;
+          }
           if (items.length === 1) return (
             <ProductRow key={first.product.id} vm={first} onClick={() => openProduct(first.product.id)} />
           );

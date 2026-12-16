@@ -1,0 +1,53 @@
+import { reviewedMince } from "./minceGroup.js";
+import { MEAT_GROUPS, reviewedMeat } from "./meatGroups.js";
+import { PANTRY_GROUPS, reviewedPantry } from "./pantryGroups.js";
+import { reviewedKgGroup } from "./reviewedKgGroup.js";
+import { colaGroups } from "./colaPacks.js";
+
+const reviewed = [
+  {key:"mince",title:"Kjøttdeig av storfe",note:"Ulike fettprosenter, merker og pakninger. Pris per kg av varen.",identity:reviewedMince},
+  ...MEAT_GROUPS.map(g=>({...g,identity:p=>reviewedMeat(g.key,p)})),
+  ...PANTRY_GROUPS.map(g=>({...g,identity:p=>reviewedPantry(g.key,p)}))
+];
+
+// Use the same reviewed snapshot validators and price guard as Varegrupper.
+// Only the current loaded search results and selected store may compete.
+// A non-reviewed item is never inferred from its name or category.
+export function catalogGroups(rows, observations, rate, country, storeId="", now=new Date()) {
+  const eligible=rows.filter(vm=>vm.product?.country===country && !vm.demo);
+  const groups=new Map();
+  const allowed=new Set();
+  for (const vm of eligible) {
+    const spec=reviewed.find(g=>g.identity(vm.product));
+    if(!spec) continue;
+    let group=groups.get(spec.key);
+    if(!group){group={spec,items:[]};groups.set(spec.key,group);}
+    group.items.push(vm);
+  }
+  const byItem=new Map();
+  for (const {spec,items} of groups.values()) {
+    if(items.length<2) continue;
+    const ids=new Set(items.map(vm=>vm.product.id));
+    // No related products/observations, and no price from a different store.
+    const obs=(observations||[]).filter(o=>ids.has(o.product_id) && (!storeId || o.store_id===storeId));
+    const result=reviewedKgGroup(items.map(vm=>vm.product),obs,rate,spec.identity,now);
+    const winner=result[country==="SE"?"se":"no"];
+    // With no eligible fresh price, leave every individual row visible.
+    if(!winner) continue;
+    const cluster={kind:"reviewed",key:spec.key,title:spec.title,note:spec.note,items,winner};
+    for(const vm of items){byItem.set(vm.product.id,cluster);allowed.add(vm.product.id);}
+  }
+  // Preserve existing cola group behavior and the underlying search order.
+  const remainder=colaGroups(rows.filter(vm=>!allowed.has(vm.product.id)));
+  const byRemaining=new Map();
+  for(const group of remainder){
+    const cluster={...group,kind:group.items.length>1?"cola":"item",key:group.variant||group.items[0].product.id};
+    for(const vm of group.items)byRemaining.set(vm.product.id,cluster);
+  }
+  const out=[], seen=new Set();
+  for(const vm of rows){
+    const group=byItem.get(vm.product.id)||byRemaining.get(vm.product.id);
+    if(group&&!seen.has(group)){seen.add(group);out.push(group);}
+  }
+  return out;
+}

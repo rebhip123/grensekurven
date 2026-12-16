@@ -79,4 +79,13 @@ export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",pub
   if(!guest())throw Error("Unexpected login redirect");
   location.href="/login?from_url="+encodeURIComponent(new URL(path,location.origin).href);
  }
-},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};
+},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();
+if(sessionStorage.getItem("grensekurven-ci-reviewed-search")==="1" && query==="nötfärs" && params.country==="SE"){
+ const reviewed=[
+  {...mk("6b027754a7fa3e51522231f8","SE","Nötfärs 12% Sverige",800,"g","Kött","Garant"),barcode:"7340083498893"},
+  {...mk("6af93cb41ba29b59790f283e","SE","Nötfärs 12% Sverige",300,"g","Kött","Garant"),barcode:"7340045504143"}
+ ];
+ const reviewedPrices=reviewed.map((p,i)=>({id:"reviewed-price-"+i,product_id:p.id,store_id:"fixture-SE",store_name:"Mathem",store_country:"SE",currency:"SEK",source:"mathem",channel:"online",price:i===0?80:45,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:new Date().toISOString()}));
+ return {data:{items:reviewed,total:2,priced_total:2,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:reviewedPrices,matches:[],related_products:[],related_observations:[],stores:[]}};
+}
+const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};

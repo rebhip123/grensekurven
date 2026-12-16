@@ -202,6 +202,39 @@ try{
    await searchCard.waitFor();
    assert.equal(await page.getByRole("textbox",{name:"Søk etter matvarer"}).inputValue(),"Starbucks");
    await within("search");
+   const ordinaryRow=page.getByTestId("catalog-product-row").first();
+   const movePrice=await ordinaryRow.getByTestId("search-pair-prices").evaluate(el=>el.firstElementChild.textContent);
+   assert.ok(movePrice.includes("Sverige"),"Swedish side is first");
+   const addIcon=ordinaryRow.getByRole("button",{name:/Legg til 1 pakke/});
+   if(await addIcon.count()){
+    const b=await addIcon.boundingBox();assert.ok(b&&b.width>=44&&b.height>=44,"catalog quick-add tap target");
+   }
+   await page.goto(root+"/sok");
+   const catalogRows=page.getByTestId("catalog-product-row");
+   await catalogRows.nth(3).waitFor();
+   await catalogRows.first().evaluate(el=>el.scrollIntoView({block:"start"}));
+   const visibleCatalogRows=await catalogRows.evaluateAll(nodes=>{
+    const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
+    return nodes.filter(node=>{const r=node.getBoundingClientRect();return r.top>=-1&&r.bottom<=menu.top+1}).length;
+   });
+   assert.ok(visibleCatalogRows>=2,"At least two complete comparison cards fit when browsing: "+visibleCatalogRows);
+   console.log(width+"px catalog density: "+visibleCatalogRows+" complete cards");
+   await within("catalog-density");
+   await page.evaluate(()=>sessionStorage.setItem("grensekurven-ci-reviewed-search","1"));
+   await page.goto(root+"/sok?q="+encodeURIComponent("Nötfärs"));
+   const cluster=page.getByTestId("catalog-reviewed-group");
+   await cluster.waitFor();
+   assert.equal(await cluster.count(),1);
+   assert.match(await cluster.getByTestId("catalog-group-winner").innerText(),/100,00 SEK\/kg/);
+   assert.equal(await cluster.getByRole("button",{name:/Legg til 1 pakke/}).count(),1);
+   assert.equal(await cluster.locator("details").evaluate(el=>el.open),false);
+   await cluster.getByText("Se alle 2 varer",{exact:true}).click();
+   assert.equal(await cluster.getByTestId("catalog-product-row").count(),2);
+   await within("search-reviewed-group");
+   await cluster.getByText("Se alle 2 varer",{exact:true}).click();
+   await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-reviewed-search"));
+   await page.goto(root+"/sok?q=Starbucks");
+   await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
    await page.getByRole("link",{name:/Se varegrupper/}).click();
    await page.waitForURL(url=>url.pathname==="/sammenligninger"&&url.searchParams.get("gruppesok")==="Starbucks");
    const groupSearch=page.getByRole("searchbox",{name:"Søk i varegrupper"});
