@@ -54,7 +54,8 @@ const entities=new Proxy({}, {get(_,name){return {
   return {items:[
    local("fixture-offer-oats","oats-se","fixture-nordby","Nordby testbutikk"),
    local("fixture-offer-cheese","cheese-se","fixture-svinesund","Svinesund testbutikk",{price:99,price_basis:"bundle",price_type:"multiprice",min_packages:3}),
-   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)})
+   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)}),
+   ...(sessionStorage.getItem("grensekurven-ci-offer-density")==="1"?Array.from({length:7},(_,i)=>local("fixture-density-"+i,i%2===0?"coffee-se10":"oats-se",i<3?"fixture-nordby-maxi":"fixture-nordby",i<3?"MaxiMat Nordby testbutikk":"Nordby testbutikk",{price:20+i})):[])
   ].filter(row=>accepts(row,query)),has_more:false,next_cursor:null};
  }
  if(guest()&&name==="ExchangeRates"&&sessionStorage.getItem("grensekurven-ci-no-prices")==="1")throw Error("Simulated price connection failure");const rows=rowsFor(name).filter(row=>accepts(row,query));

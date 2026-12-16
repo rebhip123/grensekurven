@@ -24,7 +24,7 @@ export default function OfferRow({ view, product, obs, onClick, onAdded }) {
           {view.expiry.label && <p className="text-xs font-medium text-amber-800">{view.expiry.label}</p>}
         </div>
         <div data-testid="offer-price-column" className="min-w-0 text-right">
-          <p className="break-words text-sm font-bold leading-tight tabular-nums text-slate-900">{view.priceHeadline}</p>
+          <p className="break-words text-base font-bold leading-tight tabular-nums text-[#165D39]">{view.priceHeadline}</p>
           {view.nokLine && <p className="mt-0.5 break-words text-xs leading-tight text-slate-600">{view.nokLine}</p>}
           {view.pricePerPackage && <p className="break-words text-xs leading-tight text-slate-600">{view.pricePerPackage}</p>}
           {view.unitPriceLine && <p className="break-words text-xs leading-tight text-slate-600">{view.unitPriceLine}</p>}

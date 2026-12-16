@@ -1,3 +1,4 @@
+import { ALL_OFFER_AREAS, offersForArea } from "./storeOfferLinks.js";
 import {
   RATE_GUIDED_LABEL,
   bundlePrice,
@@ -91,8 +92,8 @@ export function offerCurrency(obs) {
 // purchase calculations. Never abbreviate mixed/unknown free-text conditions.
 export function compactOfferConditions(conditions = []) {
   return [...new Set(conditions.map(text => {
-    if (/^Maks\s+\d+\s+pakker?\s+per\s+husholdning\.?$/i.test(text.trim()))
-      return "Begrenset antall";
+    const limit = text.trim().match(/^Maks\s+(\d+)\s+pakker?\s+per\s+husholdning\.?$/i);
+    if (limit) return `Maks ${limit[1]} pk. per husstand`;
     if (text === "Krever butikkens app/medlemskap") return "App-/medlemstilbud";
     return text;
   }))];
@@ -239,4 +240,33 @@ export function selectOffers({
     hasMore: pool.length > items.length,
     expanded: expandAll,
   };
+}
+// Dedicated offers page: the same eligibility and terms as the home page,
+// with store filtering based only on active offers in the selected area.
+// Keep the entire valid set accessible via "Se alle", without duplicating reads.
+export const AREA_OFFER_PAGE_SIZE = 6;
+export function selectAreaOffers({observations=[],productsById={},areaId,storeId=null,rate=null,now=new Date(),expanded=false}={}) {
+  const area=selectOffers({observations:offersForArea(observations,areaId),productsById,rate,now,expandAll:true});
+  const stores=offerStoreOptions(area.items.map(row=>row.obs));
+  const selected=stores.find(store=>store.id===storeId)||null;
+  const pool=selected?area.items.filter(row=>row.obs.store_id===selected.id):area.items;
+  let items=pool;
+  if(!expanded && pool.length>AREA_OFFER_PAGE_SIZE){
+    if(areaId===ALL_OFFER_AREAS&&!selected){
+      // First pass: show a spread of stores. Then fill spare slots using
+      // the original order; no active offer is lost from the full list.
+      const counts=new Map();
+      items=pool.filter(row=>{
+        const key=row.obs.store_id||"ukjent";
+        const count=counts.get(key)||0;
+        counts.set(key,count+1);
+        return count<OFFERS_PER_STORE;
+      }).slice(0,AREA_OFFER_PAGE_SIZE);
+      if(items.length<AREA_OFFER_PAGE_SIZE){
+        const shown=new Set(items.map(row=>row.obs.id));
+        items=[...items,...pool.filter(row=>!shown.has(row.obs.id)).slice(0,AREA_OFFER_PAGE_SIZE-items.length)];
+      }
+    }else items=pool.slice(0,AREA_OFFER_PAGE_SIZE);
+  }
+  return {items,stores,total:pool.length,selectedStoreId:selected?.id||null,selectedStoreLabel:selected?.label||null,hasMore:pool.length>items.length};
 }
