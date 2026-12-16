@@ -29,7 +29,7 @@ export default function HomeListCard({ summary }) {
           <span className="text-xs leading-tight text-slate-700">{view.coverage}</span>
         </>
       ) : (
-        <span className="text-xs leading-tight text-slate-700">{summary?.count === null ? "Åpne handleliste" : "0 varer"}</span>
+        <span className="text-xs leading-tight text-slate-700">{summary?.count === null ? "Åpne handleliste" : "Lag din første handleliste"}</span>
       )}
     </Link>
   );
