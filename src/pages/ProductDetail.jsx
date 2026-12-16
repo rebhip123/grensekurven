@@ -1,8 +1,8 @@
 import ColaPacks from "@/components/product/ColaPacks";
 import { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { ArrowLeft, Minus, Plus, Check, ExternalLink } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Check, ExternalLink, ChevronDown, ShoppingCart } from "lucide-react";
 import PriceStatusBadge from "@/components/PriceStatusBadge";
 import {
   priceInfo,
@@ -88,7 +88,7 @@ export default function ProductDetail() {
           base44.entities.ExchangeRates.filter(
             { currency: "SEK" },
             { sort: "-rate_date", limit: 1 },
-          ),
+          ).catch(() => ({ items: [] })),
         ]);
         const otherIds = [
           ...new Set(
@@ -265,9 +265,9 @@ export default function ProductDetail() {
             </p>
           )}
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <PriceSide view={noView} />
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <PriceSide view={seView} />
+          <PriceSide view={noView} />
         </div>
         {!other && (
           <p className="mt-3 break-words text-[15px] font-semibold leading-snug text-amber-800">
@@ -306,10 +306,11 @@ export default function ProductDetail() {
         seProduct={seProduct}
         noView={noView}
         seView={seView}
-      />
-
-      {/* Antall og legg i handleliste, tidlig */}
-      <div data-testid="product-quick-add" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2">
+        selectedId={product.id}
+      >
+      {/* Antall og legg i handleliste hører sammen med den kompakte prisoversikten. */}
+      <div data-testid="product-quick-add" className="mt-2 border-t border-[#E5E0D5] pt-2">
+        <p className="mb-1 text-xs font-semibold text-slate-700" data-testid="product-add-country">{product.country === "SE" ? "🇸🇪 Svensk vare" : product.country === "NO" ? "🇳🇴 Norsk vare" : "Valgt vare"} · {product.sold_by_weight ? "Antall kg" : "Hele pakker"}</p>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="flex shrink-0 items-center rounded-full border border-[#E5E0D5]">
             <button
@@ -344,76 +345,26 @@ export default function ProductDetail() {
             onClick={addToList}
             className="inline-flex min-h-[48px] min-w-[130px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#165D39] px-2 py-2 text-center text-sm font-bold leading-tight text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 disabled:opacity-60"
           >
-            {added && <Check size={16} />}
+            {added ? <Check size={16} aria-hidden="true" /> : <ShoppingCart size={16} className="shrink-0" aria-hidden="true" />}
             {saving ? "Lagrer …" : added ? "Lagt til" : "Legg i handleliste"}
           </button>
         </div>
-        <p className="mt-1 text-xs leading-snug text-slate-600">
-          {product.country === "SE" ? "🇸🇪 Svensk vare" : product.country === "NO" ? "🇳🇴 Norsk vare" : "Valgt vare"} · {product.sold_by_weight ? "Antall kg. Endre ønsket mengde i listen." : "Hele pakker. Kontroller eventuelle flerkjøpskrav."}
-        </p>
+        {product.sold_by_weight && <p className="mt-1 text-xs text-slate-600">Endre ønsket mengde i handlelisten.</p>}
+        {other?.id && <Link to={`/produkt/${encodeURIComponent(other.id)}`} className="flex min-h-[44px] items-center justify-end text-xs font-semibold text-[#165D39] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          {other.country === "SE" ? "Åpne svensk vare" : "Åpne norsk vare"}
+        </Link>}
         {actionError && (
           <p className="mt-2 text-xs text-red-700" role="alert">
             {actionError}
           </p>
         )}
       </div>
+      </ProductPriceOverview>
 
-      <details data-testid="product-price-details" className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3 pb-1">
-        <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se prisdetaljer <span aria-hidden="true" className="ml-1">›</span></summary>
+      <details data-testid="product-price-details" className="group mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3 pb-1">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] [&::-webkit-details-marker]:hidden">Prisdetaljer og vilkår <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true"/></summary>
         {details}
-      </details>
-      <ColaPacks key={product.id} product={product} rate={rate} />
-      <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
-      <ProductImageCredit product={product} />
-      <PriceFeedback key={product.id} prices={[seInfo.preview, noInfo.preview]} />
-
-      {/* Egen norsk pris, valgfritt felt */}
-      {personalAllowed && (
-        <details className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
-          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700">
-            Legg inn egen norsk pris
-          </summary>
-          <label
-            htmlFor="personal-no-price"
-            className="mt-3 block text-sm font-semibold leading-snug text-slate-700"
-          >
-            Hva koster samme pakke i din norske butikk?
-          </label>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            Valgfritt. Bruk samme merke, variant og mengde. Prisen lagres bare i
-            din handleliste.
-          </p>
-          <div className="mt-3 flex items-center gap-3">
-            <input
-              id="personal-no-price"
-              inputMode="decimal"
-              value={personalPrice}
-              onChange={(e) => {
-                setPersonalPrice(e.target.value);
-                setAdded(false);
-              }}
-              placeholder="F.eks. 49,90"
-              className="min-w-0 w-36 rounded-xl border border-[#E5E0D5] px-3 py-3 text-sm outline-none focus:border-[#165D39]"
-            />
-            <span className="text-sm leading-snug text-slate-600">
-              NOK per {product.sold_by_weight ? "kg" : "pakke"}
-            </span>
-          </div>
-          {personalSaving != null && (
-            <p className="mt-3 text-sm font-semibold leading-snug text-[#165D39]">
-              Din prisforskjell: {formatKr(Math.abs(personalSaving))}{" "}
-              {personalSaving >= 0 ? "lavere" : "høyere"} i Sverige per{" "}
-              {product.sold_by_weight ? "kg" : "pakke"}.
-            </p>
-          )}
-        </details>
-      )}
-
-      {/* Utdypende forklaringer */}
-      <details className="mt-4 rounded-3xl border border-[#E5E0D5] bg-white p-4">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700">
-          Kilde og vilkår
-        </summary>
+        <h2 className="mt-3 text-sm font-bold text-slate-800">Kilder og beregning</h2>
         <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
           {product.variant_description && <p>{product.variant_description}</p>}
           {[noInfo, seInfo].map(
@@ -509,10 +460,10 @@ export default function ProductDetail() {
           )}
           <p>{rateStatusLine(rate)}</p>
         </div>
-        <div className="mt-3">
-          <p className="text-sm font-semibold text-slate-700">
-            Dokumenterte priser og tidligere tilbud
-          </p>
+        <details data-testid="product-price-history" className="group mt-2 border-t border-[#E5E0D5]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-[#165D39] [&::-webkit-details-marker]:hidden">
+            Dokumenterte priser og tidligere tilbud <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true"/>
+          </summary>
           <div className="mt-2 space-y-3">
             {[...obs, ...counterpartPrices].slice(0, 40).map((o) => (
               <div key={o.id} className="border-t border-[#F1EEE6] pt-3">
@@ -531,8 +482,54 @@ export default function ProductDetail() {
               </div>
             ))}
           </div>
-        </div>
+        </details>
       </details>
+      <ColaPacks key={product.id} product={product} rate={rate} />
+      <ProductPackOptions options={productPackOptions(product, ranked, rate)} />
+      <ProductImageCredit product={product} />
+      <PriceFeedback key={product.id} prices={[seInfo.preview, noInfo.preview]} />
+
+      {/* Egen norsk pris, valgfritt felt */}
+      {personalAllowed && (
+        <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#165D39]">
+            Legg inn egen norsk pris
+          </summary>
+          <label
+            htmlFor="personal-no-price"
+            className="mt-1 block text-sm font-semibold leading-snug text-slate-700"
+          >
+            Hva koster samme pakke i din norske butikk?
+          </label>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            Valgfritt. Bruk samme merke, variant og mengde. Prisen lagres bare i
+            din handleliste.
+          </p>
+          <div className="mt-3 flex items-center gap-3">
+            <input
+              id="personal-no-price"
+              inputMode="decimal"
+              value={personalPrice}
+              onChange={(e) => {
+                setPersonalPrice(e.target.value);
+                setAdded(false);
+              }}
+              placeholder="F.eks. 49,90"
+              className="min-w-0 w-36 rounded-xl border border-[#E5E0D5] px-3 py-3 text-sm outline-none focus:border-[#165D39]"
+            />
+            <span className="text-sm leading-snug text-slate-600">
+              NOK per {product.sold_by_weight ? "kg" : "pakke"}
+            </span>
+          </div>
+          {personalSaving != null && (
+            <p className="mt-3 text-sm font-semibold leading-snug text-[#165D39]">
+              Din prisforskjell: {formatKr(Math.abs(personalSaving))}{" "}
+              {personalSaving >= 0 ? "lavere" : "høyere"} i Sverige per{" "}
+              {product.sold_by_weight ? "kg" : "pakke"}.
+            </p>
+          )}
+        </details>
+      )}
     </div>
   );
 }

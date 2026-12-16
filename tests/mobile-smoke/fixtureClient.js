@@ -49,6 +49,7 @@ const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
  async filter(query,opts={}){
+ if(name==="ExchangeRates" && sessionStorage.getItem("grensekurven-ci-detail-no-rate")==="1")throw Error("Simulated unavailable exchange rate");
  if(name==="FuelPrices" && sessionStorage.getItem("grensekurven-ci-fuel-fail")==="1"){
   sessionStorage.removeItem("grensekurven-ci-fuel-fail");throw Error("Simulated fuel read failure");
  }

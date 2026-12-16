@@ -386,6 +386,11 @@ try{
    const countryPrices=await detailOverview.getByTestId("product-country-prices").boundingBox();
    assert.ok(detailPriceDifference && countryPrices && detailPriceDifference.y+detailPriceDifference.height<=countryPrices.y,"Prisforskjell vises før priser");
    assert.equal(await detailOverview.getByTestId("product-country-label").count(),2);
+   const countryLabels=await detailOverview.getByTestId("product-country-label").allTextContents();
+   assert.match(countryLabels[0],/Sverige/);
+   assert.match(countryLabels[1],/Norge/);
+   assert.match(await detailOverview.getByTestId("product-checkout-price").first().innerText(),/SEK/);
+   assert.match(await detailOverview.getByTestId("product-add-country").innerText(),/Norsk vare/);
    const primaryAdd=page.getByRole("button",{name:"Legg i handleliste",exact:true});
    const primaryAddBounds=await primaryAdd.boundingBox();
    const productMenuBounds=await page.getByRole("navigation",{name:"Hovedmeny"}).boundingBox();
@@ -400,9 +405,33 @@ try{
    assert.match(await productAdd.getByTestId("product-package-quantity").textContent(),/^2/);
    await qtyMinus.click();
    assert.match(await productAdd.getByTestId("product-package-quantity").textContent(),/^1/);
-   await productDetails.locator("summary").click();
+   await productDetails.locator(":scope > summary").click();
    assert.equal(await productDetails.evaluate(el=>el.open),true);
-   await productDetails.locator("summary").click();
+   await productDetails.getByRole("heading",{name:"Kilder og beregning",exact:true}).waitFor();
+   const history=productDetails.getByTestId("product-price-history");
+   assert.equal(await history.evaluate(el=>el.open),false);
+   await history.locator("summary").click();
+   assert.equal(await history.evaluate(el=>el.open),true);
+   await history.getByText(/Kontrollert/).first().waitFor();
+   await history.locator("summary").click();
+   await productDetails.locator(":scope > summary").click();
+   assert.equal(await productDetails.evaluate(el=>el.open),false);
+   // The displayed comparison is not silently the item added to the list.
+   // A separate link deliberately opens the Swedish counterpart.
+   const swapLink=detailOverview.getByRole("link",{name:"Åpne svensk vare",exact:true});
+   const swapHref=await swapLink.getAttribute("href");
+   assert.match(swapHref,/^\/produkt\/coffee-se/);
+   await swapLink.click();
+   await page.waitForURL(root+swapHref);
+   await detailOverview.getByTestId("product-add-country").filter({hasText:/Svensk vare/}).waitFor();
+   await page.evaluate(()=>sessionStorage.setItem("grensekurven-ci-detail-no-rate","1"));
+   await page.reload();
+   await detailOverview.getByText(/Ingen NOK-verdi/).waitFor();
+   assert.match(await detailOverview.getByTestId("product-checkout-price").first().innerText(),/SEK/);
+   assert.equal(await detailOverview.getByText("Bekreftet prisforskjell",{exact:true}).count(),0);
+   await page.evaluate(()=>sessionStorage.removeItem("grensekurven-ci-detail-no-rate"));
+   await page.goto(root+"/produkt/coffee-no");
+   await detailOverview.getByTestId("product-add-country").filter({hasText:/Norsk vare/}).waitFor();
    const more=page.getByText("Andre godkjente sammenligninger (1)",{exact:true});
    await more.waitFor();
    const addBox = await page.getByTestId("product-quick-add").boundingBox();

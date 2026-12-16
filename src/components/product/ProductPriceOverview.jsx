@@ -4,7 +4,7 @@ import PriceSide from "./PriceSide";
 // Same comparison and price selection as the detailed view. Only ordinary
 // layout is condensed; selected-price warnings and conditions stay visible.
 export default function ProductPriceOverview({
-  comparison, relation, differences = [], noProduct, seProduct, noView, seView,
+  comparison, relation, differences = [], noProduct, seProduct, noView, seView, selectedId, children,
 }) {
   const line = relation ? unitDiffLine(comparison) : null;
   const confirmed = Boolean(line && comparison.status === "ok");
@@ -21,19 +21,20 @@ export default function ProductPriceOverview({
   return (
     <section data-testid="product-price-overview" aria-label="Priser og prisforskjell"
       className="mt-2 rounded-xl border border-[#E5E0D5] bg-white p-2">
-      <div data-testid="product-price-difference" className={`rounded-lg px-3 py-2 ${tone}`}>
+      <div data-testid="product-price-difference" className={`rounded-lg px-2 py-1.5 ${tone}`}>
         {confirmed && <p className="text-xs font-semibold">Bekreftet prisforskjell</p>}
-        <p className="break-words text-lg font-bold leading-tight tabular-nums">{line || "Ingen beregnet prisforskjell"}</p>
-        {!line && <p className="mt-1 break-words text-xs leading-snug">{missing}</p>}
+        <p className="break-words text-base font-bold leading-tight tabular-nums">{line || (!noProduct || !seProduct ? missing : "Ingen beregnet prisforskjell")}</p>
+        {!line && noProduct && seProduct && <p className="mt-0.5 break-words text-xs leading-snug">{missing}</p>}
       </div>
       {relation && <p className="mt-1.5 break-words text-xs font-medium leading-snug text-slate-700">
         {relation.label}{differences.length > 0 ? " · " + differences.join(" · ") : ""}
       </p>}
       <div data-testid="product-country-prices" className="mt-2 grid min-w-0 grid-cols-2 gap-2">
-        <PriceSide view={noView} product={noProduct} summary />
-        <PriceSide view={seView} product={seProduct} summary />
+        <PriceSide view={seView} product={seProduct} selected={seProduct?.id === selectedId} summary />
+        <PriceSide view={noView} product={noProduct} selected={noProduct?.id === selectedId} summary />
       </div>
-      {line && comparison.status !== "demo" && <p className="mt-1.5 text-xs leading-snug text-slate-600">Uten pant, reise og eventuelt valutapåslag.</p>}
+      {line && comparison.status !== "demo" && <p className="mt-1 text-xs leading-tight text-slate-600">Uten pant, reise og eventuelt valutapåslag.</p>}
+      {children}
     </section>
   );
 }

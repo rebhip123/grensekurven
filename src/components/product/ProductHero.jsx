@@ -38,13 +38,12 @@ export default function ProductHero({ product, showCredits = true }) {
       {reference && <p className="mt-1 break-words text-xs leading-snug text-slate-600">Referansebilde – {reference.exactPackage ? "strekkode ikke verifisert." : "faktisk pakning kan avvike."}</p>}
       {showCredits && <ProductImageCredit product={product} />}
       {illustrated && (
-        <p className="mt-2 break-words text-[12px] leading-snug text-slate-500">
-          Illustrasjonsbilde: et generelt bilde av varetypen, ikke den faktiske
-          varen eller emballasjen.
+        <p className="mt-1 break-words text-xs leading-tight text-slate-600">
+          Illustrasjonsbilde: et generelt bilde av varetypen, ikke faktisk emballasje.
         </p>
       )}
       {product.is_variant_group && (
-        <p className="mt-3 break-words rounded-2xl bg-[#F1EEE6] px-3 py-2 text-sm leading-snug text-slate-700">
+        <p className="mt-1 break-words rounded-lg bg-[#F1EEE6] px-2 py-1.5 text-xs leading-snug text-slate-700">
           Tilbudet omfatter flere varianter eller størrelser. Kontroller pakken i
           butikken.
         </p>

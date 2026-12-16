@@ -91,6 +91,10 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
       : status.key === "missing"
         ? `${status.label} – ${status.description.toLowerCase()}`
         : null;
+  const amountText = hasNok
+    ? swedish ? `ca. ${formatKr(nok)}` : formatKr(bundle)
+    : amountInCurrency(bundle, currency);
+  const amountSuffix = multiple ? " totalt" : amountUnitSuffix(obs, product);
   return {
     label,
     available: true,
@@ -100,12 +104,12 @@ export function sidePriceView({ label, country, info, reserve, product, rate }) 
       : null,
     // Beløpet står alltid i prisens egen valuta. En omregnet svensk pris er
     // den eneste som vises i NOK, og da merket «ca.».
-    amountText: hasNok
-      ? swedish
-        ? `ca. ${formatKr(nok)}`
-        : formatKr(bundle)
-      : amountInCurrency(bundle, currency),
-    amountSuffix: multiple ? " totalt" : amountUnitSuffix(obs, product),
+    amountText,
+    amountSuffix,
+    // The compact product overview leads with the actual Swedish checkout
+    // amount. The same NOK conversion and unit comparison are still visible.
+    summaryAmountText: swedish && obs.currency === "SEK" ? amountInCurrency(bundle, currency) : amountText,
+    summaryAmountSuffix: multiple ? ` totalt for ${Number(obs.min_packages)} pakker` : amountSuffix,
     // Svensk originalpris beholdes ved siden av den omregnede summen – i
     // prisens faktiske valuta, aldri en fastsatt en. Samme etiketter som i
     // prislisten: «per pakke», «/kg», «/l» eller flerkjøpets totalpris med
