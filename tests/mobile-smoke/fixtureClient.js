@@ -24,7 +24,14 @@ const products = [
 const amounts=[63.9,54.42,146.7,30,20,89.9,47.95];
 const prices=products.map((p,i)=>({id:"price-"+p.id,product_id:p.id,store_id:"fixture-"+p.country,store_name:p.country==="SE"?"Mathem":"MENY",store_country:p.country,currency:p.country==="SE"?"SEK":"NOK",source:p.source,channel:"online",location_verified:false,price:amounts[i],price_basis:"package",price_type:"regular",is_current:true,confirmed_at:new Date().toISOString()}));
 const matches=[["coffee-no","coffee-se10"],["coffee-no","coffee-se36"],["oats-no","oats-se"],["cheese-no","cheese-se"]].map(([no_product_id,se_product_id],i)=>({id:"match-"+i,no_product_id,se_product_id,status:"approved",match_method:"manual",confidence:0.95}));
-const staticRows={Products:products,PriceObservations:prices,ProductMatches:matches,ExchangeRates:[rate],ShoppingLists:[{id:"fixture-list",name:"Min handleliste",created_by_id:user.id}]};
+const fuelRow=(id,country,fuel,price,extra={})=>({id,country,fuel,price,currency:country==="SE"?"SEK":"NOK",is_average:true,station_or_area:country==="SE"?"Sverige":"Norge",source:"Testkilde",price_date:new Date().toISOString(),...extra});
+const fuelRows=[
+ fuelRow("fixture-fuel-se","SE","bensin95",18),
+ fuelRow("fixture-fuel-no","NO","bensin95",24),
+ fuelRow("fixture-diesel-se","SE","diesel",19,{is_average:false,station_or_area:"Teststasjon Strömstad",source:"Brukerrapportert – godkjent for visning",price_date:new Date(Date.now()-49*3600000).toISOString()}),
+ fuelRow("fixture-diesel-no","NO","diesel",22),
+];
+const staticRows={Products:products,PriceObservations:prices,ProductMatches:matches,ExchangeRates:[rate],FuelPrices:fuelRows,ShoppingLists:[{id:"fixture-list",name:"Min handleliste",created_by_id:user.id}]};
 const listKey="grensekurven-ci-fixture-items";
 const guest=()=>sessionStorage.getItem("grensekurven-ci-guest")==="1";
 const forbidden=()=>Object.assign(Error("Fixture guest has no private access"),{status:401});
@@ -42,6 +49,11 @@ const accepts=(row,query={})=>Object.entries(query).every(([key,value])=>key==="
 const save=rows=>localStorage.setItem(listKey,JSON.stringify(rows));
 const entities=new Proxy({}, {get(_,name){return {
  async filter(query,opts={}){
+ if(name==="ExchangeRates" && sessionStorage.getItem("grensekurven-ci-detail-no-rate")==="1")throw Error("Simulated unavailable exchange rate");
+ if(name==="FuelPrices" && sessionStorage.getItem("grensekurven-ci-fuel-fail")==="1"){
+  sessionStorage.removeItem("grensekurven-ci-fuel-fail");throw Error("Simulated fuel read failure");
+ }
+ if(name==="ExchangeRates" && sessionStorage.getItem("grensekurven-ci-fuel-no-rate")==="1")return {items:[]};
  // Opt-in campaign fixtures: only the home offer query sees these rows.
  // Other smoke scenarios keep their exact existing catalogue and prices.
  if(name==="PriceObservations" && query?.store_country==="SE" && query?.price_type?.$in?.includes("offer") && sessionStorage.getItem("grensekurven-ci-offers")==="1"){
@@ -54,7 +66,8 @@ const entities=new Proxy({}, {get(_,name){return {
   return {items:[
    local("fixture-offer-oats","oats-se","fixture-nordby","Nordby testbutikk"),
    local("fixture-offer-cheese","cheese-se","fixture-svinesund","Svinesund testbutikk",{price:99,price_basis:"bundle",price_type:"multiprice",min_packages:3}),
-   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)})
+   local("fixture-offer-expired","coffee-se10","fixture-nordby","Nordby testbutikk",{valid_until:until(-2)}),
+   ...(sessionStorage.getItem("grensekurven-ci-offer-density")==="1"?Array.from({length:7},(_,i)=>local("fixture-density-"+i,i%2===0?"coffee-se10":"oats-se",i<3?"fixture-nordby-maxi":"fixture-nordby",i<3?"MaxiMat Nordby testbutikk":"Nordby testbutikk",{price:20+i})):[])
   ].filter(row=>accepts(row,query)),has_more:false,next_cursor:null};
  }
  if(guest()&&name==="ExchangeRates"&&sessionStorage.getItem("grensekurven-ci-no-prices")==="1")throw Error("Simulated price connection failure");const rows=rowsFor(name).filter(row=>accepts(row,query));
@@ -79,4 +92,13 @@ export const base44={entities,app:{getPublicSettings:async()=>({id:"fixture",pub
   if(!guest())throw Error("Unexpected login redirect");
   location.href="/login?from_url="+encodeURIComponent(new URL(path,location.origin).href);
  }
-},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};
+},functions:{async invoke(name,params){if(name!=="searchProducts")throw Error("Unexpected fixture function: "+name);const query=(params.q||"").toLowerCase();
+if(sessionStorage.getItem("grensekurven-ci-reviewed-search")==="1" && query==="nötfärs" && params.country==="SE"){
+ const reviewed=[
+  {...mk("6b027754a7fa3e51522231f8","SE","Nötfärs 12% Sverige",800,"g","Kött","Garant"),barcode:"7340083498893"},
+  {...mk("6af93cb41ba29b59790f283e","SE","Nötfärs 12% Sverige",300,"g","Kött","Garant"),barcode:"7340045504143"}
+ ];
+ const reviewedPrices=reviewed.map((p,i)=>({id:"reviewed-price-"+i,product_id:p.id,store_id:"fixture-SE",store_name:"Mathem",store_country:"SE",currency:"SEK",source:"mathem",channel:"online",price:i===0?80:45,price_basis:"package",price_type:"regular",is_current:true,confirmed_at:new Date().toISOString()}));
+ return {data:{items:reviewed,total:2,priced_total:2,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:reviewedPrices,matches:[],related_products:[],related_observations:[],stores:[]}};
+}
+const found=products.filter(p=>p.country===params.country&&(!params.category||p.category===params.category)&&[p.name,p.brand].join(" ").toLowerCase().includes(query));const items=found.slice(params.offset||0,(params.offset||0)+(params.limit||24));return {data:{items,total:found.length,has_more:false,catalogue_revision:"catalogue-v3",rate,observations:prices.filter(o=>items.some(p=>p.id===o.product_id)),matches,related_products:products.filter(p=>!items.includes(p)),related_observations:prices.filter(o=>!items.some(p=>p.id===o.product_id)),stores:[]}}}}};

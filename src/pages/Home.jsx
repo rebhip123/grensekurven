@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, PiggyBank, ShoppingBasket, ShoppingCart, Fuel } from "lucide-react";
+import { Search, ArrowRight, Tag, Fuel } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -11,12 +11,7 @@ import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import HomeListCard from "@/components/home/HomeListCard";
-import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
-
-// Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
-const PIG_URL =
-  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 export default function Home() {
   const { user, isAuthenticated, authChecked, authError } = useAuth();
@@ -29,7 +24,6 @@ export default function Home() {
 function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [logoFailed, setLogoFailed] = useState(false);
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
   const [offerError, setOfferError] = useState(false);
@@ -143,32 +137,7 @@ function HomeBody({userId, guest, sessionReady}) {
   };
 
   return (
-    <div className="px-2 pt-2 sm:px-4">
-      {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
-      <header className="flex items-center gap-3">
-        {logoFailed ? (
-          <span data-testid="home-logo-fallback" aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6] text-[#165D39]">
-            <PiggyBank size={27} strokeWidth={1.7} />
-          </span>
-        ) : (
-          <Image
-            src={PIG_URL}
-            alt=""
-            className="h-10 w-10 shrink-0"
-            fittingType="fit"
-            onError={() => setLogoFailed(true)}
-          />
-        )}
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Grensekurven
-          </h1>
-          <p className="text-sm font-medium text-[#165D39]">
-            Planlegg. Sammenlign. Spar.
-          </p>
-        </div>
-      </header>
-
+    <div className="px-2 sm:px-4">
       {/* 2. Søk høyt på siden – samme søkeflyt som før */}
       <form onSubmit={submitSearch} role="search" className="mt-2">
         <div className="flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1 shadow-sm focus-within:border-[#165D39]">
@@ -190,28 +159,20 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </form>
 
-      {/* Din handleliste – tidlig på forsiden, samme beregning som før */}
-      <section className="mt-2">
-        <h2 className="sr-only">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
-      </section>
-
-      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-4 gap-1.5">
-        {[
-          {to:"/sok", title:"Matvarer", Icon:ShoppingBasket},
-          {to:"/tilbud", title:"Tilbud", label:"Tilbud og kundeaviser", Icon:Tag},
-          {to:"/handleliste", title:"Handleliste", Icon:ShoppingCart},
-          {to:"/drivstoff", title:"Drivstoff", Icon:Fuel},
-        ].map(({to,title,label,Icon}) => <Link key={to} to={to} aria-label={label || title}
-          className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          <Icon size={21} className="text-slate-600" aria-hidden="true"/>{title}
-        </Link>)}
+      {/* Tilbud og handleliste er de to viktigste inngangene. */}
+      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-2 gap-2">
+        <Link to="/tilbud" aria-label="Tilbud og kundeaviser"
+          className="flex min-h-[100px] min-w-0 flex-col items-start justify-start gap-1 rounded-2xl bg-[#165D39] p-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+          <span className="flex w-full items-center justify-between gap-1"><Tag size={22} aria-hidden="true"/><ArrowRight size={16} aria-hidden="true"/></span>
+          <span className="text-base font-bold leading-tight">Tilbud</span>
+          <span className="text-xs leading-tight text-white/90">Butikker og kundeaviser</span>
+        </Link>
+        <HomeListCard summary={listSummary ?? { count: null }} />
+        <Link to="/drivstoff" className="col-span-2 flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <Fuel size={18} className="shrink-0" aria-hidden="true"/>
+          <span className="flex-1">Drivstoffpriser</span>
+          <ArrowRight size={14} className="shrink-0" aria-hidden="true"/>
+        </Link>
       </nav>
 
       <HomeComparisons onListChange={refreshListSummary}>
@@ -323,7 +284,7 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </section>
       </HomeComparisons>
-      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 text-sm font-semibold text-slate-700">Varegrupper <ArrowRight size={14}/></Link>
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm font-semibold text-slate-700"><span className="min-w-0"><span className="block">Varegrupper</span><span className="block text-xs font-normal text-slate-600">Sammenlign tilsvarende varer per kg eller liter.</span></span><ArrowRight size={14} className="shrink-0" aria-hidden="true"/></Link>
       <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-600">Om prisene</summary>
         <p className="pb-2 text-xs leading-relaxed text-slate-600">

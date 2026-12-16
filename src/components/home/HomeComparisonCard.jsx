@@ -6,6 +6,7 @@ import { untilLabel } from "@/lib/comparisonPreview";
 import { fmtDate } from "@/lib/pricing";
 import AddToListButton from "@/components/home/AddToListButton";
 import { quickAddProduct } from "@/lib/mobileCards";
+import { homePackageQuality } from "@/lib/homePackageSavings";
 
 const BADGE = {
   identical: "border-[#165D39]/25 bg-[#165D39]/10 text-[#165D39]",
@@ -152,6 +153,16 @@ function simpleCompact(card) {
       !side.conditions.length && !side.alternative && side.unitValue != null);
 }
 
+// Separate the amount from its basis. Keep exact package currency and value;
+ // a unit-priced/weight item is never labelled as a fixed sale package.
+function CompactAmount({ view }) {
+  return <span className="block min-w-0">
+    <span data-testid="home-price-amount" className="block text-base font-bold leading-tight tabular-nums text-slate-900 sm:text-lg">{view.original || view.amountText}</span>
+    <span data-testid="home-price-basis" className="block text-xs leading-tight text-slate-600">{view.amountSuffix.trim().replace(/^\//, "per ")}</span>
+    {view.original && <span className="block text-xs leading-tight text-slate-600">{view.amountText}</span>}
+  </span>;
+}
+
 function CompactSide({ country, view }) {
   const unitAmount = /^\s*\//.test(view.amountSuffix || "");
   const source = (view.compactBasis || view.storeLine || view.sourceLabel || "").replace(/ · sjekket \d{2}\.\d{2}\.?$/, "");
@@ -159,11 +170,8 @@ function CompactSide({ country, view }) {
     aria-label={`Se ${view.name}, ${country}, ${view.packageLabel}`}
     className="block min-h-[44px] min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
     <span className="block break-words text-xs font-medium text-slate-600">{country === "Norge" ? "🇳🇴" : "🇸🇪"} {view.packageLabel}</span>
-    <span className="block break-words text-lg font-bold leading-tight text-slate-900">
-      {view.original || view.amountText}{view.amountSuffix}
-    </span>
+    <CompactAmount view={view} />
     {!unitAmount && <span className="block break-words text-xs text-slate-600">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</span>}
-    {view.original && <span className="block break-words text-xs text-slate-600">{view.amountText}{view.amountSuffix}</span>}
     <span className="block break-words text-xs text-slate-600">{source}</span>
   </Link>;
 }
@@ -174,13 +182,24 @@ function CardPhotos({ no, se }) {
     {sides.map(side => <Link key={side.product.id} data-testid="compact-product-photo" to={`/produkt/${side.product.id}`}
       aria-label={`Se ${side.name} (${side.product.country === "SE" ? "Sverige" : "Norge"})`}
       className="flex flex-col items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-      <ProductThumb product={side.product} size={56} alt={side.name} />
+      <ProductThumb product={side.product} size={56} alt={side.name} comparisonCaption />
       <span className="text-[10px] text-slate-600">{side.product.country === "SE" ? "SE" : "NO"}</span>
     </Link>)}
   </div>;
 }
 
-function CompactCard({ card, onListChange }) {
+function FeaturedSaving({ saving }) {
+  return <div data-testid="home-package-saving" className="mt-1 min-w-0">
+    <p data-testid="home-price-difference" className="break-words text-base font-bold leading-tight text-[#165D39]">
+      Spar ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr i Sverige
+    </p>
+    <p className="text-xs leading-tight text-slate-600">
+      På {saving.quantity.toLocaleString("nb-NO")} {saving.unit} · {saving.noPackages} norsk{saving.noPackages === 1 ? " pakke" : "e pakker"} mot 1 svensk pakke
+    </p>
+  </div>;
+}
+
+function CompactCard({ card, onListChange, featuredSaving }) {
   const { view, pair } = card;
   const saving = view.saving;
   const pct = Math.abs(saving?.pct);
@@ -192,21 +211,27 @@ function CompactCard({ card, onListChange }) {
       <div className="min-w-0 flex-1">
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
+        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <>
         <p data-testid="home-price-difference" className={`mt-1 break-words text-lg font-bold leading-tight ${saving?.kr > 0 ? "text-[#165D39]" : "text-slate-800"}`}>
           <span className="sr-only">{view.status.label}: </span>{headline}
           {!saving?.sameUnitPrice && saving?.unit && <span className="text-xs font-medium"> per {saving.unit}</span>}
         </p>
         {saving?.kr > 0 && !saving.sameUnitPrice && <p className="text-xs text-slate-600">Ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr lavere per {saving.unit}</p>}
+        </>}
       </div>
       <CardPhotos no={view.no} se={view.se} />
+      <div data-testid="home-quick-add-top" className="shrink-0 self-start">
+        <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
+      </div>
     </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
       <CompactSide country="Norge" view={view.no} />
       <CompactSide country="Sverige" view={view.se} />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
-    <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 border-t border-[#F1EEE6]">
-      <details className="min-w-0 open:col-span-2">
+    <div className="mt-1 border-t border-[#F1EEE6]">
+      <details className="min-w-0">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Detaljer <span aria-hidden="true" className="ml-1">›</span></summary>
         <p className="break-words text-xs font-semibold">{view.diffText}</p>
         <p className="text-xs text-slate-600">Sammenlignet {view.basis}. Referanse- og nettpriser kan avvike fra butikkpriser.</p>
@@ -217,7 +242,6 @@ function CompactCard({ card, onListChange }) {
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact />
         </div>
       </details>
-      <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
     </div>
   </article>;
 }
@@ -234,17 +258,15 @@ function SpecialSide({ country, view, observation }) {
   const source = (view.compactBasis || view.storeLine || view.sourceLabel || "").replace(/ · sjekket \d{2}\.\d{2}\.?$/, "");
   return <Link to={`/produkt/${view.product.id}`} className="block min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]" aria-label={`Se ${view.name}, ${country}`}>
     <p className="break-words text-xs text-slate-600">{country === "Norge" ? "🇳🇴" : "🇸🇪"} {view.packageLabel}</p>
-    <p className="break-words text-base font-bold leading-tight text-slate-900">{view.original || view.amountText}{view.amountSuffix}</p>
+    <CompactAmount view={view} />
     {!unitAmount && view.unitValue != null && <p className="break-words text-xs text-slate-600">{compactUnitNok(view.unitValue, view.unit, view.approximated)}</p>}
-    {view.original && <p className="break-words text-xs text-slate-600">{view.amountText}{view.amountSuffix}</p>}
     <p className="break-words text-xs text-slate-600">{source}</p>
     {priceType && <p className="break-words text-xs font-medium text-amber-800">{view.priceLabel}{view.validUntil ? " · " + untilLabel(view.validUntil) : ""}</p>}
     {terms.length > 0 && <p className="break-words text-xs font-semibold text-amber-800">{terms.join(" · ")}</p>}
-    {!view.hasRegular && <p className="text-xs text-amber-800">Ordinær pris mangler</p>}
   </Link>;
 }
 
-function SpecialCompactCard({ card, onListChange }) {
+function SpecialCompactCard({ card, onListChange, featuredSaving }) {
   const { view, pair } = card;
   const saving = view.saving;
   const positive = view.status.tone === "confirmed" && saving?.kr > 0 && saving.pct > 0;
@@ -254,39 +276,42 @@ function SpecialCompactCard({ card, onListChange }) {
       <div className="min-w-0 flex-1">
         <h3 className="break-words text-sm font-bold leading-tight text-slate-900">{card.title}</h3>
         <p className="break-words text-xs text-slate-600">{pair.label}{view.no.available && view.se.available && view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
+        {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
         {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}
-        <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
+        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
           {positive ? `Ca. ${saving.pct} % billigere i Sverige per ${saving.unit}` : view.diffText || view.status.label}
-        </p>
+        </p>}
         {view.status.note && <p className="break-words text-xs text-amber-800">{view.status.note}</p>}
       </div>
       <CardPhotos no={view.no} se={view.se}/>
+      {quick && <div data-testid="home-quick-add-top" className="shrink-0 self-start">
+        <AddToListButton productId={quick.id} productName={quick.name} onAdded={onListChange} compact iconOnly/>
+      </div>}
     </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
       <SpecialSide country="Norge" view={view.no} observation={card.noSide.primary?.obs}/>
       <SpecialSide country="Sverige" view={view.se} observation={card.seSide.primary?.obs}/>
     </div>
-    {view.pairText && <p className="mt-1 break-words text-xs text-slate-600">{view.pairText}</p>}
     {view.differences?.length > 0 && <p className="break-words text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
-    <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 border-t border-[#F1EEE6]">
-      <details className="min-w-0 open:col-span-2">
+    <div className="mt-1 flex flex-wrap items-start justify-between gap-2 border-t border-[#F1EEE6]">
+      <details className="min-w-0 flex-1 open:basis-full">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39]">{view.no.alternative || view.se.alternative ? "Detaljer · Andre tilbud og vilkår" : "Detaljer"}</summary>
         {view.diffText && <p className="break-words text-xs font-semibold">{view.diffText}</p>}
         {view.basis && <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>}
+        {view.pairText && <p className="break-words text-xs text-slate-600">{view.pairText}</p>}
         <div className="space-y-2">
           <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact/>
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact/>
         </div>
       </details>
-      {quick && <AddToListButton productId={quick.id} productName={quick.name} onAdded={onListChange} compact iconOnly/>}
       {!quick && view.se.product?.id && <Link to={`/produkt/${view.se.product.id}`} className="flex min-h-[44px] items-center text-xs font-semibold text-[#165D39]">Velg vare ›</Link>}
     </div>
   </article>;
 }
 
-export default function HomeComparisonCard({ card, onListChange, compact = false }) {
+export default function HomeComparisonCard({ card, onListChange, compact = false, featuredSaving }) {
   const { view, pair } = card;
-  if (compact) return simpleCompact(card) ? <CompactCard card={card} onListChange={onListChange} /> : <SpecialCompactCard card={card} onListChange={onListChange} />;
+  if (compact) return simpleCompact(card) ? <CompactCard card={card} onListChange={onListChange} featuredSaving={featuredSaving} /> : <SpecialCompactCard card={card} onListChange={onListChange} featuredSaving={featuredSaving} />;
   return (
     <article className="rounded-xl border border-[#E5E0D5] bg-white p-2 sm:p-3">
       {/* Kontekst øverst: relasjon, produktnavn og vareforskjeller */}

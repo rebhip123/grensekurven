@@ -16,15 +16,15 @@ const TONE_LABEL = {
 export default function PairDiffBox({ pair }) {
   const tone = TONE_BOX[pair.tone] ? pair.tone : "none";
   return (
-    <span className={`mt-2 block rounded-xl px-2.5 py-1.5 ${TONE_BOX[tone]}`}>
+    <span data-testid="search-price-difference" className={`mt-1 block rounded-lg px-2 py-1 ${TONE_BOX[tone]}`}>
       {tone === "confirmed" && pair.diffText && <span className="sr-only">Bekreftet prisforskjell</span>}
       <span
-        className={`block break-words text-base font-bold leading-snug ${TONE_LABEL[tone]}`}
+        className={`block break-words text-sm font-bold leading-tight ${TONE_LABEL[tone]}`}
       >
         {pair.diffText || "Ingen beregnet prisforskjell"}
       </span>
       {pair.note && (
-        <span className="mt-1 block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="mt-1 block break-words text-xs font-medium leading-tight text-amber-800">
           {pair.note}
         </span>
       )}

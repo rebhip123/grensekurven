@@ -4,7 +4,7 @@ import { guestEntities, GUEST_USER } from "@/lib/guestList";
 import { addCustomShoppingItem, normalizeCustomName } from "@/lib/customShoppingItem";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Plus, Scale, ShoppingBasket } from "lucide-react";
+import { Heart, Plus, Scale, ShoppingBasket, Trash2, WifiOff } from "lucide-react";
 import { createWriteQueue } from "@/lib/saveQueue";
 import { loadShoppingData } from "@/lib/homeListSummary";
 import { loadAll } from "@/lib/comparisonPagination";
@@ -58,6 +58,7 @@ function ShoppingListBody({ entities, guest }) {
   const [priceState, setPriceState] = useState("loading");
   const [guestNames, setGuestNames] = useState({});
   const [customName, setCustomName] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
   const [addingCustom, setAddingCustom] = useState(false);
   const customSubmit = useRef(false);
   const [lastRemoved, setLastRemoved] = useState(null);
@@ -323,6 +324,7 @@ function ShoppingListBody({ entities, guest }) {
       localVersions.current[item.id] = ++localSeq.current;
       setLoadedItems([...itemsRef.current.filter(row => row.id !== item.id), item]);
       setCustomName("");
+      setShowCustom(false);
     } catch {
       setMessage("Varen ble ikke lagret. Prøv igjen.");
     } finally {
@@ -383,12 +385,12 @@ function ShoppingListBody({ entities, guest }) {
     );
   }
 
-  if (listReadError) return <div className="p-4"><h1 className="text-2xl font-bold">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
+  if (listReadError) return <div className="p-4"><h1 className="text-xl font-bold tracking-tight text-slate-900">Handleliste</h1><p role="alert" className="mt-2 text-sm">Kunne ikke hente handlelisten. Sjekk nettforbindelsen.</p><button type="button" onClick={() => setListAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>;
 
   if (!list) {
     return (
       <div className="px-2 pt-2 sm:px-4">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
           Handleliste
         </h1>
         {message && (
@@ -434,23 +436,32 @@ function ShoppingListBody({ entities, guest }) {
   const demoSeTotal = demoRows.reduce((s, r) => s + r.seReferenceCost, 0);
   const demoPct =
     demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
+  const comparison = comparisonView({ saving: okTotals.saving, count: okTotals.count, total: rows.length });
+  const customEntryOpen = rows.length === 0 || showCustom;
 
   return (
-    <div className="px-4 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Handleliste
-        </h1>
+    <div className="px-2 pt-2 sm:px-4">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Handleliste</h1>
+          {guest && <p className="text-xs text-slate-600">Gjesteliste · lagres lokalt</p>}
+        </div>
         <Link
           to="/sok"
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#165D39] px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#165D39] px-3 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2"
         >
           <Plus size={16} /> Legg til varer
         </Link>
       </div>
 
-      <Link to="/favoritter" className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">♡ Mine favoritter</Link>
-      {guest && <><p className="mt-2 text-xs text-slate-600">Lagres i denne nettleseren. Ingen konto nødvendig. Listen er separat fra en eventuell kontoliste.</p><a href="/offline/index.html" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#165D39] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[#165D39]">Klargjør handleliste uten nett</a></>}
+      <div data-testid="shopping-secondary-actions" className="mt-1 flex flex-wrap items-center gap-x-2">
+        <Link to="/favoritter" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <Heart size={16} aria-hidden="true" />Mine favoritter
+        </Link>
+        {rows.length > 0 && <button type="button" aria-expanded={customEntryOpen} aria-controls="shopping-custom-entry" onClick={() => setShowCustom(value => !value)}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"><Plus size={16} aria-hidden="true" />Egen vare</button>}
+        {guest && <a href="/offline/index.html" aria-label="Klargjør handleliste uten nett" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"><WifiOff size={16} aria-hidden="true" />Uten nett</a>}
+      </div>
       {message && (
         <p
           role="alert"
@@ -469,32 +480,25 @@ function ShoppingListBody({ entities, guest }) {
       {itemsReadError && <div role="alert" className="mt-2 rounded-xl border bg-white p-3 text-sm">Kunne ikke hente varene. Listen er ikke bekreftet tom. <button type="button" onClick={() => setReadAttempt(n => n+1)} className="min-h-[44px] font-semibold text-[#165D39] underline">Prøv igjen</button></div>}
       {!itemsReady && !itemsReadError && <p role="status" className="mt-2 text-sm text-slate-600">Laster varer …</p>}
 
-      <form onSubmit={addCustom} className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
-          Egen vare
-          <input type="text" value={customName} maxLength={80}
-            onChange={event => setCustomName(event.target.value)} placeholder="F.eks. egg eller brød"
-            disabled={!itemsReady || addingCustom}
-            className="mt-1 block min-h-[44px] w-full rounded-xl border border-[#D5DFC4] px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]" />
-        </label>
-        <button type="submit" disabled={!itemsReady || addingCustom || !normalizeCustomName(customName)}
-          className="min-h-[44px] rounded-xl bg-[#165D39] px-4 text-sm font-bold text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          {addingCustom ? "Lagrer …" : "Legg til"}
-        </button>
-      </form>
-
       {!checklistOnly && rows.length > 0 && (
-        <section className="mt-2 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
-          <p className="text-xs font-semibold text-[#17482E]">{rows.length} {rows.length === 1 ? "vare" : "varer"} i handlelisten</p>
-          {estimate.estimate != null ? <p className="break-words text-lg font-bold text-[#17482E]">
-            {compactNokText("ca. " + formatKr(estimate.estimate))} i Sverige
-          </p> : <p className="text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
-          <p className="text-xs text-[#45614C]">Hele pakker · {estimate.coverage} av {estimate.total} varer med pris · uten pant, medlemspriser og reise</p>
-          <p className="mt-1 break-words text-xs font-semibold text-slate-700">{comparisonView({ saving: okTotals.saving, count: okTotals.count, total: rows.length }).headline} for valgt mengde · {okTotals.count}/{rows.length} sammenlignet</p>
-          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende – ikke inkludert i bekreftet besparelse</p>}
+        <section data-testid="shopping-summary" className="mt-1 rounded-xl border border-[#D5DFC4] bg-[#EAF0DC] px-3 py-2">
+          <div className="grid min-w-0 grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#45614C]">Svensk prisoverslag</p>
+              {estimate.estimate != null ? <p className="mt-0.5 break-words text-lg font-bold leading-tight tabular-nums text-[#17482E]">{compactNokText("ca. " + formatKr(estimate.estimate)).replace(/ kr$/, " NOK")}</p> : <p className="mt-0.5 break-words text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
+              <p className="text-xs leading-tight text-[#45614C]">{estimate.coverage}/{estimate.total} med pris · hele pakker</p>
+            </div>
+            <div className="min-w-0 border-l border-[#D5DFC4] pl-3">
+              <p className="text-xs font-semibold text-[#45614C]">Prisforskjell</p>
+              <p className="mt-0.5 break-words text-base font-bold leading-tight text-[#17482E]">{comparison.hasBasis ? comparison.headline : "Ikke beregnet"}</p>
+              <p className="text-xs leading-tight text-[#45614C]">{okTotals.count}/{rows.length} sammenlignet · valgt mengde</p>
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs leading-snug text-[#45614C]">Uten pant, medlemspriser og reise.</p>
+          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende · ikke med i besparelsen</p>}
           {demoRows.length > 0 && <p className="text-xs text-amber-800">{demoRows.length} eksempelvarer – ikke ekte besparelse</p>}
-          <details className="mt-1">
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se prisoppsummering og vilkår</summary>
+          <details className="mt-0.5">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisoppsummering og vilkår <span aria-hidden="true" className="ml-1">›</span></summary>
       {/* Sammenligningen for valgt mengde står først; pakkeoverslaget er et
           utlegg for hele pakker og kommer etter. */}
       {rows.length > 0 && (
@@ -551,26 +555,40 @@ function ShoppingListBody({ entities, guest }) {
         </section>
       )}
 
+      <form onSubmit={addCustom} id="shopping-custom-entry" data-testid="shopping-custom-entry" className={customEntryOpen ? "mt-2 flex min-w-0 items-center gap-2" : "hidden"}>
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Egen vare</span>
+          <input type="text" value={customName} maxLength={80}
+            onChange={event => setCustomName(event.target.value)} placeholder="Legg til egen vare"
+            disabled={!itemsReady || addingCustom}
+            className="block min-h-[44px] w-full rounded-xl border border-[#D5DFC4] bg-white px-3 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]" />
+        </label>
+        <button type="submit" disabled={!itemsReady || addingCustom || !normalizeCustomName(customName)}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[#165D39] bg-white px-3 text-sm font-bold text-[#165D39] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+          <Plus size={16} aria-hidden="true" />{addingCustom ? "Lagrer …" : "Legg til"}
+        </button>
+      </form>
+
       {rows.length > 0 && (
-        <section className="mt-3 space-y-1.5" aria-label="Handlefremdrift">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-700" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
-            <span className="text-xs font-semibold text-slate-600">{rows.length - checkedCount} igjen</span>
+        <section data-testid="shopping-list-toolbar" className="mt-2 space-y-1 rounded-xl border border-[#E5E0D5] bg-white px-2 pb-1" aria-label="Handlefremdrift">
+          <div className="flex min-h-[44px] items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="text-sm font-bold text-slate-800" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
+              <span className="text-xs font-semibold text-slate-600">{rows.length - checkedCount} igjen</span>
+            </div>
+            {checkedCount > 0 && <button type="button" onClick={resetChecked} aria-label="Nullstill avkryssing"
+              className="min-h-[44px] shrink-0 rounded-lg px-2 text-xs font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Nullstill</button>}
           </div>
           <progress aria-label="Varer handlet" max={rows.length} value={checkedCount}
-            className="block h-2 w-full overflow-hidden rounded-full accent-[#165D39]" />
-          <div className="flex flex-wrap gap-1.5">
+            className="block h-1.5 w-full overflow-hidden rounded-full accent-[#165D39]" />
+          <div className="grid grid-cols-2 gap-1.5">
             <button type="button" aria-pressed={hideChecked} onClick={() => setHideChecked(v => !v)}
-              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              className={`min-h-[44px] rounded-lg border px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${hideChecked ? "border-[#165D39] bg-[#EAF0DC] text-[#165D39]" : "border-[#E5E0D5] bg-white text-slate-700"}`}>
               {hideChecked ? "Vis alle varer" : "Skjul handlet"}
             </button>
             {!checklistOnly && <button type="button" aria-pressed={groupByStore} onClick={() => setGroupByStore(v => !v)}
-              className="min-h-[44px] rounded-full border border-[#D5DFC4] px-3 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              className={`min-h-[44px] rounded-lg border px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${groupByStore ? "border-[#165D39] bg-[#EAF0DC] text-[#165D39]" : "border-[#E5E0D5] bg-white text-slate-700"}`}>
               {groupByStore ? "Vis vanlig liste" : "Vis etter butikk"}
-            </button>}
-            {checkedCount > 0 && <button type="button" onClick={resetChecked}
-              className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-              Nullstill avkryssing
             </button>}
           </div>
           {checkedCount === rows.length && <p className="text-sm font-semibold text-[#165D39]">Alle varer handlet!</p>}
@@ -578,7 +596,7 @@ function ShoppingListBody({ entities, guest }) {
         </section>
       )}
       {!checklistOnly && groupByStore && rows.length > 0 && <p className="mb-2 text-xs text-slate-600">Gruppert etter prisgrunnlag, ikke lagerstatus. Nettpriser er ikke lokale butikkpriser.</p>}
-      <div className="mt-2 space-y-1.5">
+      <div data-testid="shopping-items" className="mt-2 space-y-1.5">
         {(!checklistOnly && groupByStore ? shoppingStoreGroups(visibleRows) : [{key:"all", rows:visibleRows}]).map(group => (
           <section key={group.key} className="space-y-1.5">
             {!checklistOnly && groupByStore && <h2 className="pt-2 text-sm font-bold text-slate-800">{group.label} · {group.rows.length}</h2>}
@@ -588,7 +606,7 @@ function ShoppingListBody({ entities, guest }) {
             const checked = r.item.checked === true;
             const saving = Boolean(savingIds[r.item.id]);
             return (
-              <article key={r.item.id} className={`rounded-xl border border-[#E5E0D5] p-2 ${checked ? "bg-[#F1F4EE]" : "bg-white"}`}>
+              <article key={r.item.id} data-testid="shopping-custom-row" className={`rounded-xl border p-2 ${checked ? "border-[#D5DFC4] bg-[#F1F4EE]" : "border-[#E5E0D5] bg-white"}`}>
                 <div className="flex items-center gap-2">
                   <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                     <input type="checkbox" aria-label={`Handlet ${name}`} checked={checked} disabled={removing}
@@ -601,7 +619,7 @@ function ShoppingListBody({ entities, guest }) {
                     {!r.custom && r.item.desired_quantity != null && <p className="text-xs text-slate-600">Ønsket: {r.item.desired_quantity} {r.item.desired_unit}</p>}
                   </div>
                   <button type="button" onClick={() => removeItem(r.item)} disabled={saving || removing}
-                    aria-label={`Fjern ${name}`} className="min-h-[44px] rounded-full px-2 text-sm text-slate-600 disabled:opacity-50">Fjern</button>
+                    aria-label={`Fjern ${name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 focus-visible:ring-2 focus-visible:ring-[#165D39] disabled:opacity-50"><Trash2 size={18} aria-hidden="true" /></button>
                 </div>
                 {(!r.offline || r.custom || r.item.desired_quantity == null) && <div className="flex items-center gap-2 pl-12">
                   <button type="button" aria-label={`Færre av ${name}`} disabled={removing || r.item.quantity <= 1} onClick={() => updateQty(r.item,-1)} className="min-h-[44px] min-w-[44px] rounded-full border border-[#D5DFC4] text-lg disabled:opacity-50">−</button>
@@ -681,6 +699,7 @@ function ShoppingListBody({ entities, guest }) {
           </div>
         )}
       </div>
+      {guest && <p className="mt-3 px-1 text-xs leading-snug text-slate-600">Lagres i denne nettleseren. Ingen konto nødvendig. Listen er separat fra en eventuell kontoliste.</p>}
     </div>
   );
 }

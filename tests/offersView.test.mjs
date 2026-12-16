@@ -9,6 +9,8 @@ import {
   offerStoreOptions,
   readStoreParam,
   selectOffers,
+  AREA_OFFER_PAGE_SIZE,
+  selectAreaOffers,
 } from "../src/lib/offersView.js";
 
 // Fast klokke i alle datotestene: 1. november 2026, kl. 12 i Stockholm.
@@ -501,7 +503,38 @@ import { compactOfferConditions } from "../src/lib/offersView.js";
 test("compact cards shorten simple limits but preserve other terms",()=>{
  const original=["Maks 6 pakker per husholdning","Maks 6 pakker per husholdning.","Krever butikkens app/medlemskap","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK","Maks 3 pakker per husholdning; gjelder kun utvalgte varianter."];
  const before=[...original];
- assert.deepEqual(compactOfferConditions(original),["Begrenset antall","App-/medlemstilbud","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK",original[5]]);
+ assert.deepEqual(compactOfferConditions(original),["Maks 6 pk. per husstand","App-/medlemstilbud","Pant kommer i tillegg","Kjøp 2 pakker for 35,00 SEK",original[5]]);
  assert.deepEqual(original,before);
  assert.deepEqual(compactOfferConditions([]),[]);
+});
+
+
+test("dedicated offers preserve area, active store filter, full counts and pagination",()=>{
+ const main=Array.from({length:7},()=>obs({store_id:"a",store_name:"MaxiMat Nordby"}));
+ const second=[obs({store_id:"b",store_name:"Nordby Supermarket"}),obs({store_id:"b",store_name:"Nordby Supermarket"})];
+ const other=obs({store_id:"c",store_name:"MaxiMat Svinesund"});
+ const expired=obs({store_id:"old",store_name:"Nordby gammel",valid_until:"2026-10-01"});
+ const online=obs({store_id:"online",store_name:"Nordby nettbutikk",channel:"online"});
+ const unknown=obs({store_id:"unknown",store_name:"Ukjent sted"});
+ const observations=[...main,...second,other,expired,online,unknown];
+ const data={observations,rate:RATE,now:NOW,areaId:"nordby"};
+ const nordby=selectAreaOffers(data);
+ assert.equal(nordby.total,9);
+ assert.deepEqual(nordby.stores.map(s=>s.id),["a","b"]);
+ assert.equal(nordby.items.length,AREA_OFFER_PAGE_SIZE);
+ assert.equal(nordby.hasMore,true);
+ assert.equal(selectAreaOffers({...data,expanded:true}).items.length,9);
+ const one=selectAreaOffers({...data,storeId:"b"});
+ assert.equal(one.total,2);
+ assert.equal(one.selectedStoreId,"b");
+ assert.ok(one.items.every(row=>row.obs.store_id==="b"));
+ assert.equal(selectAreaOffers({...data,storeId:"c"}).selectedStoreId,null);
+ const all=selectAreaOffers({...data,areaId:"all"});
+ assert.equal(all.total,11);
+ assert.equal(all.items.length,AREA_OFFER_PAGE_SIZE);
+ assert.ok(all.items.some(row=>row.obs.store_id==="b"));
+ assert.ok(all.items.some(row=>row.obs.store_id==="c"));
+ assert.ok(all.items.some(row=>row.obs.store_id==="unknown"));
+ assert.ok(!all.stores.some(s=>s.id==="old"||s.id==="online"));
+ assert.equal(selectAreaOffers({...data,areaId:"all",expanded:true}).items.length,11);
 });

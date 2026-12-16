@@ -36,6 +36,7 @@ function sideView(view, options) {
     unitText: view.unitText,
     outlayText,
     outlayNote: outlayText ? outlayNote(packages, amount) : null,
+    outlayPackages: outlayText && Number.isInteger(packages) && packages > 0 ? packages : null,
     original: view.original,
     referenceText,
     referenceNote: referenceText ? `for ${selectedText}` : null,
@@ -116,9 +117,20 @@ function diffView(row) {
     };
   const tone =
     cmp.status === "demo" ? "demo" : cmp.status === "guided" ? "guided" : "confirmed";
+  // Den kompakte listen viser bare retning, prosent og sammenligningsenhet.
+  // Eksakt kr-forskjell og valgt mengde er fortsatt i prisdetaljene.
+  const pct = Math.abs(cmp.savingPct);
+  const comparablePct = tone === "confirmed" && !cmp.sameUnitPrice && Number.isFinite(pct) && pct > 0 && cmp.unit;
+  const compactText = comparablePct && cmp.savingKr > 0
+    ? `Ca. ${pct} % lavere per ${cmp.unit} i Sverige`
+    : comparablePct && cmp.savingKr < 0
+      ? `Sverige ca. ${pct} % dyrere per ${cmp.unit}`
+      : row.unitDiff || "Prisforskjellen kan ikke beregnes";
   return {
     tone,
     text: row.unitDiff || "Prisforskjellen kan ikke beregnes",
+    compactText,
+    cheaperInSweden: cmp.savingKr > 0,
     note: amountNote(row),
   };
 }
@@ -211,3 +223,17 @@ export function shoppingCoverage(rows) {
     ).length,
   };
 }
+// Keep terms affecting the amount payable visible in a short form. Unknown
+// conditions are explicitly flagged; the original wording is in the details.
+export function compactShoppingTerms(side) {
+  const terms = (side.conditions || []).map(term => {
+    const max = term.match(/^Maks (\d+) pakker/);
+    if (max) return `Maks ${max[1]} pk.`;
+    if (/^Krever butikkens app\/medlemskap/.test(term)) return "Krever medlemskap/app";
+    if (/^Kjøp \d+ pakker/.test(term)) return term;
+    if (/^Pant kommer i tillegg$/i.test(term)) return "Pant i tillegg";
+    return "Se vilkår";
+  });
+  return [...new Set([side.priceTypeLine, ...terms].filter(Boolean))].join(" · ");
+}
+

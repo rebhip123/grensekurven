@@ -16,6 +16,7 @@ const SIZES = {
   36: { box: "h-9 w-9", icon: 16, badge: "h-3 w-3 text-[7px]" },
   40: { box: "h-10 w-10", icon: 18, badge: "h-3 w-3 text-[7px]" },
   44: { box: "h-11 w-11", icon: 20, badge: "h-3.5 w-3.5 text-[8px]" },
+  48: { box: "h-12 w-12", icon: 22, badge: "h-3.5 w-3.5 text-[8px]" },
   56: { box: "h-14 w-14", icon: 24, badge: "h-3.5 w-3.5 text-[8px]" },
   64: { box: "h-16 w-16", icon: 26, badge: "h-3.5 w-3.5 text-[8px]" },
   72: { box: "h-[72px] w-[72px]", icon: 30, badge: "h-3.5 w-3.5 text-[8px]" },
@@ -30,6 +31,8 @@ export default function ProductThumb({
   size = 64,
   alt,
   className = "",
+  referenceCaption = false,
+  comparisonCaption = false,
 }) {
   const [failedSource, setFailedSource] = useState(null);
   const [failedIllustration, setFailedIllustration] = useState(null);
@@ -46,7 +49,8 @@ export default function ProductThumb({
   const generic =
     choice.kind === "illustration" ? illustrationImage(choice.type) : null;
   const showGeneric = Boolean(generic) && generic !== failedIllustration;
-  return (
+  const showComparisonCaption = comparisonCaption && (showingReference || choice.kind === "illustration");
+  const image = (
     <span
       title={referenceLabel || undefined}
       className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden ${radius} bg-[#F9F7F2] ${className}`}
@@ -85,12 +89,12 @@ export default function ProductThumb({
           className="text-[#165D39]"
         />
       )}
-      {showingReference && (
+      {showingReference && !referenceCaption && !showComparisonCaption && (
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-white/95 px-0.5 text-center text-[9px] font-bold leading-tight text-slate-700" aria-hidden="true">
           {size >= 56 ? "Ref.bilde" : "Ref."}
         </span>
       )}
-      {choice.kind === "illustration" && (
+      {choice.kind === "illustration" && !showComparisonCaption && (
         <span
           role="img"
           aria-label="Illustrasjonsbilde"
@@ -102,4 +106,18 @@ export default function ProductThumb({
       )}
     </span>
   );
+  if (showComparisonCaption) return (
+    <span className="flex min-w-0 flex-col items-center gap-0.5" style={{ width: size }}>
+      {image}
+      <span data-testid="comparison-image-caption" title={showingReference ? referenceLabel : MARKER_TITLE} className={`w-full text-center text-[10px] leading-tight text-slate-600 ${size <= 48 ? "whitespace-nowrap" : "break-words"}`}>
+        {showingReference ? (size <= 48 ? "Ref.bilde" : <>Referanse&shy;bilde</>) : (size <= 48 ? "Ill.bilde" : "Illustrasjon")}
+      </span>
+    </span>
+  );
+  return referenceCaption && showingReference ? (
+    <span className="flex min-w-0 flex-col items-center gap-0.5">
+      {image}
+      <span data-testid="offer-reference-caption" className="w-full break-words text-center text-[9px] leading-tight text-slate-600">Referanse&shy;bilde</span>
+    </span>
+  ) : image;
 }
