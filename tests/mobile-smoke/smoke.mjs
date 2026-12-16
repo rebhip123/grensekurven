@@ -45,6 +45,26 @@ try{
    assert.ok(await comparisonList.evaluate(el=>el.scrollWidth<=el.clientWidth+1), "featured cards do not require horizontal scrolling");
    const featuredRects=await comparisonList.locator("article").evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
    assert.ok(Math.abs(featuredRects[0].x-featuredRects[1].x)<2 && Math.abs(featuredRects[0].w-featuredRects[1].w)<2 && featuredRects[1].y>=featuredRects[0].y+featuredRects[0].h, "featured cards are stacked at equal full width");
+   // Compare first-view density against the same fixture and phone height.
+   const initialNavTop=await mainNav.evaluate(el=>el.getBoundingClientRect().top);
+   assert.ok(featuredRects.every(r=>r.h<=270),width+"px featured cards are shorter than the baseline: "+JSON.stringify(featuredRects));
+   assert.ok(featuredRects.every(r=>r.y>=0&&r.y+r.h<=initialNavTop+1),width+"px both featured comparisons fit on the first screen");
+   console.log(width+"px first-view featured heights:",featuredRects.map(r=>Math.round(r.h)), "both above navigation");
+   const featuredCard=comparisonList.getByTestId("home-compact-card").first();
+   assert.match(await featuredCard.getByTestId("home-package-basis").innerText(),/1 pakke i hvert land/);
+   assert.match(await featuredCard.getByTestId("home-comparison-context").innerText(),/Omtrentlig sammenligning/);
+   const featuredDifference=await featuredCard.getByTestId("home-price-difference").boundingBox();
+   const featuredPrices=await featuredCard.getByTestId("home-price-amount").first().boundingBox();
+   assert.ok(featuredDifference&&featuredPrices&&featuredDifference.y+featuredDifference.height<=featuredPrices.y,"saving is above both prices");
+   const detailToggle=featuredCard.locator("details > summary").first();
+   const detailBounds=await detailToggle.boundingBox();
+   assert.ok(detailBounds&&detailBounds.height>=44&&detailBounds.width>=44,"details has full tap target");
+   await detailToggle.click();
+   assert.equal(await featuredCard.locator("details").first().evaluate(el=>el.open),true);
+   assert.match(await featuredCard.locator("details").first().innerText(),/Sjekket/);
+   await detailToggle.click();
+   assert.equal(await featuredCard.locator("details").first().evaluate(el=>el.open),false);
+   await page.evaluate(()=>window.scrollTo(0,0));
    const extra=page.getByTestId("home-more-picks");
    const summary=extra.getByText("Flere gode kjøp",{exact:true});
    assert.equal(await extra.evaluate(el=>el.open),false);
@@ -72,6 +92,8 @@ try{
    assert.deepEqual(destinations,["/tilbud","/handleliste"]);
    const tileRects=await links.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,scroll:node.scrollWidth,client:node.clientWidth}}));
    assert.ok(tileRects.every(r=>r.w>=44&&r.h>=44&&r.scroll<=r.client+1));
+   assert.ok(tileRects.every(r=>r.h<=86),"empty home shortcuts are compact");
+
    assert.ok(Math.abs(tileRects[0].y-tileRects[1].y)<2 && tileRects[1].x>tileRects[0].x);
    assert.equal(await mainNav.getByRole("link",{name:"Tilbud",exact:true}).getAttribute("href"),"/tilbud");
    const fuelTab=mainNav.getByRole("link",{name:"Drivstoff",exact:true});

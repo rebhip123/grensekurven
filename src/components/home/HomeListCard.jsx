@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ShoppingBasket } from "lucide-react";
+import { ShoppingBasket } from "lucide-react";
 import { comparisonView } from "@/lib/listSummaryView";
 
 const FOCUS =
@@ -17,12 +17,11 @@ export default function HomeListCard({ summary }) {
     <Link
       to="/handleliste"
       data-testid={items ? "home-list-summary" : undefined}
-      className={`flex min-h-[100px] min-w-0 flex-col items-start gap-1 rounded-2xl border border-[#D5DFC4] bg-[#EBF1E6] p-3 text-[#165D39] transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
+      className={`flex min-h-[64px] min-w-0 flex-col items-start justify-center gap-1 rounded-xl border border-[#D5DFC4] bg-[#EBF1E6] p-2 text-[#165D39] transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
     >
-      <span className="flex w-full items-center justify-between gap-1" aria-hidden="true">
-        <ShoppingBasket size={22} strokeWidth={1.8} /><ArrowRight size={16} />
+      <span className="flex min-w-0 items-center gap-1.5 text-base font-bold leading-tight">
+        <ShoppingBasket size={19} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />Handleliste
       </span>
-      <span className="text-base font-bold leading-tight">Handleliste</span>
       {items ? (
         <>
           <span className="text-xs font-medium leading-tight text-slate-700">{items} {items === 1 ? "vare" : "varer"} i listen</span>
@@ -30,7 +29,7 @@ export default function HomeListCard({ summary }) {
           <span className="text-xs leading-tight text-slate-700">{view.coverage}</span>
         </>
       ) : (
-        <span className="text-xs leading-tight text-slate-700">{summary?.count === null ? "Åpne handleliste" : "Lag din første handleliste"}</span>
+        <span className="text-xs leading-tight text-slate-700">{summary?.count === null ? "Åpne handleliste" : "0 varer"}</span>
       )}
     </Link>
   );

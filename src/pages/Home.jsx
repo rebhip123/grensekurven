@@ -145,7 +145,7 @@ function HomeBody({userId, guest, sessionReady}) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Søk etter vare eller merke"
+            placeholder="Søk vare eller merke"
             aria-label="Søk etter vare eller merke"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
@@ -162,10 +162,9 @@ function HomeBody({userId, guest, sessionReady}) {
       {/* Tilbud og handleliste er de to viktigste inngangene. */}
       <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-2 gap-2">
         <Link to="/tilbud" aria-label="Tilbud og kundeaviser"
-          className="flex min-h-[100px] min-w-0 flex-col items-start justify-start gap-1 rounded-2xl bg-[#165D39] p-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
-          <span className="flex w-full items-center justify-between gap-1"><Tag size={22} aria-hidden="true"/><ArrowRight size={16} aria-hidden="true"/></span>
-          <span className="text-base font-bold leading-tight">Tilbud</span>
-          <span className="text-xs leading-tight text-white/90">Butikker og kundeaviser</span>
+          className="flex min-h-[64px] min-w-0 flex-col items-start justify-center gap-1 rounded-xl bg-[#165D39] p-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+          <span className="flex min-w-0 items-center gap-1.5 text-base font-bold leading-tight"><Tag size={19} className="shrink-0" aria-hidden="true"/>Tilbud</span>
+          <span className="text-xs leading-tight text-white/90">Kundeaviser og butikker</span>
         </Link>
         <HomeListCard summary={listSummary ?? { count: null }} />
       </nav>

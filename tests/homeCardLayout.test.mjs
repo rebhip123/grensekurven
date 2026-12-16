@@ -241,6 +241,15 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.match(visible, /data-testid="home-price-amount"[^>]*>64,90 kr<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
     assert.match(visible, /data-testid="home-price-amount"[^>]*>40,00 SEK<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
     assert.match(visible, /data-testid="home-quick-add-top"/);
+    assert.match(visible, /data-testid="home-comparison-context"/);
+    assert.match(visible, /Omtrentlig sammenligning|Identisk vare/);
+    assert.ok(visible.indexOf('data-testid="home-price-difference"') < visible.indexOf('data-testid="home-price-amount"'));
+    const featured = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+      React.createElement(HomeComparisonCard, { card: same, compact: true, featuredSaving: { kr: 23, quantity: 0.4, unit: "kg", noPackages: 1 } })));
+    assert.match(featured, /Spar ca\. 23 kr i Sverige/);
+    assert.match(featured, /1 pakke i hvert land/);
+    assert.match(featured, /data-testid="home-package-basis"/);
+
     assert.ok(html.indexOf('data-testid="home-quick-add-top"') < html.indexOf('data-testid="home-price-amount"'));
     assert.doesNotMatch(html.slice(html.indexOf("<details")), /Legg til 1 pakke/);
 
@@ -335,7 +344,9 @@ test("kompakte varebilder merkes bare når de er referanser eller illustrasjoner
     const html = renderToStaticMarkup(React.createElement(MemoryRouter, null,
       React.createElement(HomeComparisonCard, { card: { ...card, view }, compact: true })));
     assert.equal((html.match(/data-testid="comparison-image-caption"/g) || []).length, 1);
-    assert.match(html, /Referanse(?:&shy;|\u00ad)bilde/);
+    assert.match(html, /data-testid="comparison-image-caption"[^>]*>Ref\.bilde<\/span>/);
+    assert.match(html, /Referansebilde:/);
+    assert.match(html, /h-12 w-12/);
     const illustration = Object.freeze({id:"6b1301d8e096435911146519",name:"Kyllingfilet skivet naturell",brand:"Ytterøy",country:"NO",category:"Dagligvare",quantity:500,unit:"g",package_label:"500 g",pack_count:1,barcode:"",variant_description:"",image_url:""});
     const thumb = (p, size = 56) => renderToStaticMarkup(React.createElement(ProductThumb, { product:p, size, comparisonCaption:true }));
     const illustrationMarkup = thumb(illustration);
