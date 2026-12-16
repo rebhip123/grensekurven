@@ -13,13 +13,13 @@ const TONE_LABEL = {
   none: "text-slate-600",
 };
 
-export default function PairDiffBox({ pair }) {
+export default function PairDiffBox({ pair, compact = false }) {
   const tone = TONE_BOX[pair.tone] ? pair.tone : "none";
   return (
-    <span data-testid="search-price-difference" className={`mt-1 block rounded-lg px-2 py-1 ${TONE_BOX[tone]}`}>
+    <span data-testid="search-price-difference" className={`mt-1 block rounded-lg px-2 ${compact ? "py-0.5" : "py-1"} ${TONE_BOX[tone]}`}>
       {tone === "confirmed" && pair.diffText && <span className="sr-only">Bekreftet prisforskjell</span>}
       <span
-        className={`block break-words text-sm font-bold leading-tight ${TONE_LABEL[tone]}`}
+        className={`block break-words ${compact ? "text-xs" : "text-sm"} font-bold leading-tight ${TONE_LABEL[tone]}`}
       >
         {pair.diffText || "Ingen beregnet prisforskjell"}
       </span>

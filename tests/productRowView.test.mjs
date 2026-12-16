@@ -152,6 +152,14 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
     assert.match(swedenHtml, /Coop – kjedereferanse/);
     // Faktisk pakkepris og svensk originalpris er beholdt.
     assert.match(swedenHtml, /60,00 SEK/);
+    assert.ok(swedenHtml.indexOf("60,00 SEK") < swedenHtml.indexOf("ca. 56 kr/kg"), "SEK før omregnet enhetspris");
+
+    const packagePair = pairRow({ noPrice: 75, sePrice: 60, noOver: { price_basis: "package" }, seOver: { price_basis: "package" } });
+    const packageMarkup = renderToStaticMarkup(React.createElement(ProductRow, { vm: packagePair, onClick: () => {} }));
+    assert.match(packageMarkup, /data-compact-pair="true"/);
+    assert.match(packageMarkup, /grid-cols-1/);
+    assert.equal((packageMarkup.match(/>Test · Tilsvarende vare/g) || []).length, 1, "Felles merke vises én gang");
+    assert.ok(packageMarkup.indexOf("60,00 SEK") < packageMarkup.indexOf("ca. 75 kr"), "Sverige foran Norge");
 
     // 2. Norge billigst: teksten snur, prosenten har norsk grunnlag.
     const norway = render(pairRow({ noPrice: 50, sePrice: 90 }));

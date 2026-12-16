@@ -338,7 +338,10 @@ try{
     const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
     return nodes.filter(node=>{const r=node.getBoundingClientRect();return r.top>=-1&&r.bottom<=menu.top+1}).length;
    });
-   assert.ok(visibleCatalogRows>=2,"At least two complete comparison cards fit when browsing: "+visibleCatalogRows);
+   assert.ok(visibleCatalogRows>=(width>=375?3:2),"Compact comparison cards fit when browsing: "+visibleCatalogRows);
+   const widePrices=await catalogRows.first().getByTestId("search-pair-prices").boundingBox();
+   const wideCard=await catalogRows.first().boundingBox();
+   assert.ok(widePrices && wideCard && widePrices.width>=wideCard.width-20,"Price columns use the full card width");
    console.log(width+"px catalog density: "+visibleCatalogRows+" complete cards");
    await within("catalog-density");
    await page.evaluate(()=>sessionStorage.setItem("grensekurven-ci-reviewed-search","1"));

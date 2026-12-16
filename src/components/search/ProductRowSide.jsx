@@ -1,10 +1,11 @@
 import ProductThumb from "@/components/ProductThumb";
 import { compactNokText, compactUnitNok } from "@/lib/compactPriceDisplay";
 
-// Én side av et godkjent varepar. Enhetsprisen i NOK er hovedtallet; pakkepris,
-// svensk originalpris i SEK og kildelinjen står under.
+// Known original prices in SEK take precedence; converted unit prices and
+// exact conditional price terms remain visible.
 export default function ProductRowSide({ country, view, showPhoto = true }) {
   const exactAmount = Boolean(view.priceTypeLine || view.conditions?.length);
+  const showOriginalFirst = Boolean(view.original && view.unitValue != null && !exactAmount);
   return (
     <span className="block min-w-0">
       <span className="block text-xs font-bold text-[#165D39]">
@@ -26,8 +27,13 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
           </span>
         </span>
       </span>
+      {showOriginalFirst && (
+        <span className="mt-1 block break-words text-base font-bold leading-tight text-slate-900">
+          {view.original}<span className="text-xs font-medium text-slate-600">{view.amountSuffix}</span>
+        </span>
+      )}
       {view.unitValue != null && (
-        <span className="mt-1 block break-words text-base font-bold leading-snug text-slate-900">
+        <span className={`${showOriginalFirst ? "text-xs font-semibold text-slate-700" : "mt-1 text-base font-bold text-slate-900"} block break-words leading-tight`}>
           {compactUnitNok(view.unitValue, view.unit, view.approximated)}
         </span>
       )}
@@ -39,7 +45,7 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
           </span>
         </span>
       )}
-      {view.original && (
+      {view.original && !showOriginalFirst && (
         <span className="block break-words text-xs leading-snug text-slate-500">
           {view.original}
         </span>

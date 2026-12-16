@@ -133,6 +133,7 @@ test("det faktiske kortet viser prisforskjellen før prisene fra Norge og Sverig
     assert.ok(noAt > 0 && seAt > 0, "begge prisfelt må tegnes");
     assert.ok(diffAt < noAt, "prisforskjellen skal stå før Norge");
     assert.ok(diffAt < seAt, "prisforskjellen skal stå før Sverige");
+    assert.ok(seAt < noAt, "Sverige skal stå til venstre");
     assert.ok(
       html.indexOf("Tilsvarende vare") < diffAt,
       "relasjonen skal stå øverst som kontekst",
@@ -235,6 +236,7 @@ test("forsiden kan vise et kortere vanlig varepar, uten å skjule pris eller pak
     assert.equal((visible.match(/kr\/kg/g) || []).length, 2, "begge enhetsprisene er synlige uten å åpne detaljer");
     assert.match(visible, /64,90 kr/);
     assert.match(visible, /40,00 SEK/);
+    assert.ok(visible.indexOf("40,00 SEK") < visible.indexOf("64,90 kr"), "Svensk originalpris først");
     assert.equal((visible.match(/data-testid="home-price-amount"/g) || []).length, 2);
     assert.match(visible, /data-testid="home-price-amount"[^>]*>64,90 kr<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);
     assert.match(visible, /data-testid="home-price-amount"[^>]*>40,00 SEK<\/span><span data-testid="home-price-basis"[^>]*>per pakke<\/span>/);

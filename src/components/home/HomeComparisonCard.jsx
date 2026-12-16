@@ -158,8 +158,8 @@ function simpleCompact(card) {
 function CompactAmount({ view }) {
   return <span className="block min-w-0">
     <span data-testid="home-price-amount" className="block text-base font-bold leading-tight tabular-nums text-slate-900 sm:text-lg">{view.original || view.amountText}</span>
-    <span data-testid="home-price-basis" className="block text-xs leading-tight text-slate-600">{view.amountSuffix.trim().replace(/^\//, "per ")}</span>
-    {view.original && <span className="block text-xs leading-tight text-slate-600">{view.amountText}</span>}
+    <span data-testid="home-price-basis" className="inline-block mr-1 text-xs leading-tight text-slate-600">{view.amountSuffix.trim().replace(/^\//, "per ")}</span>
+    {view.original && <span className="inline-block text-xs leading-tight text-slate-600">{view.amountText}</span>}
   </span>;
 }
 
@@ -212,6 +212,12 @@ function CompactCard({ card, onListChange, featuredSaving }) {
         <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
+      </div>
+      <CardPhotos no={view.no} se={view.se} />
+      <div data-testid="home-quick-add-top" className="shrink-0 self-start">
+        <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
+      </div>
+    </div>
         {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <>
         <p data-testid="home-price-difference" className={`mt-1 break-words text-lg font-bold leading-tight ${saving?.kr > 0 ? "text-[#165D39]" : "text-slate-800"}`}>
           <span className="sr-only">{view.status.label}: </span>{headline}
@@ -219,15 +225,9 @@ function CompactCard({ card, onListChange, featuredSaving }) {
         </p>
         {saving?.kr > 0 && !saving.sameUnitPrice && <p className="text-xs text-slate-600">Ca. {Math.floor(saving.kr).toLocaleString("nb-NO")} kr lavere per {saving.unit}</p>}
         </>}
-      </div>
-      <CardPhotos no={view.no} se={view.se} />
-      <div data-testid="home-quick-add-top" className="shrink-0 self-start">
-        <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
-      </div>
-    </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
-      <CompactSide country="Norge" view={view.no} />
       <CompactSide country="Sverige" view={view.se} />
+      <CompactSide country="Norge" view={view.no} />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
     <div className="mt-1 border-t border-[#F1EEE6]">
@@ -238,8 +238,8 @@ function CompactCard({ card, onListChange, featuredSaving }) {
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
         {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
         <div className="mt-1 space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact />
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact />
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact />
         </div>
       </details>
     </div>
@@ -277,20 +277,20 @@ function SpecialCompactCard({ card, onListChange, featuredSaving }) {
         <h3 className="break-words text-sm font-bold leading-tight text-slate-900">{card.title}</h3>
         <p className="break-words text-xs text-slate-600">{pair.label}{view.no.available && view.se.available && view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
-        {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}
-        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
-          {positive ? `Ca. ${saving.pct} % billigere i Sverige per ${saving.unit}` : view.diffText || view.status.label}
-        </p>}
-        {view.status.note && <p className="break-words text-xs text-amber-800">{view.status.note}</p>}
       </div>
       <CardPhotos no={view.no} se={view.se}/>
       {quick && <div data-testid="home-quick-add-top" className="shrink-0 self-start">
         <AddToListButton productId={quick.id} productName={quick.name} onAdded={onListChange} compact iconOnly/>
       </div>}
     </div>
+        {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}
+        {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <p data-testid="home-price-difference" className={`mt-1 break-words text-base font-bold leading-tight ${positive ? "text-[#165D39]" : view.status.tone === "confirmed" ? "text-slate-800" : "text-amber-800"}`}>
+          {positive ? `Ca. ${saving.pct} % billigere i Sverige per ${saving.unit}` : view.diffText || view.status.label}
+        </p>}
+        {view.status.note && <p className="break-words text-xs text-amber-800">{view.status.note}</p>}
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
-      <SpecialSide country="Norge" view={view.no} observation={card.noSide.primary?.obs}/>
       <SpecialSide country="Sverige" view={view.se} observation={card.seSide.primary?.obs}/>
+      <SpecialSide country="Norge" view={view.no} observation={card.noSide.primary?.obs}/>
     </div>
     {view.differences?.length > 0 && <p className="break-words text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
     <div className="mt-1 flex flex-wrap items-start justify-between gap-2 border-t border-[#F1EEE6]">
@@ -300,8 +300,8 @@ function SpecialCompactCard({ card, onListChange, featuredSaving }) {
         {view.basis && <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>}
         {view.pairText && <p className="break-words text-xs text-slate-600">{view.pairText}</p>}
         <div className="space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact/>
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact/>
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact/>
         </div>
       </details>
       {!quick && view.se.product?.id && <Link to={`/produkt/${view.se.product.id}`} className="flex min-h-[44px] items-center text-xs font-semibold text-[#165D39]">Velg vare ›</Link>}
@@ -378,8 +378,8 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
 
       {/* De to prisene, med riktig bilde eller kategoriikon per vare */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} compact={compact} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} compact={compact} />
+        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} compact={compact} />
       </div>
 
       {/* Direkte lagring nederst: den svenske varen og den svenske pakningen.
