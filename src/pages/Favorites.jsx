@@ -35,9 +35,9 @@ function FavoriteList({scope}) {
     try {setIds(setFavorite(scope,id,false));setError("");}
     catch {setError("Kunne ikke fjerne favoritten. Prøv igjen.");}
   }
-  return <div className="px-3 pt-3 sm:px-4">
+  return <div className="px-2 pt-2 sm:px-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-2xl font-bold text-slate-900">Mine favoritter</h1>
+      <h1 className="text-xl font-bold tracking-tight text-slate-900">Mine favoritter</h1>
       <Link to="/handleliste" className="flex min-h-[44px] items-center text-sm font-bold text-[#165D39]">Handleliste</Link>
     </div>
     <p className="text-xs text-slate-600">Lagres i denne nettleseren. Ingen synkronisering mellom enheter.</p>

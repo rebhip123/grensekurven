@@ -27,10 +27,11 @@ try{
    const titleBox=await homeHeader.getByRole("heading",{name:"Grensekurven",exact:true}).boundingBox();
    const accountBox=await accountButton.boundingBox();
    const headerBox=await homeHeader.boundingBox();
-   assert.ok(titleBox && accountBox && headerBox && titleBox.x+titleBox.width<=accountBox.x+1 && accountBox.height>=44 && headerBox.height<=56,
+   assert.ok(titleBox && accountBox && headerBox && titleBox.x+titleBox.width<=accountBox.x+1 && accountBox.height>=44 && headerBox.height<=64,
      "Brand and Konto fit in one compact row with a full-size tap target");
+   await homeHeader.getByText("Priser i Norge og Sverige",{exact:true}).waitFor();
    const mainNav=page.getByRole("navigation",{name:"Hovedmeny"});
-   assert.equal(await mainNav.getByRole("link").count(),4);
+   assert.deepEqual((await mainNav.getByRole("link").allTextContents()).map(t=>t.trim()),["Hjem","Matvarer","Handleliste","Drivstoff"]);
    assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("aria-current"),"page");
    const navRects=await mainNav.getByRole("link").evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height,scroll:node.scrollWidth,client:node.clientWidth})));
    assert.ok(navRects.every(r=>r.w>=44&&r.h>=44&&r.scroll<=r.client+1),"Navigation has 44px targets with no clipped labels");
@@ -65,16 +66,17 @@ try{
    assert.equal(await page.getByTestId("home-category-shortcuts").count(),0);
    const shortcuts=page.getByTestId("home-quick-links");
    const links=shortcuts.getByRole("link");
-   assert.equal(await links.count(),3);
+   assert.equal(await links.count(),2);
    const destinations=await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("href")));
-   assert.deepEqual(destinations,["/tilbud","/handleliste","/drivstoff"]);
+   assert.deepEqual(destinations,["/tilbud","/handleliste"]);
    const tileRects=await links.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,scroll:node.scrollWidth,client:node.clientWidth}}));
    assert.ok(tileRects.every(r=>r.w>=44&&r.h>=44&&r.scroll<=r.client+1));
    assert.ok(Math.abs(tileRects[0].y-tileRects[1].y)<2 && tileRects[1].x>tileRects[0].x);
-   assert.equal(await mainNav.getByRole("link",{name:"Tilbud",exact:true}).getAttribute("href"),"/tilbud");
-   await shortcuts.getByRole("link",{name:"Drivstoffpriser"}).click();
+   assert.equal(await mainNav.getByRole("link",{name:"Drivstoff",exact:true}).getAttribute("href"),"/drivstoff");
+   await mainNav.getByRole("link",{name:"Drivstoff",exact:true}).click();
    await page.waitForURL("**/drivstoff");
    await page.getByRole("heading",{name:"Drivstoff",exact:true}).waitFor();
+   assert.equal(await page.getByRole("button",{name:"Konto",exact:true}).count(),0);
    const fuelCards=page.getByTestId("fuel-card");
    const petrol=fuelCards.filter({has:page.getByRole("heading",{name:"Bensin 95",exact:true})});
    const diesel=fuelCards.filter({has:page.getByRole("heading",{name:"Diesel",exact:true})});
@@ -133,9 +135,9 @@ try{
    await page.getByText("Kunne ikke hente drivstoffpriser.",{exact:true}).waitFor();
    await page.getByRole("button",{name:"Prøv igjen",exact:true}).click();
    await petrol.getByTestId("fuel-difference").waitFor();
-   assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("data-section-active"),"true");
+   assert.equal(await mainNav.getByRole("link",{name:"Drivstoff",exact:true}).getAttribute("aria-current"),"page");
    await mainNav.getByRole("link",{name:"Hjem",exact:true}).click();
-   await shortcuts.getByRole("link",{name:"Drivstoffpriser"}).waitFor();
+   await shortcuts.getByRole("link",{name:"Tilbud og kundeaviser"}).waitFor();
    assert.ok(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).isVisible());
    assert.ok(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).isVisible());
    assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
@@ -144,7 +146,8 @@ try{
    await offerLink.click();
    await page.waitForURL("**/tilbud");
    await page.getByRole("heading",{name:"Tilbud",exact:true}).waitFor();
-   assert.equal(await mainNav.getByRole("link",{name:"Tilbud",exact:true}).getAttribute("aria-current"),"page");
+   assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("aria-current"),"location");
+   assert.equal(await page.getByRole("button",{name:"Konto",exact:true}).count(),0);
    const areaButtons=page.getByRole("group",{name:"Handelsområde"});
    const storeLinks=page.getByTestId("store-offer-link");
    const offerSwitch=page.getByTestId("offer-view-switch");

@@ -289,7 +289,8 @@ export default function Search() {
       <div className="mt-1 flex min-w-0 items-center justify-between gap-2" data-testid="catalog-result-toolbar">
         {resultsCurrent && !loading && !error && !outdatedBabySearch ? (
           <p className="min-w-0 flex-1 break-words text-xs text-slate-600">
-            {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
+            {catalog?.total || 0} registrerte varer
+            {Number.isInteger(catalog?.priced_total) && catalog.priced_total >= 0 ? ` · ${catalog.priced_total} med brukbar pris` : ""}
             {catalog?.truncated ? " · Utvalget er begrenset" : ""}
           </p>
         ) : <span className="flex-1" />}

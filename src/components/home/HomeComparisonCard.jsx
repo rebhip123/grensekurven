@@ -209,7 +209,7 @@ function CompactCard({ card, onListChange, featuredSaving }) {
   return <article data-testid="home-compact-card" className="rounded-xl border border-[#E5E0D5] bg-white p-2">
     <div className="flex min-w-0 items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
-        <Link to={`/produkt/${view.no.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
+        <Link to={`/produkt/${view.se.product.id}`} className="block min-h-[24px] break-words text-sm font-bold leading-tight text-slate-900">{card.title}</Link>
         <p className="text-xs leading-tight text-slate-600">{pair.label}{view.no.brand !== view.se.brand ? " · Ulike merker" : ""}{!view.sameAmount ? " · Ulik pakning" : ""}</p>
         {homePackageQuality(card) !== 0 && <p className="text-xs font-medium text-slate-600">Omtrentlig sammenligning</p>}
         {featuredSaving ? <FeaturedSaving saving={featuredSaving} /> : <>
@@ -226,8 +226,8 @@ function CompactCard({ card, onListChange, featuredSaving }) {
       </div>
     </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
-      <CompactSide country="Norge" view={view.no} />
       <CompactSide country="Sverige" view={view.se} />
+      <CompactSide country="Norge" view={view.no} />
     </div>
     {(view.differences?.length > 0 || /Fettinnhold/.test(view.pairText || "")) && <p className="break-words text-xs text-slate-600">{[view.pairText?.split(" · ").filter(x => !x.startsWith("Pakning ")).join(" · "), view.differences?.map(d => d.tekst).join(" · ")].filter(Boolean).join(" · ")}</p>}
     <div className="mt-1 border-t border-[#F1EEE6]">
@@ -238,8 +238,8 @@ function CompactCard({ card, onListChange, featuredSaving }) {
         {view.pairText && <p className="text-xs text-slate-600">{view.pairText}</p>}
         {view.differences?.length > 0 && <p className="text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
         <div className="mt-1 space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact />
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact />
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact />
         </div>
       </details>
     </div>
@@ -289,8 +289,8 @@ function SpecialCompactCard({ card, onListChange, featuredSaving }) {
       </div>}
     </div>
     <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2 border-t border-[#F1EEE6] pt-1.5">
-      <SpecialSide country="Norge" view={view.no} observation={card.noSide.primary?.obs}/>
       <SpecialSide country="Sverige" view={view.se} observation={card.seSide.primary?.obs}/>
+      <SpecialSide country="Norge" view={view.no} observation={card.noSide.primary?.obs}/>
     </div>
     {view.differences?.length > 0 && <p className="break-words text-xs text-slate-600">{view.differences.map(d => d.tekst).join(" · ")}</p>}
     <div className="mt-1 flex flex-wrap items-start justify-between gap-2 border-t border-[#F1EEE6]">
@@ -300,8 +300,8 @@ function SpecialCompactCard({ card, onListChange, featuredSaving }) {
         {view.basis && <p className="text-xs text-slate-600">Sammenlignet {view.basis}.</p>}
         {view.pairText && <p className="break-words text-xs text-slate-600">{view.pairText}</p>}
         <div className="space-y-2">
-          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact/>
           <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} detailed compact/>
+          <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} detailed compact/>
         </div>
       </details>
       {!quick && view.se.product?.id && <Link to={`/produkt/${view.se.product.id}`} className="flex min-h-[44px] items-center text-xs font-semibold text-[#165D39]">Velg vare ›</Link>}
@@ -378,8 +378,8 @@ export default function HomeComparisonCard({ card, onListChange, compact = false
 
       {/* De to prisene, med riktig bilde eller kategoriikon per vare */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} compact={compact} />
         <Side country="Sverige" view={view.se} emphasizeUnit={view.unitMain} compact={compact} />
+        <Side country="Norge" view={view.no} emphasizeUnit={view.unitMain} compact={compact} />
       </div>
 
       {/* Direkte lagring nederst: den svenske varen og den svenske pakningen.

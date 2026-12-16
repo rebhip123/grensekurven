@@ -17,7 +17,7 @@ export default function HomeListCard({ summary }) {
     <Link
       to="/handleliste"
       data-testid={items ? "home-list-summary" : undefined}
-      className={`flex min-h-[100px] min-w-0 flex-col items-start gap-1 rounded-2xl border border-[#D5DFC4] bg-[#EBF1E6] p-3 text-[#165D39] transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
+      className={`flex min-h-[88px] min-w-0 flex-col items-start gap-1 rounded-2xl border border-[#D5DFC4] bg-[#EBF1E6] p-3 text-[#165D39] transition-colors hover:border-[#ACC9B8] ${FOCUS}`}
     >
       <span className="flex w-full items-center justify-between gap-1" aria-hidden="true">
         <ShoppingBasket size={22} strokeWidth={1.8} /><ArrowRight size={16} />

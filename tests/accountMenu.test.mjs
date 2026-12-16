@@ -44,8 +44,8 @@ async function withLayout(state, run) {
   }
 }
 
-const render = (element) =>
-  renderToStaticMarkup(React.createElement(MemoryRouter, null, element));
+const render = (element, path = "/") =>
+  renderToStaticMarkup(React.createElement(MemoryRouter, {initialEntries:[path]}, element));
 
 // Lukket meny skal ikke vise e-post eller utlogging – bare Konto-knappen.
 test("innlogget bruker ser Konto-knappen, og bare den, når menyen er lukket", async () => {
@@ -56,11 +56,18 @@ test("innlogget bruker ser Konto-knappen, og bare den, når menyen er lukket", a
       assert.match(layoutHtml, />Konto</);
       assert.doesNotMatch(layoutHtml, /Logg ut/);
       assert.doesNotMatch(layoutHtml, new RegExp(LONG_EMAIL));
-      // De fire fanene inkluderer nå Tilbud; kildehenvisningen består.
-      for (const tab of ["Hjem", "Matvarer", "Tilbud", "Handleliste"]) {
+      // Fire faner, Drivstoff sist; Tilbud nås fra forsiden.
+      for (const tab of ["Hjem", "Matvarer", "Handleliste", "Drivstoff"]) {
         assert.match(layoutHtml, new RegExp(`>${tab}<`));
       }
       assert.match(layoutHtml, /Prisdata från primat\.nu/);
+      assert.match(layoutHtml, /Priser i Norge og Sverige/);
+      assert.ok(layoutHtml.indexOf(">Handleliste<") < layoutHtml.indexOf(">Drivstoff<"));
+      for (const path of ["/sok", "/tilbud", "/handleliste", "/drivstoff", "/produkt/test"]) {
+        const inner = render(React.createElement(Layout), path);
+        assert.doesNotMatch(inner, />Konto</, "Konto is available from Hjem, without an extra row on "+path);
+        assert.match(inner, />Hjem</);
+      }
       // Adminlenken vises ikke uten adminrolle.
       assert.doesNotMatch(layoutHtml, />Admin</);
 

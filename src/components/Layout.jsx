@@ -1,10 +1,10 @@
-import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
+import { Outlet, Link, useLocation } from "react-router-dom";
 import {
   Home as HomeIcon,
   Search as SearchIcon,
   ShoppingCart,
   ShieldCheck,
-  Tag,
+  Fuel,
   PiggyBank,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -16,8 +16,8 @@ import { useEffect, useState } from "react";
 const tabs = [
   { label: "Hjem", path: "/", icon: HomeIcon },
   { label: "Matvarer", path: "/sok", icon: SearchIcon },
-  { label: "Tilbud", path: "/tilbud", icon: Tag },
   { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
+  { label: "Drivstoff", path: "/drivstoff", icon: Fuel },
 ];
 
 // The existing brand asset is reused; neither image data nor attribution changes.
@@ -35,7 +35,10 @@ function HomeHeader({ isAuthenticated }) {
         ) : (
           <Image src={PIG_URL} alt="" className="h-10 w-10 shrink-0" fittingType="fit" onError={() => setLogoFailed(true)} />
         )}
-        <h1 className="min-w-0 text-xl font-bold leading-tight tracking-tight text-slate-900">Grensekurven</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900">Grensekurven</h1>
+          <p className="text-xs font-medium leading-tight text-slate-600">Priser i Norge og Sverige</p>
+        </div>
       </div>
       {isAuthenticated && (
         <AccountMenu />
@@ -47,7 +50,7 @@ function HomeHeader({ isAuthenticated }) {
 // Keep the relevant section visible in navigation even on related detail pages.
 function sectionPath(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/drivstoff") return "/";
+  if (path === "/tilbud") return "/";
   if (path === "/sammenligninger" || path === "/favoritter" || path.startsWith("/produkt/")) return "/sok";
   return path;
 }
@@ -69,15 +72,10 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-[#F9F7F2] antialiased">
       <main className="mx-auto max-w-2xl pb-[calc(5rem+env(safe-area-inset-bottom))]">
-        {isHome ? (
-          <HomeHeader isAuthenticated={isAuthenticated} />
-        ) : isAuthenticated ? (
-          <div className="flex items-center justify-end px-2 pt-1 sm:px-4">
-            <AccountMenu />
-          </div>
-        ) : null}
+        {/* Konto remains one tap away on Hjem; other pages are for shopping. */}
+        {isHome && <HomeHeader isAuthenticated={isAuthenticated} />}
         <Outlet />
-        <p className="px-4 pt-5 text-center text-[10px] text-slate-400">
+        <p className="px-4 pt-5 text-center text-[11px] text-slate-600">
           Deler av matutvalget:{" "}
           <a
             href="https://primat.nu"
@@ -106,10 +104,10 @@ export default function Layout() {
           {tabs.map(({ label, path, icon: Icon }) => {
             const highlighted = activeSection === path;
             return (
-              <NavLink
+              <Link
                 key={path}
                 to={path}
-                end={path === "/"}
+                aria-current={highlighted ? (pathname.replace(/\/+$/, "") || "/") === path ? "page" : "location" : undefined}
                 data-section-active={highlighted ? "true" : "false"}
                 className={
                   "flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-xs leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#165D39] " +
@@ -122,7 +120,7 @@ export default function Layout() {
                   <Icon size={21} strokeWidth={highlighted ? 2.1 : 1.7} />
                 </span>
                 <span>{label}</span>
-              </NavLink>
+              </Link>
             );
           })}
         </div>
