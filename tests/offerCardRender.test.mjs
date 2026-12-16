@@ -174,8 +174,8 @@ test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkå
   const markup = renderToStaticMarkup(
     React.createElement(Row, { view: items[0].view, product, obs: observation, onClick() {} }),
   );
-  assert.match(markup, /h-\[72px\] w-\[72px\]/);
-  assert.match(markup, /min-w-0 flex-col/);
+  assert.match(markup, /h-10 w-10/);
+  assert.match(markup, /grid-cols-\[40px_minmax\(0,1fr\)_88px\]/);
   assert.equal((markup.match(/<button\b/g) || []).length, 1);
   const text = cardText(markup);
   assert.match(text, /Testost/);
@@ -184,7 +184,7 @@ test("mobilkortet bruker kompakt bilde og beholder hele tilbudsprisen med vilkå
   assert.match(text, /3 for 60,00 SEK/);
   assert.match(text, /20,00 SEK per pakke/);
   assert.match(text, /Kjøp 3 pakker for 60,00 SEK/);
-  assert.match(text, /Til og med/);
+  assert.match(text, /MaxiMat Nordby · Til 05\.11/);
   assert.match(text, /Se varen/);
 });
 
@@ -196,4 +196,52 @@ test("tilbud som har utløpt tegnes ikke i det nye rutenettet", () => {
   });
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0].obs.valid_until, "2026-11-05");
+});
+
+test("offer quick-add stays alongside the same compact row, with no nested buttons", async () => {
+  const Row = await loadOfferRow();
+  const now = new Date();
+  const observation = obs({ price:39.95,confirmed_at:now.toISOString(),valid_until:new Date(now.getTime()+2*86400000).toISOString().slice(0,10) });
+  const product = {id:observation.product_id,name:"Havregryn",country:"SE",quantity:1000,unit:"g",package_label:"1 kg"};
+  const {items} = selectOffers({observations:[observation],productsById:{[product.id]:product},rate:RATE,now});
+  const html=renderToStaticMarkup(React.createElement(Row,{view:items[0].view,product,obs:observation,onClick(){}}));
+  assert.match(html,/data-testid="compact-offer-row"/);
+  assert.match(html,/data-testid="offer-quick-add"/);
+  assert.equal((html.match(/<button\b/g)||[]).length,2);
+  assert.ok(html.indexOf("</button>")<html.indexOf('data-testid="offer-quick-add"'));
+  assert.ok(cardText(html).includes("MaxiMat Nordby · "+items[0].view.expiry.shortDateText));
+});
+test("short offer date preserves year across New Year and unknown date stays explicit", async()=>{
+ const yearEnd=new Date("2026-12-30T10:00:00Z");
+ const text=await renderCard({observations:[obs({valid_until:"2027-01-03",confirmed_at:yearEnd.toISOString()})],now:yearEnd});
+ assert.match(text,/Til 03\.01\.2027/);
+});
+
+test("offer reference photos have a clear caption while existing real images are unmarked",async()=>{
+ const Row=await loadOfferRow();
+ const p={id:"6adcd49ad03ba28fbf3783eb",country:"SE",name:"Smördeg Fryst",brand:"ICA",quantity:400,unit:"g",package_label:"400 g",barcode:"7318690094562",image_url:""};
+ const observation=obs({product_id:p.id});
+ const render=product=>renderToStaticMarkup(React.createElement(Row,{view:selectOffers({observations:[observation],productsById:{[p.id]:product},rate:RATE,now:NOW}).items[0].view,product,obs:observation,onClick(){}}));
+ const reference=render(p);
+ assert.match(reference,/data-testid="offer-reference-caption"/);
+ assert.match(reference,/Referansebilde:/);
+ assert.doesNotMatch(reference,/>Ref\.<\/span>/);
+ assert.doesNotMatch(render({...p,image_url:"https://example.invalid/exact.png"}),/data-testid="offer-reference-caption"/);
+});
+
+test("offer price columns reserve the same action space with and without quick-add", async()=>{
+ const Row=await loadOfferRow();
+ const now=new Date();
+ const o=obs({confirmed_at:now.toISOString(),valid_until:new Date(now.getTime()+2*86400000).toISOString().slice(0,10)});
+ const p={id:o.product_id,country:"SE",name:"Testvare",quantity:500,unit:"g",package_label:"500 g"};
+ const render=observation=>renderToStaticMarkup(React.createElement(Row,{view:selectOffers({observations:[observation],productsById:{[p.id]:p},now}).items[0].view,product:p,obs:observation,onClick(){}}));
+ const ordinary=render(o),bundle=render({...o,price_type:"multiprice",price_basis:"bundle",min_packages:3});
+ for(const html of [ordinary,bundle]){
+  assert.match(html,/grid-cols-\[minmax\(0,1fr\)_44px\]/);
+  assert.match(html,/data-testid="offer-price-column"/);
+  assert.doesNotMatch(html,/col-span-2/);
+ }
+ assert.match(ordinary,/data-testid="offer-quick-add"/);
+ assert.doesNotMatch(bundle,/data-testid="offer-quick-add"/);
+ assert.match(cardText(bundle),/Kjøp 3 pakker/);
 });

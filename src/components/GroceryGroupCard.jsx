@@ -43,14 +43,15 @@ export default function GroceryGroupCard({group,title,illustration,description,d
    </div>
   </div>
   <div className="mt-1.5 grid grid-cols-2 gap-2">
+   <div className="min-w-0 rounded-lg bg-[#EBF1E6] p-2">
+    <p className="text-xs font-semibold">🇸🇪 Sverige · laveste registrerte{storageLabel(se?.product) ? ` · ${storageLabel(se.product)}` : ""}</p>
+    {se?<><p className={`break-words text-base font-bold leading-tight ${percent>0?"text-[#165D39]":"text-slate-900"}`}>{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{amount(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{compactPriceBasis(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">{campaign||conditionalOffer?"Ingen ubetinget svensk pris":"Mangler nyere pris"}</p>}
+   </div>
    <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
     <p className="text-xs font-semibold">🇳🇴 Norge · referanse{storageLabel(no?.product) ? ` · ${storageLabel(no.product)}` : ""}</p>
     {no?<><p className="break-words text-base font-bold leading-tight">{unit==="kg"?money(no.kg,"NOK"):money(no.unitPrice,"NOK",unit)}</p><p className="text-xs break-words">{description(no)}</p><p className="text-xs break-words text-slate-600">{compactPriceBasis(no.obs,"NO")}</p>{unit==="l"&&<p className="text-xs">{amount(no.obs.price)} NOK/pakke</p>}{no.depositLabel&&<p className="text-xs text-slate-600">{no.depositLabel}</p>}{no.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(no.obs.valid_until)}</p>}</>:<p className="text-sm">Mangler nyere pris</p>}
    </div>
-   <div className="min-w-0 rounded-lg bg-[#F9F7F2] p-2">
-    <p className="text-xs font-semibold">🇸🇪 Sverige{storageLabel(se?.product) ? ` · ${storageLabel(se.product)}` : ""}</p>
-    {se?<><p className={`break-words text-base font-bold leading-tight ${percent>0?"text-[#165D39]":"text-slate-900"}`}>{unit==="kg"?money(se.kg,"SEK"):money(se.unitPrice,"SEK",unit)}</p>{seNok!=null&&<p className="text-xs">Ca. {formatKr(seNok)}/{unit}</p>}<p className="text-xs break-words">{description(se)}</p>{unit==="l"&&<p className="text-xs">{amount(se.obs.price)} SEK/pakke</p>}{se.depositLabel&&<p className="text-xs text-slate-600">{se.depositLabel}</p>}<p className="text-xs break-words text-slate-600">{compactPriceBasis(se.obs,"SE")}</p>{se.obs.valid_until && <p className="text-xs text-slate-600">Til {fmtDate(se.obs.valid_until)}</p>}</>:<p className="text-sm">{campaign||conditionalOffer?"Ingen ubetinget svensk pris":"Mangler nyere pris"}</p>}
-   </div>
+
   </div>
   {equivalent&&equivalent.kr>=1&&percent>0&&<p className="mt-1 text-xs font-semibold text-[#165D39]">Ca. {Math.floor(equivalent.kr).toLocaleString("nb-NO")} kr spart for {equivalent.quantity.toLocaleString("nb-NO")} {equivalent.unit} (lik mengde{unit==="l"?", før pant":""})</p>}
   {campaign&&<section aria-label="Lokalt kaffetilbud" className="mt-1.5 rounded-lg border border-[#E5E0D5] bg-[#F9F7F2] p-2 text-xs">
@@ -91,7 +92,7 @@ export default function GroceryGroupCard({group,title,illustration,description,d
     <ul>{alternatives.NO.map(row=><PriceRow key={row.obs.id} row={row} country="NO" description={description} unit={unit}/>)}</ul>
     <p className="mt-1 text-xs text-slate-600">Handlelisten lagrer varen, ikke valgt butikk eller tilbudspris.</p>
    </details>
-   {quick ? <AddToListButton key={quick.productId} productId={quick.productId} productName={quick.productName} compact /> :
+   {quick ? <AddToListButton key={quick.productId} productId={quick.productId} productName={quick.productName} compact iconOnly /> :
      se?.product?.id ? <Link to={`/produkt/${se.product.id}`} className="inline-flex min-h-[44px] items-center text-xs font-semibold text-[#165D39] underline">Se varen</Link> : null}
   </div>
  </article>;

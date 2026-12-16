@@ -22,13 +22,15 @@ export default function ShoppingRowControls({
   onCommitAmount,
   onUnitChange,
   compact = false,
+  packageCaption = "pk.",
+  showModeSwitch = true,
 }) {
   const tab = (value) =>
     mode === value
       ? "min-h-[44px] min-w-[44px] rounded-full bg-white px-3 text-sm font-bold text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
       : "min-h-[44px] min-w-[44px] rounded-full px-3 text-sm font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]";
   return (
-    <div className={compact ? "mt-1 flex flex-wrap items-center gap-1" : "mt-3 border-t border-[#F1EEE6] pt-3"}>
+    <div className={compact ? "flex min-w-0 flex-wrap items-center gap-1" : "mt-3 border-t border-[#F1EEE6] pt-3"}>
       {compact ? null : <div className="inline-flex rounded-full bg-[#F1EEE6] p-0.5" role="group" aria-label="Mengdevalg">
         <button
           type="button"
@@ -50,16 +52,16 @@ export default function ShoppingRowControls({
 
       {mode === "packages" ? (
         <div className={compact ? "flex items-center rounded-full border border-[#E5E0D5]" : "mt-2 flex items-center gap-1 rounded-full border border-[#E5E0D5] px-2 py-1"}>
-          <button type="button" onClick={() => onQty(-1)} className={TAP} aria-label="Færre pakker">
+          <button type="button" onClick={() => onQty(-1)} disabled={quantity <= 1} className={TAP + " disabled:opacity-40"} aria-label="Færre pakker">
             <Minus size={16} />
           </button>
-          <span className="min-w-8 text-center text-base font-bold text-slate-900">
-            {quantity}
+          <span className="min-w-8 text-center text-base font-bold tabular-nums text-slate-900">
+            {quantity}{compact && <span className="block whitespace-nowrap px-0.5 text-[10px] font-medium leading-none text-slate-600">{packageCaption}</span>}
           </span>
-          <button type="button" onClick={() => onQty(1)} className={TAP} aria-label="Flere pakker">
+          <button type="button" onClick={() => onQty(1)} disabled={quantity >= 99} className={TAP + " disabled:opacity-40"} aria-label="Flere pakker">
             <Plus size={16} />
           </button>
-          <span className="pr-2 text-sm font-medium text-slate-600">pakker</span>
+          {!compact && <span className="pr-2 text-sm font-medium text-slate-600">pakker</span>}
         </div>
       ) : (
         <div className={compact ? "flex flex-wrap items-center gap-1" : "mt-2 flex flex-wrap items-center gap-2"}>
@@ -89,7 +91,7 @@ export default function ShoppingRowControls({
         </div>
       )}
 
-      {compact && <button type="button" onClick={() => onMode(mode === "packages" ? "amount" : "packages")}
+      {compact && showModeSwitch && <button type="button" onClick={() => onMode(mode === "packages" ? "amount" : "packages")}
         className="min-h-[44px] rounded-lg px-1 text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{mode === "packages" ? "Mengde" : "Pakker"}</button>}
       {saving && (
         <p className="mt-1 text-[13px] font-medium text-slate-500" role="status">

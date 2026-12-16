@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, ArrowRight, Tag, PiggyBank } from "lucide-react";
+import { Search, ArrowRight, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { guestEntities, GUEST_USER } from "@/lib/guestList";
@@ -11,14 +11,7 @@ import { loadListSummary, summarizeList } from "@/lib/homeListSummary";
 import OfferRow from "@/components/OfferRow";
 import HomeComparisons from "@/components/home/HomeComparisons";
 import HomeListCard from "@/components/home/HomeListCard";
-import CategoryIcon from "@/components/CategoryIcon";
-import { Image } from "@/components/ui/image";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
-import { CATEGORY_LINKS } from "@/lib/categoryLinks";
-
-// Den kontrollerte, frilagte grisen – samme motiv, lue og kr-mynt som originalen.
-const PIG_URL =
-  "https://media.base44.com/images/public/6adcbd4790fd01b211662fbc/65a0e71fe_Rosasparegrismedmyntogstrikkelue.png";
 
 export default function Home() {
   const { user, isAuthenticated, authChecked, authError } = useAuth();
@@ -31,7 +24,6 @@ export default function Home() {
 function HomeBody({userId, guest, sessionReady}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [logoFailed, setLogoFailed] = useState(false);
   const [rate, setRate] = useState(null);
   const [offerData, setOfferData] = useState(null);
   const [offerError, setOfferError] = useState(false);
@@ -145,32 +137,7 @@ function HomeBody({userId, guest, sessionReady}) {
   };
 
   return (
-    <div className="px-2 pt-2 sm:px-4">
-      {/* 1. Kompakt topp: grisen frittstående på krembakgrunnen */}
-      <header className="flex items-center gap-3">
-        {logoFailed ? (
-          <span data-testid="home-logo-fallback" aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF1E6] text-[#165D39]">
-            <PiggyBank size={27} strokeWidth={1.7} />
-          </span>
-        ) : (
-          <Image
-            src={PIG_URL}
-            alt=""
-            className="h-10 w-10 shrink-0"
-            fittingType="fit"
-            onError={() => setLogoFailed(true)}
-          />
-        )}
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Grensekurven
-          </h1>
-          <p className="text-sm font-medium text-[#165D39]">
-            Planlegg. Sammenlign. Spar.
-          </p>
-        </div>
-      </header>
-
+    <div className="px-2 sm:px-4">
       {/* 2. Søk høyt på siden – samme søkeflyt som før */}
       <form onSubmit={submitSearch} role="search" className="mt-2">
         <div className="flex items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2.5 py-1 shadow-sm focus-within:border-[#165D39]">
@@ -178,7 +145,7 @@ function HomeBody({userId, guest, sessionReady}) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Søk etter vare eller merke"
+            placeholder="Søk vare eller merke"
             aria-label="Søk etter vare eller merke"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
@@ -192,106 +159,37 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </form>
 
-      {/* Direct category links use the existing catalogue filter contract. */}
-      <section aria-label="Varekategorier" className="mt-2" data-testid="home-category-shortcuts">
-        <div className="grid grid-cols-4 gap-1.5">
-          {["meat", "drinks", "dairy", "coffee"].map(id => (
-            <Link key={id} to={`/sok?kategori=${id}`}
-              className="flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#E5E0D5] bg-white p-1 text-center text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-              <CategoryIcon category={id} size={22} className="text-[#165D39]" />
-              {{ meat: "Kjøtt", drinks: "Drikke", dairy: "Ost", coffee: "Kaffe" }[id]}
-            </Link>
-          ))}
-        </div>
-        <details className="mt-1">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-center text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-            Flere kategorier
-          </summary>
-          <div className="grid grid-cols-2 gap-2 pb-2">
-            {CATEGORY_LINKS.filter(category => !["meat", "drinks", "dairy", "coffee"].includes(category.id)).map(category => (
-              <Link key={category.id} to={`/sok?kategori=${category.id}`}
-                className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-                <CategoryIcon category={category.id} size={16} className="shrink-0 text-[#165D39]" />
-                {category.name}
-              </Link>
-            ))}
-          </div>
-        </details>
-      </section>
-      {/* Din handleliste – tidlig på forsiden, samme beregning som før */}
-      <section className="mt-3">
-        <h2 className="text-base font-bold text-slate-900">Din handleliste</h2>
-        {listSummary == null ? (
-          <p className="mt-3 py-4 text-center text-xs text-slate-400" role="status">
-            Henter handlelisten …
-          </p>
-        ) : (
-          <HomeListCard summary={listSummary} />
-        )}
-      </section>
-
-      <Link to="/tilbud" className="mt-1 flex min-h-[64px] items-center gap-3 rounded-xl bg-[#165D39] px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
-        <Tag size={24} className="shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold">Tilbud og kundeaviser</span>
-          <span className="block text-xs text-white/90">Se grensebutikkenes egne tilbud</span>
-        </span>
-        <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
-      </Link>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/sammenligninger?visning=grupper" className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Varegrupper <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+      {/* Tilbud og handleliste er de to viktigste inngangene. */}
+      <nav aria-label="Hurtigvalg" data-testid="home-quick-links" className="mt-2 grid grid-cols-2 gap-2">
+        <Link to="/tilbud" aria-label="Tilbud og kundeaviser"
+          className="flex min-h-[88px] min-w-0 flex-col items-start justify-start gap-1 rounded-2xl bg-[#165D39] p-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2">
+          <span className="flex w-full items-center justify-between gap-1"><Tag size={22} aria-hidden="true"/><ArrowRight size={16} aria-hidden="true"/></span>
+          <span className="text-base font-bold leading-tight">Tilbud</span>
+          <span className="text-xs leading-tight text-white/90">Butikker og kundeaviser</span>
         </Link>
-        <button type="button" onClick={() => {
-          const section = document.getElementById("ukens-tilbud");
-          section?.focus({ preventScroll: true });
-          section?.scrollIntoView({ block: "start" });
-        }} className="flex min-h-[44px] min-w-0 items-center justify-between gap-1 rounded-xl border border-[#E5E0D5] bg-white px-2 text-left text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Ukens tilbud <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
-        </button>
-      </div>
-      {/* Ukens tilbud – synlig før sammenligningene */}
-      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-4 scroll-mt-4 focus:outline-none">
+        <HomeListCard summary={listSummary ?? { count: null }} />
+      </nav>
+
+      <HomeComparisons onListChange={refreshListSummary}>
+
+      {/* Ukens tilbud – etter hovedsammenligningene */}
+      <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-2 scroll-mt-4 focus:outline-none">
         <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <p className="text-xs text-slate-600">Registrerte lokale tilbud</p>
-          <Link to="/tilbud" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">Kundeaviser <ArrowRight size={14} aria-hidden="true" /></Link>
+          
         </div>
 
         {offers && offers.stores.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filtrer tilbud på butikk"
-            className="mt-2 grid grid-cols-2 gap-2"
-          >
-            <button
-              type="button"
-              onClick={() => chooseStore(null)}
-              aria-pressed={!offers.selectedStoreId}
-              className={`col-span-2 min-h-[44px] rounded-xl border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-                offers.selectedStoreId
-                  ? "border-[#E5E0D5] bg-white text-slate-700"
-                  : "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
-              }`}
-            >
-              Alle butikker
-            </button>
-            {offers.stores.map((store) => (
-              <button
-                key={store.id}
-                type="button"
-                onClick={() => chooseStore(store.id)}
-                aria-pressed={offers.selectedStoreId === store.id}
-                className={`min-h-[56px] min-w-0 break-words rounded-xl border px-2 py-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] focus-visible:ring-offset-2 ${
-                  offers.selectedStoreId === store.id
-                    ? "border-[#165D39] bg-[#EBF1E6] text-[#165D39]"
-                    : "border-[#E5E0D5] bg-white text-slate-700"
-                }`}
-              >
-                {store.label}
-              </button>
-            ))}
-          </div>
+          <label className="mt-1 flex min-w-0 items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2">
+            <span className="text-xs font-semibold text-slate-600">Butikk</span>
+            <select aria-label="Filtrer tilbud på butikk" value={offers.selectedStoreId || ""}
+              onChange={event => chooseStore(event.target.value || null)}
+              className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">
+              <option value="">Alle butikker</option>
+              {offers.stores.map(store => <option key={store.id} value={store.id}>{store.label}</option>)}
+            </select>
+          </label>
         )}
 
         <div className="mt-2 space-y-2">
@@ -309,8 +207,8 @@ function HomeBody({userId, guest, sessionReady}) {
           )}
           {offers && offers.items.length > 0 && (
             <>
-              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 items-stretch gap-2">
-              {(showAllOffers ? offers.items : offers.items.slice(0, 2)).map(({ obs, view, product }) => (
+              <div className="space-y-1.5">
+              {(showAllOffers ? offers.items : offers.items.slice(0, 3)).map(({ obs, view, product }) => (
                 <OfferRow
                   key={obs.id}
                   view={view}
@@ -327,10 +225,10 @@ function HomeBody({userId, guest, sessionReady}) {
                 {offers.expanded
                   ? `Viser alle ${offers.shown} gyldige tilbud${offers.selectedStoreId ? " i denne butikken" : ""}.`
                   : offers.selectedStoreId
-                    ? `Viser ${Math.min(2, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
-                    : `Viser ${Math.min(2, offers.shown)} av ${offers.total} gyldige tilbud.`}
+                    ? `Viser ${Math.min(3, offers.shown)} av ${offers.total} gjeldende tilbud i denne butikken.`
+                    : `Viser ${Math.min(3, offers.shown)} av ${offers.total} gyldige tilbud.`}
               </p>
-              {(offers.hasMore || (!showAllOffers && offers.items.length > 2)) && (
+              {(offers.hasMore || (!showAllOffers && offers.items.length > 3)) && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(true)}
@@ -339,7 +237,7 @@ function HomeBody({userId, guest, sessionReady}) {
                   Se alle {offers.total} tilbud
                 </button>
               )}
-              {offers.expanded && offers.total > 2 && (
+              {offers.expanded && offers.total > 3 && (
                 <button
                   type="button"
                   onClick={() => setShowAllOffers(false)}
@@ -348,11 +246,7 @@ function HomeBody({userId, guest, sessionReady}) {
                   Vis færre
                 </button>
               )}
-              <p className="text-[10px] leading-relaxed text-slate-500">
-                Beløp i SEK med omtrentlig NOK-verdi. Medlemspriser og flerkjøp
-                vises med vilkårene sine. Svenske kjedepriser uten verifisert
-                sted vises ikke her, kun i Matvarer.
-              </p>
+
             </>
           )}
 
@@ -384,17 +278,19 @@ function HomeBody({userId, guest, sessionReady}) {
           )}
         </div>
       </section>
-
-      <HomeComparisons onListChange={refreshListSummary} />
-
-      <p className="mt-5 pb-2 text-[10px] leading-relaxed text-slate-400">
+      </HomeComparisons>
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm font-semibold text-slate-700"><span className="min-w-0"><span className="block">Varegrupper</span><span className="block text-xs font-normal text-slate-600">Sammenlign tilsvarende varer per kg eller liter.</span></span><ArrowRight size={14} className="shrink-0" aria-hidden="true"/></Link>
+      <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-600">Om prisene</summary>
+        <p className="pb-2 text-xs leading-relaxed text-slate-600">
         {rateStatusLine(rate)} Prisene gjelder oppgitt butikk eller nettbutikk
         og kan variere.
         Tilbudsutvalget dekker ikke hele sortimentet. Besparelser krever en
         godkjent og nylig kontrollert varesammenligning. Produktbilder er hentet
         fra Open Food Facts og Open Products Facts under lisensen CC BY-SA 3.0;
-        kreditering står på produktsiden.
-      </p>
+        kreditering står på produktsiden. Norsk pris er en referansepris, ikke nødvendigvis den laveste i Norge. Svenske nettpriser og kjedereferanser kan avvike fra lokale butikkpriser. Mest å spare prioriterer dokumenterte hele pakker med lik totalmengde. Eventuell tilleggspant er ikke med i sparebeløpet. Utløpte og utdaterte priser gir ingen bekreftet besparelse. Medlems- og flerkjøpsvilkår gjelder som oppgitt.
+        </p>
+      </details>
     </div>
   );
 }

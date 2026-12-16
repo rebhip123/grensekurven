@@ -342,3 +342,51 @@ test("beløpsetiketter brukes likt i prisfelt, beregning og prisliste", () => {
     "45,00 SEK totalt for 3 pakker",
   );
 });
+test("produktoversikten viser forskjell før landenes priser og beholder alle aktive vilkår", async () => {
+  await withRenderer(async ({ server, comparePair }) => {
+    const { default: ProductPriceOverview } = await server.ssrLoadModule("/src/components/product/ProductPriceOverview.jsx");
+    const render = (noPrices, sePrices, relation = { kind:"similar", label:"Tilsvarende vare" }, noProduct = NO) => {
+      const noInfo = priceInfo(noPrices, "NO", { packages:1, rate });
+      const seInfo = priceInfo(sePrices, "SE", { packages:1, rate });
+      const comparison = comparePair(noInfo, seInfo, {
+        rate, noSize:{qty:1,unit:"kg"}, seSize:{qty:1,unit:"kg"},
+      });
+      return renderToStaticMarkup(React.createElement(ProductPriceOverview, {
+        comparison, relation, differences:["Fettinnhold 14 % mot 12 %"], noProduct, seProduct:SE,
+        noView:view(NO,noPrices), seView:view(SE,sePrices)
+      }));
+    };
+    const no = [noObs(75,{price_basis:"package"})];
+    const ordinary = render(no,[seObs(60,{price_basis:"package"})]);
+    assert.ok(ordinary.indexOf('data-testid="product-price-difference"') < ordinary.indexOf('data-testid="product-country-prices"'));
+    assert.equal((ordinary.match(/data-testid="product-country-label"/g)||[]).length,2);
+    assert.match(ordinary,/Bekreftet prisforskjell/);
+    assert.match(ordinary,/lavere per kg i Sverige/);
+    assert.match(ordinary,/Fettinnhold 14 % mot 12 %/);
+    assert.match(ordinary,/75,00 kr\/kg/);
+    assert.match(text(ordinary),/60,00 SEK per pakke/);
+    assert.ok(ordinary.indexOf("🇸🇪 Sverige") < ordinary.indexOf("🇳🇴 Norge"));
+    assert.ok(ordinary.indexOf("60,00 SEK") < ordinary.indexOf("ca. 60,00 kr"));
+    assert.equal((ordinary.match(/data-testid="product-checkout-price"/g)||[]).length,2);
+    assert.match(ordinary,/1 kg/);
+    const guided=render(no,[seObs(60,{price_basis:"package",confirmed_at:daysAgo(12)})]);
+    assert.match(guided,/Veiledende – ikke bekreftet/);
+    assert.doesNotMatch(guided,/Bekreftet prisforskjell/);
+    const member=render(no,[seObs(45,{price_basis:"package",price_type:"member",membership_required:true})]);
+    assert.match(member,/Ingen beregnet prisforskjell/);
+    assert.match(member,/Krever butikkens app\/medlemskap/);
+    assert.doesNotMatch(member,/Bekreftet prisforskjell/);
+    const missing=render([], [seObs(60,{price_basis:"package"})],null,null);
+    assert.match(missing,/Norsk sammenligningspris mangler/);
+    assert.doesNotMatch(missing,/Bekreftet prisforskjell/);
+    const bundle=render(no,[seObs(90,{price_basis:"bundle",price_type:"multiprice",min_packages:3})]);
+    assert.match(bundle,/Kjøp 3 pakker for 90,00 kr SEK/);
+    assert.match(text(bundle),/90,00 SEK totalt for 3 pakker/);
+    assert.match(bundle,/Ikke med i beregningen/);
+    assert.doesNotMatch(bundle,/Bekreftet prisforskjell/);
+    const invalid=render(no,[seObs(45,{currency:"NOK",price_basis:"package"})]);
+    assert.match(text(invalid),/45,00 NOK per pakke/);
+    assert.match(invalid,/Annen valuta – ikke omregnet/);
+    assert.doesNotMatch(invalid,/Bekreftet prisforskjell/);
+  });
+});

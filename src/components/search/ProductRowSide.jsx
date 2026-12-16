@@ -7,13 +7,13 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
   const exactAmount = Boolean(view.priceTypeLine || view.conditions?.length);
   return (
     <span className="block min-w-0">
-      <span className="block text-sm font-bold uppercase tracking-wide text-[#165D39]">
+      <span className="block text-xs font-bold text-[#165D39]">
         {country}
       </span>
-      <span className="mt-1 flex flex-col items-start gap-1">
+      <span className="mt-0.5 flex flex-col items-start gap-1">
         {showPhoto && <ProductThumb product={view.product} size={64} alt="" />}
         <span className="min-w-0 w-full">
-          <span className="block break-words text-sm font-semibold leading-snug text-slate-900">
+          <span className="block break-words text-xs font-semibold leading-tight text-slate-900">
             {view.name}
           </span>
           {view.brand && (
@@ -32,9 +32,9 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
         </span>
       )}
       {view.amountText && (
-        <span className="block break-words text-[15px] font-semibold leading-snug text-slate-700">
+        <span className="block break-words text-sm font-semibold leading-tight text-slate-700">
           {exactAmount ? view.amountText : compactNokText(view.amountText, { unit: /^\s*\//.test(view.amountSuffix || "") ? view.amountSuffix.trim().slice(1) : null })}
-          <span className="text-sm font-medium text-slate-500">
+          <span className="text-xs font-medium text-slate-600">
             {view.amountSuffix}
           </span>
         </span>
@@ -53,17 +53,17 @@ export default function ProductRowSide({ country, view, showPhoto = true }) {
         </span>
       )}
       {view.priceTypeLine && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.priceTypeLine}
         </span>
       )}
       {view.priceNotice && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.priceNotice}
         </span>
       )}
       {view.conditions?.length > 0 && (
-        <span className="block break-words text-sm font-medium leading-snug text-amber-800">
+        <span className="block break-words text-xs font-medium leading-tight text-amber-800">
           {view.conditions.join(" · ")}
         </span>
       )}

@@ -42,3 +42,9 @@ test("empty categories stay available without invented products", () => {
   assert.equal(groups.length, 6);
   assert.ok(groups.every(g => !g.cards.length));
 });
+
+test("documented bottle and can pairs do not appear in category promotions",()=>{
+ const mixed=card("mixed");mixed.noSide.product.variant_description="0,33l boks";mixed.seSide.product.variant_description="8 flasker";
+ const similar=card("similar");similar.noSide.product.variant_description="1,5l flaske";similar.seSide.product.variant_description="8 flaskor";
+ assert.deepEqual(drinks(categoryHighlights([mixed,similar])).map(c=>c.match_id),["similar"]);
+});

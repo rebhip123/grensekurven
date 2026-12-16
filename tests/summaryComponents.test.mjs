@@ -120,11 +120,8 @@ test("forsidekortet viser samme forskjell og samme antall som handlelisten", asy
       assert.match(listHtml, new RegExp(expected.replace(/\./g, "\\.")));
       assert.match(cardHtml, new RegExp(expected.replace(/\./g, "\\.")));
     }
-    // Pakkeoverslaget står på sin egen linje med sin egen prisdekning.
-    assert.match(
-      cardHtml,
-      /Svensk prisoverslag – hele pakker: 210,00 NOK · pris for 3 av 5 varer/,
-    );
+    // Forsiden viser bare sammenlignet besparelse; pakkeoverslaget beholdes i handlelisten.
+    assert.doesNotMatch(cardHtml, /Svensk prisoverslag/);
     assert.match(cardHtml, /5 varer i listen/);
     assert.match(cardHtml, /href="\/handleliste"/);
 
@@ -138,7 +135,7 @@ test("forsidekortet viser samme forskjell og samme antall som handlelisten", asy
     });
     assert.match(noBasis, /Prisforskjellen kan ikke beregnes ennå/);
     assert.match(noBasis, /0 av 5 varer inngår i sammenligningen/);
-    assert.match(noBasis, /Svensk prisoverslag – hele pakker mangler/);
+    assert.doesNotMatch(noBasis, /Svensk prisoverslag/);
     assert.doesNotMatch(noBasis, /0,00 NOK/);
 
     // Lik pris på forsiden også.
