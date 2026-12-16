@@ -4,6 +4,8 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Visually verified 330 x 248 Commons thumbnail, unchanged; no flavour, brand or carton claim.
+  icedTeaServing: {"label":"Iste i glass (generelt serveringsfoto, ikke smak eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Ice_tea_glass.jpg/330px-Ice_tea_glass.jpg","source":"https://commons.wikimedia.org/wiki/File:Ice_tea_glass.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Kanko, 10. juni 2005","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"},
   // User-supplied front photo, cropped/resized only. Draft reference, not verified GTIN.
   hippCombiotik2: {"label":"HiPP Organic Combiotik 2, 600 g (innsendt pakningsfoto; strekkode ikke kontrollert)","url":"/illustrations/hipp-combiotik-2-600g.webp","source":null,"credit":"Eget innsendt produktfoto","license":"Bruksrett til offentlig visning må bekreftes","licenseUrl":null},
   // Commons 330 px thumbnail, visually inspected. Raw whole turkey prepared for roasting,
@@ -208,6 +210,11 @@ recipients.set("6b0d03b5ffa5c9afdef1e6be",["wholeTurkeyRaw","Hel kalkun","Ingels
  // https://www.mathem.se/se/products/4251-hipp-combiotik-2-tillskottsnaring-pulver-eko/
  // Before public release verify photo rights, barcode and infant/follow-on formula presentation rules.
 recipients.set("6b12fe88225cb4fb8a65d04f",["hippCombiotik2","Combiotik 2 Tillskottsnäring Pulver EKO","HiPP",600,"g","600 g","","",false,1,"SE"]);
+
+// Both reviewed Swedish Mathem 2 l Pfanner cartons, confirmed 2026-12-16.
+// Generic serving reference only; different flavours and price rows stay separate.
+recipients.set("6b17178c80b9185499566f37",["icedTeaServing","Pfanner Iste Persika","Pfanner",2,"l","2 l","Ferdigblandet iste av svart te med fersken, 2 l kartong","",false,1,"SE"]);
+recipients.set("6b17178c80b9185499566f36",["icedTeaServing","Pfanner Iste Citron & Lime","Pfanner",2,"l","2 l","Ferdigblandet iste av svart te med sitron og lime, 2 l kartong","",false,1,"SE"]);
 
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
