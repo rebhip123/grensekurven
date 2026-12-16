@@ -31,7 +31,7 @@ try{
      "Brand and Konto fit in one compact row with a full-size tap target");
    const mainNav=page.getByRole("navigation",{name:"Hovedmeny"});
    assert.equal(await mainNav.getByRole("link").count(),5);
-   assert.deepEqual(await mainNav.getByRole("link").allTextContents(),["Hjem","Matvarer","Tilbud","Handleliste","Drivstoff"]);
+   assert.deepEqual(await mainNav.getByRole("link").allTextContents(),["Hjem","Matvarer","Tilbud","Drivstoff","Handleliste"]);
    assert.equal(await mainNav.getByRole("link",{name:"Drivstoff",exact:true}).getAttribute("href"),"/drivstoff");
    assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("aria-current"),"page");
    const navRects=await mainNav.getByRole("link").evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height,scroll:node.scrollWidth,client:node.clientWidth})));

@@ -57,9 +57,10 @@ test("innlogget bruker ser Konto-knappen, og bare den, når menyen er lukket", a
       assert.doesNotMatch(layoutHtml, /Logg ut/);
       assert.doesNotMatch(layoutHtml, new RegExp(LONG_EMAIL));
       // De fem fanene inkluderer Drivstoff; kildehenvisningen består.
-      for (const tab of ["Hjem", "Matvarer", "Tilbud", "Handleliste", "Drivstoff"]) {
+      for (const tab of ["Hjem", "Matvarer", "Tilbud", "Drivstoff", "Handleliste"]) {
         assert.match(layoutHtml, new RegExp(`>${tab}<`));
       }
+      assert.ok(layoutHtml.indexOf(">Drivstoff<") < layoutHtml.indexOf(">Handleliste<"), "Handleliste ligger helt til høyre");
       assert.match(layoutHtml, /Prisdata från primat\.nu/);
       // Adminlenken vises ikke uten adminrolle.
       assert.doesNotMatch(layoutHtml, />Admin</);

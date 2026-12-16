@@ -18,8 +18,8 @@ const tabs = [
   { label: "Hjem", path: "/", icon: HomeIcon },
   { label: "Matvarer", path: "/sok", icon: SearchIcon },
   { label: "Tilbud", path: "/tilbud", icon: Tag },
-  { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
   { label: "Drivstoff", path: "/drivstoff", icon: Fuel },
+  { label: "Handleliste", path: "/handleliste", icon: ShoppingCart },
 ];
 
 // The existing brand asset is reused; neither image data nor attribution changes.
