@@ -13,7 +13,9 @@ const reviewed = [
 // Use the same reviewed snapshot validators and price guard as Varegrupper.
 // Only the current loaded search results and selected store may compete.
 // A non-reviewed item is never inferred from its name or category.
-export function catalogGroups(rows, observations, rate, country, storeId="", now=new Date()) {
+export function catalogGroups(rows, observations, rate, country, storeFilter="", now=new Date()) {
+  const storeId=typeof storeFilter==="string"?storeFilter:storeFilter?.id;
+  const storeName=typeof storeFilter==="object"?storeFilter?.name:null;
   const eligible=rows.filter(vm=>vm.product?.country===country && !vm.demo);
   const groups=new Map();
   const allowed=new Set();
@@ -28,8 +30,9 @@ export function catalogGroups(rows, observations, rate, country, storeId="", now
   for (const {spec,items} of groups.values()) {
     if(items.length<2) continue;
     const ids=new Set(items.map(vm=>vm.product.id));
-    // No related products/observations, and no price from a different store.
-    const obs=(observations||[]).filter(o=>ids.has(o.product_id) && (!storeId || o.store_id===storeId));
+    // The server already filters by displayed store name. Match that rule
+    // for multiple source IDs sharing the same name; never include a different name.
+    const obs=(observations||[]).filter(o=>ids.has(o.product_id) && (!storeId || (storeName ? (o.store_name||"Ukjent butikk")===storeName : o.store_id===storeId)));
     const result=reviewedKgGroup(items.map(vm=>vm.product),obs,rate,spec.identity,now);
     const winner=result[country==="SE"?"se":"no"];
     // With no eligible fresh price, leave every individual row visible.

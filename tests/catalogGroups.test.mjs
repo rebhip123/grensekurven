@@ -25,6 +25,8 @@ test("reviewed matching groups select cheapest per kg, keep all visible rows and
 });
 test("selected store, purchase conditions, stale prices and changed identity are respected",()=>{
  const differentStore=obs(small,"cheap-other",3,"store-b");
+ const sameNamed=[obs(large,"first",80,"store-a",{store_name:"Kjede"}),obs(small,"second",15,"store-b",{store_name:"Kjede"}),obs(small,"different",1,"store-c",{store_name:"Annen"})];
+ assert.equal(catalogGroups([small,large],sameNamed,rate,"SE",{id:"store-a",name:"Kjede"},now)[0].winner.obs.id,"second");
  assert.equal(catalogGroups([small,large],[...prices,differentStore],rate,"SE","store-a",now)[0].winner.product.id,large.product.id);
  for(const extra of [{membership_required:true},{conditions:"Kun kupong"},{min_packages:2},{confirmed_at:"2026-11-01T00:00:00Z"},{is_demo:true}]){
   const group=catalogGroups([small,large],[obs(small,"conditional",1,"store-a",extra),prices[1]],rate,"SE","store-a",now)[0];
