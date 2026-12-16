@@ -288,6 +288,10 @@ try{
    assert.equal(taps.length,3);
    assert.ok(taps.every(t=>t.w>=44&&t.h>=44),"Mengde og sletting har 44 px trykkflater");
    await rowDetails.locator("summary").click();
+   const expandedPrices=await shoppingRow.getByTestId("shopping-expanded-prices").boundingBox();
+   const expandedRow=await shoppingRow.boundingBox();
+   assert.ok(expandedPrices && expandedRow && expandedPrices.width >= expandedRow.width-22,"Expanded details use the full card width");
+   await within("shopping-expanded-details");
    await rowDetails.getByRole("button",{name:"Velg mengde",exact:true}).click();
    await shoppingRow.getByLabel("Ønsket mengde",{exact:true}).waitFor();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]")[0]?.desired_quantity>0);
@@ -342,8 +346,35 @@ try{
    assert.equal(await check.isChecked(),false);
    await page.getByRole("button",{name:/Fjern Espresso Roast/}).click();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]").length===0);
+   // Only disposable fixture data: a longer checklist exercises actual row density.
+   await page.evaluate(template=>{
+    const ids=["coffee-no","oats-se","cheese-se","coffee-se36","oats-no"];
+    localStorage.setItem("grensekurven-ci-fixture-items",JSON.stringify(ids.map((id,i)=>({...template,id:"density-"+i,product_id:id,quantity:1,checked:false}))));
+   },saved[0]);
+   await page.reload();
+   const denseRows=page.getByTestId("shopping-row");
+   await denseRows.nth(4).waitFor();
+   assert.equal(await denseRows.count(),5);
+   const customToggle=page.getByRole("button",{name:"Egen vare",exact:true});
+   assert.equal(await customToggle.getAttribute("aria-expanded"),"false");
+   assert.equal(await page.getByRole("textbox",{name:"Egen vare"}).isVisible(),false);
+   await customToggle.click();
+   await page.getByRole("textbox",{name:"Egen vare"}).waitFor();
+   await customToggle.click();
+   await page.evaluate(()=>document.querySelector('[data-testid="shopping-row"]').scrollIntoView({block:"start"}));
+   const visibleDensity=await denseRows.evaluateAll(nodes=>{
+    const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
+    return nodes.filter(node=>{const r=node.getBoundingClientRect();return r.top>=-1&&r.bottom<=menu.top+1}).length;
+   });
+   assert.ok(visibleDensity>=4,"At least four complete rows fit while shopping: "+visibleDensity);
+   await within("shopping-density");
+   await denseRows.first().getByRole("checkbox").check();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]")[0]?.checked===true);
+   await denseRows.last().getByRole("checkbox").uncheck();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]").every(row=>row.checked===false));
+   await page.evaluate(()=>localStorage.removeItem("grensekurven-ci-fixture-items"));
    assert.deepEqual(errors,[]);
-   console.log(width+"px smoke passed: home, search, alternatives, add/increment/reload/remove");
+   console.log(width+"px smoke passed: home, search, alternatives, add/increment/reload/remove, "+visibleDensity+" complete shopping rows");
   }catch(error){await page.screenshot({path:"mobile-smoke-results/"+width+"-failure.png",fullPage:true}).catch(()=>{});throw error}
   finally{await context.close()}
  }
@@ -518,6 +549,7 @@ try{
   await guestPage.getByRole("button",{name:"Flere av Espresso Roast"}).click();
   await coffeeOffline.check();
   await guestPage.waitForFunction(()=>{const row=JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0];return row?.product_id==="coffee-no"&&row.quantity===2&&row.checked===true});
+  await guestPage.getByRole("button",{name:"Egen vare",exact:true}).click();
   await guestPage.getByRole("textbox",{name:"Egen vare"}).fill("Brød");
   await guestPage.getByRole("button",{name:"Legg til",exact:true}).click();
   await guestPage.getByRole("checkbox",{name:"Handlet Brød"}).waitFor();

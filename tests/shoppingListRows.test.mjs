@@ -6,6 +6,7 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { rateRow } from "./helpers.mjs";
 import { buildShoppingRows, savingTotals } from "../src/lib/shopping.js";
+import { compactShoppingTerms } from "../src/lib/shoppingRowView.js";
 
 const DAY = 86400000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString();
@@ -228,6 +229,9 @@ test("regresjon: 400 g/40 NOK mot 500 g/40 SEK gir 10 kr og 20 % for valgt 500 g
     assert.equal(view.se.unitText, "ca. 80,00 kr/kg");
     // Én tydelig prisforskjell, i riktig retning og for den valgte mengden.
     assert.match(view.diff.text, /lavere per kg i Sverige/);
+    assert.equal(view.diff.compactText, "Ca. 20 % lavere per kg i Sverige");
+    assert.equal(view.diff.cheaperInSweden, true);
+    assert.equal(view.se.outlayPackages, 1);
     assert.equal(view.diff.note, "10,00 kr lavere for 500 g i Sverige.");
     // Ekstra innhold forklares på den siden som avrundes.
     assert.match(view.no.extraNote, /800 g dekker 500 g/);
@@ -275,6 +279,8 @@ test("Norge billigst snur retningen både per kg og for valgt mengde", async () 
     const data = setup({ noPrice: 20, sePrice: 40 });
     const view = viewFor(data, SE_ITEM);
     assert.match(view.diff.text, /lavere per kg i Norge/);
+    assert.match(view.diff.compactText, /Sverige ca\. \d+ % dyrere per kg/);
+    assert.equal(view.diff.cheaperInSweden, false);
     assert.doesNotMatch(view.diff.text, /lavere per kg i Sverige/);
     assert.match(view.diff.note, /15,00 kr lavere for 500 g i Norge/);
     const html = renderRow(data, SE_ITEM);
@@ -542,4 +548,15 @@ test("svensk prisoverslag skiller manglende pris fra eksempeldata", async () => 
     });
     assert.match(fullHtml, /Alle varer i listen har brukbar svensk pris/);
   });
+});
+
+test("kompakte handlelistevilkår beholder medlemskrav, antall og pant", () => {
+  const terms = compactShoppingTerms({priceTypeLine:"Flerkjøp", conditions:[
+    "Krever butikkens app/medlemskap", "Kjøp 3 pakker for 99,00 SEK",
+    "Maks 4 pakker per husholdning", "Pant kommer i tillegg", "Gjelder kun lørdag",
+    "Pant og annen betingelse",
+  ]});
+  assert.equal(terms,"Flerkjøp · Krever medlemskap/app · Kjøp 3 pakker for 99,00 SEK · Maks 4 pk. · Pant i tillegg · Se vilkår");
+  assert.equal(compactShoppingTerms({conditions:["Ukjent vilkår"]}), "Se vilkår");
+  assert.equal(compactShoppingTerms({conditions:[]}), "");
 });

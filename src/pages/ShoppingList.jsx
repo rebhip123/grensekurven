@@ -58,6 +58,7 @@ function ShoppingListBody({ entities, guest }) {
   const [priceState, setPriceState] = useState("loading");
   const [guestNames, setGuestNames] = useState({});
   const [customName, setCustomName] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
   const [addingCustom, setAddingCustom] = useState(false);
   const customSubmit = useRef(false);
   const [lastRemoved, setLastRemoved] = useState(null);
@@ -323,6 +324,7 @@ function ShoppingListBody({ entities, guest }) {
       localVersions.current[item.id] = ++localSeq.current;
       setLoadedItems([...itemsRef.current.filter(row => row.id !== item.id), item]);
       setCustomName("");
+      setShowCustom(false);
     } catch {
       setMessage("Varen ble ikke lagret. Prøv igjen.");
     } finally {
@@ -435,6 +437,7 @@ function ShoppingListBody({ entities, guest }) {
   const demoPct =
     demoNoTotal > 0 ? Math.round((1 - demoSeTotal / demoNoTotal) * 100) : null;
   const comparison = comparisonView({ saving: okTotals.saving, count: okTotals.count, total: rows.length });
+  const customEntryOpen = rows.length === 0 || showCustom;
 
   return (
     <div className="px-2 pt-2 sm:px-4">
@@ -451,10 +454,12 @@ function ShoppingListBody({ entities, guest }) {
         </Link>
       </div>
 
-      <div data-testid="shopping-secondary-actions" className="mt-1 flex flex-wrap items-center gap-x-3">
+      <div data-testid="shopping-secondary-actions" className="mt-1 flex flex-wrap items-center gap-x-2">
         <Link to="/favoritter" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
           <Heart size={16} aria-hidden="true" />Mine favoritter
         </Link>
+        {rows.length > 0 && <button type="button" aria-expanded={customEntryOpen} aria-controls="shopping-custom-entry" onClick={() => setShowCustom(value => !value)}
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"><Plus size={16} aria-hidden="true" />Egen vare</button>}
         {guest && <a href="/offline/index.html" aria-label="Klargjør handleliste uten nett" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"><WifiOff size={16} aria-hidden="true" />Uten nett</a>}
       </div>
       {message && (
@@ -480,20 +485,20 @@ function ShoppingListBody({ entities, guest }) {
           <div className="grid min-w-0 grid-cols-2 gap-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#45614C]">Svensk prisoverslag</p>
-              {estimate.estimate != null ? <p className="mt-0.5 break-words text-lg font-bold leading-tight tabular-nums text-[#17482E]">{compactNokText("ca. " + formatKr(estimate.estimate))}</p> : <p className="mt-0.5 break-words text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
-              <p className="text-xs leading-snug text-[#45614C]">Hele pakker · {estimate.coverage} av {estimate.total} varer med pris</p>
+              {estimate.estimate != null ? <p className="mt-0.5 break-words text-lg font-bold leading-tight tabular-nums text-[#17482E]">{compactNokText("ca. " + formatKr(estimate.estimate)).replace(/ kr$/, " NOK")}</p> : <p className="mt-0.5 break-words text-sm font-semibold text-slate-700">Svensk prisoverslag mangler</p>}
+              <p className="text-xs leading-tight text-[#45614C]">{estimate.coverage}/{estimate.total} med pris · hele pakker</p>
             </div>
             <div className="min-w-0 border-l border-[#D5DFC4] pl-3">
               <p className="text-xs font-semibold text-[#45614C]">Prisforskjell</p>
-              <p className="mt-0.5 break-words text-base font-bold leading-tight text-[#17482E]">{comparison.headline}</p>
-              <p className="text-xs leading-snug text-[#45614C]">Valgt mengde · {okTotals.count}/{rows.length} sammenlignet</p>
+              <p className="mt-0.5 break-words text-base font-bold leading-tight text-[#17482E]">{comparison.hasBasis ? comparison.headline : "Ikke beregnet"}</p>
+              <p className="text-xs leading-tight text-[#45614C]">{okTotals.count}/{rows.length} sammenlignet · valgt mengde</p>
             </div>
           </div>
-          <p className="mt-1.5 text-xs leading-snug text-[#45614C]">Prisoverslaget er uten pant, medlemspriser og reise.</p>
-          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende – ikke inkludert i bekreftet besparelse</p>}
+          <p className="mt-1.5 text-xs leading-snug text-[#45614C]">Uten pant, medlemspriser og reise.</p>
+          {guidedRows.length > 0 && <p className="text-xs text-amber-800">{guidedRows.length} veiledende · ikke med i besparelsen</p>}
           {demoRows.length > 0 && <p className="text-xs text-amber-800">{demoRows.length} eksempelvarer – ikke ekte besparelse</p>}
           <details className="mt-0.5">
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se prisoppsummering og vilkår <span aria-hidden="true" className="ml-1">›</span></summary>
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Prisoppsummering og vilkår <span aria-hidden="true" className="ml-1">›</span></summary>
       {/* Sammenligningen for valgt mengde står først; pakkeoverslaget er et
           utlegg for hele pakker og kommer etter. */}
       {rows.length > 0 && (
@@ -550,7 +555,7 @@ function ShoppingListBody({ entities, guest }) {
         </section>
       )}
 
-      <form onSubmit={addCustom} data-testid="shopping-custom-entry" className="mt-2 flex min-w-0 items-center gap-2">
+      <form onSubmit={addCustom} id="shopping-custom-entry" data-testid="shopping-custom-entry" className={customEntryOpen ? "mt-2 flex min-w-0 items-center gap-2" : "hidden"}>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Egen vare</span>
           <input type="text" value={customName} maxLength={80}
@@ -565,7 +570,7 @@ function ShoppingListBody({ entities, guest }) {
       </form>
 
       {rows.length > 0 && (
-        <section data-testid="shopping-list-toolbar" className="mt-2 space-y-1.5 rounded-xl border border-[#E5E0D5] bg-white px-2 pb-2" aria-label="Handlefremdrift">
+        <section data-testid="shopping-list-toolbar" className="mt-2 space-y-1 rounded-xl border border-[#E5E0D5] bg-white px-2 pb-1" aria-label="Handlefremdrift">
           <div className="flex min-h-[44px] items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
               <span className="text-sm font-bold text-slate-800" role="status" data-testid="shopping-progress">{checkedCount} av {rows.length} handlet</span>
@@ -575,7 +580,7 @@ function ShoppingListBody({ entities, guest }) {
               className="min-h-[44px] shrink-0 rounded-lg px-2 text-xs font-semibold text-[#165D39] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Nullstill</button>}
           </div>
           <progress aria-label="Varer handlet" max={rows.length} value={checkedCount}
-            className="block h-2 w-full overflow-hidden rounded-full accent-[#165D39]" />
+            className="block h-1.5 w-full overflow-hidden rounded-full accent-[#165D39]" />
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" aria-pressed={hideChecked} onClick={() => setHideChecked(v => !v)}
               className={`min-h-[44px] rounded-lg border px-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39] ${hideChecked ? "border-[#165D39] bg-[#EAF0DC] text-[#165D39]" : "border-[#E5E0D5] bg-white text-slate-700"}`}>
