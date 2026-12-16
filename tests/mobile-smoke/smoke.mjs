@@ -199,9 +199,12 @@ try{
    assert.equal(await densityRows.count(),6);
    assert.match(await regionOffers.getByTestId("area-offer-count").innerText(),/8 gjeldende tilbud/);
    await regionShop.selectOption({label:"MaxiMat Nordby testbutikk"});
+   await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-nordby-maxi");
+   await densityRows.nth(3).waitFor({state:"detached"});
    assert.equal(await densityRows.count(),3);
    await regionShop.selectOption({label:"Alle butikker"});
    await regionOffers.getByRole("button",{name:"Se alle 8 tilbud",exact:true}).click();
+   await densityRows.nth(7).waitFor();
    assert.equal(await densityRows.count(),8);
    await densityRows.first().evaluate(el=>el.scrollIntoView({block:"start"}));
    const visibleOffers=await densityRows.evaluateAll(nodes=>{
@@ -212,6 +215,7 @@ try{
    console.log(width+"px offer density: "+visibleOffers+" complete offer rows");
    await within("offer-density");
    await regionOffers.getByRole("button",{name:"Vis færre",exact:true}).click();
+   await densityRows.nth(6).waitFor({state:"detached"});
    assert.equal(await densityRows.count(),6);
    await page.evaluate(()=>{
     sessionStorage.removeItem("grensekurven-ci-offers");
