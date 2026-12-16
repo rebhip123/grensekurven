@@ -1,0 +1,22 @@
+name: Compact fuel review
+on:
+  pull_request:
+    paths:
+      - 'src/pages/Fuel.jsx'
+      - 'src/lib/fuelView.js'
+      - 'src/lib/pricing.js'
+      - 'base44/shared/pricePolicy.js'
+      - 'tests/fuelView.test.mjs'
+      - '.github/workflows/fuel-compact-review.yml'
+permissions:
+  contents: read
+jobs:
+  fuel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/fuelView.test.mjs tests/currencyGuard.test.mjs tests/tabRecompute.test.mjs
