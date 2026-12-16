@@ -341,3 +341,17 @@ test("submitted HiPP stage 2 photo is restricted to reviewed Swedish 600 g powde
  assert.deepEqual(referenceImageFor(p),{"label":"HiPP Organic Combiotik 2, 600 g (innsendt pakningsfoto; strekkode ikke kontrollert)","url":"/illustrations/hipp-combiotik-2-600g.webp","source":null,"credit":"Eget innsendt produktfoto","license":"Bruksrett til offentlig visning må bekreftes","licenseUrl":null});
  for(const patch of [{name:"Combiotik 1 Modersmjölkersättning Pulver EKO"},{name:"Combiotik 2 Drickfärdig"},{quantity:500},{unit:"ml"},{country:"NO"},{barcode:"other"},{pack_count:6},{image_url:"https://example.org/good.jpg"},{id:"other"},{is_demo:true},{is_sample:true},{package_uncertain:true},{is_variant_group:true},{sold_by_weight:true}]) assert.equal(referenceImageFor({...p,...patch}),null);
 });
+
+
+test("both reviewed Pfanner 2 l iced teas share a labelled neutral photo without replacing actual photos",()=>{
+ const rows=[{"id":"6b17178c80b9185499566f37","name":"Pfanner Iste Persika","brand":"Pfanner","country":"SE","quantity":2,"unit":"l","package_label":"2 l","variant_description":"Ferdigblandet iste av svart te med fersken, 2 l kartong","pack_count":1,"image_url":""},{"id":"6b17178c80b9185499566f36","name":"Pfanner Iste Citron & Lime","brand":"Pfanner","country":"SE","quantity":2,"unit":"l","package_label":"2 l","variant_description":"Ferdigblandet iste av svart te med sitron og lime, 2 l kartong","pack_count":1,"image_url":""}];
+ const expected={"label":"Iste i glass (generelt serveringsfoto, ikke smak eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Ice_tea_glass.jpg/330px-Ice_tea_glass.jpg","source":"https://commons.wikimedia.org/wiki/File:Ice_tea_glass.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Kanko, 10. juni 2005","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"};
+ for(const row of rows){
+  const p=Object.freeze(row);
+  assert.deepEqual(referenceImageFor(p),expected);
+  assert.deepEqual(compactPhotoSides({product:{id:"other"}},{product:p}),[{product:p}]);
+  assert.equal(p.image_url,"");
+  assert.notEqual(referenceImageFor(p).exactPackage,true);
+  for(const patch of [{name:"Pfanner juice"},{brand:"Other"},{quantity:0.33},{unit:"ml"},{package_label:"330 ml"},{variant_description:"Other"},{barcode:"other"},{image_url:"https://example.org/actual.jpg"},{id:"other"},{country:"NO"},{is_demo:true},{is_sample:true},{is_variant_group:true},{package_uncertain:true},{sold_by_weight:true},{pack_count:2}]) assert.equal(referenceImageFor({...p,...patch}),null,JSON.stringify(patch));
+ }
+});
