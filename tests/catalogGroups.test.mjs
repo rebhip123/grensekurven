@@ -164,7 +164,7 @@ test("reviewed capsule packs rank by capsule, not by package; only approved refe
 });
 test("reviewed duplicates retain all rows even when prices expire, and limited product snapshots cannot win",()=>{
  const rows=potatoes.map(product=>({product}));
- assert.equal(EXTRA_CATALOG_GROUPS.length,17);
+ assert.equal(EXTRA_CATALOG_GROUPS.length,31);
  assert.ok(rows.every(v=>extraCatalogIdentity("potatoGratin",v.product)));
  const allStale=rows.map((v,i)=>obs(v,"stale-"+i,10,"shop",{confirmed_at:"2026-11-01T00:00:00Z"}));
  const [g]=catalogGroups(rows,allStale,rate,"SE","",now);
@@ -174,4 +174,250 @@ test("reviewed duplicates retain all rows even when prices expire, and limited p
  const [withPrice]=catalogGroups(rows,fresh,rate,"SE","",now);
  assert.equal(withPrice.winner.product.id,rows[0].product.id);
  assert.equal(withPrice.items.length,3);
+});
+
+const additionalSnapshots=[
+  {
+    "id": "6b1d426a2c37d940f43e25a9",
+    "country": "NO",
+    "name": "Soyasaus",
+    "brand": "Kikkoman",
+    "category": "Middagstilbehør",
+    "quantity": 1,
+    "unit": "l",
+    "barcode": null,
+    "pack_count": 1,
+    "variant_description": "Kikkoman Soyasaus, naturlig brygget, 1 l. Vann, soyabønner, hvete, salt. 16,9 g salt per 100 g. Produsert i Nederland.",
+    "source": "oda",
+    "source_product_id": "12964",
+    "source_url": "https://oda.com/no/products/12964-kikkoman-soyasaus/",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": false,
+    "is_variant_group": null,
+    "sold_by_weight": null
+  },
+  {
+    "id": "6b1d426a34717b96b3ea4d72",
+    "country": "NO",
+    "name": "Soyasaus",
+    "brand": "Kikkoman",
+    "category": "Middagstilbehør",
+    "quantity": 150,
+    "unit": "ml",
+    "barcode": null,
+    "pack_count": 1,
+    "variant_description": "Kikkoman Soyasaus, naturlig brygget, 150 ml. Vann, soyabønner, hvete, salt. 16,9 g salt per 100 g. Produsert i Nederland.",
+    "source": "oda",
+    "source_product_id": "548",
+    "source_url": "https://oda.com/no/products/548-kikkoman-soyasaus/",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": false,
+    "is_variant_group": null,
+    "sold_by_weight": null
+  },
+  {
+    "id": "6b1d426a7856512b7757d9cd",
+    "country": "SE",
+    "name": "Soyasaus",
+    "brand": "Kikkoman",
+    "category": "Middagstilbehør",
+    "quantity": 150,
+    "unit": "ml",
+    "barcode": null,
+    "pack_count": 1,
+    "variant_description": "Kikkoman Soja, naturligt bryggd, 150 ml. Vatten, sojabönor, vete, salt. 16,9 g salt per 100 g. Tillverkad i Nederländerna.",
+    "source": "mathem",
+    "source_product_id": "8765",
+    "source_url": "https://www.mathem.se/se/products/8765-kikkoman-soja/",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": false,
+    "is_variant_group": null,
+    "sold_by_weight": null
+  },
+  {
+    "id": "6b1d426ac4e22342fb1ad277",
+    "country": "SE",
+    "name": "Soyasaus",
+    "brand": "Kikkoman",
+    "category": "Middagstilbehør",
+    "quantity": 1,
+    "unit": "l",
+    "barcode": null,
+    "pack_count": 1,
+    "variant_description": "Kikkoman Japansk Soja, naturligt bryggd, 1 l. Vatten, sojabönor, vete, salt. 16,9 g salt per 100 g. Tillverkad i Nederländerna.",
+    "source": "mathem",
+    "source_product_id": "3916",
+    "source_url": "https://www.mathem.se/se/products/3916-kikkoman-japansk-soja/",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": false,
+    "is_variant_group": null,
+    "sold_by_weight": null
+  },
+  {
+    "id": "6addf2a70bac1ab660d132ca",
+    "country": "SE",
+    "name": "Serranoskinke",
+    "brand": "Porxas",
+    "category": "other",
+    "quantity": 400,
+    "unit": "g",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Porxas, 400 g",
+    "source": "store_offers",
+    "source_product_id": "maximat-svinesund:serranoskinke:porxas, 400 g",
+    "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6adedeb8fdd13aa8acf4243f",
+    "country": "SE",
+    "name": "Serranoskinke",
+    "brand": "Porxas",
+    "category": "other",
+    "quantity": 400,
+    "unit": "g",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Porxas, 400 g",
+    "source": "store_offers",
+    "source_product_id": "nordby-supermarket:serranoskinke:porxas, 400 g",
+    "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6af15455262933aa958af549",
+    "country": "SE",
+    "name": "Serranoskinke",
+    "brand": "Porxas",
+    "category": "other",
+    "quantity": 400,
+    "unit": "g",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Porxas, 400 g (maks 2 stk)",
+    "source": "store_offers",
+    "source_product_id": "nordby-supermarket:serranoskinke:porxas, 400 g (maks 2 stk)",
+    "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6adedeba2012d3943144a03b",
+    "country": "SE",
+    "name": "Serranoskinke",
+    "brand": "Espuña",
+    "category": "other",
+    "quantity": 250,
+    "unit": "g",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Espuña, 250 g",
+    "source": "store_offers",
+    "source_product_id": "maximat-nordby:serranoskinke:espuña, 250 g",
+    "source_url": "https://www.maximatnordby.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6af154576e8a94c2739bbe1c",
+    "country": "SE",
+    "name": "Serranoskinke",
+    "brand": "Espuña",
+    "category": "other",
+    "quantity": 250,
+    "unit": "g",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Espuña, 250 g (maks 2 stk)",
+    "source": "store_offers",
+    "source_product_id": "maximat-nordby:serranoskinke:espuña, 250 g (maks 2 stk)",
+    "source_url": "https://www.maximatnordby.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6addf2a3d060b75c12a5072b",
+    "country": "SE",
+    "name": "Tyrkisk yoghurt",
+    "brand": "Salakis",
+    "category": "dairy",
+    "quantity": 1,
+    "unit": "kg",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Salakis, Naturell 10%, 1 kg (maks 2 stk)",
+    "source": "store_offers",
+    "source_product_id": "nordby-supermarket:tyrkisk yoghurt:salakis, naturell 10%, 1 kg (maks 2 stk)",
+    "source_url": "https://www.nordbysupermarket.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  },
+  {
+    "id": "6ae819d936e32d785efb1fba",
+    "country": "SE",
+    "name": "Tyrkisk Yoghurt",
+    "brand": "Salakis",
+    "category": "dairy",
+    "quantity": 1,
+    "unit": "kg",
+    "barcode": null,
+    "pack_count": null,
+    "variant_description": "Salakis, Naturell 10%, 1 kg (maks 2 stk)",
+    "source": "store_offers",
+    "source_product_id": "maximat-svinesund:tyrkisk yoghurt:salakis, naturell 10%, 1 kg (maks 2 stk)",
+    "source_url": "https://www.maximatsvinesund.se/ukens-tilbud",
+    "is_demo": false,
+    "is_sample": false,
+    "package_uncertain": null,
+    "is_variant_group": false,
+    "sold_by_weight": false
+  }
+];
+const additional=(key)=>additionalSnapshots.filter(p=>extraCatalogIdentity(key,p)).map(product=>({product}));
+test("reviewed Kikkoman bottles compare by litre, retain both packs and use approved references",()=>{
+ const rows=additional("soyKikkoman");assert.equal(rows.length,4);
+ const se=rows.filter(v=>v.product.country==="SE"),no=rows.filter(v=>v.product.country==="NO");
+ const small=se.find(v=>v.product.quantity===150),large=se.find(v=>v.product.quantity===1);
+ const prices=[obs(small,"soy-small",21),obs(large,"soy-large",99)];
+ const [group]=catalogGroups(se,prices,rate,"SE","",now);
+ assert.equal(group.unit,"l");assert.equal(group.winner.product.id,large.product.id);assert.equal(group.winner.unitPrice,99);
+ assert.equal(group.items.length,2);
+ assert.equal(catalogGroups(se,[...prices,obs(small,"wrong-unit",1,"other",{price_basis:"unit",unit_price_unit:"kg"})],rate,"SE","",now)[0].winner.obs.id,"soy-large");
+ const n=no.find(v=>v.product.quantity===1);const related={products:[n.product],observations:[obs(n,"no-soy",129,"no-store",{store_country:"NO",currency:"NOK"})],matches:[{status:"approved",no_product_id:n.product.id,se_product_id:large.product.id}]};
+ assert.equal(catalogGroups(se,prices,rate,"SE","",now,related)[0].reference.unitPrice,129);
+ const changed={product:{...small.product,variant_description:"Saltredusert"}};assert.ok(catalogGroups([changed,large],prices,rate,"SE","",now).every(g=>g.kind==="item"));
+});
+test("serrano groups different reviewed brands, keeps every store record and excludes limited offers",()=>{
+ const rows=additional("serrano");assert.equal(rows.length,5);
+ const limited=rows.find(v=>/maks/i.test(v.product.variant_description));
+ const normal=rows.find(v=>!(/maks/i.test(v.product.variant_description)));
+ const [g]=catalogGroups(rows,[obs(normal,"normal",40),obs(limited,"limited",1)],rate,"SE","",now);
+ assert.equal(g.items.length,5);assert.equal(g.winner.product.id,normal.product.id);
+ const yogurt=additional("turkishYoghurt");assert.equal(yogurt.length,2);
+ assert.equal(catalogGroups(yogurt,yogurt.map((v,i)=>obs(v,"y"+i,1)),rate,"SE","",now)[0].winner,null);
 });

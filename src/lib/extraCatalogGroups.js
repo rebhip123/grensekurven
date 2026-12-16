@@ -101,6 +101,68 @@ const specs = [
   {"key":"chicken","title":"Kyllingfilet","note":"Fryst eller fersk; kjøttinnhold kan variere.","unit":"kg", "rows": [
     ["6adedeb8fdd13aa8acf4243c","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","nordby-supermarket:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
     ["6ae96abf89ed8eeeeb1c0827","SE","Kyllingbrystfilet","Emsland",2,"kg","","","Emsland, fryst, 2 kg","store_offers","maximat-nordby:kyllingbrystfilet:emsland, fryst, 2 kg","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  // Additional exact catalogue snapshots reviewed from the app on 16 Dec 2026.
+  {"key":"soyKikkoman","title":"Soyasaus – Kikkoman","note":"Naturlig brygget original soyasaus; ulike pakninger.","unit":"l", "rows": [
+    ["6b1d426a2c37d940f43e25a9","NO","Soyasaus","Kikkoman",1,"l","",1,"Kikkoman Soyasaus, naturlig brygget, 1 l. Vann, soyabønner, hvete, salt. 16,9 g salt per 100 g. Produsert i Nederland.","oda","12964","https://oda.com/no/products/12964-kikkoman-soyasaus/"],
+    ["6b1d426a34717b96b3ea4d72","NO","Soyasaus","Kikkoman",150,"ml","",1,"Kikkoman Soyasaus, naturlig brygget, 150 ml. Vann, soyabønner, hvete, salt. 16,9 g salt per 100 g. Produsert i Nederland.","oda","548","https://oda.com/no/products/548-kikkoman-soyasaus/"],
+    ["6b1d426a7856512b7757d9cd","SE","Soyasaus","Kikkoman",150,"ml","",1,"Kikkoman Soja, naturligt bryggd, 150 ml. Vatten, sojabönor, vete, salt. 16,9 g salt per 100 g. Tillverkad i Nederländerna.","mathem","8765","https://www.mathem.se/se/products/8765-kikkoman-soja/"],
+    ["6b1d426ac4e22342fb1ad277","SE","Soyasaus","Kikkoman",1,"l","",1,"Kikkoman Japansk Soja, naturligt bryggd, 1 l. Vatten, sojabönor, vete, salt. 16,9 g salt per 100 g. Tillverkad i Nederländerna.","mathem","3916","https://www.mathem.se/se/products/3916-kikkoman-japansk-soja/"]
+  ]},
+  {"key":"serrano","title":"Serranoskinke","note":"Serranoskinke fra Porxas og Espuña; ulike merker og pakninger.","unit":"kg", "rows": [
+    ["6addf2a70bac1ab660d132ca","SE","Serranoskinke","Porxas",400,"g","","","Porxas, 400 g","store_offers","maximat-svinesund:serranoskinke:porxas, 400 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6adedeb8fdd13aa8acf4243f","SE","Serranoskinke","Porxas",400,"g","","","Porxas, 400 g","store_offers","nordby-supermarket:serranoskinke:porxas, 400 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af15455262933aa958af549","SE","Serranoskinke","Porxas",400,"g","","","Porxas, 400 g (maks 2 stk)","store_offers","nordby-supermarket:serranoskinke:porxas, 400 g (maks 2 stk)","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6adedeba2012d3943144a03b","SE","Serranoskinke","Espuña",250,"g","","","Espuña, 250 g","store_offers","maximat-nordby:serranoskinke:espuña, 250 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe1c","SE","Serranoskinke","Espuña",250,"g","","","Espuña, 250 g (maks 2 stk)","store_offers","maximat-nordby:serranoskinke:espuña, 250 g (maks 2 stk)","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"goudaLangta","title":"Gouda – Längta","note":"Samme navngitte ost og pakningsvekt.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a50722","SE","Gouda","Längta",900,"g","","","Längta, 900 g","store_offers","nordby-supermarket:gouda:längta, 900 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6b0d03b5ffa5c9afdef1e6c1","SE","Gouda","Längta",900,"g","","","Längta, 900 g","store_offers","maximat-nordby:gouda:längta, 900 g","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"turkishYoghurt","title":"Tyrkisk yoghurt – Salakis","note":"Naturell 10 % fett, 1 kg. Tilbudsbegrensninger beholdes.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a5072b","SE","Tyrkisk yoghurt","Salakis",1,"kg","","","Salakis, Naturell 10%, 1 kg (maks 2 stk)","store_offers","nordby-supermarket:tyrkisk yoghurt:salakis, naturell 10%, 1 kg (maks 2 stk)","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6ae819d936e32d785efb1fba","SE","Tyrkisk Yoghurt","Salakis",1,"kg","","","Salakis, Naturell 10%, 1 kg (maks 2 stk)","store_offers","maximat-svinesund:tyrkisk yoghurt:salakis, naturell 10%, 1 kg (maks 2 stk)","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"saltPork","title":"Stekeflesk – Tulip","note":"Lettsaltet stekeflesk, 1 kg; skjæring kan variere.","unit":"kg", "rows": [
+    ["6addf2a3d060b75c12a5072d","SE","Stekeflesk","Tulip",1,"kg","","","Tulip, lettsaltet, skivet, 1 kg","store_offers","nordby-supermarket:stekeflesk:tulip, lettsaltet, skivet, 1 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6adedebcee969ed94ad33068","SE","Stekeflesk","Tulip",1,"kg","","","Tulip, lettsaltet, 1 kg","store_offers","maximat-svinesund:stekeflesk:tulip, lettsaltet, 1 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"jarlsbergSliced","title":"Jarlsberg – skivet","note":"Skivet 600 g. Holdes adskilt fra Jarlsberg i hel bit.","unit":"kg", "rows": [
+    ["6addf2a70bac1ab660d132c8","SE","Jarlsberg","Skivet",600,"g","","","Skivet, 600 g","store_offers","maximat-svinesund:jarlsberg:skivet, 600 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6ae819d48d75b325268034d4","SE","Jarlsberg","Skivet",600,"g","","","Skivet, 600 g","store_offers","maximat-nordby:jarlsberg:skivet, 600 g","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"tulipBurgers","title":"Hamburgere – Tulip","note":"Fryste hamburgere, 20 × 90 g. Kjøttinnhold ikke oppgitt.","unit":"kg", "rows": [
+    ["6adedebcee969ed94ad33062","SE","Hamburgere","Tulip",1800,"g","","","Tulip, fryst, 20x90 g","store_offers","maximat-svinesund:hamburgere:tulip, fryst, 20x90 g","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b03c95443a0f2fbf0762c35","SE","Hamburgere","Tulip",1800,"g","","","Tulip, 20 x 90 g, fryst","store_offers","maximat-nordby:hamburgere:tulip, 20 x 90 g, fryst","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"chickenStrips","title":"Strimlet kylling – Easy Menu","note":"Fryst, 2 kg. Kjøttinnhold ikke oppgitt.","unit":"kg", "rows": [
+    ["6ae819d3cb35504ae6bd196b","SE","Strimlet kylling","Easy Menu",2,"kg","","","Easy Menu, fryst, 2 kg","store_offers","nordby-supermarket:strimlet kylling:easy menu, fryst, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6b0d03b77e79729d475b2f04","SE","Strimlet kylling","Easy Menu",2,"kg","","","Easy Menu, fryst, 2 kg","store_offers","maximat-svinesund:strimlet kylling:easy menu, fryst, 2 kg","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"angusBurgers","title":"Angusburgere – Lindströms","note":"Fryste burgere, 10 × 113 g. Separat fra andre burgere.","unit":"kg", "rows": [
+    ["6ae819d936e32d785efb1fb0","SE","Angusburgere","Lindströms",1130,"g","","","Lindströms, 10 x 113 g, fryst","store_offers","maximat-svinesund:angusburgere:lindströms, 10 x 113 g, fryst","https://www.maximatsvinesund.se/ukens-tilbud"],
+    ["6b03c95443a0f2fbf0762c31","SE","Angusburgere","Lindströms",1130,"g","","","Lindströms, 10 x 113 g, fryst (maks 2 stk)","store_offers","maximat-nordby:angusburgere:lindströms, 10 x 113 g, fryst (maks 2 stk)","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"kolibrie","title":"Kolibrie – Wernersson","note":"Kolibrie, 500 g; holdes adskilt fra vanlig brie.","unit":"kg", "rows": [
+    ["6af15455262933aa958af543","SE","Kolibrie","Wernersson",500,"g","","","Wernersson, 500 g","store_offers","nordby-supermarket:kolibrie:wernersson, 500 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6af154576e8a94c2739bbe19","SE","Kolibrie","Wernersson",500,"g","","","Wernersson, 500 g","store_offers","maximat-nordby:kolibrie:wernersson, 500 g","https://www.maximatnordby.se/ukens-tilbud"]
+  ]},
+  {"key":"twist","title":"Twist – Marabou","note":"Twist 490 g, ulike butikkposter.","unit":"kg", "rows": [
+    ["6b163deedafcbdf2cbc2162c","SE","Twist","Marabou",490,"g","","","Marabou, 490 g","store_offers","nordby-supermarket:twist:marabou, 490 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6b163df272ae8f61a58947e9","SE","Twist","Marabou",490,"g","","","Marabou, 490 g","store_offers","maximat-svinesund:twist:marabou, 490 g","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]},
+  {"key":"organicOats","title":"Økologiske havregryn – Änglamark","note":"Økologiske havregryn, ulike pakninger. Ikke vanlige eller glutenfrie havregryn.","unit":"kg", "rows": [
+    ["6add044aa1bbb99de4fbcec0","SE","Havregryn Eko","Änglamark",1500,"g","7300156480620","","","primat","7300156480620",""],
+    ["6add044aa1bbb99de4fbcec1","SE","Havregryn Eko","Änglamark",750,"g","7300156481870","","","primat","7300156481870",""]
+  ]},
+  {"key":"ghee","title":"Ghee – Khanum","note":"Samme navngitte smørolje, ulike pakninger.","unit":"kg", "rows": [
+    ["6adcd49ad03ba28fbf3783e9","SE","Smörolja Pure Ghee","Khanum",500,"g","5019124058052","","","primat","2314668",""],
+    ["6adcd49ad03ba28fbf3783ea","SE","Smörolja Pure Ghee","Khanum",1000,"g","5019124057055","","","primat","2202851",""]
+  ]},
+  {"key":"ostkaka","title":"Ostkaka – Frödinge","note":"Svensk ostekakedessert, ulike pakninger.","unit":"kg", "rows": [
+    ["6add04183bc06e0c9aca4f25","SE","Ostkaka","Frödinge",600,"g","7310890100685","","","primat","100177265_ST",""],
+    ["6add04183bc06e0c9aca4f26","SE","Ostkaka","Frödinge",300,"g","7310890100333","","","primat","100689266_ST",""]
   ]}
 ];
 const norm=value=>String(value??"").trim().toLowerCase();
