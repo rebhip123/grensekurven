@@ -36,10 +36,25 @@ const specs = [
     ["6ade6eaee2397440f3bca7b0","SE","Salladsost","Coop",200,"g","7340191149182","","","primat","7340191149182",""],
     ["6ade6eaee2397440f3bca7af","SE","Salladsost","Xtra",250,"g","7340191179417","","","primat","7340191179417",""]
   ]},
-  {"key":"bravoOrange","title":"Appelsinjuice – Bravo","note":"Samme navngitte appelsinjuice, ulike pakninger. Ikke konsentrat eller andre smaker.","unit":"l","rows": [
+  {"key":"bravoOrange","title":"Appelsinjuice","note":"Appelsinjuice fra ulike merker og pakninger. Fruktkjøtt, nypresset/fra konsentrat kan variere. Ikke nektar, saft eller andre smaker.","unit":"l","rows": [
     ["6add044aa1bbb99de4fbcefe","SE","Apelsinjuice","Bravo",2000,"ml","7310867561006","","","primat","1364740",""],
     ["6add044aa1bbb99de4fbcefc","SE","Apelsinjuice","Bravo",250,"ml","7310867000369","","","primat","2168267",""],
-    ["6add044aa1bbb99de4fbcefa","SE","Apelsinjuice","Bravo",1000,"ml","7310867561402","","","primat","1437715",""]
+    ["6add044aa1bbb99de4fbcefa","SE","Apelsinjuice","Bravo",1000,"ml","7310867561402","","","primat","1437715",""],
+    ["6addd63f08825ef58d5e5ef3","NO","Appelsinjuice","Tine",1,"l","7038010058721",1,"","meny","7038010058721","https://meny.no/varer/drikke/juice/appelsinjuice-7038010058721"],
+    ["6addd63f08825ef58d5e5eeb","NO","Appelsinjuice","Cevita",1,"l","7040518510533",1,"","meny","7040518510533","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510533"],
+    ["6addd63f08825ef58d5e5ee9","NO","Appelsinjuice","Cevita",1,"l","7040518510441",1,"","meny","7040518510441","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510441"],
+    ["6addd63f08825ef58d5e5ee7","NO","Appelsinjuice","Tine",1.75,"l","7038010043642",1,"","meny","7038010043642","https://meny.no/varer/drikke/juice/appelsinjuice-7038010043642"],
+    ["6addd63f08825ef58d5e5ee6","NO","Appelsinjuice","Cevita",0.33,"l","7040518510434",1,"","meny","7040518510434","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510434"],
+    ["6addd4150af6d1b60f868ff7","NO","Appelsinjuice","Tine",1,"l","7038010007231",1,"","meny","7038010007231","https://meny.no/varer/drikke/juice/appelsinjuice-7038010007231"],
+    ["6addd4150af6d1b60f868ff6","NO","Appelsinjuice","Tine",1,"l","7038010043635",1,"","meny","7038010043635","https://meny.no/varer/drikke/juice/appelsinjuice-7038010043635"],
+    ["6addd4150af6d1b60f868ff3","NO","Appelsinjuice","Cevita",1,"l","7040518510427",1,"","meny","7040518510427","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510427"],
+    ["6add044aa1bbb99de4fbceff","SE","Apelsinjuice med Fruktkött","Garant",1000,"ml","7311043019014","","","primat","101730188_ST",""],
+    ["6add044aa1bbb99de4fbcefd","SE","Apelsinjuice","Innocent",330,"ml","5038862017022","","","primat","2974801",""],
+    ["6add044aa1bbb99de4fbcefb","SE","Apelsinjuice","Fontana",1000,"ml","5290074002221","","","primat","2080451",""],
+    ["6add044aa1bbb99de4fbcef5","SE","Apelsinjuice Nypressad","Brämhults",850,"ml","7313619002697","","","primat","101888749_ST",""],
+    ["6add044aa1bbb99de4fbcef3","SE","Apelsinjuice Nypressad","Brämhults",850,"ml","7313619001539","","","primat","101324030_ST",""],
+    ["6add044aa1bbb99de4fbceef","SE","Apelsinjuice","Coop",1000,"ml","7340191176225","","","primat","7340191176225",""],
+    ["6add044aa1bbb99de4fbceed","SE","Apelsinjuice","Coop",1000,"ml","7340191150843","","","primat","7340191150843",""]
   ]},
   {"key":"garantApple","title":"Eplejuice – Garant","note":"Samme navngitte eplejuice, ulike pakninger.","unit":"l","rows": [
     ["6add044aa1bbb99de4fbcef9","SE","Äppeljuice","Garant",1000,"ml","7311043007219","","","primat","101543966_ST",""],
@@ -211,6 +226,53 @@ const specs = [
   {"key":"ostkaka","title":"Ostkaka – Frödinge","note":"Svensk ostekakedessert, ulike pakninger.","unit":"kg", "rows": [
     ["6add04183bc06e0c9aca4f25","SE","Ostkaka","Frödinge",600,"g","7310890100685","","","primat","100177265_ST",""],
     ["6add04183bc06e0c9aca4f26","SE","Ostkaka","Frödinge",300,"g","7310890100333","","","primat","100689266_ST",""]
+  ]},
+  // Additional product snapshots from the 15 Dec catalogue export. Only presentation is grouped.
+  {"key":"lightMilk","title":"Lättmjölk – Coop","note":"Lättmjölk fra Coop i ulike pakninger. Andre melketyper og laktosefrie produkter holdes utenfor.","unit":"l","rows": [
+    ["6adcd456424bde2709f0f6c1","SE","Lättmjölk","Coop",1000,"ml","7300156596833","","","primat","7300156596833",""],
+    ["6adcd4563092d106ddfea543","SE","Lättmjölk","Coop",1000,"ml","7300156578105","","","primat","7300156578105",""],
+    ["6adcd4558c792b15c87034fc","SE","Lättmjölk","Coop",1000,"ml","7300156486301","","","primat","7300156486301",""]
+  ]},
+  {"key":"middleMilk","title":"Mellanmjölk – Coop","note":"Mellanmjölk fra Coop i ulike pakninger. Andre melketyper og laktosefrie produkter holdes utenfor.","unit":"l","rows": [
+    ["6adcd44fe9d8c5a2c78bb36f","SE","Mellanmjölk","Coop",1000,"ml","7300156486318","","","primat","7300156486318",""],
+    ["6adcd44eb034baca89d9f5c7","SE","Mellanmjölk","Coop",1000,"ml","7300156578129","","","primat","7300156578129",""],
+    ["6adcd44daafd1f71e9b99623","SE","Mellanmjölk","COOP",1500,"ml","7300156578167","","","primat","7300156578167",""]
+  ]},
+  {"key":"standardMilk","title":"Standardmjölk – Coop","note":"Standardmjölk fra Coop i ulike pakninger. Andre melketyper og laktosefrie produkter holdes utenfor.","unit":"l","rows": [
+    ["6adcd4515ffcbd4fadd3e230","SE","Standardmjölk","COOP",1500,"ml","7300156578211","","","primat","7300156578211",""],
+    ["6adcd450600b58acff05e74c","SE","Standardmjölk","Coop",1000,"ml","7300156486325","","","primat","7300156486325",""],
+    ["6adcd44f523a8aa6488dd7c0","SE","Standardmjölk","Coop",1000,"ml","7300156578143","","","primat","7300156578143",""]
+  ]},
+  {"key":"coffeeFilter102","title":"Kaffefilter 102","note":"Filterstørrelse 102. Ulike merker, materialer og pakningsstørrelser; 1x4 holdes adskilt.","unit":"stk","rows": [
+    ["6adcd49ad03ba28fbf3783da","SE","Kaffefilter 102","MELITTA",80,"st","4006508114863","","","primat","100220075_ST",""],
+    ["6adcd45fb35b8ecfac06e0e5","SE","Kaffefilter 102","ELDORADO",200,"st","7311043006854","","","primat","101549929_ST",""],
+    ["6adcd45ed7f30da5d9e517d3","SE","Kaffefilter 102","MELITTA",80,"st","4006508122400","","","primat","101381954_ST",""]
+  ]},
+  {"key":"coffeeFilter1x4","title":"Kaffefilter 1x4","note":"Filterstørrelse 1x4. Ulike merker, materialer og pakningsstørrelser; 102 holdes adskilt.","unit":"stk","rows": [
+    ["6adcd49ad03ba28fbf3783d9","SE","Kaffefilter 1X4","ELDORADO",200,"st","7311043006861","","","primat","101549925_ST",""],
+    ["6adcd49ad03ba28fbf3783d8","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508208821","","","primat","101218009_ST",""],
+    ["6adcd49ad03ba28fbf3783d5","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508122394","","","primat","100220093_ST",""],
+    ["6adcd45fa929146f5c8c4926","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508200450","","","primat","100220413_ST",""]
+  ]},
+  {"key":"tineLatteProtein","title":"Iskaffe Latte – TINE Protein uten","note":"Samme navngitte proteinvariant uten i ulike pakninger. Vanlig Latte og andre smaker holdes adskilt.","unit":"l","rows": [
+    ["6ade5f5d0dd372777cb21ee5","NO","Iskaffe Latte","Tine",1,"l","7038010073182",1,"Kjøp Iskaffe Latte. Protein uten 1l Tine hos MENY - 55,90 kr | MENY","meny","7038010073182","https://meny.no/varer/drikke/iskaffe/iskaffe-latte-7038010073182"],
+    ["6addd63f08825ef58d5e5eda","NO","Iskaffe Latte","Tine",330,"ml","7038010072291",1,"Kjøp Iskaffe Latte. Protein uten 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010072291","https://meny.no/varer/drikke/iskaffe/iskaffe-latte-7038010072291"]
+  ]},
+  {"key":"tineCappuccino","title":"Iskaffe Cappuccino – TINE","note":"Vanlig Cappuccino fra TINE, ulike pakninger. Varianten «uten» og andre smaker holdes adskilt.","unit":"l","rows": [
+    ["6ade5f5d0dd372777cb21edc","NO","Iskaffe Cappuccino","Tine",1,"l","7038010042454",1,"Kjøp Iskaffe Cappuccino. 1l Tine hos MENY - 48,90 kr | MENY","meny","7038010042454","https://meny.no/varer/drikke/iskaffe/iskaffe-cappuccino-7038010042454"],
+    ["6addd4150af6d1b60f868ffd","NO","Iskaffe Cappuccino","Tine",330,"ml","7038010003813",1,"Kjøp Iskaffe Cappuccino. 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010003813","https://meny.no/varer/drikke/iskaffe/iskaffe-cappuccino-7038010003813"]
+  ]},
+  {"key":"tineMochaUten","title":"Iskaffe Mocha – TINE uten","note":"Samme navngitte Mocha uten, ulike pakninger. Andre smaker og varianter holdes adskilt.","unit":"l","rows": [
+    ["6ade5f5d0dd372777cb21ede","NO","Iskaffe Mocha","Tine",1,"l","7038010066115",1,"Kjøp Iskaffe Mocha. uten 1l Tine hos MENY - 48,90 kr | MENY","meny","7038010066115","https://meny.no/varer/drikke/iskaffe/iskaffe-mocha-7038010066115"],
+    ["6addd4150af6d1b60f869005","NO","Iskaffe Mocha","Tine",330,"ml","7038010062988",1,"Kjøp Iskaffe Mocha. uten 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010062988","https://meny.no/varer/drikke/iskaffe/iskaffe-mocha-7038010062988"]
+  ]},
+  {"key":"freiaMilkChocolate","title":"Freia melkesjokolade","note":"Samme navngitte melkesjokolade, ulike pakninger. Andre smaker holdes utenfor.","unit":"kg","rows": [
+    ["6b1336e6e642f7d4b4ca38fb","NO","Melkesjokolade","Freia",100,"g","",1,"","oda","","https://oda.com/no/products/66162-freia-melkesjokolade/"],
+    ["6b1336e5649359ef88f5b3d3","NO","Melkesjokolade","Freia",200,"g","",1,"","oda","","https://oda.com/no/products/269-freia-melkesjokolade/"]
+  ]},
+  {"key":"tulipBaconPack","title":"Bacon – Tulip 5 × 125 g","note":"Tulip bacon 5 × 125 g, ulike butikkposter. Kontrollér varen og eventuelle tilbudsvilkår.","unit":"kg","rows": [
+    ["6ae819d3cb35504ae6bd1968","SE","Bacon","Tulip",625,"g","","","Tulip, 5 x 125 g","store_offers","nordby-supermarket:bacon:tulip, 5 x 125 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6adedebcee969ed94ad33063","SE","Bacon","Tulip",625,"g","","","Tulip, 5x125 g","store_offers","maximat-svinesund:bacon:tulip, 5x125 g","https://www.maximatsvinesund.se/ukens-tilbud"]
   ]}
 ];
 const norm=value=>String(value??"").trim().toLowerCase();

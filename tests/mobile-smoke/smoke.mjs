@@ -405,6 +405,16 @@ try{
    await within("search-soy-group");
    await soyGroup.getByText("Se alle 2 varer",{exact:true}).click();
    assert.equal(await soyGroup.getByTestId("catalog-product-row").count(),2);
+   await page.goto(root+"/sok?q=apelsinjuice");
+   const orangeGroup=page.getByTestId("catalog-reviewed-group");
+   await orangeGroup.getByTestId("catalog-group-winner").waitFor();
+   assert.equal(await orangeGroup.count(),1);
+   assert.match(await orangeGroup.innerText(),/Appelsinjuice/);
+   assert.match(await orangeGroup.getByTestId("catalog-group-winner").innerText(),/22,00 SEK\/l/);
+   assert.equal(await orangeGroup.getByRole("button",{name:/Legg til 1 pakke/}).count(),1);
+   await within("search-orange-group");
+   await orangeGroup.getByText("Se alle 3 varer",{exact:true}).click();
+   assert.equal(await orangeGroup.getByTestId("catalog-product-row").count(),3);
    await page.goto(root+"/sok?q=potetgrateng");
    const staleGroup=page.getByTestId("catalog-reviewed-group");
    await staleGroup.getByTestId("catalog-group-no-winner").waitFor();

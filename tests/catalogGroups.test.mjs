@@ -164,7 +164,7 @@ test("reviewed capsule packs rank by capsule, not by package; only approved refe
 });
 test("reviewed duplicates retain all rows even when prices expire, and limited product snapshots cannot win",()=>{
  const rows=potatoes.map(product=>({product}));
- assert.equal(EXTRA_CATALOG_GROUPS.length,38);
+ assert.equal(EXTRA_CATALOG_GROUPS.length,48);
  assert.ok(rows.every(v=>extraCatalogIdentity("potatoGratin",v.product)));
  const allStale=rows.map((v,i)=>obs(v,"stale-"+i,10,"shop",{confirmed_at:"2026-11-01T00:00:00Z"}));
  const [g]=catalogGroups(rows,allStale,rate,"SE","",now);
@@ -920,4 +920,119 @@ test("coffee, cheese and juice groups preserve reviewed items and variant bounda
  const kolibrie=products.find(p=>p.name==="Kolibrie");assert.ok(extraCatalogIdentity("kolibrie",kolibrie));assert.equal(extraCatalogIdentity("brie",kolibrie),null);
  const coffee=products.filter(p=>p.country==="NO"&&["coffee","coffeeBeans"].some(k=>extraCatalogIdentity(k,p))).map(product=>({product}));
  assert.equal(catalogGroups(coffee,[],rate,"NO","",now).length,2);
+});
+
+
+// Reviewed catalogue export from 15 December: only the explicitly checked
+// product identities can be folded together; the original rows remain available.
+const expandedSpecs=[
+  {key:"bravoOrange",unit:"l",rows:[
+    ["6addd63f08825ef58d5e5ef3","NO","Appelsinjuice","Tine",1,"l","7038010058721",1,"","meny","7038010058721","https://meny.no/varer/drikke/juice/appelsinjuice-7038010058721"],
+    ["6addd63f08825ef58d5e5eeb","NO","Appelsinjuice","Cevita",1,"l","7040518510533",1,"","meny","7040518510533","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510533"],
+    ["6addd63f08825ef58d5e5ee9","NO","Appelsinjuice","Cevita",1,"l","7040518510441",1,"","meny","7040518510441","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510441"],
+    ["6addd63f08825ef58d5e5ee7","NO","Appelsinjuice","Tine",1.75,"l","7038010043642",1,"","meny","7038010043642","https://meny.no/varer/drikke/juice/appelsinjuice-7038010043642"],
+    ["6addd63f08825ef58d5e5ee6","NO","Appelsinjuice","Cevita",0.33,"l","7040518510434",1,"","meny","7040518510434","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510434"],
+    ["6addd4150af6d1b60f868ff7","NO","Appelsinjuice","Tine",1,"l","7038010007231",1,"","meny","7038010007231","https://meny.no/varer/drikke/juice/appelsinjuice-7038010007231"],
+    ["6addd4150af6d1b60f868ff6","NO","Appelsinjuice","Tine",1,"l","7038010043635",1,"","meny","7038010043635","https://meny.no/varer/drikke/juice/appelsinjuice-7038010043635"],
+    ["6addd4150af6d1b60f868ff3","NO","Appelsinjuice","Cevita",1,"l","7040518510427",1,"","meny","7040518510427","https://meny.no/varer/drikke/juice/appelsinjuice-7040518510427"],
+    ["6add044aa1bbb99de4fbceff","SE","Apelsinjuice med Fruktkött","Garant",1000,"ml","7311043019014","","","primat","101730188_ST",""],
+    ["6add044aa1bbb99de4fbcefd","SE","Apelsinjuice","Innocent",330,"ml","5038862017022","","","primat","2974801",""],
+    ["6add044aa1bbb99de4fbcefb","SE","Apelsinjuice","Fontana",1000,"ml","5290074002221","","","primat","2080451",""],
+    ["6add044aa1bbb99de4fbcef5","SE","Apelsinjuice Nypressad","Brämhults",850,"ml","7313619002697","","","primat","101888749_ST",""],
+    ["6add044aa1bbb99de4fbcef3","SE","Apelsinjuice Nypressad","Brämhults",850,"ml","7313619001539","","","primat","101324030_ST",""],
+    ["6add044aa1bbb99de4fbceef","SE","Apelsinjuice","Coop",1000,"ml","7340191176225","","","primat","7340191176225",""],
+    ["6add044aa1bbb99de4fbceed","SE","Apelsinjuice","Coop",1000,"ml","7340191150843","","","primat","7340191150843",""]
+  ]},
+  {key:"lightMilk",unit:"l",rows:[
+    ["6adcd456424bde2709f0f6c1","SE","Lättmjölk","Coop",1000,"ml","7300156596833","","","primat","7300156596833",""],
+    ["6adcd4563092d106ddfea543","SE","Lättmjölk","Coop",1000,"ml","7300156578105","","","primat","7300156578105",""],
+    ["6adcd4558c792b15c87034fc","SE","Lättmjölk","Coop",1000,"ml","7300156486301","","","primat","7300156486301",""]
+  ]},
+  {key:"middleMilk",unit:"l",rows:[
+    ["6adcd44fe9d8c5a2c78bb36f","SE","Mellanmjölk","Coop",1000,"ml","7300156486318","","","primat","7300156486318",""],
+    ["6adcd44eb034baca89d9f5c7","SE","Mellanmjölk","Coop",1000,"ml","7300156578129","","","primat","7300156578129",""],
+    ["6adcd44daafd1f71e9b99623","SE","Mellanmjölk","COOP",1500,"ml","7300156578167","","","primat","7300156578167",""]
+  ]},
+  {key:"standardMilk",unit:"l",rows:[
+    ["6adcd4515ffcbd4fadd3e230","SE","Standardmjölk","COOP",1500,"ml","7300156578211","","","primat","7300156578211",""],
+    ["6adcd450600b58acff05e74c","SE","Standardmjölk","Coop",1000,"ml","7300156486325","","","primat","7300156486325",""],
+    ["6adcd44f523a8aa6488dd7c0","SE","Standardmjölk","Coop",1000,"ml","7300156578143","","","primat","7300156578143",""]
+  ]},
+  {key:"coffeeFilter102",unit:"stk",rows:[
+    ["6adcd49ad03ba28fbf3783da","SE","Kaffefilter 102","MELITTA",80,"st","4006508114863","","","primat","100220075_ST",""],
+    ["6adcd45fb35b8ecfac06e0e5","SE","Kaffefilter 102","ELDORADO",200,"st","7311043006854","","","primat","101549929_ST",""],
+    ["6adcd45ed7f30da5d9e517d3","SE","Kaffefilter 102","MELITTA",80,"st","4006508122400","","","primat","101381954_ST",""]
+  ]},
+  {key:"coffeeFilter1x4",unit:"stk",rows:[
+    ["6adcd49ad03ba28fbf3783d9","SE","Kaffefilter 1X4","ELDORADO",200,"st","7311043006861","","","primat","101549925_ST",""],
+    ["6adcd49ad03ba28fbf3783d8","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508208821","","","primat","101218009_ST",""],
+    ["6adcd49ad03ba28fbf3783d5","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508122394","","","primat","100220093_ST",""],
+    ["6adcd45fa929146f5c8c4926","SE","Kaffefilter 1X4","MELITTA",80,"st","4006508200450","","","primat","100220413_ST",""]
+  ]},
+  {key:"tineLatteProtein",unit:"l",rows:[
+    ["6ade5f5d0dd372777cb21ee5","NO","Iskaffe Latte","Tine",1,"l","7038010073182",1,"Kjøp Iskaffe Latte. Protein uten 1l Tine hos MENY - 55,90 kr | MENY","meny","7038010073182","https://meny.no/varer/drikke/iskaffe/iskaffe-latte-7038010073182"],
+    ["6addd63f08825ef58d5e5eda","NO","Iskaffe Latte","Tine",330,"ml","7038010072291",1,"Kjøp Iskaffe Latte. Protein uten 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010072291","https://meny.no/varer/drikke/iskaffe/iskaffe-latte-7038010072291"]
+  ]},
+  {key:"tineCappuccino",unit:"l",rows:[
+    ["6ade5f5d0dd372777cb21edc","NO","Iskaffe Cappuccino","Tine",1,"l","7038010042454",1,"Kjøp Iskaffe Cappuccino. 1l Tine hos MENY - 48,90 kr | MENY","meny","7038010042454","https://meny.no/varer/drikke/iskaffe/iskaffe-cappuccino-7038010042454"],
+    ["6addd4150af6d1b60f868ffd","NO","Iskaffe Cappuccino","Tine",330,"ml","7038010003813",1,"Kjøp Iskaffe Cappuccino. 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010003813","https://meny.no/varer/drikke/iskaffe/iskaffe-cappuccino-7038010003813"]
+  ]},
+  {key:"tineMochaUten",unit:"l",rows:[
+    ["6ade5f5d0dd372777cb21ede","NO","Iskaffe Mocha","Tine",1,"l","7038010066115",1,"Kjøp Iskaffe Mocha. uten 1l Tine hos MENY - 48,90 kr | MENY","meny","7038010066115","https://meny.no/varer/drikke/iskaffe/iskaffe-mocha-7038010066115"],
+    ["6addd4150af6d1b60f869005","NO","Iskaffe Mocha","Tine",330,"ml","7038010062988",1,"Kjøp Iskaffe Mocha. uten 330ml Tine hos MENY - 22,90 kr | MENY","meny","7038010062988","https://meny.no/varer/drikke/iskaffe/iskaffe-mocha-7038010062988"]
+  ]},
+  {key:"freiaMilkChocolate",unit:"kg",rows:[
+    ["6b1336e6e642f7d4b4ca38fb","NO","Melkesjokolade","Freia",100,"g","",1,"","oda","","https://oda.com/no/products/66162-freia-melkesjokolade/"],
+    ["6b1336e5649359ef88f5b3d3","NO","Melkesjokolade","Freia",200,"g","",1,"","oda","","https://oda.com/no/products/269-freia-melkesjokolade/"]
+  ]},
+  {key:"tulipBaconPack",unit:"kg",rows:[
+    ["6ae819d3cb35504ae6bd1968","SE","Bacon","Tulip",625,"g","","","Tulip, 5 x 125 g","store_offers","nordby-supermarket:bacon:tulip, 5 x 125 g","https://www.nordbysupermarket.se/ukens-tilbud"],
+    ["6adedebcee969ed94ad33063","SE","Bacon","Tulip",625,"g","","","Tulip, 5x125 g","store_offers","maximat-svinesund:bacon:tulip, 5x125 g","https://www.maximatsvinesund.se/ukens-tilbud"]
+  ]}
+];
+const snapshotProduct = r => Object.fromEntries(["id","country","name","brand","quantity","unit","barcode","pack_count","variant_description","source","source_product_id","source_url"].map((key,i)=>[key,r[i]]));
+const expandedViews=expandedSpecs.flatMap(spec=>spec.rows.map(r=>({key:spec.key,unit:spec.unit,product:snapshotProduct(r)})));
+test("41 additional existing items retain all IDs in reviewed catalogue groups",()=>{
+ assert.equal(expandedViews.length,41);
+ assert.equal(new Set(expandedViews.map(v=>v.product.id)).size,41);
+ for(const spec of expandedSpecs){
+  for(const item of expandedViews.filter(v=>v.key===spec.key)){
+   assert.ok(extraCatalogIdentity(spec.key,item.product),item.product.id);
+   assert.equal(extraCatalogIdentity(spec.key,{...item.product,id:"unknown"}),null);
+   assert.equal(extraCatalogIdentity(spec.key,{...item.product,package_uncertain:true}),null);
+   assert.equal(extraCatalogIdentity(spec.key,{...item.product,variant_description:"Annen variant"}),null);
+   assert.equal(extraCatalogIdentity(spec.key,{...item.product,quantity:item.product.quantity+1}),null);
+   assert.equal(expandedSpecs.filter(g=>extraCatalogIdentity(g.key,item.product)).length,1,"no overlap between reviewed groups");
+  }
+  for(const country of ["SE","NO"]){
+   const views=expandedViews.filter(v=>v.key===spec.key&&v.product.country===country);
+   if(!views.length)continue;
+   assert.ok(views.length>=2);
+   const currency=country==="SE"?"SEK":"NOK";
+   const prices=views.map((v,i)=>obs(v,`additional-${i}`,i===0?1:1000,"shop",{currency,store_country:country}));
+   const result=catalogGroups(views,prices,rate,country,"",now);
+   assert.equal(result.length,1,spec.key);
+   assert.equal(result[0].key,spec.key);
+   assert.equal(result[0].unit,spec.unit);
+   assert.deepEqual(result[0].items.map(v=>v.product.id),views.map(v=>v.product.id));
+   assert.equal(result[0].winner.product.id,views[0].product.id);
+   assert.equal(catalogGroups(views,[],rate,country,"",now)[0].winner,null);
+   const conditional=prices.map(o=>({...o,membership_required:true}));
+   assert.equal(catalogGroups(views,conditional,rate,country,"",now)[0].winner,null);
+  }
+ }
+ for(const [country,keys] of [["SE",["lightMilk","middleMilk","standardMilk"]],["SE",["coffeeFilter102","coffeeFilter1x4"]],["NO",["tineLatteProtein","tineCappuccino","tineMochaUten"]]]){
+  const views=expandedViews.filter(v=>v.product.country===country&&keys.includes(v.key));
+  assert.deepEqual(catalogGroups(views,[],rate,country,"",now).map(g=>g.key),keys);
+ }
+});
+test("existing Bravo packs and newly reviewed orange juices share one group, not apple juice",()=>{
+ const bravo={id:"6add044aa1bbb99de4fbcefe",country:"SE",name:"Apelsinjuice",brand:"Bravo",quantity:2000,unit:"ml",barcode:"7310867561006",source:"primat",source_product_id:"1364740"};
+ const apple={id:"6add044aa1bbb99de4fbcef9",country:"SE",name:"Äppeljuice",brand:"Garant",quantity:1000,unit:"ml",barcode:"7311043007219",source:"primat",source_product_id:"101543966_ST"};
+ const views=[{product:bravo},...expandedViews.filter(v=>v.key==="bravoOrange"&&v.product.country==="SE"),{product:apple}];
+ const groups=catalogGroups(views,[],rate,"SE","",now);
+ assert.equal(groups.length,2);
+ assert.equal(groups[0].title,"Appelsinjuice");
+ assert.equal(groups[0].items.length,8);
+ assert.equal(groups[1].items[0].product.id,apple.id);
 });
