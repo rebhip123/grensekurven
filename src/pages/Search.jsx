@@ -1,5 +1,5 @@
 import { colaLabel, colaPack, drinkTitle } from "@/lib/colaPacks";
-import { bestVisibleCola, quickAddProduct } from "@/lib/mobileCards";
+import { bestVisibleCola, quickAddProduct, visibleDrinkAmounts } from "@/lib/mobileCards";
 import AddToListButton from "@/components/home/AddToListButton";
 import { fmtDate, formatKr, offerConditions } from "@/lib/pricing";
 import ProductThumb from "@/components/ProductThumb";
@@ -337,6 +337,8 @@ export default function Search() {
           const page = pages[0];
           const winner = bestVisibleCola(rows, catalog?.rate, variant, country);
           const quick = winner && !winner.shared ? quickAddProduct(winner.vm) : null;
+          const amounts = visibleDrinkAmounts(winner);
+          const localPrice = value => formatKr(value).replace(/ kr$/, amounts?.currency === "SEK" ? " SEK" : " kr");
           return (
             <article key={filterKey + variant} className="rounded-xl border bg-white p-2.5">
             <details
@@ -351,10 +353,10 @@ export default function Search() {
                 <span className="inline-flex max-w-full items-center gap-3 align-middle">
                   <ProductThumb product={winner?.shared ? first.product : winner?.product || first.product} size={44} alt="" />
                   <span><strong className="block">{drinkTitle(variant)}</strong>
-                    {winner && <span className="block text-sm text-slate-800">
+                    {winner && amounts && <span className="block text-sm text-slate-800">
                       <span className="block font-semibold text-[#165D39]">{winner.compared > 1 ? "Laveste viste literpris" : "Registrert literpris"}</span>
-                      <strong>{country === "SE" ? "ca. " : ""}{formatKr(winner.perLitre)}/l</strong> · {colaLabel(winner)}
-                      <span className="block">{country === "SE" ? "ca. " : ""}{formatKr(winner.nok)} per pakke{country === "SE" ? ` · ${winner.vm.priceText}` : ""}</span>
+                      <strong>{localPrice(amounts.perLitre)}/l</strong> · {colaLabel(winner)}
+                      <span className="block">{localPrice(amounts.pack)} per pakke</span>
                       <span className="block">{winner.vm.sourceLine}</span>
                       {winner.shared && <span className="block">Fellestilbud · Original eller Zero</span>}
                       {winner.obs.valid_until && <span className="block text-amber-800">Til og med {fmtDate(winner.obs.valid_until)}</span>}

@@ -6,6 +6,45 @@
 // https://www.delitea.se/starbucks-espresso-roast-36-st (EAN 8445291367647).
 // The Norwegian 10-pack is already an approved match for the Swedish 10-pack.
 const specs = [
+  // Reviewed coffee, real cheese and juice catalogue snapshots, 16 Dec 2026.
+  {"key":"coffee","title":"Filterkaffe","note":"Filtermalt kaffe. Ulike merker og brenningsgrader.","unit":"kg","rows": [
+    ["6ade5f5d0dd372777cb21ee2","NO","Mount Kenya","Jacobs utvalgte",200,"g","7040913336912",1,"Kjøp Mount Kenya. Filtermalt 200g Jacobs Utvalgte hos MENY - 109,00 kr | MENY","meny","7040913336912","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/mount-kenya-7040913336912"],
+    ["6ade5f5d0dd372777cb21ee1","NO","Løfbergs Lila","Löfbergs",450,"g","7310050001043",1,"Kjøp Løfbergs Lila. 450g Filtermalt hos MENY - 129,00 kr | MENY","meny","7310050001043","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/lofbergs-lila-7310050001043"],
+    ["6ade5f5d0dd372777cb21edb","NO","Blå Java","Jacobs utvalgte",200,"g","7040913336899",1,"Kjøp Blå Java. Filtermalt 200g Jacobs Utvalgte hos MENY - 119,00 kr | MENY","meny","7040913336899","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/bla-java-7040913336899"],
+    ["6ade5f5d0dd372777cb21ed9","NO","Tropisk Aroma","Jacobs utvalgte",200,"g","7040913336882",1,"Kjøp Tropisk Aroma. Filtermalt 200g Jacobs Utvalgte hos MENY - 109,00 kr | MENY","meny","7040913336882","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/tropisk-aroma-7040913336882"],
+    ["6ade5f5d0dd372777cb21ed8","NO","Guatemala","Jacobs utvalgte",200,"g","7040913336929",1,"Kjøp Guatemala. Filtermalt 200g Jacobs Utvalgte hos MENY - 119,00 kr | MENY","meny","7040913336929","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/guatemala-7040913336929"],
+    ["6ade5f5d0dd372777cb21ed6","NO","Evergood Classic","Evergood",500,"g","7040913336752",1,"Kjøp Evergood Classic. Filtermalt 500g hos MENY - 129,00 kr | MENY","meny","7040913336752","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-classic-7040913336752"],
+    ["6addd63f08825ef58d5e5ef1","NO","Evergood Classic","Evergood",250,"g","7040913336684",1,"Kjøp Evergood Classic. Filtermalt 250g hos MENY - 69,90 kr | MENY","meny","7040913336684","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-classic-7040913336684"],
+    ["6addd63f08825ef58d5e5eee","NO","Evergood Dark","Evergood",250,"g","7040913336790",1,"Kjøp Evergood Dark. Roast Filtermalt 250g hos MENY - 74,90 kr | MENY","meny","7040913336790","https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-dark-7040913336790"]
+  ]},
+  {"key":"coffeeBeans","title":"Hele kaffebønner","note":"Hele bønner med koffein, ulike merker og brenningsgrader. Ikke filtermalt, pressmalt eller kapsler.","unit":"kg","rows": [
+    ["6ade5f5d0dd372777cb21ee4","NO","Costa Rica Tres","Jacobs utvalgte",500,"g","7040913336974",1,"Kjøp Costa Rica Tres. Rios Hele Bønner 500g Jacobs hos MENY - 249,00 kr | MENY","meny","7040913336974","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/costa-rica-tres-7040913336974"],
+    ["6ade5f5d0dd372777cb21ee3","NO","Blå Java","Jacobs utvalgte",500,"g","7040913336950",1,"Kjøp Blå Java. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY","meny","7040913336950","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/bla-java-7040913336950"],
+    ["6ade5f5d0dd372777cb21ee0","NO","Espresso Italian","Jacobs utvalgte",500,"g","7040913337001",1,"Kjøp Espresso Italian. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY","meny","7040913337001","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/espresso-italian-7040913337001"],
+    ["6ade5f5d0dd372777cb21eda","NO","Tropisk Aroma","Jacobs utvalgte",500,"g","7040913336943",1,"Kjøp Tropisk Aroma. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY","meny","7040913336943","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/tropisk-aroma-7040913336943"],
+    ["6addf29866984aaed7dbaa10","NO","Evergood Classic","Evergood",500,"g","7040913336776",1,"Kjøp Evergood Classic. Hele Bønner 500g hos MENY - 129,00 kr | MENY","meny","7040913336776","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/evergood-classic-7040913336776"],
+    ["6addd63f08825ef58d5e5ef6","NO","Evergood Dark","Evergood",500,"g","7040913336813",1,"Kjøp Evergood Dark. Roast Hele Bønner 500g hos MENY - 135,00 kr | MENY","meny","7040913336813","https://meny.no/varer/drikke/kaffe/hele-kaffebonner/evergood-dark-7040913336813"],
+    ["6adcd49ad03ba28fbf3783e2","SE","Kaffebönor Espresso Rossa","Lavazza",500,"g","8000070036321","","","primat","8000070036321",""],
+    ["6adcd49ad03ba28fbf3783e1","SE","Kaffebönor Hazienda","ZOÉGAS",450,"g","7310731101840","","","primat","7310731101840",""]
+  ]},
+  {"key":"gratedTine","title":"Revet ost – TINE","note":"Ekte revet ost og osteblandinger. Smak og ostesorter varierer; ikke ren mozzarella eller pizzatopping.","unit":"kg","rows": [
+    ["6b1336d79a17fe2d07b8a4ab","NO","Revet ost 4 oster","TINE",250,"g","",1,"","oda","","https://oda.com/no/products/8240-tine-revet-ost-4-oster/"],
+    ["6b1336d5aa64961364885662","NO","Revet ost Original","TINE",300,"g","",1,"","oda","","https://oda.com/no/products/161-tine-revet-ost-original/"],
+    ["6b1336d5a8aedcc6e4acfa00","NO","Ekte revet ost Økonomipakke","TINE",370,"g","",1,"","oda","","https://oda.com/no/products/63940-tine-ekte-revet-ost-okonomipakke/"]
+  ]},
+  {"key":"saladCheese","title":"Salatost","note":"Salatost fra ulike produsenter. Holdes adskilt fra ekte feta.","unit":"kg","rows": [
+    ["6ade6eaee2397440f3bca7b0","SE","Salladsost","Coop",200,"g","7340191149182","","","primat","7340191149182",""],
+    ["6ade6eaee2397440f3bca7af","SE","Salladsost","Xtra",250,"g","7340191179417","","","primat","7340191179417",""]
+  ]},
+  {"key":"bravoOrange","title":"Appelsinjuice – Bravo","note":"Samme navngitte appelsinjuice, ulike pakninger. Ikke konsentrat eller andre smaker.","unit":"l","rows": [
+    ["6add044aa1bbb99de4fbcefe","SE","Apelsinjuice","Bravo",2000,"ml","7310867561006","","","primat","1364740",""],
+    ["6add044aa1bbb99de4fbcefc","SE","Apelsinjuice","Bravo",250,"ml","7310867000369","","","primat","2168267",""],
+    ["6add044aa1bbb99de4fbcefa","SE","Apelsinjuice","Bravo",1000,"ml","7310867561402","","","primat","1437715",""]
+  ]},
+  {"key":"garantApple","title":"Eplejuice – Garant","note":"Samme navngitte eplejuice, ulike pakninger.","unit":"l","rows": [
+    ["6add044aa1bbb99de4fbcef9","SE","Äppeljuice","Garant",1000,"ml","7311043007219","","","primat","101543966_ST",""],
+    ["6add044aa1bbb99de4fbcef8","SE","Äppeljuice","Garant",1750,"ml","7340083456701","","","primat","101263332_ST",""]
+  ]},
   {"key":"potatoGratin","title":"Potetgrateng","note":"Samme merke, ulike pakninger. Ingredienser kan variere.","unit":"kg", "rows": [
     ["6addf2a3d060b75c12a50724","SE","Potetgrateng","Längta",2,"kg","","","Längta, 2 kg","store_offers","nordby-supermarket:potetgrateng:längta, 2 kg","https://www.nordbysupermarket.se/ukens-tilbud"],
     ["6addf2a56417dd3d0c799482","SE","Potetgrateng","Längta",800,"g","","","Längta, 800 g","store_offers","maximat-nordby:potetgrateng:längta, 800 g","https://www.maximatnordby.se/ukens-tilbud"],
@@ -154,7 +193,8 @@ const specs = [
   ]},
   {"key":"kolibrie","title":"Kolibrie – Wernersson","note":"Kolibrie, 500 g; holdes adskilt fra vanlig brie.","unit":"kg", "rows": [
     ["6af15455262933aa958af543","SE","Kolibrie","Wernersson",500,"g","","","Wernersson, 500 g","store_offers","nordby-supermarket:kolibrie:wernersson, 500 g","https://www.nordbysupermarket.se/ukens-tilbud"],
-    ["6af154576e8a94c2739bbe19","SE","Kolibrie","Wernersson",500,"g","","","Wernersson, 500 g","store_offers","maximat-nordby:kolibrie:wernersson, 500 g","https://www.maximatnordby.se/ukens-tilbud"]
+    ["6af154576e8a94c2739bbe19","SE","Kolibrie","Wernersson",500,"g","","","Wernersson, 500 g","store_offers","maximat-nordby:kolibrie:wernersson, 500 g","https://www.maximatnordby.se/ukens-tilbud"],
+    ["6b03c95694320956e95e9fdc","SE","Kolibrie","Wernersson Ost",500,"g","","","Wernersson Ost, 500 g","store_offers","maximat-svinesund:kolibrie:wernersson ost, 500 g","https://www.maximatsvinesund.se/ukens-tilbud"]
   ]},
   {"key":"twist","title":"Twist – Marabou","note":"Twist 490 g, ulike butikkposter.","unit":"kg", "rows": [
     ["6b163deedafcbdf2cbc2162c","SE","Twist","Marabou",490,"g","","","Marabou, 490 g","store_offers","nordby-supermarket:twist:marabou, 490 g","https://www.nordbysupermarket.se/ukens-tilbud"],

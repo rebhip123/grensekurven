@@ -9,7 +9,7 @@ const reviewed = [
   {key:"mince",title:"Kjøttdeig av storfe",note:"Kjøttdeig og karbonadedeig av storfe. Ulike fettprosenter, merker og pakninger. Pris per kg av varen.",identity:reviewedMince},
   ...MEAT_GROUPS.map(g=>({...g,identity:p=>reviewedMeat(g.key,p)||extraCatalogIdentity(g.key,p)})),
   ...PANTRY_GROUPS.map(g=>({...g,identity:p=>reviewedPantry(g.key,p)||extraCatalogIdentity(g.key,p)})),
-  ...EXTRA_CATALOG_GROUPS.filter(g=>!["brie","chicken"].includes(g.key)).map(g=>({...g,identity:p=>extraCatalogIdentity(g.key,p)}))
+  ...EXTRA_CATALOG_GROUPS.filter(g=>!["brie","chicken","coffee"].includes(g.key)).map(g=>({...g,identity:p=>extraCatalogIdentity(g.key,p)}))
 ];
 
 // Use the same reviewed snapshot validators and price guard as Varegrupper.

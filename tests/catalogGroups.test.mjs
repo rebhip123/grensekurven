@@ -164,7 +164,7 @@ test("reviewed capsule packs rank by capsule, not by package; only approved refe
 });
 test("reviewed duplicates retain all rows even when prices expire, and limited product snapshots cannot win",()=>{
  const rows=potatoes.map(product=>({product}));
- assert.equal(EXTRA_CATALOG_GROUPS.length,32);
+ assert.equal(EXTRA_CATALOG_GROUPS.length,38);
  assert.ok(rows.every(v=>extraCatalogIdentity("potatoGratin",v.product)));
  const allStale=rows.map((v,i)=>obs(v,"stale-"+i,10,"shop",{confirmed_at:"2026-11-01T00:00:00Z"}));
  const [g]=catalogGroups(rows,allStale,rate,"SE","",now);
@@ -524,4 +524,400 @@ test("plain chicken strips stay separate from whole or seasoned chicken, with al
  const views=fillets.map(product=>({product}));
  const group=catalogGroups(views,views.map((v,i)=>obs(v,"fillet-"+i,50)),rate,"SE","",now)[0];
  assert.equal(group.key,"chicken");assert.equal(group.items.length,2);
+});
+
+
+test("coffee, cheese and juice groups preserve reviewed items and variant boundaries",()=>{
+ const products=[
+  {
+    "id": "6ade5f5d0dd372777cb21ee2",
+    "country": "NO",
+    "name": "Mount Kenya",
+    "brand": "Jacobs utvalgte",
+    "quantity": 200,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336912",
+    "variant_description": "Kjøp Mount Kenya. Filtermalt 200g Jacobs Utvalgte hos MENY - 109,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336912",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/mount-kenya-7040913336912"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ee1",
+    "country": "NO",
+    "name": "Løfbergs Lila",
+    "brand": "Löfbergs",
+    "quantity": 450,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7310050001043",
+    "variant_description": "Kjøp Løfbergs Lila. 450g Filtermalt hos MENY - 129,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7310050001043",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/lofbergs-lila-7310050001043"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21edb",
+    "country": "NO",
+    "name": "Blå Java",
+    "brand": "Jacobs utvalgte",
+    "quantity": 200,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336899",
+    "variant_description": "Kjøp Blå Java. Filtermalt 200g Jacobs Utvalgte hos MENY - 119,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336899",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/bla-java-7040913336899"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ed9",
+    "country": "NO",
+    "name": "Tropisk Aroma",
+    "brand": "Jacobs utvalgte",
+    "quantity": 200,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336882",
+    "variant_description": "Kjøp Tropisk Aroma. Filtermalt 200g Jacobs Utvalgte hos MENY - 109,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336882",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/tropisk-aroma-7040913336882"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ed8",
+    "country": "NO",
+    "name": "Guatemala",
+    "brand": "Jacobs utvalgte",
+    "quantity": 200,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336929",
+    "variant_description": "Kjøp Guatemala. Filtermalt 200g Jacobs Utvalgte hos MENY - 119,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336929",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/guatemala-7040913336929"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ed6",
+    "country": "NO",
+    "name": "Evergood Classic",
+    "brand": "Evergood",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336752",
+    "variant_description": "Kjøp Evergood Classic. Filtermalt 500g hos MENY - 129,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336752",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-classic-7040913336752"
+  },
+  {
+    "id": "6addd63f08825ef58d5e5ef1",
+    "country": "NO",
+    "name": "Evergood Classic",
+    "brand": "Evergood",
+    "quantity": 250,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336684",
+    "variant_description": "Kjøp Evergood Classic. Filtermalt 250g hos MENY - 69,90 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336684",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-classic-7040913336684"
+  },
+  {
+    "id": "6addd63f08825ef58d5e5eee",
+    "country": "NO",
+    "name": "Evergood Dark",
+    "brand": "Evergood",
+    "quantity": 250,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336790",
+    "variant_description": "Kjøp Evergood Dark. Roast Filtermalt 250g hos MENY - 74,90 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336790",
+    "source_url": "https://meny.no/varer/drikke/kaffe/filtermalt-kaffe/evergood-dark-7040913336790"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ee4",
+    "country": "NO",
+    "name": "Costa Rica Tres",
+    "brand": "Jacobs utvalgte",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336974",
+    "variant_description": "Kjøp Costa Rica Tres. Rios Hele Bønner 500g Jacobs hos MENY - 249,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336974",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/costa-rica-tres-7040913336974"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ee3",
+    "country": "NO",
+    "name": "Blå Java",
+    "brand": "Jacobs utvalgte",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336950",
+    "variant_description": "Kjøp Blå Java. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336950",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/bla-java-7040913336950"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21ee0",
+    "country": "NO",
+    "name": "Espresso Italian",
+    "brand": "Jacobs utvalgte",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913337001",
+    "variant_description": "Kjøp Espresso Italian. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913337001",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/espresso-italian-7040913337001"
+  },
+  {
+    "id": "6ade5f5d0dd372777cb21eda",
+    "country": "NO",
+    "name": "Tropisk Aroma",
+    "brand": "Jacobs utvalgte",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336943",
+    "variant_description": "Kjøp Tropisk Aroma. Hele Bønner 500g Jacobs Utvalgte hos MENY - 269,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336943",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/tropisk-aroma-7040913336943"
+  },
+  {
+    "id": "6addf29866984aaed7dbaa10",
+    "country": "NO",
+    "name": "Evergood Classic",
+    "brand": "Evergood",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336776",
+    "variant_description": "Kjøp Evergood Classic. Hele Bønner 500g hos MENY - 129,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336776",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/evergood-classic-7040913336776"
+  },
+  {
+    "id": "6addd63f08825ef58d5e5ef6",
+    "country": "NO",
+    "name": "Evergood Dark",
+    "brand": "Evergood",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": "7040913336813",
+    "variant_description": "Kjøp Evergood Dark. Roast Hele Bønner 500g hos MENY - 135,00 kr | MENY",
+    "source": "meny",
+    "source_product_id": "7040913336813",
+    "source_url": "https://meny.no/varer/drikke/kaffe/hele-kaffebonner/evergood-dark-7040913336813"
+  },
+  {
+    "id": "6adcd49ad03ba28fbf3783e2",
+    "country": "SE",
+    "name": "Kaffebönor Espresso Rossa",
+    "brand": "Lavazza",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": null,
+    "barcode": "8000070036321",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "8000070036321",
+    "source_url": null
+  },
+  {
+    "id": "6adcd49ad03ba28fbf3783e1",
+    "country": "SE",
+    "name": "Kaffebönor Hazienda",
+    "brand": "ZOÉGAS",
+    "quantity": 450,
+    "unit": "g",
+    "pack_count": null,
+    "barcode": "7310731101840",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "7310731101840",
+    "source_url": null
+  },
+  {
+    "id": "6b1336d79a17fe2d07b8a4ab",
+    "country": "NO",
+    "name": "Revet ost 4 oster",
+    "brand": "TINE",
+    "quantity": 250,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": null,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/8240-tine-revet-ost-4-oster/"
+  },
+  {
+    "id": "6b1336d5aa64961364885662",
+    "country": "NO",
+    "name": "Revet ost Original",
+    "brand": "TINE",
+    "quantity": 300,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": null,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/161-tine-revet-ost-original/"
+  },
+  {
+    "id": "6b1336d5a8aedcc6e4acfa00",
+    "country": "NO",
+    "name": "Ekte revet ost Økonomipakke",
+    "brand": "TINE",
+    "quantity": 370,
+    "unit": "g",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": null,
+    "source": "oda",
+    "source_product_id": null,
+    "source_url": "https://oda.com/no/products/63940-tine-ekte-revet-ost-okonomipakke/"
+  },
+  {
+    "id": "6ade6eaee2397440f3bca7b0",
+    "country": "SE",
+    "name": "Salladsost",
+    "brand": "Coop",
+    "quantity": 200,
+    "unit": "g",
+    "pack_count": null,
+    "barcode": "7340191149182",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "7340191149182",
+    "source_url": null
+  },
+  {
+    "id": "6ade6eaee2397440f3bca7af",
+    "country": "SE",
+    "name": "Salladsost",
+    "brand": "Xtra",
+    "quantity": 250,
+    "unit": "g",
+    "pack_count": null,
+    "barcode": "7340191179417",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "7340191179417",
+    "source_url": null
+  },
+  {
+    "id": "6add044aa1bbb99de4fbcefe",
+    "country": "SE",
+    "name": "Apelsinjuice",
+    "brand": "Bravo",
+    "quantity": 2000,
+    "unit": "ml",
+    "pack_count": null,
+    "barcode": "7310867561006",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "1364740",
+    "source_url": null
+  },
+  {
+    "id": "6add044aa1bbb99de4fbcefc",
+    "country": "SE",
+    "name": "Apelsinjuice",
+    "brand": "Bravo",
+    "quantity": 250,
+    "unit": "ml",
+    "pack_count": null,
+    "barcode": "7310867000369",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "2168267",
+    "source_url": null
+  },
+  {
+    "id": "6add044aa1bbb99de4fbcefa",
+    "country": "SE",
+    "name": "Apelsinjuice",
+    "brand": "Bravo",
+    "quantity": 1000,
+    "unit": "ml",
+    "pack_count": null,
+    "barcode": "7310867561402",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "1437715",
+    "source_url": null
+  },
+  {
+    "id": "6add044aa1bbb99de4fbcef9",
+    "country": "SE",
+    "name": "Äppeljuice",
+    "brand": "Garant",
+    "quantity": 1000,
+    "unit": "ml",
+    "pack_count": null,
+    "barcode": "7311043007219",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "101543966_ST",
+    "source_url": null
+  },
+  {
+    "id": "6add044aa1bbb99de4fbcef8",
+    "country": "SE",
+    "name": "Äppeljuice",
+    "brand": "Garant",
+    "quantity": 1750,
+    "unit": "ml",
+    "pack_count": null,
+    "barcode": "7340083456701",
+    "variant_description": null,
+    "source": "primat",
+    "source_product_id": "101263332_ST",
+    "source_url": null
+  },
+  {
+    "id": "6b03c95694320956e95e9fdc",
+    "country": "SE",
+    "name": "Kolibrie",
+    "brand": "Wernersson Ost",
+    "quantity": 500,
+    "unit": "g",
+    "pack_count": null,
+    "barcode": null,
+    "variant_description": "Wernersson Ost, 500 g",
+    "source": "store_offers",
+    "source_product_id": "maximat-svinesund:kolibrie:wernersson ost, 500 g",
+    "source_url": "https://www.maximatsvinesund.se/ukens-tilbud"
+  }
+];
+ for(const [key,country,count] of [["coffee","NO",8],["coffeeBeans","NO",6],["coffeeBeans","SE",2],["gratedTine","NO",3],["saladCheese","SE",2],["bravoOrange","SE",3],["garantApple","SE",2]]){
+  const views=products.filter(p=>p.country===country&&extraCatalogIdentity(key,p)).map(product=>({product}));
+  assert.equal(views.length,count,key);
+  const prices=views.map((v,i)=>obs(v,"source-"+i,50,"store-a",{store_country:country,currency:country==="NO"?"NOK":"SEK"}));
+  const groups=catalogGroups(views,prices,rate,country,"",now);
+  assert.equal(groups.length,1,key);assert.equal(groups[0].key,key);assert.equal(groups[0].items.length,count);assert.ok(groups[0].winner);
+  assert.equal(catalogGroups(views,[],rate,country,"",now)[0].winner,null);
+  assert.equal(extraCatalogIdentity(key,{...views[0].product,variant_description:"Annen variant"}),null);
+ }
+ const kolibrie=products.find(p=>p.name==="Kolibrie");assert.ok(extraCatalogIdentity("kolibrie",kolibrie));assert.equal(extraCatalogIdentity("brie",kolibrie),null);
+ const coffee=products.filter(p=>p.country==="NO"&&["coffee","coffeeBeans"].some(k=>extraCatalogIdentity(k,p))).map(product=>({product}));
+ assert.equal(catalogGroups(coffee,[],rate,"NO","",now).length,2);
 });

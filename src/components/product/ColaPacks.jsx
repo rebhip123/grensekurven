@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProductThumb from "@/components/ProductThumb";
 import { priceSourceLine } from "@/lib/priceLabels";
-import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, pepsiFilter, redBullFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
+import { bestPerLitre, rankedColaRows, colaDifference, colaFilter, pepsiFilter, redBullFilter, monsterUltraFilter, colaOptions, colaPack, drinkTitle } from "@/lib/colaPacks";
 import { fmtDate, formatKr, rateStatus } from "@/lib/pricing";
 
 const litres = ml => (ml / 1000).toLocaleString("nb-NO") + " l";
@@ -104,7 +104,7 @@ function Results({ rows, target }) {
 }
 
 async function loadPacks(family) {
-  const page = await base44.entities.Products.filter(family === "Pepsi Max" ? pepsiFilter : family === "Red Bull Original" ? redBullFilter : isSoftDrinkVariant(family) ? softDrinkFilter(family) : colaFilter, { limit: 100 });
+  const page = await base44.entities.Products.filter(family === "Pepsi Max" ? pepsiFilter : family === "Red Bull Original" ? redBullFilter : family === "Monster Ultra White" ? monsterUltraFilter : isSoftDrinkVariant(family) ? softDrinkFilter(family) : colaFilter, { limit: 100 });
   if (!page.items || page.items.length >= 100 || page.has_more || page.next_cursor) throw Error();
   const products = page.items.filter(p => {
     const pack = colaPack(p);
@@ -127,12 +127,13 @@ export default function ColaPacks({ product, rate }) {
   const [open, setOpen] = useState(false);
   const pepsi = pack?.variant === "Pepsi Max";
   const redBull = pack?.variant === "Red Bull Original";
+  const monster = pack?.variant === "Monster Ultra White";
   const softDrink = isSoftDrinkVariant(pack?.variant);
-  const singleVariant = pepsi || redBull || softDrink;
+  const singleVariant = pepsi || redBull || monster || softDrink;
   const family = singleVariant ? pack.variant : "Coca-Cola";
   const [variant, setVariant] = useState(singleVariant ? pack.variant : pack?.variant === "Zero" ? "Zero" : "Original");
   const [kind, setKind] = useState("Alle");
-  const [target, setTarget] = useState(redBull ? 1000 : softDrink ? 1500 : pepsi ? 6000 : 7920);
+  const [target, setTarget] = useState(redBull ? 1000 : monster ? 2000 : softDrink ? 1500 : pepsi ? 6000 : 7920);
   const [data, setData] = useState(null);
   useEffect(() => {
     if (!open) return;
@@ -159,7 +160,7 @@ export default function ColaPacks({ product, rate }) {
         Velg mengde i liter
         <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900"
           value={target} onChange={e => setTarget(Number(e.target.value))}>
-          {(redBull ? [250, 500, 1000, 2000, 3000, 6000, 12000] : softDrink ? [330, 500, 1500, 1980, 3300, 6000, 6600, 7920, 12000] : pepsi ? [330, 500, 1500, 3300, 6000, 12000, 24000] : [500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600]).map(ml =>
+          {(redBull ? [250, 500, 1000, 2000, 3000, 6000, 12000] : monster ? [500, 1000, 2000, 4000, 6000, 12000] : softDrink ? [330, 500, 1500, 1980, 3300, 6000, 6600, 7920, 12000] : pepsi ? [330, 500, 1500, 3300, 6000, 12000, 24000] : [500, 1500, 1980, 3300, 3960, 6000, 7920, 15840, 23760, 31680, 39600]).map(ml =>
             <option key={ml} value={ml}>{litres(ml)}{ml % 330 === 0 ? " · " + ml / 330 + " × 33 cl" : ""}</option>)}
         </select>
       </label>

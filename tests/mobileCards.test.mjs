@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { quickAddProduct, bestVisibleCola, compactPair } from "../src/lib/mobileCards.js";
+import { quickAddProduct, bestVisibleCola, compactPair, visibleDrinkAmounts } from "../src/lib/mobileCards.js";
 
 const now = Date.parse("2026-12-08T12:00:00Z");
 const rate = { rate: 95.66, rate_date: "2026-12-04" };
@@ -80,4 +80,50 @@ test("dense search cards require confirmed comparable ordinary prices on both si
   ]) assert.equal(Boolean(compactPair({ pair: { ...pair, se: { ...pair.se, ...patch } } })), false);
   assert.equal(Boolean(compactPair({ pair, offerText: "Flerkjøp" })), false);
   assert.equal(Boolean(compactPair({ pair: { ...pair, tone: "guided" } })), false);
+});
+
+
+test("Monster group retains reviewed 4-pack but never ranks conditioned prices",()=>{
+ const products=[
+  {
+    "id": "6b17077191d9941196faf018",
+    "country": "SE",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 2,
+    "unit": "l",
+    "pack_count": 4,
+    "barcode": null,
+    "variant_description": "Energidryck Ultra Zero 4x500ml, 2000 ml – Mathem",
+    "source": "mathem",
+    "source_product_id": "11143",
+    "source_url": "https://www.mathem.se/se/products/11143-monster-energy-energidryck-ultra-zero-4x500ml/"
+  },
+  {
+    "id": "6b17077191d9941196faf016",
+    "country": "SE",
+    "name": "Monster Ultra White",
+    "brand": "Monster",
+    "quantity": 0.5,
+    "unit": "l",
+    "pack_count": 1,
+    "barcode": null,
+    "variant_description": "Energidryck Ultra Zero, 500 ml – Mathem",
+    "source": "mathem",
+    "source_product_id": "5176",
+    "source_url": "https://www.mathem.se/se/products/5176-monster-energy-energidryck-ultra-zero/"
+  }
+];
+ const views=products.map(p=>({product:p,display:{id:p.id+"-obs",product_id:p.id,store_country:"SE",currency:"SEK",price:p.pack_count===4?64.5:21.5,price_type:"regular",price_basis:"package",is_current:true,confirmed_at:"2026-12-08T09:00:00Z"}}));
+ assert.equal(bestVisibleCola(views,rate,"Monster Ultra White","SE",now).count,4);
+ assert.equal(bestVisibleCola(views.map(v=>({...v,display:{...v.display,conditions:"Pant eller andre vilkår"}})),rate,"Monster Ultra White","SE",now),null);
+});
+
+
+test("grouped drink amounts use the original sale currency and volume",()=>{
+ const vm=make("large","5000112636864",1500,15);
+ const winner=bestVisibleCola([vm],rate,"Original","SE",now);
+ assert.deepEqual(visibleDrinkAmounts(winner),{currency:"SEK",pack:15,perLitre:10});
+ assert.equal(visibleDrinkAmounts({...winner,qty:2}),null);
+ assert.equal(visibleDrinkAmounts(null),null);
 });
