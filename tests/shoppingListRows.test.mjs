@@ -257,6 +257,19 @@ test("regresjon: 400 g/40 NOK mot 500 g/40 SEK gir 10 kr og 20 % for valgt 500 g
   });
 });
 
+test("kompakt svensk pris viser faktisk svensk pakkemengde for norsk listevare", async () => {
+  await withComponents(async ({ build, viewFor, renderRow }) => {
+    const data = setup({ noPrice: 40, sePrice: 40 });
+    const row = build(data, NO_ITEM);
+    const view = viewFor(data, NO_ITEM);
+    assert.equal(row.seCost, 40);
+    assert.equal(view.packageLabel, "400 g");
+    assert.equal(view.se.outlayNote, "for 1 pakke (500 g)");
+    const html = renderRow(data, NO_ITEM);
+    assert.match(html, /data-testid="shopping-outlay-basis"[^>]*>[^<]*for 1 pk\. \(500 g\)<\/span>/);
+  });
+});
+
 test("lik pris sies rett ut, uten å bli en besparelse", async () => {
   await withComponents(async ({ viewFor, renderRow }) => {
     // 400 g til 40 kr og 500 g til 50 kr er begge 100 kr/kg.

@@ -531,6 +531,7 @@ try{
    const denseRows=page.getByTestId("shopping-row");
    await denseRows.nth(4).waitFor();
    assert.equal(await denseRows.count(),5);
+   assert.match(await denseRows.first().getByTestId("shopping-outlay-basis").innerText(), /for 1 pk\. \(36 stk\)/);
    const customToggle=page.getByRole("button",{name:"Egen vare",exact:true});
    assert.equal(await customToggle.getAttribute("aria-expanded"),"false");
    assert.equal(await page.getByRole("textbox",{name:"Egen vare"}).isVisible(),false);

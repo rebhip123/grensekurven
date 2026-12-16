@@ -335,9 +335,15 @@ test("kompakte varebilder merkes bare når de er referanser eller illustrasjoner
     assert.equal((html.match(/data-testid="comparison-image-caption"/g) || []).length, 1);
     assert.match(html, /Referanse(?:&shy;|\u00ad)bilde/);
     const illustration = Object.freeze({id:"6b1301d8e096435911146519",name:"Kyllingfilet skivet naturell",brand:"Ytterøy",country:"NO",category:"Dagligvare",quantity:500,unit:"g",package_label:"500 g",pack_count:1,barcode:"",variant_description:"",image_url:""});
-    const thumb = p => renderToStaticMarkup(React.createElement(ProductThumb, { product:p, size:56, comparisonCaption:true }));
+    const thumb = (p, size = 56) => renderToStaticMarkup(React.createElement(ProductThumb, { product:p, size, comparisonCaption:true }));
     const illustrationMarkup = thumb(illustration);
     assert.match(illustrationMarkup, /data-testid="comparison-image-caption"[^>]*>Illustrasjon<\/span>/);
+    for (const size of [44, 48]) {
+      const compactThumb = thumb(illustration, size);
+      assert.match(compactThumb, /data-testid="comparison-image-caption"[^>]*whitespace-nowrap[^>]*>Ill\.bilde<\/span>/);
+      assert.match(compactThumb, /Illustrasjonsbilde – et generelt bilde/);
+      assert.match(compactThumb, size === 44 ? /h-11 w-11/ : /h-12 w-12/);
+    }
     const ownPhoto = thumb({ ...illustration, image_url:"https://example.invalid/actual.png" });
     assert.match(ownPhoto, /https:\/\/example.invalid\/actual.png/);
     assert.doesNotMatch(ownPhoto, /data-testid="comparison-image-caption"/);

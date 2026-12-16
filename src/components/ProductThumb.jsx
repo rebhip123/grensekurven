@@ -16,6 +16,7 @@ const SIZES = {
   36: { box: "h-9 w-9", icon: 16, badge: "h-3 w-3 text-[7px]" },
   40: { box: "h-10 w-10", icon: 18, badge: "h-3 w-3 text-[7px]" },
   44: { box: "h-11 w-11", icon: 20, badge: "h-3.5 w-3.5 text-[8px]" },
+  48: { box: "h-12 w-12", icon: 22, badge: "h-3.5 w-3.5 text-[8px]" },
   56: { box: "h-14 w-14", icon: 24, badge: "h-3.5 w-3.5 text-[8px]" },
   64: { box: "h-16 w-16", icon: 26, badge: "h-3.5 w-3.5 text-[8px]" },
   72: { box: "h-[72px] w-[72px]", icon: 30, badge: "h-3.5 w-3.5 text-[8px]" },
@@ -108,8 +109,8 @@ export default function ProductThumb({
   if (showComparisonCaption) return (
     <span className="flex min-w-0 flex-col items-center gap-0.5" style={{ width: size }}>
       {image}
-      <span data-testid="comparison-image-caption" title={showingReference ? referenceLabel : MARKER_TITLE} className="w-full break-words text-center text-[10px] leading-tight text-slate-600">
-        {showingReference ? <>Referanse&shy;bilde</> : "Illustrasjon"}
+      <span data-testid="comparison-image-caption" title={showingReference ? referenceLabel : MARKER_TITLE} className={`w-full text-center text-[10px] leading-tight text-slate-600 ${size <= 48 ? "whitespace-nowrap" : "break-words"}`}>
+        {showingReference ? (size <= 48 ? "Ref.bilde" : <>Referanse&shy;bilde</>) : (size <= 48 ? "Ill.bilde" : "Illustrasjon")}
       </span>
     </span>
   );

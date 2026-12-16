@@ -17,7 +17,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
   const isPackMode = controls.mode === "packages" && !view.product?.sold_by_weight;
   // The list item can be Norwegian, and the number of Swedish packs can differ.
   const outlayBasis = !isPackMode ? view.se.outlayNote || "valgt mengde" : view.product?.country !== "SE"
-    ? (view.se.outlayPackages != null ? `for ${view.se.outlayPackages} pk. i SE` : view.se.outlayNote)
+    ? (view.se.outlayNote?.replace(/\bpakker?\b/g, "pk.") || (view.se.outlayPackages != null ? `for ${view.se.outlayPackages} pk.` : null))
     : null;
   return (
     <article data-testid="shopping-row" className={`rounded-xl border px-2 py-1.5 ${checked ? "border-[#D5DFC4] bg-[#F1F4EE]" : "border-[#E5E0D5] bg-white"}`}>
@@ -35,7 +35,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           </p>
           {view.selectedText && controls.mode !== "packages" && <p className="text-xs text-slate-600">Valgt: {view.selectedText}</p>}
           {hasOutlay ? (
-            <p data-testid="shopping-row-price" className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText).replace(/ kr$/, " NOK")} {outlayBasis && <span className="text-xs font-normal text-slate-600">· {outlayBasis}</span>}</p>
+            <p data-testid="shopping-row-price" className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText).replace(/ kr$/, " NOK")} {outlayBasis && <span data-testid="shopping-outlay-basis" className="text-xs font-normal text-slate-600">· {outlayBasis}</span>}</p>
           ) : <p data-testid="shopping-row-price" className="mt-0.5 text-xs font-semibold text-amber-800">{view.se.available ? "Svensk pris kan ikke beregnes" : "Svensk pris mangler"}</p>}
           {visibleTerms && <p data-testid="shopping-visible-price-terms" className="break-words text-xs leading-tight text-amber-800">{visibleTerms}</p>}
           {view.diff.tone === "confirmed" && view.diff.text && <p className={`break-words text-xs font-medium leading-tight ${view.diff.cheaperInSweden ? "text-[#165D39]" : "text-slate-600"}`}>{view.diff.compactText || view.diff.text}</p>}
