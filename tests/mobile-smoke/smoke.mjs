@@ -559,6 +559,8 @@ try{
    await page.getByRole("button",{name:"Flere pakker"}).waitFor();
    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")));
    assert.equal(saved.length,1);assert.equal(saved[0].product_id,"coffee-no");assert.equal(saved[0].quantity,2);
+   await shoppingRow.getByText("norske pk.",{exact:true}).waitFor();
+   assert.match(await shoppingRow.getByTestId("shopping-outlay-basis").innerText(),/1 svensk pk\. \(36 stk\)/);
    await within("shopping");
    const check=page.getByRole("checkbox",{name:/Handlet Espresso Roast/});
    const progress=page.getByTestId("shopping-progress");
@@ -608,7 +610,7 @@ try{
    const denseRows=page.getByTestId("shopping-row");
    await denseRows.nth(4).waitFor();
    assert.equal(await denseRows.count(),5);
-   assert.match(await denseRows.first().getByTestId("shopping-outlay-basis").innerText(), /for 1 pk\. \(36 stk\)/);
+   assert.match(await denseRows.first().getByTestId("shopping-outlay-basis").innerText(), /for 1 svensk pk\. \(36 stk\)/);
    const customToggle=page.getByRole("button",{name:"Egen vare",exact:true});
    assert.equal(await customToggle.getAttribute("aria-expanded"),"false");
    assert.equal(await page.getByRole("textbox",{name:"Egen vare"}).isVisible(),false);

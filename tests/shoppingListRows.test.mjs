@@ -266,7 +266,10 @@ test("kompakt svensk pris viser faktisk svensk pakkemengde for norsk listevare",
     assert.equal(view.packageLabel, "400 g");
     assert.equal(view.se.outlayNote, "for 1 pakke (500 g)");
     const html = renderRow(data, NO_ITEM);
-    assert.match(html, /ca\. 40 NOK · for 1 pk\. \(500 g\)/);
+    assert.match(html, /ca\. 40 NOK · for 1 svensk pk\. \(500 g\)/);
+    assert.match(html, /norske pk\./);
+    const seHtml = renderRow(data, SE_ITEM);
+    assert.doesNotMatch(seHtml, /norske pk\./);
   });
 });
 
