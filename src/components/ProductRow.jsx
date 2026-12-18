@@ -18,7 +18,7 @@ function CompactPairBody({ pair, product, quick }) {
   const photos = compactPhotoSides(no, se);
   const sharedBrand = no.brand && no.brand === se.brand ? no.brand : "";
   return <>
-    <span className={`flex min-w-0 items-start gap-2 ${quick ? "pr-[50px]" : ""}`}>
+    <span data-testid="catalog-compact-heading" className={`flex min-w-0 items-start gap-2 ${quick ? "pr-[56px]" : ""}`}>
       {photos.map(v => <span key={v.product.id} data-testid="search-pair-photo" className="flex shrink-0 flex-col items-center">
         <ProductThumb product={v.product} size={48} alt={v.name} comparisonCaption />
         <span className="text-[10px] leading-tight text-slate-600">{v.product.country}</span>
@@ -26,10 +26,10 @@ function CompactPairBody({ pair, product, quick }) {
       <span className="min-w-0 flex-1">
         <span className="block break-words text-base font-bold leading-tight text-slate-900">{product.name}</span>
         <span className="mt-0.5 block break-words text-xs leading-tight text-slate-600">{[sharedBrand, pair.relationLabel, pair.variantText].filter(Boolean).join(" · ")}</span>
+        <PairDiffBox pair={pair} compact />
       </span>
       {!quick && <ChevronRight size={16} className="mt-1 shrink-0 text-[#165D39]" aria-hidden="true" />}
     </span>
-    <PairDiffBox pair={pair} compact />
     <span data-testid="search-pair-prices" className="mt-1.5 grid min-w-0 grid-cols-2 gap-2">
       {[[se,"🇸🇪 Sverige"],[no,"🇳🇴 Norge"]].map(([v,label]) => {
         const amount = v.original || compactNokText(v.amountText);
@@ -40,7 +40,7 @@ function CompactPairBody({ pair, product, quick }) {
           <span className={`mt-0.5 block text-base font-bold leading-tight tabular-nums text-slate-900 ${amount.length <= 13 ? "whitespace-nowrap" : "break-words"}`}>{amount}</span>
           <span className="block text-xs leading-tight text-slate-600">{v.amountSuffix.trim()}{v.original ? ` · ${compactNokText(v.amountText)}` : ""}</span>
           <span className="block break-words text-xs font-semibold leading-tight text-slate-700">{compactUnitNok(v.unitValue,v.unit,v.approximated)}</span>
-          <span className="block break-words text-xs leading-tight text-slate-600">{v.sourceLine}</span>
+          <span data-testid="catalog-compact-source" title={v.sourceLine} className="block break-words text-xs leading-tight text-slate-600">{v.product.country === "NO" ? v.sourceLine.replace(/^Norsk referansepris/, "Referansepris") : v.sourceLine}</span>
         </span>;
       })}
     </span>
@@ -137,7 +137,7 @@ export default function ProductRow({ vm, onClick }) {
         </>
       )}
     </button>
-    {quick && <div className={dense ? "absolute right-2 top-2" : "min-w-0"}><AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact iconOnly /></div>}
+    {quick && <div className={dense ? "absolute right-2 top-2" : "min-w-0"}><AddToListButton key={quick.id} productId={quick.id} productName={quick.name} compact iconOnly labelIcon={dense} /></div>}
     </article>
   );
 }
