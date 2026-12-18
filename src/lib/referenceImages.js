@@ -4,6 +4,12 @@ import { isReviewedImageConflict } from "./productIllustration.js";
 // No generic brand matching, no writes to Products, no mixed promotions.
 // Each recipient must still match its reviewed identity and package snapshot.
 const donors = {
+  // Commons thumbnails, unchanged. General type/serving references only; no package claim.
+  potatoGratin: {"label":"Tilberedt potetgrateng (serveringsfoto, oppskrift og pakning kan avvike)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Gratin-Dauphinois.jpg/330px-Gratin-Dauphinois.jpg","source":"https://commons.wikimedia.org/wiki/File:Gratin-Dauphinois.jpg","sourceLabel":"Wikimedia Commons","credit":"Benoit5656, 9. mars 2010","license":"Public domain (PD-self)","licenseUrl":"https://commons.wikimedia.org/wiki/File:Gratin-Dauphinois.jpg"},
+  wingsServing: {"label":"Tilberedte kyllingvinger (serveringsfoto; ikke råtilstand, krydring eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Home-made_chicken_wings.jpg/330px-Home-made_chicken_wings.jpg","source":"https://commons.wikimedia.org/wiki/File:Home-made_chicken_wings.jpg","sourceLabel":"Wikimedia Commons","credit":"JIP, 26. juni 2025","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0/"},
+  nuggetsServing: {"label":"Tilberedte kyllingnuggets (serveringsfoto, ikke pakning eller oppskrift)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/02023_0279_Chicken_nuggets.jpg/330px-02023_0279_Chicken_nuggets.jpg","source":"https://commons.wikimedia.org/wiki/File:02023_0279_Chicken_nuggets.jpg","sourceLabel":"Wikimedia Commons","credit":"Silar, 7. november 2023","license":"CC0 1.0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/"},
+  hamburgerPatties: {"label":"Rå hamburgerbiffer uten brød (generelt varefoto; ikke fryst tilstand, kjøttinnhold eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Pre-formed_hamburger.JPG/330px-Pre-formed_hamburger.JPG","source":"https://commons.wikimedia.org/wiki/File:Pre-formed_hamburger.JPG","sourceLabel":"Wikimedia Commons","credit":"Ɱ, 19. april 2014","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
+  tortillaChips: {"label":"Tortillachips (generelt varefoto, ikke smak eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Tortilla_chips.JPG/330px-Tortilla_chips.JPG","source":"https://commons.wikimedia.org/wiki/File:Tortilla_chips.JPG","sourceLabel":"Wikimedia Commons","credit":"© BrokenSphere / Wikimedia Commons","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},
   // Visually verified 330 x 248 Commons thumbnail, unchanged; no flavour, brand or carton claim.
   icedTeaServing: {"label":"Iste i glass (generelt serveringsfoto, ikke smak eller pakning)","url":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Ice_tea_glass.jpg/330px-Ice_tea_glass.jpg","source":"https://commons.wikimedia.org/wiki/File:Ice_tea_glass.jpg","sourceLabel":"Wikimedia Commons","credit":"Foto: Kanko, 10. juni 2005","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0/"},
   // User-supplied front photo, cropped/resized only. Draft reference, not verified GTIN.
@@ -225,6 +231,41 @@ recipients.set("6add044aa1bbb99de4fbcec3",["rolledOatsBowl","Sol havregryn","Sal
 recipients.set("6b03c95694320956e95e9fd7",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst, pr kg","",true,"","SE"]);
 recipients.set("6af15455262933aa958af547",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst","",true,"","SE"]);
 
+// 2026-12-15 export: 27 individually reviewed icon-only rows.
+// Generic references preserve own images and are never exact packaging or price claims.
+// potatoGratin
+recipients.set("6b163df0f3832bbe70fd341f",["potatoGratin","Potetgrateng","Längta",2.0,"kg","2 kg","Längta, 2 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6b03c95443a0f2fbf0762c33",["potatoGratin","Potetgrateng","Längta",2.0,"kg","2 kg","Längta, 2 kg","",false,"","SE"]);
+recipients.set("6af15458e97fffe652df51fd",["potatoGratin","Potetgrateng","Längta",2.0,"kg","2 kg","Längta, 2 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6ae819d3cb35504ae6bd1964",["potatoGratin","Potetgrateng","Längta",800.0,"g","800 g","Längta, 800 g","",false,"","SE"]);
+recipients.set("6addf2a70bac1ab660d132c1",["potatoGratin","Potetgrateng","Längta",800.0,"g","800 g","Längta, 800 g","",false,"","SE"]);
+recipients.set("6addf2a56417dd3d0c799482",["potatoGratin","Potetgrateng","Längta",800.0,"g","800 g","Längta, 800 g","",false,"","SE"]);
+recipients.set("6addf2a3d060b75c12a50724",["potatoGratin","Potetgrateng","Längta",2.0,"kg","2 kg","Längta, 2 kg","",false,"","SE"]);
+// wingsServing
+recipients.set("6b1336e96dc01c0ad3273a05",["wingsServing","Økologiske kyllingvinger","Hovelsrud",290.0,"g","ca. 290 g","","",false,1.0,"NO"]);
+recipients.set("6b1336e8f2709edfb53113bf",["wingsServing","Grillet kyllingvingemiks","Ytterøy",1000.0,"g","1 kg","","",false,1.0,"NO"]);
+recipients.set("6b1336e787f35220c1764f69",["wingsServing","Kyllingvinger grillet","Ytterøy",900.0,"g","900 g","","",false,1.0,"NO"]);
+recipients.set("6b03c9531e0c3518a474a8c9",["wingsServing","Partyvinger","Kronfågel",1.5,"kg","1,5 kg","Kronfågel, fryst, 1,5 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6ae819d936e32d785efb1fb3",["wingsServing","Partyvinger","Kronfågel",1.5,"kg","1,5 kg","Kronfågel, fryst, 1,5 kg","",false,"","SE"]);
+recipients.set("6addf2a3d060b75c12a50726",["wingsServing","Partyvinger","Kronfågel",1.5,"kg","1,5 kg","Kronfågel, fryst, 1,5 kg","",false,"","SE"]);
+// nuggetsServing
+recipients.set("6b1336e905a0ed33d38aa5bf",["nuggetsServing","Kyllingnuggets XXL","REMA 1000",900.0,"g","900 g","","",false,1.0,"NO"]);
+recipients.set("6ae819d48d75b325268034cf",["nuggetsServing","Kyllingnuggets","Kronfågel",2.5,"kg","2,5 kg","Kronfågel, fryst, 2,5 kg (maks 2 stk)","",false,"","SE"]);
+recipients.set("6addf2a3d060b75c12a50727",["nuggetsServing","Kyllingnuggets","Kronfågel",2.5,"kg","2,5 kg","Kronfågel, fryst, 2,5 kg","",false,"","SE"]);
+// hamburgerPatties
+recipients.set("6b129cb5db099757738796c0",["hamburgerPatties","Frosne hamburgere","Vår Laveste Pris",1000.0,"g","10 × 100 g","81 % storfekjøtt, fryst","",false,"","NO"]);
+recipients.set("6b0d03b49da4133af3668187",["hamburgerPatties","Angusburger","Lindströms",1130.0,"g","10 x 113 g","Lindströms, 10 x 113 g, fryst","",false,"","SE"]);
+recipients.set("6b03c95443a0f2fbf0762c35",["hamburgerPatties","Hamburgere","Tulip",1800.0,"g","20 x 90 g","Tulip, 20 x 90 g, fryst","",false,"","SE"]);
+recipients.set("6b03c95443a0f2fbf0762c31",["hamburgerPatties","Angusburgere","Lindströms",1130.0,"g","10 x 113 g","Lindströms, 10 x 113 g, fryst (maks 2 stk)","",false,"","SE"]);
+recipients.set("6ae819d936e32d785efb1fb0",["hamburgerPatties","Angusburgere","Lindströms",1130.0,"g","10 x 113 g","Lindströms, 10 x 113 g, fryst","",false,"","SE"]);
+recipients.set("6adedebcee969ed94ad33062",["hamburgerPatties","Hamburgere","Tulip",1800.0,"g","20x90 g","Tulip, fryst, 20x90 g","",false,"","SE"]);
+// tortillaChips
+recipients.set("6af002e4938fc5b93f2134e9",["tortillaChips","Tortillachips ost","Xtra",450.0,"g","450 g","","7340191141414",false,"","SE"]);
+recipients.set("6add04310d48451d913300d5",["tortillaChips","Tortillachips Havssalt","Garant",200.0,"g","200 g","","7340083468070",false,"","SE"]);
+recipients.set("6add04310d48451d913300d4",["tortillaChips","Tortillachips Chili","Garant",200.0,"g","200 g","","7340083467523",false,"","SE"]);
+recipients.set("6add04310d48451d913300d3",["tortillaChips","Tortillachips Ost","Garant",200.0,"g","200 g","","7340083467516",false,"","SE"]);
+recipients.set("6add03cda702c50eac13d64c",["tortillaChips","Tortillachips 450 g","",450.0,"g","450 g","","",false,"","NO"]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.is_demo || product.is_sample ||
@@ -263,4 +304,3 @@ export function compactPhotoSides(no, se) {
   if (references.length) return [references.at(-1)];
   return sides.length ? [sides.at(-1)] : [];
 }
-
