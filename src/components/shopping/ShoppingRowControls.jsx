@@ -22,6 +22,7 @@ export default function ShoppingRowControls({
   onCommitAmount,
   onUnitChange,
   compact = false,
+  packageCaption = "pk.",
   showModeSwitch = true,
 }) {
   const tab = (value) =>
@@ -55,7 +56,7 @@ export default function ShoppingRowControls({
             <Minus size={16} />
           </button>
           <span className="min-w-8 text-center text-base font-bold tabular-nums text-slate-900">
-            {quantity}{compact && <span className="block text-[10px] font-medium leading-none text-slate-600">pk.</span>}
+            {quantity}{compact && <span className="block whitespace-nowrap px-0.5 text-[10px] font-medium leading-none text-slate-600">{packageCaption}</span>}
           </span>
           <button type="button" onClick={() => onQty(1)} disabled={quantity >= 99} className={TAP + " disabled:opacity-40"} aria-label="Flere pakker">
             <Plus size={16} />
