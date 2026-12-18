@@ -123,6 +123,10 @@ test("forsidekortet viser samme forskjell og samme antall som handlelisten", asy
     // Forsiden viser bare sammenlignet besparelse; pakkeoverslaget beholdes i handlelisten.
     assert.doesNotMatch(cardHtml, /Svensk prisoverslag/);
     assert.match(cardHtml, /5 varer i listen/);
+    assert.match(cardHtml, /data-testid="home-list-saving"[^>]*>Ca\. 40,00 kr billigere i Sverige<\/span>/);
+    assert.match(cardHtml, /2 sammenlignet/);
+    const norway = renderCard(HomeListCard, { count: 5, compared: 2, saving: -40 });
+    assert.match(norway, /data-testid="home-list-saving"[^>]*>Ca\. 40,00 kr billigere i Norge<\/span>/);
     assert.match(cardHtml, /href="\/handleliste"/);
 
     // Uten grunnlag: kortet viser ingen sum.
@@ -134,6 +138,7 @@ test("forsidekortet viser samme forskjell og samme antall som handlelisten", asy
       saving: null,
     });
     assert.match(noBasis, /Prisforskjellen kan ikke beregnes ennå/);
+    assert.match(noBasis, /data-testid="home-list-saving"[^>]*>Prisforskjell ukjent<\/span>/);
     assert.match(noBasis, /0 av 5 varer inngår i sammenligningen/);
     assert.doesNotMatch(noBasis, /Svensk prisoverslag/);
     assert.doesNotMatch(noBasis, /0,00 NOK/);
@@ -147,6 +152,7 @@ test("forsidekortet viser samme forskjell og samme antall som handlelisten", asy
       saving: 0,
     });
     assert.match(equal, /Samme pris for valgt mengde/);
+    assert.match(equal, /data-testid="home-list-saving"[^>]*>Samme pris<\/span>/);
     // Ingen prisforskjell skrevet som null: bare pakkebeløpet har ,00 NOK.
     assert.doesNotMatch(equal, /Ca\. 0,00 NOK/);
     assert.doesNotMatch(equal, /0,00 NOK lavere/);
