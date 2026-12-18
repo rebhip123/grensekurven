@@ -72,7 +72,7 @@ export default function Layout() {
       <main className="mx-auto max-w-2xl pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {isHome ? (
           <HomeHeader isAuthenticated={isAuthenticated} />
-        ) : isAuthenticated ? (
+        ) : isAuthenticated && pathname.replace(/\/+$/, "") !== "/sok" ? (
           <div className="flex items-center justify-end px-2 pt-1 sm:px-4">
             <AccountMenu />
           </div>
