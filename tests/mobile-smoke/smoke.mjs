@@ -345,6 +345,15 @@ try{
    await page.getByRole("textbox",{name:"Søk etter vare eller merke"}).fill("Starbucks");
    await page.getByRole("button",{name:"Søk",exact:true}).click();
    await page.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
+   const catalogHeading=page.getByTestId("catalog-heading");
+   assert.equal(await page.getByRole("button",{name:"Konto",exact:true}).count(),1);
+   const catalogTitle=await catalogHeading.getByRole("heading").boundingBox();
+   const catalogAccount=await catalogHeading.getByRole("button",{name:"Konto",exact:true}).boundingBox();
+   const catalogFavorites=await catalogHeading.getByRole("link",{name:"Favoritter",exact:true}).boundingBox();
+   assert.ok(catalogTitle&&catalogAccount&&catalogFavorites&&catalogAccount.height>=44&&catalogFavorites.height>=44&&
+     catalogTitle.x+catalogTitle.width<=catalogFavorites.x+1&&catalogFavorites.x+catalogFavorites.width<=catalogAccount.x+1&&
+     Math.abs(catalogAccount.y+catalogAccount.height/2-catalogTitle.y-catalogTitle.height/2)<=2,
+     "Catalog title, favorites and Konto share one row with safe tap targets");
    const categoryRail = page.getByTestId("catalog-category-rail");
    const storeFilter = page.getByRole("button",{name:"Butikkfilter",exact:true});
    assert.equal(await categoryRail.getByRole("button").count(),9);
@@ -363,8 +372,15 @@ try{
    await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).click();
    await page.waitForURL(url=>url.searchParams.get("kategori")==="coffee"&&url.searchParams.get("q")==="Starbucks");
    assert.equal(await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.waitForFunction(()=>{
+     const rail=document.querySelector('[data-testid="catalog-category-rail"]');
+     const active=rail.querySelector('[aria-pressed="true"]');
+     const a=active.getBoundingClientRect(),r=rail.getBoundingClientRect();
+     return a.left>=r.left-1&&a.right<=r.right+1;
+   });
    await page.getByRole("button",{name:"Fjern filtre"}).click();
    await page.waitForURL(url=>!url.searchParams.has("kategori")&&url.searchParams.get("q")==="Starbucks");
+   await page.waitForFunction(()=>document.querySelector('[data-testid="catalog-category-rail"]').scrollLeft<=1);
    await searchCard.waitFor();
    assert.equal(await page.getByRole("textbox",{name:"Søk etter matvarer"}).inputValue(),"Starbucks");
    await within("search");
@@ -374,11 +390,19 @@ try{
    const addIcon=ordinaryRow.getByRole("button",{name:/Legg til 1 pakke/});
    if(await addIcon.count()){
     const b=await addIcon.boundingBox();assert.ok(b&&b.width>=44&&b.height>=44,"catalog quick-add tap target");
+    assert.equal(await addIcon.getByTestId("home-add-label").innerText(),"Liste");
    }
    await page.goto(root+"/sok");
    const catalogRows=page.getByTestId("catalog-product-row");
    await catalogRows.nth(3).waitFor();
-   assert.match(await page.getByTestId("catalog-result-toolbar").innerText(), /4 registrerte varer · 4 med brukbar pris/);
+   assert.match(await page.getByTestId("catalog-result-toolbar").innerText(), /4 varer med brukbar pris/);
+   const initialPositions=await catalogRows.evaluateAll(nodes=>{
+    const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
+    return nodes.map(node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,complete:r.top>=0&&r.bottom<=menu.top+1}});
+   });
+   assert.ok(initialPositions.filter(r=>r.complete).length>=2,"At least two price cards complete from the top");
+   console.log(width+"px catalog first-view complete cards:",initialPositions.filter(r=>r.complete).length,"heights:",initialPositions.map(r=>Math.round(r.height)));
+   assert.equal(await catalogRows.first().getByTestId("catalog-compact-heading").getByTestId("search-price-difference").count(),1);
    await catalogRows.first().evaluate(el=>el.scrollIntoView({block:"start"}));
    const visibleCatalogRows=await catalogRows.evaluateAll(nodes=>{
     const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
@@ -400,6 +424,8 @@ try{
    assert.equal(await cluster.locator("details").evaluate(el=>el.open),false);
    await cluster.getByText("Se alle 2 varer",{exact:true}).click();
    assert.equal(await cluster.getByTestId("catalog-product-row").count(),2);
+   assert.equal(await cluster.getByTestId("catalog-group-differences").isVisible(),true);
+   assert.ok(await cluster.getByTestId("catalog-product-row").last().evaluate(el=>el.getBoundingClientRect().bottom<=el.closest("details").lastElementChild.getBoundingClientRect().top+1),"Product alternatives precede general explanation");
    await within("search-reviewed-group");
    await cluster.getByText("Se alle 2 varer",{exact:true}).click();
    await page.goto(root+"/sok?q=kaffekapslar");
@@ -682,6 +708,8 @@ try{
   await guestPage.getByRole("button",{name:"Søk",exact:true}).click();
   await guestPage.getByRole("button",{name:"Espresso Roast mot Espresso Roast"}).first().waitFor();
   assert.equal(new URL(guestPage.url()).pathname,"/sok");
+  assert.equal(await guestPage.getByTestId("catalog-heading").getByRole("button",{name:"Konto",exact:true}).count(),0);
+  assert.ok(await guestPage.getByTestId("catalog-heading").getByRole("link",{name:"Favoritter",exact:true}).isVisible());
   await guestPage.goto(root+"/produkt/coffee-no");
   await guestPage.getByRole("button",{name:"Legg i handleliste",exact:true}).waitFor();
   assert.equal(new URL(guestPage.url()).pathname,"/produkt/coffee-no");
