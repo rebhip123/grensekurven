@@ -42,12 +42,13 @@ export default function ReviewedCatalogGroup({cluster,onOpen,open,onToggle}){
         </>}
         {reference&&<span data-testid="catalog-group-reference" className="mt-1 block break-words text-xs leading-tight text-slate-700">{reference.product.country==="NO"?"🇳🇴 Norsk referanse":"🇸🇪 Svensk referanse"} · <strong>{unitAmount(reference,unit)}</strong></span>}
       </div>
-      {addId&&<AddToListButton productId={addId} productName={addName} compact iconOnly/>}
+      {addId&&<AddToListButton productId={addId} productName={addName} compact iconOnly labelIcon/>}
     </div>
     <details open={open} onToggle={onToggle} className="mt-1 border-t border-[#F1EEE6]">
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">Se alle {items.length} varer <ChevronDown size={16} aria-hidden="true"/></summary>
-      <p className="mb-2 text-xs text-slate-600">{note} Laveste pris i viste treff, ikke hele markedet. Referansen bygger på godkjente varepar i gruppen, ikke nødvendigvis den billigste varen. Handlelisten lagrer varen, ikke butikk eller pris.</p>
+      <p data-testid="catalog-group-differences" className="mb-2 text-xs text-slate-600">{note}</p>
       <div className="space-y-1.5">{items.map(vm=><ProductRow key={vm.product.id} vm={vm} onClick={()=>onOpen(vm.product.id)}/>)}</div>
+      <p className="mt-2 text-xs text-slate-600">Laveste pris i viste treff, ikke hele markedet. Referansen bygger på godkjente varepar i gruppen, ikke nødvendigvis den billigste varen. Handlelisten lagrer varen, ikke butikk eller pris.</p>
     </details>
   </article>;
 }
