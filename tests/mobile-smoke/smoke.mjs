@@ -56,6 +56,11 @@ try{
    const featuredDifference=await featuredCard.getByTestId("home-price-difference").boundingBox();
    const featuredPrices=await featuredCard.getByTestId("home-price-amount").first().boundingBox();
    assert.ok(featuredDifference&&featuredPrices&&featuredDifference.y+featuredDifference.height<=featuredPrices.y,"saving is above both prices");
+   const homeAddIcon=featuredCard.getByTestId("home-quick-add-top").getByRole("button");
+   assert.equal(await homeAddIcon.getByTestId("home-add-label").innerText(),"Liste");
+   assert.match(await homeAddIcon.getAttribute("aria-label"),/Legg til 1 pakke.*i handlelisten/);
+   const homeAddBounds=await homeAddIcon.boundingBox();
+   assert.ok(homeAddBounds && homeAddBounds.width>=44 && homeAddBounds.height>=44,"Labelled add button preserves 44px target");
    const detailToggle=featuredCard.locator("details > summary").first();
    const detailBounds=await detailToggle.boundingBox();
    assert.ok(detailBounds&&detailBounds.height>=44&&detailBounds.width>=44,"details has full tap target");
@@ -219,6 +224,12 @@ try{
    assert.ok(prices.every(p=>p.scroll<=p.client+1),"offer prices do not overflow");
    await within("active-offers");
    const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
+   const offerHeading=offerSection.getByTestId("home-offer-heading");
+   const headingBounds=await offerHeading.getByRole("heading").boundingBox();
+   const selectBounds=await shopSelect.boundingBox();
+   assert.ok(headingBounds && selectBounds && selectBounds.height>=44 &&
+      Math.abs(headingBounds.y+headingBounds.height/2-selectBounds.y-selectBounds.height/2)<=3,
+      "The store filter shares the heading row and retains its tap target");
    await shopSelect.selectOption({label:"Svinesund testbutikk"});
    await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-svinesund");
    await page.waitForFunction(()=>document.querySelectorAll("#ukens-tilbud article").length===1);
