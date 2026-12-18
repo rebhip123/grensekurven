@@ -20,6 +20,7 @@ import { pageStillApplies } from "@/lib/uiGuards";
 import { rememberCatalogReturn, takeCatalogReturn } from "@/lib/catalogReturn";
 import ProductRow from "@/components/ProductRow";
 import ReviewedCatalogGroup from "@/components/search/ReviewedCatalogGroup";
+import CatalogHeader from "@/components/search/CatalogHeader";
 import { catalogGroups } from "@/lib/catalogGroups";
 import CategoryIcon from "@/components/CategoryIcon";
 import { rateStatusLine } from "@/lib/pricing";
@@ -51,6 +52,7 @@ export default function Search() {
   const queryTimer = useRef(null);
   const queryOwner = useId();
   const storeFilterId = useId();
+  const categoryRail = useRef(null);
   const [storeFilterOpen, setStoreFilterOpen] = useState(false);
   const latestParams = useRef(params);
   latestParams.current = params;
@@ -82,6 +84,17 @@ export default function Search() {
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
   const categoryName = CATEGORIES.find(c => c.id === category)?.name;
+  // Preserve the one-line rail, but bring the selected category back into view,
+  // including reset to Alle, direct links and browser Back. Never scroll the page.
+  useEffect(() => {
+    const rail = categoryRail.current;
+    const active = rail?.querySelector('button[aria-pressed="true"]');
+    if (!active) return;
+    const box = rail.getBoundingClientRect();
+    const selected = active.getBoundingClientRect();
+    if (selected.left < box.left) rail.scrollLeft += selected.left - box.left;
+    else if (selected.right > box.right) rail.scrollLeft += selected.right - box.right;
+  }, [category]);
   // Filtreringen ligger i URL-en, så den overlever både tilbake-navigasjon
   // og deling av lenke.
   const filterKey = JSON.stringify([q, country, category, storeId]);
@@ -208,10 +221,7 @@ export default function Search() {
 
   return (
     <div className="px-2 pb-2 pt-2 sm:px-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">{categoryName || "Matvarer"}</h1>
-        <Link to="/favoritter" className="flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-bold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">♡ Favoritter</Link>
-      </div>
+      <CatalogHeader title={categoryName || "Matvarer"} />
       <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
       {/* Søk */}
@@ -259,7 +269,7 @@ export default function Search() {
       <div id={storeFilterId} hidden={!storeFilterOpen}>
         <label className="mt-1 flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
           <span className="sr-only">Velg butikk</span>
-          <select value={storeId} onChange={e => change("butikk", e.target.value)}
+          <select value={storeId} onChange={e => { change("butikk", e.target.value); setStoreFilterOpen(false); }}
             className="min-h-[44px] min-w-0 w-full rounded-lg bg-transparent py-2 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
             <option value="">Alle tilgjengelige butikker</option>
             {(catalog?.stores || []).map(store => (
@@ -269,7 +279,7 @@ export default function Search() {
         </label>
       </div>
 
-      <div data-testid="catalog-category-rail" role="group" aria-label="Varekategorier"
+      <div ref={categoryRail} data-testid="catalog-category-rail" role="group" aria-label="Varekategorier"
         className="mt-2 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
         {[{ id:"", name:"Alle varer" }, ...CATEGORY_ORDER.flatMap(id => CATEGORIES.filter(c => c.id === id)), ...CATEGORIES.filter(c => !CATEGORY_ORDER.includes(c.id))].map(c => (
           <button key={c.id} type="button" aria-label={c.name} aria-pressed={category === c.id}
@@ -289,12 +299,15 @@ export default function Search() {
       <div className="mt-1 flex min-w-0 items-center justify-between gap-2" data-testid="catalog-result-toolbar">
         {resultsCurrent && !loading && !error && !outdatedBabySearch ? (
           <p className="min-w-0 flex-1 break-words text-xs text-slate-600">
-            {catalog?.total || 0} registrerte varer · {catalog?.priced_total ?? 0} med brukbar pris
+            {!catalog?.total ? "Ingen varer"
+              : catalog.total === catalog.priced_total
+                ? `${catalog.total} ${catalog.total === 1 ? "vare" : "varer"} med brukbar pris`
+                : `${catalog.priced_total ?? 0} av ${catalog.total} ${catalog.total === 1 ? "vare" : "varer"} med brukbar pris`}
             {catalog?.truncated ? " · Utvalget er begrenset" : ""}
           </p>
         ) : <span className="flex-1" />}
         <Link to={groupSearchHref(draft)} aria-label="Se varegrupper" className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-[#EBF1E6] px-2 text-sm font-bold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">
-          Varegrupper <span className="text-xs font-normal text-[#45614C]">kg/l</span><span aria-hidden="true">›</span>
+          Varegrupper <span aria-hidden="true">›</span>
         </Link>
       </div>
 
