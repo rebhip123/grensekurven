@@ -56,6 +56,11 @@ try{
    const featuredDifference=await featuredCard.getByTestId("home-price-difference").boundingBox();
    const featuredPrices=await featuredCard.getByTestId("home-price-amount").first().boundingBox();
    assert.ok(featuredDifference&&featuredPrices&&featuredDifference.y+featuredDifference.height<=featuredPrices.y,"saving is above both prices");
+   const homeAddIcon=featuredCard.getByTestId("home-quick-add-top").getByRole("button");
+   assert.equal(await homeAddIcon.getByTestId("home-add-label").innerText(),"Liste");
+   assert.match(await homeAddIcon.getAttribute("aria-label"),/Legg til 1 pakke.*i handlelisten/);
+   const homeAddBounds=await homeAddIcon.boundingBox();
+   assert.ok(homeAddBounds && homeAddBounds.width>=44 && homeAddBounds.height>=44,"Labelled add button preserves 44px target");
    const detailToggle=featuredCard.locator("details > summary").first();
    const detailBounds=await detailToggle.boundingBox();
    assert.ok(detailBounds&&detailBounds.height>=44&&detailBounds.width>=44,"details has full tap target");
@@ -165,8 +170,12 @@ try{
    await mainNav.getByRole("link",{name:"Hjem",exact:true}).click();
    await shortcuts.getByRole("link",{name:"Tilbud og kundeaviser"}).waitFor();
    assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("data-section-active"),"true");
-   assert.ok(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).isVisible());
-   assert.ok(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).isVisible());
+   assert.ok(await page.getByText("Flere gode kjøp",{exact:true}).isVisible());
+   const groupLink=page.getByRole("link",{name:"Sammenlign varegrupper",exact:true});
+   assert.ok(await groupLink.isVisible());
+   assert.equal(await groupLink.getAttribute("href"),"/sammenligninger?visning=grupper");
+   assert.equal(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).count(),0);
+   assert.equal(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).count(),0);
    assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
    const offerLink=page.getByRole("link",{name:/Tilbud og kundeaviser/});
    assert.ok(await offerLink.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
@@ -219,6 +228,12 @@ try{
    assert.ok(prices.every(p=>p.scroll<=p.client+1),"offer prices do not overflow");
    await within("active-offers");
    const shopSelect = offerSection.getByRole("combobox",{name:"Filtrer tilbud på butikk"});
+   const offerHeading=offerSection.getByTestId("home-offer-heading");
+   const headingBounds=await offerHeading.getByRole("heading").boundingBox();
+   const selectBounds=await shopSelect.boundingBox();
+   assert.ok(headingBounds && selectBounds && selectBounds.height>=44 &&
+      Math.abs(headingBounds.y+headingBounds.height/2-selectBounds.y-selectBounds.height/2)<=3,
+      "The store filter shares the heading row and retains its tap target");
    await shopSelect.selectOption({label:"Svinesund testbutikk"});
    await page.waitForURL(url=>url.searchParams.get("butikk")==="fixture-svinesund");
    await page.waitForFunction(()=>document.querySelectorAll("#ukens-tilbud article").length===1);

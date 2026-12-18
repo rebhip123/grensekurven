@@ -237,7 +237,7 @@ function CompactCard({ card, onListChange, featuredSaving }) {
         </>}
       </div>
       <div data-testid="home-quick-add-top" className="shrink-0 self-start">
-        <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly />
+        <AddToListButton productId={card.seSide.product.id} productName={view.se.name} onAdded={onListChange} compact iconOnly labelIcon />
       </div>
     </div>
     {featuredSaving && <FeaturedBasis saving={featuredSaving} />}
@@ -297,7 +297,7 @@ function SpecialCompactCard({ card, onListChange, featuredSaving }) {
       </div>
       <CardPhotos no={view.no} se={view.se}/>
       {quick && <div data-testid="home-quick-add-top" className="shrink-0 self-start">
-        <AddToListButton productId={quick.id} productName={quick.name} onAdded={onListChange} compact iconOnly/>
+        <AddToListButton productId={quick.id} productName={quick.name} onAdded={onListChange} compact iconOnly labelIcon/>
       </div>}
     </div>
         {view.status.tone !== "confirmed" && <p className="mt-1 break-words text-xs font-semibold text-amber-800">{view.status.label}</p>}

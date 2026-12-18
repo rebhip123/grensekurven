@@ -173,23 +173,20 @@ function HomeBody({userId, guest, sessionReady}) {
 
       {/* Ukens tilbud – etter hovedsammenligningene */}
       <section id="ukens-tilbud" tabIndex={-1} aria-label="Ukens tilbud" className="mt-2 scroll-mt-4 focus:outline-none">
-        <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <p className="text-xs text-slate-600">Registrerte lokale tilbud</p>
-          
+        <div data-testid="home-offer-heading" className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <h2 className="text-base font-bold text-slate-900">Ukens tilbud</h2>
+          {offers && offers.stores.length > 0 && (
+            <label className="flex min-w-[128px] max-w-[65%] flex-1 items-center rounded-xl border border-[#E5E0D5] bg-white px-2">
+              <span className="sr-only">Butikk</span>
+              <select aria-label="Filtrer tilbud på butikk" value={offers.selectedStoreId || ""}
+                onChange={event => chooseStore(event.target.value || null)}
+                className="min-h-[44px] w-full min-w-0 bg-transparent text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">
+                <option value="">Alle butikker</option>
+                {offers.stores.map(store => <option key={store.id} value={store.id}>{store.label}</option>)}
+              </select>
+            </label>
+          )}
         </div>
-
-        {offers && offers.stores.length > 0 && (
-          <label className="mt-1 flex min-w-0 items-center gap-2 rounded-xl border border-[#E5E0D5] bg-white px-2">
-            <span className="text-xs font-semibold text-slate-600">Butikk</span>
-            <select aria-label="Filtrer tilbud på butikk" value={offers.selectedStoreId || ""}
-              onChange={event => chooseStore(event.target.value || null)}
-              className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]">
-              <option value="">Alle butikker</option>
-              {offers.stores.map(store => <option key={store.id} value={store.id}>{store.label}</option>)}
-            </select>
-          </label>
-        )}
 
         <div className="mt-2 space-y-2">
           {offers == null && !offerError && (
@@ -278,7 +275,7 @@ function HomeBody({userId, guest, sessionReady}) {
         </div>
       </section>
       </HomeComparisons>
-      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm font-semibold text-slate-700"><span className="min-w-0"><span className="block">Varegrupper</span><span className="block text-xs font-normal text-slate-600">Sammenlign tilsvarende varer per kg eller liter.</span></span><ArrowRight size={14} className="shrink-0" aria-hidden="true"/></Link>
+      <Link to="/sammenligninger?visning=grupper" className="mt-2 flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm font-semibold text-slate-700"><span className="min-w-0">Sammenlign varegrupper</span><ArrowRight size={14} className="shrink-0" aria-hidden="true"/></Link>
       <details className="mt-2 rounded-xl border border-[#E5E0D5] bg-white px-3">
         <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-slate-600">Om prisene</summary>
         <p className="pb-2 text-xs leading-relaxed text-slate-600">
