@@ -216,6 +216,15 @@ recipients.set("6b12fe88225cb4fb8a65d04f",["hippCombiotik2","Combiotik 2 Tillsko
 recipients.set("6b17178c80b9185499566f37",["icedTeaServing","Pfanner Iste Persika","Pfanner",2,"l","2 l","Ferdigblandet iste av svart te med fersken, 2 l kartong","",false,1,"SE"]);
 recipients.set("6b17178c80b9185499566f36",["icedTeaServing","Pfanner Iste Citron & Lime","Pfanner",2,"l","2 l","Ferdigblandet iste av svart te med sitron og lime, 2 l kartong","",false,1,"SE"]);
 
+// Three reviewed 15 Dec empty-image rows; share already licensed general photos.
+// Saltå Kvarn's Sol 600 g is rolled oats, not a fiber mix or a branded package.
+// https://www.coop.se/handla/varor/skafferi/flingor-m-sli/gryn/sol-havregryn-7317731714100/
+recipients.set("6add044aa1bbb99de4fbcec3",["rolledOatsBowl","Sol havregryn","Salta Kvarn",600,"g","600 g","","7317731714100",false,"","SE"]);
+// Two further store-specific rows of the same already-reviewed Ingelsta frozen whole turkey.
+// Generic raw whole turkey only (not frozen package or exact weight).
+recipients.set("6b03c95694320956e95e9fd7",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst, pr kg","",true,"","SE"]);
+recipients.set("6af15455262933aa958af547",["wholeTurkeyRaw","Hel kalkun","Ingelsta Kalkon",1,"kg","Pris per kg · veievare","Ingelsta Kalkon, fryst","",true,"","SE"]);
+
 const norm = v => String(v ?? "").trim().toLowerCase();
 export function referenceImageFor(product) {
   if (!product || product.is_demo || product.is_sample ||
@@ -254,3 +263,4 @@ export function compactPhotoSides(no, se) {
   if (references.length) return [references.at(-1)];
   return sides.length ? [sides.at(-1)] : [];
 }
+
