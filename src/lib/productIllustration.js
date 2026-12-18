@@ -148,6 +148,39 @@ export function illustrationFor(product) {
       normalizeSearch(String(product.package_label || "")) === "450 g, morkbrent" &&
       !product.is_sample && !product.package_uncertain && !product.sold_by_weight &&
       Number(product.pack_count || 1) === 1 && !String(product.variant_description || "").trim()) return "coffee";
+  // Reviewed 15 Dec catalogue snapshots: ordinary liquid milk. A generic milk
+  // illustration does not assert the brand, fat content, lactose level or pack.
+  // https://www.coop.se/handla/varor/mejeri-agg/mjolk/lattmjolk/lattmjolk-7300156596833/
+  // https://www.norrmejerier.se/produkter/mjolk/mellanmjolk/1063
+  const milkRows = [
+    ["6adcd456424bde2709f0f6c1","lattmjolk","coop",1000,"7300156596833","mejeri & agg > mjolk > lattmjolk"],
+    ["6adcd454c5f6c07b733936b7","mellanmjolken","norrmejerier",1750,"7310861000822","mejeri & agg > mjolk > mellanmjolk"],
+    ["6adcd44b7656e400ec365e88","mjolkdryck","garant",1000,"7340083435980","mejeri, ost & agg > mjolk & dryck > laktosfri mjolk"],
+    ["6adcd44942a29db87ac8f2ec","mjolken","norrmejerier",1750,"7310861000884","mejeri & agg > mjolk > standardmjolk"],
+  ];
+  const reviewedPlainPack = !product.is_sample && !product.package_uncertain && !product.sold_by_weight &&
+    product.country === "SE" && !String(product.variant_description || "").trim() &&
+    (product.pack_count == null || product.pack_count === "" || Number(product.pack_count) === 1);
+  const reviewedBrand = normalizeSearch(String(product.brand || ""));
+  if (reviewedPlainPack && product.unit === "ml" &&
+      milkRows.some(([id,n,b,q,gtin,c]) => product.id === id && name === n && reviewedBrand === b &&
+        Number(product.quantity) === q && product.barcode === gtin &&
+        category === c && product.package_label === q + " ml")) return "milk";
+  // Explicit whole-bean Hazienda; use the existing brand-free coffee illustration.
+  // https://www.coop.se/handla/varor/dryck/kaffe/hela-kaffebonor/kaffebonor-hazienda-7310731101840/
+  if (reviewedPlainPack && product.id === "6adcd49ad03ba28fbf3783e1" &&
+      name === "kaffebonor hazienda" && reviewedBrand === "zoegas" &&
+      category === "dryck > kaffe > hela kaffebonor" && Number(product.quantity) === 450 &&
+      product.unit === "g" && product.package_label === "450 g" &&
+      product.barcode === "7310731101840") return "coffee";
+  // Reviewed frozen raw breast fillets, in brine (80% chicken), not a claim
+  // about ingredients, brand, quantity or a precise photograph.
+  // https://www.eldoradovaror.se/Produkthjaltar/fagel/fryst/brostfile-900/
+  if (reviewedPlainPack && product.id === "6add04183bc06e0c9aca4f24" &&
+      name === "kyckling file fryst" && reviewedBrand === "eldorado" &&
+      category === "fryst > kott-och-kyckling > kyckling-och-ovrig-fagel" &&
+      Number(product.quantity) === 900 && product.unit === "g" &&
+      product.package_label === "900 g" && product.barcode === "7340083410956") return "wholechickenbreast";
   const type = RULES.find(([, pattern]) => pattern.test(name))?.[0] || null;
   // A separate whole-fillet photo for reviewed frozen breast fillets
   // and explicit whole, unprepared breast fillets. Never infer cut from category.
@@ -209,3 +242,4 @@ export function isReviewedImageConflict(product) {
     String(product.barcode || "").replace(/^0+/, "") === "7318690056577" &&
     product.image_url === "https://images.openfoodfacts.org/images/products/731/075/189/8928/front_en.3.400.jpg";
 }
+
