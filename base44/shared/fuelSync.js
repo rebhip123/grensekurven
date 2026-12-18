@@ -2,7 +2,7 @@ import { planImport } from "./fuelImport.js";
 const bad=new Set(["review_duplicate","review_revision","review_source_conflict"]);
 export function rowsFromResponse(response){
   const rows=Array.isArray(response)?response:response?.items;
-  if(!Array.isArray(rows)||rows.length>=200)throw Error("Ufullstendig prisgrunnlag; stopp");
+  if(!Array.isArray(rows)||rows.length>=200||response?.has_more||response?.next_cursor)throw Error("Ufullstendig prisgrunnlag; stopp");
   return rows;
 }
 export async function syncNationalFuel({incoming,read,create,apply=false,now=Date.now()}){
