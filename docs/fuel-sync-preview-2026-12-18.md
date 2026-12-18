@@ -1,0 +1,10 @@
+# Fuel sync recovery — preview only (2026-12-18)
+
+Selective recovery from `review/fuel-compact-20261212`. The previous branch and its release checklist remain intact. No migration, automated workflow, activation, credential change, production writes, customer report/moderation change, or grocery-price change is part of this recovery.
+
+- SSB table 09654 (national monthly average, NOK/l): https://www.ssb.no/statbank/table/09654/
+- Swedish national weekly average, tax-inclusive European Commission bulletin plus same observation-date ECB exchange rate (SEK/l): https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en and https://www.ecb.europa.eu/stats/eurofxref/
+- The official bulletin page on 18 Dec 2026 listed the 17 Dec release and linked the same workbook URL as the recovered adapter; the link's filename still says 2026-09-21. The observation date comes from the workbook, not the filename. The XLSX content and live API payload were not retrieved in this session. An unexpected format, stale date, missing FX, HTTP error or ambiguous match fails rather than using invented values.
+- `syncFuelPrices` is admin-only and preview-only. The handler refuses any apply request; no environment flag can enable it and no write capability is passed into the helper. `fuelSync.js` preserves the previously tested append-planning logic for future isolated review, but is not reachable in apply mode from this endpoint.
+- Manual comparison in the admin panel is opt-in; opening the page does not invoke it. This is not a live local pump-price service and no scheduled task is installed. Do not trigger it in Base44 merely to verify the GitHub change.
+- Before any activation: verify plan/cost and isolated Test Data, real current SSB/EU/ECB response and exact database read shape; inspect existing disabled workflow without enabling it; protect imported historical rows from the existing manual admin update/delete path; ensure concurrency/pagination and write gate/permissions; obtain separate approval for write capability and scheduling. Never overwrite local reports or older prices, notify customers, or edit the daily grocery sync.
