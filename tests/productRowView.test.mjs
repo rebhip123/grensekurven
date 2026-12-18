@@ -158,6 +158,19 @@ test("søkeradene viser Norge og Sverige med NOK-enhetspris og én prisforskjell
     const packageMarkup = renderToStaticMarkup(React.createElement(ProductRow, { vm: packagePair, onClick: () => {} }));
     assert.match(packageMarkup, /data-compact-pair="true"/);
     assert.match(packageMarkup, /grid-cols-1/);
+    assert.match(packageMarkup, /data-testid="catalog-compact-heading"/);
+    assert.ok(packageMarkup.indexOf('data-testid="catalog-compact-heading"') < packageMarkup.indexOf('data-testid="search-price-difference"'));
+    assert.match(packageMarkup, /data-testid="catalog-compact-source" title="Norsk referansepris · nettpris"[^>]*>Referansepris · nettpris<\/span>/);
+    const swedishPack = row({
+      product: SE,
+      observations: [seObs(60,{price_basis:"package"})],
+      related_products: [NO],
+      related_observations: [noObs(75,{price_basis:"package"})],
+      matches: [{id:"m-test",no_product_id:"no1",se_product_id:"se1",status:"approved"}],
+    });
+    const swedishMarkup = renderToStaticMarkup(React.createElement(ProductRow,{vm:swedishPack,onClick:()=>{}}));
+    assert.match(swedishMarkup, /data-compact-pair="true"/);
+    assert.match(swedishMarkup, /data-testid="home-add-label"[^>]*>Liste<\/span>/);
     assert.equal((packageMarkup.match(/>Test · Tilsvarende vare/g) || []).length, 1, "Felles merke vises én gang");
     assert.ok(packageMarkup.indexOf("60,00 SEK") < packageMarkup.indexOf("ca. 75 kr"), "Sverige foran Norge");
 
