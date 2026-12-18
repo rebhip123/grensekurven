@@ -8,6 +8,7 @@ import FuelReportAdmin from "@/components/FuelReportAdmin";
 import GroceryFeedbackAdmin from "@/components/admin/GroceryFeedbackAdmin";
 import MmeSourcePanel from "@/components/admin/MmeSourcePanel";
 import PriceMonitorAdmin from "@/components/admin/PriceMonitorAdmin";
+import ExchangeRatePreview from "@/components/admin/ExchangeRatePreview";
 
 const STATUS_LABELS = {
   ok: "OK",
@@ -322,6 +323,7 @@ export default function AdminPanel() {
         <ActionButton id="rate" onClick={refreshRate}>
           Oppdater kurs fra Norges Bank
         </ActionButton>
+        <ExchangeRatePreview />
       </div>
 
       <h2 className="mt-6 text-sm font-bold text-slate-900">

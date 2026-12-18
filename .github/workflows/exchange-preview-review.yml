@@ -1,0 +1,27 @@
+name: Exchange preview review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'base44/shared/exchangeSafety.js'
+      - 'base44/shared/exchangePreviewHandler.js'
+      - 'base44/functions/previewExchangeRate/**'
+      - 'tests/exchangeSafety.test.mjs'
+      - 'tests/exchangePreviewHandler.test.mjs'
+      - 'scripts/verify-exchange-source.mjs'
+      - '.github/workflows/exchange-preview-review.yml'
+permissions:
+  contents: read
+jobs:
+  live-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check public Norges Bank response (no database)
+        run: node scripts/verify-exchange-source.mjs
