@@ -56,3 +56,27 @@ export function comparisonView({ saving, count = 0, total = 0 } = {}) {
     coverage,
   };
 }
+
+// The front-page shortcut uses the same exact amount and comparison basis
+// as ShoppingTotals, but keeps the two tiles short on narrow screens.
+export function homeListPresentation(summary) {
+  const items = summary?.count || 0;
+  const count = Number(summary?.compared) || 0;
+  const view = comparisonView({ saving: summary?.saving, count, total: items });
+  if (!items) return {
+    items, countText: "", scope: "", headline: "",
+    emptyText: summary?.count === null ? "Åpne handleliste" : "Lag din første handleliste",
+    fullText: "",
+    cheaperInSweden: false,
+  };
+  const countText = `${items} ${items === 1 ? "vare" : "varer"} i listen`;
+  return {
+    items, countText,
+    scope: `${count} sammenlignet`,
+    headline: !view.hasBasis ? "Prisforskjell ukjent"
+      : view.equal ? "Samme pris"
+      : `Ca. ${view.amount.replace(/ NOK$/, " kr")} billigere i ${summary.saving > 0 ? "Sverige" : "Norge"}`,
+    fullText: `${countText}. ${view.headline}. ${view.coverage}.`,
+    cheaperInSweden: view.hasBasis && !view.equal && summary.saving > 0,
+  };
+}
