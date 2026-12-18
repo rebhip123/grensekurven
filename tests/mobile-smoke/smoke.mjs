@@ -170,8 +170,12 @@ try{
    await mainNav.getByRole("link",{name:"Hjem",exact:true}).click();
    await shortcuts.getByRole("link",{name:"Tilbud og kundeaviser"}).waitFor();
    assert.equal(await mainNav.getByRole("link",{name:"Hjem",exact:true}).getAttribute("data-section-active"),"true");
-   assert.ok(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).isVisible());
-   assert.ok(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).isVisible());
+   assert.ok(await page.getByText("Flere gode kjøp",{exact:true}).isVisible());
+   const groupLink=page.getByRole("link",{name:"Sammenlign varegrupper",exact:true});
+   assert.ok(await groupLink.isVisible());
+   assert.equal(await groupLink.getAttribute("href"),"/sammenligninger?visning=grupper");
+   assert.equal(await page.getByText("Utvalgte sammenligninger etter varetype.",{exact:true}).count(),0);
+   assert.equal(await page.getByText("Sammenlign tilsvarende varer per kg eller liter.",{exact:true}).count(),0);
    assert.ok(await shortcuts.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
    const offerLink=page.getByRole("link",{name:/Tilbud og kundeaviser/});
    assert.ok(await offerLink.evaluate(el=>el.getBoundingClientRect().bottom < window.innerHeight));
