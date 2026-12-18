@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Loader2, Trash2 } from "lucide-react";
 import { fmtDate, formatKr } from "@/lib/pricing";
+import FuelSyncPreview from "@/components/admin/FuelSyncPreview";
 
 const FUELS = [
   { key: "bensin95", label: "Bensin 95" },
@@ -87,6 +88,8 @@ export default function FuelPriceAdmin() {
       <p className="mt-1 text-[11px] text-slate-500">
         Én pris per land og drivstofftype. Bruk «Landsgjennomsnitt» når prisen ikke gjelder en bestemt stasjon.
       </p>
+
+      <FuelSyncPreview />
 
       <div className="mt-3 rounded-2xl border border-[#E5E0D5] bg-white p-4">
         <div className="grid grid-cols-2 gap-3">
