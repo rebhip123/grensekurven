@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { COUNTRIES, PRICE_LIMITS, PUBLIC_SOURCE, fuelLabel, normalizeStation } from "../../shared/fuelReportValidation.ts";
+import { readLinkedUserFuelPrice, FuelPriceLinkConflict } from "../../shared/fuelReportLink.js";
 
 // Administratorbehandling av brukerrapporterte drivstoffpriser:
 // approve = godkjenn og publiser i FuelPrices, reject = avvis (og fjern ev. publisert rad),
@@ -20,6 +21,15 @@ export default async function(req) {
 
     let report = await base44.asServiceRole.entities.FuelReports.get(id);
     if (!report) return Response.json({ error: "Rapporten finnes ikke." }, { status: 404 });
+
+    // Verify the linked record before any report or price is changed.
+    let linkedPrice;
+    try {
+      linkedPrice = await readLinkedUserFuelPrice(base44.asServiceRole.entities.FuelPrices, report);
+    } catch (error) {
+      if (error instanceof FuelPriceLinkConflict) return Response.json({ error: error.message }, { status: 409 });
+      throw error;
+    }
 
     // Valgfrie feltendringer (rediger feil) – samme prisgrenser som ved innsending
     const fields = {};
@@ -69,12 +79,8 @@ export default async function(req) {
         source: PUBLIC_SOURCE,
         price_date: report.observed_at,
       };
-      let pubId = report.fuel_prices_id || null;
-      if (pubId) {
-        const existing = await base44.asServiceRole.entities.FuelPrices.get(pubId).catch(() => null);
-        if (existing) await base44.asServiceRole.entities.FuelPrices.update(pubId, pub);
-        else pubId = null;
-      }
+      let pubId = linkedPrice?.id || null;
+      if (pubId) await base44.asServiceRole.entities.FuelPrices.update(pubId, pub);
       if (!pubId) {
         const created = await base44.asServiceRole.entities.FuelPrices.create(pub);
         pubId = created.id;
@@ -93,8 +99,8 @@ export default async function(req) {
     }
 
     if (action === "reject") {
-      if (report.fuel_prices_id) {
-        await base44.asServiceRole.entities.FuelPrices.delete(report.fuel_prices_id).catch(() => {});
+      if (linkedPrice) {
+        await base44.asServiceRole.entities.FuelPrices.delete(linkedPrice.id);
       }
       await base44.asServiceRole.entities.FuelReports.update(id, {
         status: "rejected",

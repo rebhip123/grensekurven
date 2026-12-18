@@ -28,3 +28,12 @@ test("read-back failure stops writes and retains created ID",async()=>{
   assert.equal(r.failure.stage,"read_after_write");
   assert.equal(f.db.length,2);
 });
+
+test("partial pages cannot confirm a safe import or trigger writes",async()=>{
+  for(const page of [{items:[],has_more:true},{items:[],next_cursor:"next"}]){
+    assert.throws(()=>rowsFromResponse(page),/Ufullstendig/);
+    const f=fixture();
+    await assert.rejects(()=>syncNationalFuel({incoming,read:async()=>page,create:f.create,apply:true,now}),/Ufullstendig/);
+    assert.equal(f.db.length,1);
+  }
+});

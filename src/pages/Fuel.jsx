@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { ChevronDown, Fuel as FuelIcon, Plus } from "lucide-react";
 import { formatKr, fmtDate, rateStatusLine, FUEL_USER_REPORT_SOURCE } from "@/lib/pricing";
 import { FUEL_TYPES, fuelPairView } from "@/lib/fuelView";
+import { loadRecentFuelPrices } from "@/lib/fuelPriceFeed";
 import FuelReportForm from "@/components/FuelReportForm";
 import { useTabActiveTick } from "@/lib/useTabActiveTick";
 
@@ -88,8 +89,8 @@ export default function Fuel() {
   useEffect(() => {
     let cancelled=false;
     setRows(null);setRate(null);setError(false);
-    base44.entities.FuelPrices.list({ limit:100 })
-      .then(result=>{if(!cancelled)setRows(result.items||[]);})
+    loadRecentFuelPrices(base44.entities.FuelPrices)
+      .then(result=>{if(!cancelled)setRows(result);})
       .catch(()=>{if(!cancelled){setRows([]);setError(true);}});
     base44.entities.ExchangeRates.filter({ currency:"SEK" }, { sort:"-rate_date", limit:1 })
       .then(result=>{if(!cancelled)setRate(result.items?.[0]||null);})

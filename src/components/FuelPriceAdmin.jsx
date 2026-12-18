@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { fmtDate, formatKr } from "@/lib/pricing";
 import FuelSyncPreview from "@/components/admin/FuelSyncPreview";
+import { appendManualFuelPrice } from "@/lib/manualFuelPrices";
 
 const FUELS = [
   { key: "bensin95", label: "Bensin 95" },
@@ -25,6 +26,7 @@ export default function FuelPriceAdmin() {
   const [source, setSource] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
   const [message, setMessage] = useState(null);
 
   const load = async () => {
@@ -37,56 +39,41 @@ export default function FuelPriceAdmin() {
   }, []);
 
   const save = async () => {
-    const p = parseFloat(String(price).replace(",", "."));
-    if (!isFinite(p) || p <= 0) {
-      setMessage("Oppgi en gyldig pris.");
-      return;
-    }
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      // Behandler bare administratorregistrerte rader – godkjente brukerrapporter
-      // er egne rader og skal ikke overskrives.
-      const existing = (
-        await base44.entities.FuelPrices.filter(
-          { country, fuel, source: { $ne: "Brukerrapportert – godkjent for visning" } },
-          { limit: 1 }
-        )
-      ).items || [];
-      const data = {
-        country,
-        fuel,
-        price: p,
-        currency: COUNTRIES.find((c) => c.key === country).currency,
-        station_or_area: area.trim() || null,
-        is_average: isAverage,
-        source: source.trim() || "Administrasjon",
-        price_date: date,
-      };
-      if (existing.length) await base44.entities.FuelPrices.update(existing[0].id, data);
-      else await base44.entities.FuelPrices.create(data);
+      const result = await appendManualFuelPrice(base44.entities.FuelPrices, {
+        country, fuel, price, area, isAverage, source, date,
+      });
+      if (result.status === "unchanged") {
+        setMessage("Prisen er allerede registrert.");
+        return;
+      }
+      if (result.status !== "created") {
+        setMessage("En pris finnes for samme dato/stasjon. Kontroller avviket uten å overskrive.");
+        return;
+      }
       setPrice("");
       setArea("");
       setSource("");
-      setMessage("Drivstoffpris lagret.");
-      await load();
+      setMessage("Ny drivstoffpris lagret. Historikken er bevart.");
+      try { await load(); }
+      catch { setMessage("Prisen er lagret, men prislisten kunne ikke oppdateres. Ikke registrer den på nytt."); }
     } catch (e) {
-      setMessage("Lagring feilet: " + (e?.message || "ukjent feil"));
+      setMessage(e?.message || "Lagring feilet.");
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
-  };
-
-  const remove = async (row) => {
-    await base44.entities.FuelPrices.delete(row.id);
-    await load();
   };
 
   return (
     <div>
       <h2 className="mt-6 text-sm font-bold text-slate-900">Drivstoffpriser</h2>
       <p className="mt-1 text-[11px] text-slate-500">
-        Én pris per land og drivstofftype. Bruk «Landsgjennomsnitt» når prisen ikke gjelder en bestemt stasjon.
+        Nye priser legges til uten å overskrive historikken. Bruk «Landsgjennomsnitt» når prisen ikke gjelder en bestemt stasjon.
       </p>
 
       <FuelSyncPreview />
@@ -158,7 +145,7 @@ export default function FuelPriceAdmin() {
             <input
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              placeholder="F.eks. administrasjon eller offentlig prisoversikt"
+              placeholder="F.eks. SSB (manuell) eller pris ved stasjonen"
               className="mt-1 w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#165D39]"
             />
           </div>
@@ -178,7 +165,7 @@ export default function FuelPriceAdmin() {
           className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#165D39] px-4 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : null}
-          Lagre pris
+          Legg til pris
         </button>
         {message && <p className="mt-2 text-[11px] text-slate-600">{message}</p>}
       </div>
@@ -196,13 +183,6 @@ export default function FuelPriceAdmin() {
               </p>
             </div>
             <p className="text-sm font-bold text-slate-900">{formatKr(r.price)}</p>
-            <button
-              onClick={() => remove(r)}
-              className="text-slate-300 transition-colors hover:text-red-500"
-              aria-label="Slett"
-            >
-              <Trash2 size={15} />
-            </button>
           </div>
         ))}
         {rows.length === 0 && (
