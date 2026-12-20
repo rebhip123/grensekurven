@@ -1,7 +1,7 @@
 import ReferenceCredit from "@/components/ReferenceCredit";
 import { compactShoppingTerms } from "@/lib/shoppingRowView";
 import { compactNokText } from "@/lib/compactPriceDisplay";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { referenceImageFor } from "@/lib/referenceImages";
 import ShoppingItemThumb from "./ShoppingItemThumb";
 import ShoppingRowSide from "./ShoppingRowSide";
@@ -9,7 +9,7 @@ import ShoppingRowDiff from "./ShoppingRowDiff";
 import ShoppingRowControls from "./ShoppingRowControls";
 
 // Presentation only: use the same check, amount and delete handlers.
-export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice, checked = false, onCheck }) {
+export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice, onEditOwnPrice, checked = false, onCheck }) {
   const reference = referenceImageFor(view.product);
   const hasTerms = Boolean(view.memberNote || [view.no, view.se].some(s => s.conditions?.length || s.priceTypeLine || s.notice || s.extraNote || s.alternative));
   const visibleTerms = compactShoppingTerms(view.se);
@@ -34,9 +34,52 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
             {[view.brand, view.packageLabel].filter(Boolean).join(" · ")}
           </p>
           {view.selectedText && controls.mode !== "packages" && <p className="text-xs text-slate-600">Valgt: {view.selectedText}</p>}
-          {hasOutlay ? (
-            <p data-testid="shopping-row-price" className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-[#165D39]">🇸🇪 {compactNokText(view.se.outlayText).replace(/ kr$/, " NOK")} {outlayBasis && <span data-testid="shopping-outlay-basis" className="text-xs font-normal text-slate-600">· {outlayBasis}</span>}</p>
-          ) : <p data-testid="shopping-row-price" className="mt-0.5 text-xs font-semibold text-amber-800">{view.se.available ? "Svensk pris kan ikke beregnes" : "Svensk pris mangler"}</p>}
+          <div className="mt-0.5 flex min-w-0 items-center gap-1">
+            {view.se.sekOutlay != null || hasOutlay ? (
+              <p data-testid="shopping-row-price" className="min-w-0 flex-1 break-words text-base font-bold leading-tight tabular-nums text-[#165D39]">
+                🇸🇪 {view.se.sekOutlay != null
+                  ? `${view.se.sekOutlay.toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SEK`
+                  : compactNokText(view.se.outlayText).replace(/ kr$/, " NOK")}
+                {view.se.sekOutlay != null && hasOutlay && (
+                  <span className="ml-1.5 text-xs font-medium text-slate-600">
+                    ({compactNokText(view.se.outlayText).replace(/ kr$/, " NOK")})
+                  </span>
+                )}
+                {view.se.sekOutlay != null && !hasOutlay && (
+                  <span className="ml-1.5 text-xs font-medium text-amber-800">
+                    · NOK utilgjengelig
+                  </span>
+                )}
+                {outlayBasis && <span data-testid="shopping-outlay-basis" className="text-xs font-normal text-slate-600"> · {outlayBasis}</span>}
+              </p>
+            ) : (
+              <p data-testid="shopping-row-price" className="min-w-0 flex-1 text-xs font-semibold text-amber-800">
+                {view.se.available ? "Svensk pris kan ikke beregnes" : "Svensk pris mangler"}
+              </p>
+            )}
+            {onEditOwnPrice && view.canRecordOwnSePrice && (
+              <button
+                type="button"
+                data-testid="edit-own-se-price-btn"
+                onClick={onEditOwnPrice}
+                aria-label={`Rediger egen svensk pris for ${view.name}`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#165D39] hover:bg-[#EBF1E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {view.no.referenceText && view.diff.tone === "confirmed" && (
+            <p data-testid="shopping-row-no-price" className="text-xs leading-tight tabular-nums text-slate-600">
+              🇳🇴 Norsk: {compactNokText(view.no.referenceText).replace(/ kr$/, " NOK")}
+            </p>
+          )}
+          {view.personalSe && (
+            <p className="text-xs text-slate-600">Egen svensk pris · kun din liste</p>
+          )}
+          {view.se.hasUnknownDeposit && (
+            <p className="text-xs font-medium text-amber-800">Pant kan komme i tillegg</p>
+          )}
           {visibleTerms && <p data-testid="shopping-visible-price-terms" className="break-words text-xs leading-tight text-amber-800">{visibleTerms}</p>}
           {view.diff.tone === "confirmed" && view.diff.text && <p className={`break-words text-xs font-medium leading-tight ${view.diff.cheaperInSweden ? "text-[#165D39]" : "text-slate-600"}`}>{view.diff.compactText || view.diff.text}</p>}
           {view.diff.tone !== "confirmed" && (hasOutlay || view.diff.tone !== "neutral") && <p className="break-words text-xs font-medium leading-tight text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ikke sammenlignet"}</p>}
