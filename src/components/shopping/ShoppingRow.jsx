@@ -20,14 +20,16 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
     ? (view.se.outlayNote?.replace(/\bpakker?\b/g, "svensk" + (view.se.outlayPackages === 1 ? " pk." : "e pk.")) || (view.se.outlayPackages != null ? `for ${view.se.outlayPackages} ${view.se.outlayPackages === 1 ? "svensk" : "svenske"} pk.` : null))
     : null;
   return (
-    <article data-testid="shopping-row" className={`rounded-xl border px-2 py-1.5 ${checked ? "border-[#D5DFC4] bg-[#F1F4EE]" : "border-[#E5E0D5] bg-white"}`}>
+    <article data-testid="shopping-row" className={`rounded-xl border px-2 py-1 sm:py-1.5 ${checked ? "border-[#D5DFC4] bg-[#F1F4EE]" : "border-[#E5E0D5] bg-white"}`}>
       <div className="flex min-w-0 items-start gap-1.5">
-        {onCheck && <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-          <input type="checkbox" aria-label={`Handlet ${view.name}`} checked={checked}
-            onChange={e => onCheck(e.target.checked)}
-            className="h-6 w-6 cursor-pointer accent-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]" />
-        </label>}
-        <ShoppingItemThumb product={view.product} />
+        <div className="flex shrink-0 flex-col items-center gap-1 min-[375px]:flex-row min-[375px]:items-start min-[375px]:gap-1.5">
+          {onCheck && <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+            <input type="checkbox" aria-label={`Handlet ${view.name}`} checked={checked}
+              onChange={e => onCheck(e.target.checked)}
+              className="h-6 w-6 cursor-pointer accent-[#165D39] focus-visible:ring-2 focus-visible:ring-[#165D39]" />
+          </label>}
+          <ShoppingItemThumb product={view.product} />
+        </div>
         <div className="min-w-0 flex-1">
           <h3 className={`break-words text-sm font-bold leading-tight ${checked ? "text-slate-600 line-through" : "text-slate-900"}`}>{view.name}</h3>
           <p className="break-words text-xs leading-tight text-slate-600">
@@ -85,7 +87,7 @@ export default function ShoppingRow({ view, saving, onRemove, controls, ownPrice
           {view.diff.tone !== "confirmed" && (hasOutlay || view.diff.tone !== "neutral") && <p className="break-words text-xs font-medium leading-tight text-amber-800">{view.diff.tone === "guided" ? "Veiledende – ikke bekreftet" : view.diff.tone === "demo" ? "Eksempeldata" : "Ikke sammenlignet"}</p>}
         </div>
       </div>
-      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-[#F1EEE6] pt-0.5">
+      <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 border-t sm:mt-1 border-[#F1EEE6] pt-0.5">
         <div className="order-1 min-w-0"><ShoppingRowControls {...controls} packageCaption={view.product?.country === "NO" ? "norske pk." : "pk."} compact showModeSwitch={false} /></div>
         <details data-testid="shopping-row-details" className="order-2 min-w-0 flex-1 open:order-4 open:basis-full">
         <summary className="flex min-h-[44px] cursor-pointer items-center justify-end gap-1 text-xs font-semibold text-[#165D39] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]">{hasTerms ? "Pris / vilkår" : "Prisdetaljer"}<ChevronDown size={14} className="shrink-0" aria-hidden="true" /></summary>
