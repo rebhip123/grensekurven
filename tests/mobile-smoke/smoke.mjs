@@ -209,6 +209,7 @@ try{
    await storeLinks.first().waitFor();
    for(const [area,count] of [["Nordby",3],["Svinesund",2],["Strömstad",2],["Charlottenberg",2],["Töcksfors",3]]){
     await areaButtons.getByRole("button",{name:area,exact:true}).click();
+    await page.getByRole("heading",{name:area,exact:true}).waitFor();
     assert.equal(await storeLinks.count(),count);
     assert.ok(await storeLinks.evaluateAll(nodes=>nodes.every(n=>n.href.startsWith("https://")&&n.target==="_blank"&&n.rel.includes("noopener"))));
     await within("offers-"+area);
@@ -388,7 +389,10 @@ try{
    assert.equal(await searchCard.getByTestId("search-pair-photo").count(),1);
    await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).click();
    await page.waitForURL(url=>url.searchParams.get("kategori")==="coffee"&&url.searchParams.get("q")==="Starbucks");
-   assert.equal(await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.waitForFunction(()=>{
+     const rail=document.querySelector('[data-testid="catalog-category-rail"]');
+     return [...rail.querySelectorAll("button")].find(b=>b.getAttribute("aria-label")==="Kaffe og te")?.getAttribute("aria-pressed")==="true";
+   });
    await page.waitForFunction(()=>{
      const rail=document.querySelector('[data-testid="catalog-category-rail"]');
      const active=rail.querySelector('[aria-pressed="true"]');
@@ -745,6 +749,7 @@ try{
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-home.png",fullPage:true});
   await guestPage.getByRole("link",{name:/Tilbud og kundeaviser/}).click();
   await guestPage.waitForURL("**/tilbud");
+  await guestPage.getByTestId("offer-view-switch").waitFor();
   assert.equal(await guestPage.getByTestId("store-offer-link").count(),3);
   await guestPage.getByTestId("offer-view-switch").getByRole("button",{name:"Kundeaviser",exact:true}).click();
   await guestPage.getByTestId("store-offer-link").first().waitFor();
