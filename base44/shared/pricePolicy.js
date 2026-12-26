@@ -504,16 +504,21 @@ export function fuelPriceFreshness(row, now = Date.now()) {
     now,
   );
   if (!row || status.key === "missing") return status;
-  if (!isUserReportedFuel(row)) return status;
+  const isReported = isUserReportedFuel(row);
+  const isLocal = row.is_average === false;
+  // Alle lokale pumpepriser – også manuelt registrerte – følger 48-timersgrensen.
+  // Kun landsgjennomsnitt (is_average: true) beholder 7/30-dagersmodellen.
+  if (!isReported && !isLocal) return status;
   const at = controlTime(row.price_date, now);
   if (at == null) return status;
   const hours = (now - at) / HOUR_MS;
+  const prefix = isReported ? "Brukerrapport" : "Lokal pris";
   if (hours > FUEL_USER_REPORT_MAX_HOURS)
     return {
       key: "missing",
       label: "Utdatert",
       tone: "slate",
-      description: `Brukerrapport eldre enn ${FUEL_USER_REPORT_MAX_HOURS} timer`,
+      description: `${prefix} eldre enn ${FUEL_USER_REPORT_MAX_HOURS} timer`,
     };
   return {
     key: "fresh",
@@ -521,7 +526,7 @@ export function fuelPriceFreshness(row, now = Date.now()) {
     tone: "green",
     description:
       hours < 1
-        ? "Brukerrapport siste timen"
-        : `Brukerrapport for ${Math.floor(hours)} timer siden`,
+        ? `${prefix} siste timen`
+        : `${prefix} for ${Math.floor(hours)} timer siden`,
   };
 }

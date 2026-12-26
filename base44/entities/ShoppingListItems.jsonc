@@ -37,6 +37,18 @@
     "personal_no_price_recorded_at": {
       "type": "string",
       "description": "Når brukeren registrerte sin egen norske referansepris"
+    },
+    "personal_se_price": {
+      "type": "number",
+      "description": "Brukerens egen svenske pris (SEK) per samme pakke eller kg/liter, kun i privat handleliste"
+    },
+    "personal_se_price_recorded_at": {
+      "type": "string",
+      "description": "Når brukeren registrerte sin egen svenske pris"
+    },
+    "personal_se_price_includes_pant": {
+      "type": "boolean",
+      "description": "Om brukerens egen svenske pris inkluderer eventuell pant"
     }
   },
   "required": [

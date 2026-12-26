@@ -20,21 +20,45 @@ function coverageText({ count, total, missing, demoCount }) {
 // mengde i begge land. Det er derfor skilt fra sammenligningen lenger ned.
 export default function SwedishEstimate({
   estimate,
+  estimateSek = null,
   count,
   total,
   missing,
   demoCount = 0,
+  fxMissing = false,
+  hasUnknownDeposit = false,
+  isProvisional = false,
   breakdown = [],
 }) {
   return (
     <section className="mt-4 rounded-2xl border border-[#D5DFC4] bg-[#EAF0DC] p-3">
       <h2 className="text-[15px] font-bold text-[#17482E]">
-        Svensk prisoverslag – hele pakker
+        {isProvisional || hasUnknownDeposit || fxMissing
+          ? `Foreløpig sum (${count} av ${total} prisede)`
+          : "Svensk prisoverslag – hele pakker"}
       </h2>
-      <p className="mt-1 text-xl font-bold tracking-tight text-[#17482E]">
-        {formatKr(estimate)}{" "}
-        <span className="text-sm font-medium">NOK</span>
+      <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-[#17482E]">
+        {estimateSek != null
+          ? `${estimateSek.toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SEK`
+          : estimate != null
+            ? `${formatKr(estimate)} NOK`
+            : "Mangler pris"}
+        {estimateSek != null && estimate != null && (
+          <span className="ml-2 text-sm font-semibold text-[#45614C]">
+            (ca. {formatKr(estimate).replace(/ kr$/, " NOK")})
+          </span>
+        )}
       </p>
+      {fxMissing && (
+        <p className="mt-0.5 text-xs font-semibold text-amber-900">
+          Valutakurs mangler eller er utdatert – viser kun SEK.
+        </p>
+      )}
+      {hasUnknownDeposit && (
+        <p className="mt-0.5 text-xs font-semibold text-amber-900">
+          Pant kan komme i tillegg.
+        </p>
+      )}
       {breakdown.length > 0 && (
         <details className="mt-3 rounded-xl border border-[#D5DFC4] bg-white/60 px-3">
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[#17482E]">
