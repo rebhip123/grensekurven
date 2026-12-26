@@ -28,6 +28,9 @@ const fuelRow=(id,country,fuel,price,extra={})=>({id,country,fuel,price,currency
 const fuelRows=[
  fuelRow("fixture-fuel-se","SE","bensin95",18),
  fuelRow("fixture-fuel-no","NO","bensin95",24),
+ fuelRow("fixture-bensin-se","SE","bensin95",18,{is_average:false,station_or_area:"OKQ8 Nordby",source:"Brukerrapportert – godkjent for visning",price_date:new Date(Date.now()-2*3600000).toISOString()}),
+ fuelRow("fixture-bensin-no","NO","bensin95",24,{is_average:false,station_or_area:"Circle K Halden",source:"Brukerrapportert – godkjent for visning",price_date:new Date(Date.now()-3*3600000).toISOString()}),
+ fuelRow("fixture-bensin-old","SE","bensin95",16.5,{is_average:false,station_or_area:"Gammel bensin Strömstad",source:"Brukerrapportert – godkjent for visning",price_date:new Date(Date.now()-50*3600000).toISOString()}),
  fuelRow("fixture-diesel-se","SE","diesel",19,{is_average:false,station_or_area:"Teststasjon Strömstad",source:"Brukerrapportert – godkjent for visning",price_date:new Date(Date.now()-49*3600000).toISOString()}),
  fuelRow("fixture-diesel-no","NO","diesel",22),
 ];
