@@ -38,8 +38,11 @@ test("whole bundles only, respecting household cap", () => {
   const offer = { price_type: "multiprice", price_basis: "bundle", min_packages: 2,
     max_packages: 4, valid_until: "2026-12-08", price: 150 };
   assert.equal(run(offer)[0].nok.toFixed(2), "143.49");
-  assert.equal(run(offer, 13201)[0].qty, 4);
-  assert.equal(run(offer, 26401).length, 0);
+  // Without explicit multi-bundle permission, repeating the bundle is blocked.
+  assert.equal(run(offer, 13201).length, 0);
+  const repeatable = { ...offer, allow_multiple_bundles: true };
+  assert.equal(run(repeatable, 13201)[0].qty, 4);
+  assert.equal(run(repeatable, 26401).length, 0);
 });
 test("Nordby tray remains a shared offer with a five-tray cap", () => {
   const tray = { id: "6b163deedafcbdf2cbc2162a", is_variant_group: true, country: "SE", quantity: 7.92, unit: "l" };

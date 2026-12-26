@@ -83,6 +83,7 @@ export default function Search() {
   const category = params.get("kategori") || "";
   const country = params.get("land") === "NO" ? "NO" : "SE";
   const storeId = params.get("butikk") || "";
+  const fromShoppingList = params.get("fra") === "handleliste";
   const categoryName = CATEGORIES.find(c => c.id === category)?.name;
   // Preserve the one-line rail, but bring the selected category back into view,
   // including reset to Alle, direct links and browser Back. Never scroll the page.
@@ -221,6 +222,15 @@ export default function Search() {
 
   return (
     <div className="px-2 pb-2 pt-2 sm:px-4">
+      {fromShoppingList && (
+        <Link
+          to="/handleliste"
+          data-testid="back-to-shopping-list"
+          className="mb-1 inline-flex min-h-[44px] items-center gap-1 rounded-xl px-1 text-sm font-bold text-[#165D39] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165D39]"
+        >
+          ← Tilbake til handleliste
+        </Link>
+      )}
       <CatalogHeader title={categoryName || "Matvarer"} />
       <p className="sr-only">Norske referansepriser og svenske butikkpriser, sammenlignet per kg, liter eller stykk.</p>
 
