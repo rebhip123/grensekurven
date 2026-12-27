@@ -1,4 +1,4 @@
-import { formatAmount, formatKr, packageText, reservePrice } from "./pricing.js";
+import { formatAmount, formatKr, packageText, reservePrice, unitFamily } from "./pricing.js";
 import { priceListAmount, sidePriceView } from "./productSideView.js";
 
 // Antall pakker som faktisk må kjøpes, i klartekst: «for 2 pakker (800 g)».
@@ -25,6 +25,7 @@ function sideView(view, options) {
     extraNote,
     productNote,
     personal,
+    personalLabel,
     packageLine,
   } = options;
   const prefix = approximate ? "ca. " : "";
@@ -47,7 +48,7 @@ function sideView(view, options) {
     packageLine: packageLine || null,
     // En egenregistrert pris er bare brukerens egen referanse.
     sourceLine: personal
-      ? "Din norske referansepris – bare din liste"
+      ? personalLabel || "Din norske referansepris – bare din liste"
       : view.sourceLine,
     dateLine: view.dateLine,
     priceTypeLine: view.priceTypeLine,
@@ -186,16 +187,22 @@ export function shoppingRowView(row, { obsByProduct = {}, rate = null } = {}) {
           ? priceListAmount(noObs, row.noProduct)
           : null,
     }),
-    se: sideView(se, {
-      approximate: row.seInfo?.nok != null,
-      cost: row.seCost,
-      packages: row.sePackages,
-      amount: row.seAmount,
-      reference: row.seReferenceCost,
-      selectedText,
-      extraNote: row.extraNote,
-      productNote: sideProductNote(row.seProduct, product, false),
-    }),
+    se: {
+      ...sideView(se, {
+        approximate: row.seInfo?.nok != null,
+        cost: row.seCost,
+        packages: row.sePackages,
+        amount: row.seAmount,
+        reference: row.seReferenceCost,
+        selectedText,
+        extraNote: row.extraNote,
+        productNote: sideProductNote(row.seProduct, product, row.personalSe),
+        personal: row.personalSe,
+        personalLabel: "Din svenske pris – bare din liste",
+      }),
+      sekOutlay: row.seSekCost,
+      hasUnknownDeposit: Boolean(row.seHasUnknownDeposit),
+    },
     diff: diffView(row),
     // En medlemspris vises, men er aldri en del av totalsummen.
     memberNote:
@@ -203,8 +210,20 @@ export function shoppingRowView(row, { obsByProduct = {}, rate = null } = {}) {
         ? "Medlemspris finnes for denne varen (app-/medlemspris) og inngår ikke i totalsummen."
         : null,
     personal: Boolean(row.personal),
+    personalSe: Boolean(row.personalSe),
+    hasCatalogDeposit: Boolean(row.hasCatalogDeposit),
+    seHasUnknownDeposit: Boolean(row.seHasUnknownDeposit),
+    ownPriceUnitLabel: product?.sold_by_weight
+      ? unitFamily(product.unit) === "l"
+        ? "liter"
+        : "kg"
+      : unitFamily(product?.unit) === "stk" && Number(product?.quantity) === 1
+        ? "stk."
+        : "pakke",
     canRecordOwnPrice:
       product?.country === "SE" && !product.is_variant_group && product.quantity > 0,
+    canRecordOwnSePrice:
+      Boolean(product) && !product.is_variant_group && product.quantity > 0,
   };
 }
 
@@ -214,7 +233,7 @@ export function shoppingCoverage(rows) {
   const list = rows || [];
   return {
     total: list.length,
-    withoutSwedishPrice: list.filter((row) => row.seCost == null).length,
+    withoutSwedishPrice: list.filter((row) => row.seSekCost == null && row.seCost == null).length,
     // Eksempelpriser har en svensk pris, men inngår aldri i prisoverslaget.
     // De telles for seg, slik at forklaringen beskriver samme utvalg som beløpet.
     demoSwedish: list.filter((row) => row.seCost != null && row.seInfo?.demo).length,

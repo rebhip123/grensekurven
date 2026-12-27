@@ -266,7 +266,7 @@ test("kompakt svensk pris viser faktisk svensk pakkemengde for norsk listevare",
     assert.equal(view.packageLabel, "400 g");
     assert.equal(view.se.outlayNote, "for 1 pakke (500 g)");
     const html = renderRow(data, NO_ITEM);
-    assert.match(html, /ca\. 40 NOK · for 1 svensk pk\. \(500 g\)/);
+    assert.match(html, /40,00 SEK.*ca\. 40 NOK.*for 1 svensk pk\. \(500 g\)/);
     assert.match(html, /norske pk\./);
     const seHtml = renderRow(data, SE_ITEM);
     assert.doesNotMatch(seHtml, /norske pk\./);
@@ -498,7 +498,7 @@ test("tre svenske pakker viser utlegg og pakkepris med mengdegrunnlag", async ()
   });
 });
 
-test("seks pakker fra «3 for 90 SEK» gir 180 NOK, og tilbudet gjelder tre pakker", async () => {
+test("seks pakker fra «3 for 90 SEK» gir 180 NOK når vilkåret eksplisitt tillater 6 pakker", async () => {
   await withComponents(async ({ build, viewFor, renderRow }) => {
     const data = setup({
       noPrice: 40,
@@ -507,11 +507,12 @@ test("seks pakker fra «3 for 90 SEK» gir 180 NOK, og tilbudet gjelder tre pakk
         price_type: "multiprice",
         price_basis: "bundle",
         min_packages: 3,
+        max_packages: 6,
+        allow_multiple_bundles: true,
       },
     });
     const item = { id: "i6", product_id: "se_kjott", quantity: 6 };
     const row = build(data, item);
-    // Uendret beregning: 90 SEK for tre pakker er 30 SEK per pakke.
     assert.equal(row.seCost, 180);
 
     const view = viewFor(data, item);
