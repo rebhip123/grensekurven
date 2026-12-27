@@ -1,8 +1,10 @@
 // Organize the already calculated rows; no new price choice or persistence.
 // A physical-store group requires the same verified store on every price part.
+// Personal Swedish prices without verified store affiliation are kept separate.
 export function shoppingStoreGroups(rows = []) {
   const stores = new Map();
   const other = {
+    personal: { key: "personal", label: "Egne svenske priser (ikke butikkbekreftet)", rows: [] },
     online: { key: "online", label: "Svenske nettpriser", rows: [] },
     reference: { key: "reference", label: "Butikksted ikke bekreftet", rows: [] },
     missing: { key: "missing", label: "Mangler brukbar svensk pris", rows: [] },
@@ -11,10 +13,13 @@ export function shoppingStoreGroups(rows = []) {
   for (const row of rows) {
     const info = row.seInfo;
     if (info?.demo) { other.demo.rows.push(row); continue; }
-    if (row.seCost == null || !Number.isFinite(row.seCost)) {
+    if (row.seSekCost == null && (row.seCost == null || !Number.isFinite(row.seCost))) {
       other.missing.rows.push(row); continue;
     }
     const parts = info?.parts?.length ? info.parts.map(p => p.obs) : [info?.obs];
+    if (row.personalSe || parts.some(o => o?.source === "personal")) {
+      other.personal.rows.push(row); continue;
+    }
     const first = parts[0];
     const id = first?.store_id;
     const name = first?.store_name?.trim();

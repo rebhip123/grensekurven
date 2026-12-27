@@ -181,7 +181,31 @@ export function offerConditions(obs) {
     obs.conditions || null,
   ].filter(Boolean);
 }
-// Complete groups only; leftovers require a single price in the SAME store.
+// Strict check for conditions that restrict an offer to a single bundle/deal or contradict repeat usage.
+const SINGLE_OFFER_LIMIT_RE =
+  /\b(?:max|maks|h[oö]gst|kun|endast|bara|enbart)\s*(?:1|ett|[eé]n)\b|\b(?:1|ett|[eé]n)\s+(?:erbjudande|tilbud|k[oö]p|kj[oø]p|g[aå]ng|gang|sett|set|deal|offer)\b|\bper\s+(?:kund|hush[aå]ll|husholdning|medlem|person)\b/i;
+
+const EXPLICIT_MULTI_BUNDLE_RE =
+  /\b(?:flere\s+(?:tilbud|sett)|flera\s+(?:erbjudanden|k[oö]p|set)|gjelder\s+per\s+\d+|g[aä]ller\s+per\s+\d+|ingen\s+(?:begrensning|begr[aä]nsning)\s+p[aå]\s+antall?\s+(?:tilbud|erbjudanden))\b/i;
+
+export function allowsMultipleBundles(obs) {
+  if (!obs) return false;
+  const conditions = String(obs.conditions || "").trim();
+  const hasSingleLimit = SINGLE_OFFER_LIMIT_RE.test(conditions);
+  const explicitText = EXPLICIT_MULTI_BUNDLE_RE.test(conditions);
+  // Contradictory or single-offer conditions always win conservatively (1 bundle max).
+  if (hasSingleLimit) return false;
+  const explicitAllowed = obs.allow_multiple_bundles === true || explicitText;
+  if (!explicitAllowed) return false;
+  if (obs.max_packages != null) {
+    const group = Math.max(1, Number(obs.min_packages) || 1);
+    const maxPk = Number(obs.max_packages);
+    if (!Number.isInteger(maxPk) || maxPk < group * 2) return false;
+  }
+  return true;
+}
+
+// Complete groups only; leftovers require a valid regular single price in the SAME verified store.
 // Hvert prisledd returneres slik at ferskheten kan vurderes for hele totalen.
 export function packageCostParts(obs, packages = 1, singlePrice = null) {
   const quantity = Number(packages),
@@ -196,10 +220,30 @@ export function packageCostParts(obs, packages = 1, singlePrice = null) {
   if (group === 1)
     return { total: unit * quantity, parts: [{ obs, packages: quantity }] };
   if (quantity < group) return null;
-  const remainder = quantity % group;
-  if (remainder && (!singlePrice || singlePrice.store_id !== obs.store_id))
-    return null;
-  const whole = Math.floor(quantity / group) * group;
+  // Require explicit documentation that multiple bundles are allowed and no single-offer/contradictory condition.
+  const canRepeat = allowsMultipleBundles(obs);
+  const maxSets = canRepeat ? Math.floor(quantity / group) : 1;
+  const whole = maxSets * group;
+  const remainder = quantity - whole;
+  if (remainder) {
+    const sameStore = singlePrice && singlePrice.store_id === obs.store_id;
+    const validType = !singlePrice?.price_type || singlePrice.price_type === "regular";
+    const verifiedMatch =
+      obs.channel === "store" && obs.location_verified === true
+        ? singlePrice?.channel === "store" && singlePrice?.location_verified === true
+        : true;
+    const withinMax = !(singlePrice?.max_packages && remainder > singlePrice.max_packages);
+    if (
+      !sameStore ||
+      !validType ||
+      !verifiedMatch ||
+      singlePrice.membership_required ||
+      singlePrice.price_type === "member" ||
+      !withinMax
+    ) {
+      return null;
+    }
+  }
   const parts = [{ obs, packages: whole }];
   if (remainder) parts.push({ obs: singlePrice, packages: remainder });
   return {
@@ -237,7 +281,12 @@ export function pickPrice(observations, country, { packages = 1 } = {}) {
   // blandes med en gammel pris uten at det synes i statusen.
   const singleFor = (observation) => {
     const sameStore = unconditional.filter(
-      (o) => o.store_id === observation.store_id,
+      (o) =>
+        o.store_id === observation.store_id &&
+        (!o.price_type || o.price_type === "regular") &&
+        (observation.channel === "store" && observation.location_verified === true
+          ? o.channel === "store" && o.location_verified === true
+          : true),
     );
     const freshSingles = sameStore.filter(
       (o) => freshnessStatus(o).key === "fresh",

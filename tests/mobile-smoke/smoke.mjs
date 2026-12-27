@@ -5,6 +5,23 @@ const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href)
 const browser=await chromium.launch({headless:true});
 const root="http://127.0.0.1:4173";
 await mkdir("mobile-smoke-results",{recursive:true});
+// Current shopping actions live in the compact Mer menu and Mine lister sheet.
+async function shoppingMenu(page, name, role="menuitemcheckbox", checked) {
+ const menuButton=page.getByTestId("more-actions-btn");
+ await menuButton.click();
+ const menu=page.getByTestId("more-actions-menu");
+ await menu.waitFor();
+ await page.getByTestId("shopping-bottom-action-bar").waitFor({state:"hidden"});
+ const action=menu.getByRole(role,{name,exact:true});
+ if(checked!==undefined) assert.equal(await action.getAttribute("aria-checked"),String(checked));
+ await action.click();
+ await menu.waitFor({state:"hidden"});
+}
+async function shopAgain(page) {
+ await page.getByTestId("bottom-mine-lister-btn").click();
+ await page.getByTestId("mine-lister-sheet").getByTestId("shop-again-btn").click();
+ await page.getByTestId("mine-lister-sheet").waitFor({state:"hidden"});
+}
 try{
  for(const width of [320,375,390]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,serviceWorkers:"block"});
@@ -192,6 +209,7 @@ try{
    await storeLinks.first().waitFor();
    for(const [area,count] of [["Nordby",3],["Svinesund",2],["Strömstad",2],["Charlottenberg",2],["Töcksfors",3]]){
     await areaButtons.getByRole("button",{name:area,exact:true}).click();
+    await page.getByRole("heading",{name:area,exact:true}).waitFor();
     assert.equal(await storeLinks.count(),count);
     assert.ok(await storeLinks.evaluateAll(nodes=>nodes.every(n=>n.href.startsWith("https://")&&n.target==="_blank"&&n.rel.includes("noopener"))));
     await within("offers-"+area);
@@ -371,7 +389,10 @@ try{
    assert.equal(await searchCard.getByTestId("search-pair-photo").count(),1);
    await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).click();
    await page.waitForURL(url=>url.searchParams.get("kategori")==="coffee"&&url.searchParams.get("q")==="Starbucks");
-   assert.equal(await categoryRail.getByRole("button",{name:"Kaffe og te",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.waitForFunction(()=>{
+     const rail=document.querySelector('[data-testid="catalog-category-rail"]');
+     return [...rail.querySelectorAll("button")].find(b=>b.getAttribute("aria-label")==="Kaffe og te")?.getAttribute("aria-pressed")==="true";
+   });
    await page.waitForFunction(()=>{
      const rail=document.querySelector('[data-testid="catalog-category-rail"]');
      const active=rail.querySelector('[aria-pressed="true"]');
@@ -569,13 +590,30 @@ try{
    const shoppingRow=page.getByTestId("shopping-row").first();
    const rowDetails=shoppingRow.getByTestId("shopping-row-details");
    assert.equal(await rowDetails.evaluate(el=>el.open),false);
-   assert.ok(await shoppingSummary.getByText("Svensk prisoverslag",{exact:true}).isVisible());
-   assert.ok(await shoppingSummary.getByText("Prisforskjell",{exact:true}).isVisible());
+   assert.ok(await shoppingSummary.getByText(/^(Svensk totalpris|Foreløpig svensk sum)$/).isVisible());
+   assert.ok(await shoppingSummary.getByText(/^(Matbesparelse|Delvis besparelse)$/).isVisible());
+   assert.match(await shoppingSummary.getByTestId("se-price-coverage").innerText(),/Svensk pris: 1\/1/);
+   assert.match(await shoppingSummary.getByTestId("no-comparison-coverage").innerText(),/Norsk sammenligning: 1\/1/);
+   const actionBar=page.getByTestId("shopping-bottom-action-bar");
+   await actionBar.waitFor();
+   assert.equal(await actionBar.getByRole("link",{name:"Legg til varer"}).getAttribute("href"),"/sok?fra=handleliste");
+   assert.ok(await actionBar.getByRole("button",{name:"Mine lister",exact:true}).isVisible());
+   const actionRects=await actionBar.locator("a,button").evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
+   assert.equal(actionRects.length,2);
+   assert.ok(actionRects.every(t=>t.w>=44&&t.h>=44),"Fast handlingsrad har store trykkflater");
    await page.evaluate(()=>window.scrollTo(0,0));
    const toolbarBounds=await shoppingToolbar.boundingBox(), firstRowBounds=await shoppingRow.boundingBox();
    assert.ok(toolbarBounds && firstRowBounds && toolbarBounds.y+toolbarBounds.height<=firstRowBounds.y,"Fremdrift og visningsvalg ligger foran varene");
    const menuBounds=await page.getByRole("navigation",{name:"Hovedmeny"}).boundingBox();
-   assert.ok(menuBounds && firstRowBounds.y + firstRowBounds.height <= menuBounds.y + 1,"Første vare skal ligge over bunnmenyen fra toppen");
+   const barBounds=await actionBar.boundingBox();
+   assert.ok(menuBounds && barBounds && Math.abs(barBounds.y+barBounds.height-menuBounds.y)<=2,"Handlingsrad ligger rett over hovedmenyen");
+   assert.ok(firstRowBounds.y + firstRowBounds.height <= barBounds.y + 1,"Første vare skal ligge over begge faste bunnrader fra toppen");
+   await shoppingSummary.getByTestId("compare-stores-btn").click();
+   const storeSheet=page.getByTestId("store-comparison-sheet");
+   await storeSheet.waitFor();
+   await actionBar.waitFor({state:"hidden"});
+   await storeSheet.getByRole("button",{name:"Lukk butikksammenligning"}).click();
+   await actionBar.waitFor();
    const checkBounds=await shoppingRow.getByRole("checkbox",{name:/Handlet Espresso Roast/}).locator("xpath=..").boundingBox();
    assert.ok(checkBounds && checkBounds.width>=44 && checkBounds.height>=44,"Avkryssing har stor trykkflate");
    const taps=await shoppingRow.getByRole("button",{name:/Færre pakker|Flere pakker|Fjern Espresso Roast/}).evaluateAll(nodes=>nodes.map(n=>({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
@@ -613,21 +651,27 @@ try{
    await check.waitFor();
    assert.equal(await check.isChecked(),true);
    await within("shopping-checked");
-   await page.getByRole("button",{name:"Skjul handlet",exact:true}).click();
+   const beforeHide=await shoppingSummary.innerText();
+   await shoppingMenu(page,"Skjul handlede varer","menuitemcheckbox",false);
+   await check.waitFor({state:"hidden"});
+   await page.getByText("Alle handlet!",{exact:true}).waitFor();
+   assert.match(await progress.innerText(),/1 av 1 handlet.*skjult – inngår fortsatt i sum/);
+   assert.equal(await shoppingSummary.innerText(),beforeHide,"Skjulte varer skal fortsatt inngå i totalsummen");
+   await shoppingMenu(page,"Grupper etter butikk","menuitemcheckbox",false);
    assert.equal(await check.count(),0);
-   await page.getByText("Alle varer handlet!",{exact:true}).waitFor();
-   await page.getByText("Handlet er skjult, men inngår fortsatt i totalprisen.",{exact:true}).waitFor();
-   await page.getByRole("button",{name:"Vis etter butikk",exact:true}).click();
-   assert.equal(await check.count(),0);
-   await page.getByRole("button",{name:"Vis alle varer",exact:true}).click();
+   await shoppingMenu(page,"Skjul handlede varer","menuitemcheckbox",true);
    await check.waitFor();
    assert.equal(await check.isChecked(),true);
-   await page.getByRole("button",{name:"Skjul handlet",exact:true}).click();
-   await page.getByRole("button",{name:"Nullstill avkryssing",exact:true}).click();
+   await shoppingMenu(page,"Skjul handlede varer","menuitemcheckbox",false);
+   await shopAgain(page);
    await check.waitFor();
    await page.waitForFunction(()=>{const rows=JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]");return rows.length===1&&rows[0].checked===false&&rows[0].quantity===2});
    assert.equal(await check.isChecked(),false);
-   await page.getByRole("button",{name:"Vis vanlig liste",exact:true}).click();
+   await shoppingMenu(page,"Grupper etter butikk","menuitemcheckbox",true);
+   await page.getByTestId("bottom-mine-lister-btn").click();
+   const mineSheet=page.getByTestId("mine-lister-sheet");
+   assert.equal(await mineSheet.getByTestId("shop-again-btn").count(),0,"Handle på nytt vises bare når minst én vare er handlet");
+   await mineSheet.getByRole("button",{name:"Lukk Mine lister"}).click();
    await page.reload();
    await check.waitFor();
    assert.equal(await check.isChecked(),false);
@@ -652,19 +696,25 @@ try{
    await denseRows.nth(4).waitFor();
    assert.equal(await denseRows.count(),5);
    assert.match(await denseRows.first().getByTestId("shopping-outlay-basis").innerText(), /for 1 svensk pk\. \(36 stk\)/);
-   const customToggle=page.getByRole("button",{name:"Egen vare",exact:true});
-   assert.equal(await customToggle.getAttribute("aria-expanded"),"false");
-   assert.equal(await page.getByRole("textbox",{name:"Egen vare"}).isVisible(),false);
-   await customToggle.click();
-   await page.getByRole("textbox",{name:"Egen vare"}).waitFor();
-   await customToggle.click();
+   const customInput=page.getByRole("textbox",{name:"Egen vare"});
+   assert.equal(await customInput.isVisible(),false);
+   await shoppingMenu(page,"Legg til egen vare","menuitem");
+   await customInput.waitFor();
+   await shoppingMenu(page,"Legg til egen vare","menuitem");
+   await customInput.waitFor({state:"hidden"});
    await page.evaluate(()=>document.querySelector('[data-testid="shopping-row"]').scrollIntoView({block:"start"}));
    const visibleDensity=await denseRows.evaluateAll(nodes=>{
-    const menu=document.querySelector('nav[aria-label="Hovedmeny"]').getBoundingClientRect();
-    return nodes.filter(node=>{const r=node.getBoundingClientRect();return r.top>=-1&&r.bottom<=menu.top+1}).length;
+    const bottom=document.querySelector('[data-testid="shopping-bottom-action-bar"]').getBoundingClientRect().top;
+    return nodes.filter(node=>{const r=node.getBoundingClientRect();return r.top>=-1&&r.bottom<=bottom+1}).length;
    });
    assert.ok(visibleDensity>=4,"At least four complete rows fit while shopping: "+visibleDensity);
    await within("shopping-density");
+   // All rows, including the last, must be completely reachable above the fixed action bar.
+   for(const row of await denseRows.all()){
+    await row.evaluate(el=>el.scrollIntoView({block:"center"}));
+    const rect=await row.boundingBox(),bar=await actionBar.boundingBox();
+    assert.ok(rect && bar && rect.y>=-1 && rect.y+rect.height<=bar.y+1,"Each complete shopping row is reachable above the action bar");
+   }
    await denseRows.first().getByRole("checkbox").check();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-ci-fixture-items")||"[]")[0]?.checked===true);
    await denseRows.last().getByRole("checkbox").uncheck();
@@ -699,6 +749,7 @@ try{
   await guestPage.screenshot({path:"mobile-smoke-results/390-guest-home.png",fullPage:true});
   await guestPage.getByRole("link",{name:/Tilbud og kundeaviser/}).click();
   await guestPage.waitForURL("**/tilbud");
+  await guestPage.getByTestId("offer-view-switch").waitFor();
   assert.equal(await guestPage.getByTestId("store-offer-link").count(),3);
   await guestPage.getByTestId("offer-view-switch").getByRole("button",{name:"Kundeaviser",exact:true}).click();
   await guestPage.getByTestId("store-offer-link").first().waitFor();
@@ -730,13 +781,13 @@ try{
   // Guest reuse must preserve the product and quantity while hiding or resetting check-offs.
   const checkedGuestRows=await guestPage.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]"));
   assert.equal(checkedGuestRows.length,1);
-  await guestPage.getByRole("button",{name:"Skjul handlet",exact:true}).click();
+  await shoppingMenu(guestPage,"Skjul handlede varer","menuitemcheckbox",false);
   await guestCheck.waitFor({state:"hidden"});
-  assert.equal(await guestPage.getByTestId("shopping-progress").innerText(),"1 av 1 handlet");
-  await guestPage.getByRole("button",{name:"Vis alle varer",exact:true}).click();
+  assert.match(await guestPage.getByTestId("shopping-progress").innerText(),/1 av 1 handlet.*skjult – inngår fortsatt i sum/);
+  await shoppingMenu(guestPage,"Skjul handlede varer","menuitemcheckbox",true);
   await guestCheck.waitFor();
   assert.equal(await guestCheck.isChecked(),true);
-  await guestPage.getByRole("button",{name:"Nullstill avkryssing",exact:true}).click();
+  await shopAgain(guestPage);
   await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0]?.checked===false);
   assert.deepEqual(await guestPage.evaluate(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")),checkedGuestRows.map(row=>({...row,checked:false})));
   await guestPage.reload();
@@ -836,7 +887,13 @@ try{
   await guestPage.getByRole("link",{name:"Handleliste",exact:true}).first().click();
   await guestPage.getByRole("button",{name:/Fjern Espresso Roast/}).click();
   await guestPage.waitForFunction(()=>JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]").length===0);
-  await guestPage.getByRole("link",{name:/Mine favoritter/}).click();
+  // Check the new shortcut to saved favorites from the shopping list too.
+  await guestPage.getByTestId("bottom-mine-lister-btn").click();
+  await guestPage.getByTestId("open-favorites-btn").click();
+  const fixedItems=guestPage.getByTestId("favorites-sheet");
+  await fixedItems.getByTestId("favorite-sheet-row").getByText("Espresso Roast",{exact:true}).waitFor();
+  await fixedItems.getByRole("button",{name:"Lukk Mine faste"}).click();
+  await guestPage.goto(root+"/favoritter");
   await guestPage.getByRole("button",{name:"Fjern favoritt Espresso Roast"}).waitFor();
   await guestPage.evaluate(()=>sessionStorage.setItem("grensekurven-ci-guest","0"));
   await guestPage.reload();
@@ -858,7 +915,7 @@ try{
   await guestPage.getByRole("button",{name:"Flere av Espresso Roast"}).click();
   await coffeeOffline.check();
   await guestPage.waitForFunction(()=>{const row=JSON.parse(localStorage.getItem("grensekurven-guest-list-v1")||"[]")[0];return row?.product_id==="coffee-no"&&row.quantity===2&&row.checked===true});
-  await guestPage.getByRole("button",{name:"Egen vare",exact:true}).click();
+  await shoppingMenu(guestPage,"Legg til egen vare","menuitem");
   await guestPage.getByRole("textbox",{name:"Egen vare"}).fill("Brød");
   await guestPage.getByRole("button",{name:"Legg til",exact:true}).click();
   await guestPage.getByRole("checkbox",{name:"Handlet Brød"}).waitFor();

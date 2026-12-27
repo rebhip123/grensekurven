@@ -8,6 +8,10 @@ import {
   offerAlternative,
   pairUnitPrices,
   unitDiffLine,
+  perPackagePrice,
+  convertSekToNok,
+  isActivePrice,
+  freshnessStatus,
 } from "./pricing.js";
 import { rankProductCounterparts } from "./productCounterparts.js";
 
@@ -87,6 +91,140 @@ export function swedishEstimate(rows) {
   };
 }
 
+// Extended Swedish checkout estimate keeping SEK visible even when FX is missing or invalid.
+// Checkout sum includes explicitly documented deposit (price_type: "deposit") while savingTotals stays goods-only.
+export function swedishCheckoutEstimate(rows) {
+  const list = rows || [];
+  const pricedSek = list.filter(
+    (row) =>
+      (row.seCheckoutSek != null || row.seSekCost != null || row.seCost != null) && !row.seInfo?.demo,
+  );
+  const pricedNok = pricedSek.filter((row) => row.seCost != null);
+  const hasAnySek = pricedSek.some((row) => row.seCheckoutSek != null || row.seSekCost != null);
+  const goodsEstimateSek = hasAnySek
+    ? roundMoney(
+        pricedSek.reduce(
+          (total, row) => total + (row.seSekCost != null ? row.seSekCost : 0),
+          0,
+        ),
+      )
+    : null;
+  const depositEstimateSek = hasAnySek
+    ? roundMoney(
+        pricedSek.reduce(
+          (total, row) => total + (row.seDepositSek != null ? row.seDepositSek : 0),
+          0,
+        ),
+      )
+    : 0;
+  const estimateSek = hasAnySek
+    ? roundMoney(
+        pricedSek.reduce(
+          (total, row) =>
+            total +
+            (row.seCheckoutSek != null
+              ? row.seCheckoutSek
+              : row.seSekCost != null
+                ? row.seSekCost
+                : 0),
+          0,
+        ),
+      )
+    : null;
+  const fxMissing =
+    pricedSek.length > 0 && pricedNok.length < pricedSek.length;
+  const hasUnknownDeposit = pricedSek.some((row) =>
+    Boolean(row.seHasUnknownDeposit),
+  );
+  const allHaveCheckoutSek =
+    pricedNok.length > 0 && pricedNok.every((row) => row.seCheckoutSek != null);
+  const firstRate = pricedNok[0]?.seInfo?.rate ?? null;
+  const sameRate =
+    allHaveCheckoutSek &&
+    firstRate &&
+    pricedNok.every(
+      (row) =>
+        row.seInfo?.rate?.value === firstRate.value &&
+        row.seInfo?.rate?.date === firstRate.date,
+    );
+  const totalFromRate =
+    sameRate && estimateSek != null ? convertSekToNok(estimateSek, firstRate) : null;
+  const estimate =
+    pricedNok.length > 0 && !fxMissing
+      ? totalFromRate != null
+        ? roundMoney(totalFromRate)
+        : roundMoney(
+            pricedNok.reduce(
+              (total, row) =>
+                total +
+                (row.seCheckoutNok != null
+                  ? row.seCheckoutNok
+                  : row.seCheckoutSek != null && row.seInfo?.rate
+                    ? (convertSekToNok(row.seCheckoutSek, row.seInfo.rate) ?? 0)
+                    : row.seCost + (row.seDepositNok != null ? row.seDepositNok : 0)),
+              0,
+            ),
+          )
+      : null;
+  return {
+    estimate,
+    estimateSek,
+    goodsEstimateSek,
+    depositEstimateSek,
+    coverage: pricedSek.length,
+    nokCoverage: pricedNok.length,
+    total: list.length,
+    fxMissing,
+    hasUnknownDeposit,
+    isProvisional:
+      pricedSek.length < list.length || hasUnknownDeposit || fxMissing,
+  };
+}
+
+// Only uses explicitly documented price_type: "deposit" rows from the original schema.
+// Never reads deposit_amount (absent from PriceObservations.jsonc) and never treats boolean deposit_extra as 1 SEK.
+function catalogDepositInfo(observations = [], matchedStoreId = null) {
+  const list = observations || [];
+  const hasDepositExtra = list.some((o) => Boolean(o?.deposit_extra));
+  const eligibleDeposits = list.filter(
+    (o) =>
+      o &&
+      !o.is_demo &&
+      !o.is_sample &&
+      o.price_type === "deposit" &&
+      o.store_country === "SE" &&
+      (!o.currency || o.currency === "SEK") &&
+      o.price_basis !== "unit" &&
+      Number.isFinite(Number(o.price)) &&
+      Number(o.price) > 0 &&
+      isActivePrice(o) &&
+      freshnessStatus(o).key === "fresh",
+  );
+  const exactStoreDeposit = matchedStoreId
+    ? eligibleDeposits.find((o) => o.store_id === matchedStoreId)
+    : null;
+  const depositRow = exactStoreDeposit || eligibleDeposits.find((o) => !o.store_id) || null;
+  const depositPerPackageSek = depositRow ? roundMoney(Number(depositRow.price)) : null;
+  return {
+    hasCatalogDeposit: hasDepositExtra || depositPerPackageSek != null,
+    depositPerPackageSek,
+    depositObs: depositRow,
+    hasUnknownDeposit: hasDepositExtra && depositPerPackageSek == null,
+  };
+}
+
+function sePartsSekTotal(seInfo, packages) {
+  if (!seInfo?.obs || packages == null || !Number.isFinite(packages)) return null;
+  const parts = seInfo.parts?.length ? seInfo.parts : [{ obs: seInfo.obs, packages }];
+  let total = 0;
+  for (const part of parts) {
+    const unit = perPackagePrice(part.obs);
+    if (unit == null || (part.obs?.currency && part.obs.currency !== "SEK")) return null;
+    total += unit * part.packages;
+  }
+  return roundMoney(total);
+}
+
 // Overskytende mengde fra avrunding til hele pakker forklares på den siden som
 // avrundes – den er mer innhold, ikke en besparelse.
 function roundedExtraNote(amount, selected, label) {
@@ -106,8 +244,8 @@ export function buildShoppingRows(
   return items.map((item) => {
     if (isCustomShoppingItem(item)) return {
       item, custom: true, cmp: { status: "missing" }, mode: "packages",
-      noCost: null, seCost: null, noReferenceCost: null, seReferenceCost: null,
-      personal: false,
+      noCost: null, seCost: null, seSekCost: null, noReferenceCost: null, seReferenceCost: null,
+      personal: false, personalSe: false, hasCatalogDeposit: false, seHasUnknownDeposit: false,
     };
     const product = productsById[item.product_id];
      const personal =
@@ -115,6 +253,10 @@ export function buildShoppingRows(
       !product.is_variant_group &&
       product.quantity > 0 &&
       Number(item.personal_no_price) > 0;
+    const personalSe =
+      !product?.is_variant_group &&
+      product?.quantity > 0 &&
+      Number(item.personal_se_price) > 0;
      const mode =
       item.desired_quantity != null && item.desired_unit
         ? "amount"
@@ -152,9 +294,14 @@ export function buildShoppingRows(
     })[0];
     const paired = selected?.other || null;
     let noProduct = product?.country === "NO" ? product : paired;
-    const seProduct = product?.country === "SE" ? product : paired;
+    let seProduct = product?.country === "SE" ? product : paired;
+    const catalogSeProductId = seProduct?.id || null;
+    const seObsRaw = catalogSeProductId ? observationsFor(catalogSeProductId) : [];
+    const depositInfo = catalogDepositInfo(seObsRaw);
     if (personal)
       noProduct = { ...product, id: `personal-no:${item.id}`, country: "NO" };
+    if (personalSe)
+      seProduct = { ...product, id: `personal-se:${item.id}`, country: "SE" };
     const noPackages = packagesFor(noProduct),
       sePackages = packagesFor(seProduct);
     const personalObservations = personal
@@ -180,13 +327,92 @@ export function buildShoppingRows(
           { packages: noPackages ?? 1, rate },
         )
       : null;
+    const personalSeObservations = personalSe
+      ? [
+          {
+            source: "personal",
+            price: Number(item.personal_se_price),
+            price_basis: product.sold_by_weight ? "unit" : "package",
+            store_country: "SE",
+            store_name: "Din svenske pris",
+            store_id: `personal-se:${item.id}`,
+            currency: "SEK",
+            price_type: "regular",
+            is_current: true,
+            deposit_extra:
+              depositInfo.hasCatalogDeposit &&
+              item.personal_se_price_includes_pant !== true,
+            confirmed_at:
+              item.personal_se_price_recorded_at || new Date().toISOString(),
+          },
+        ]
+      : null;
     const seInfo = seProduct
-      ? priceInfo(observationsFor(seProduct.id), "SE", {
+      ? priceInfo(personalSeObservations || observationsFor(seProduct.id), "SE", {
           packages: sePackages ?? 1,
           rate,
         })
       : null;
-    const cmp = comparePair(noInfo, seInfo, {
+    const matchedSeStoreId = personalSe ? null : seInfo?.obs?.store_id || null;
+    const rowDeposit = seProduct
+      ? catalogDepositInfo(seObsRaw, matchedSeStoreId)
+      : { hasCatalogDeposit: false, depositPerPackageSek: null, depositObs: null, hasUnknownDeposit: false };
+    const seSekRaw = sePartsSekTotal(seInfo, sePackages);
+    const seObsNeedsDeposit = Boolean(
+      seInfo?.obs &&
+        (personalSe
+          ? rowDeposit.hasCatalogDeposit && item.personal_se_price_includes_pant !== true
+          : (seInfo.parts?.length ? seInfo.parts.map((p) => p.obs) : [seInfo.obs]).some(
+              (o) => Boolean(o?.deposit_extra),
+            )),
+    );
+    const seDepositSek =
+      !personalSe && seObsNeedsDeposit && rowDeposit.depositPerPackageSek != null && sePackages != null
+        ? roundMoney(rowDeposit.depositPerPackageSek * sePackages)
+        : personalSe && item.personal_se_price_includes_pant !== true && rowDeposit.depositPerPackageSek != null && sePackages != null
+          ? roundMoney(rowDeposit.depositPerPackageSek * sePackages)
+          : null;
+    const seDepositNok =
+      seDepositSek != null ? convertSekToNok(seDepositSek, seInfo?.rate ?? rate) : null;
+    // Personal SE price marked as including deposit must not distort goods-only food saving.
+    const personalPantIncludedWithUnknownAmount =
+      personalSe &&
+      item.personal_se_price_includes_pant === true &&
+      rowDeposit.hasCatalogDeposit &&
+      rowDeposit.depositPerPackageSek == null;
+    const personalPantIncludedWithKnownAmount =
+      personalSe &&
+      item.personal_se_price_includes_pant === true &&
+      rowDeposit.depositPerPackageSek != null &&
+      Number(item.personal_se_price) > rowDeposit.depositPerPackageSek;
+    const seSekCost =
+      personalPantIncludedWithKnownAmount && sePackages != null
+        ? roundMoney(seSekRaw - rowDeposit.depositPerPackageSek * sePackages)
+        : seSekRaw;
+    const seCheckoutSek =
+      seSekRaw != null
+        ? roundMoney(seSekRaw + (seDepositSek != null ? seDepositSek : 0))
+        : null;
+    const seCheckoutNok =
+      seCheckoutSek != null ? convertSekToNok(seCheckoutSek, seInfo?.rate ?? rate) : null;
+    const seHasUnknownDeposit = Boolean(
+      seInfo?.obs &&
+        (personalSe
+          ? rowDeposit.hasCatalogDeposit &&
+            item.personal_se_price_includes_pant !== true &&
+            rowDeposit.depositPerPackageSek == null
+          : seObsNeedsDeposit && rowDeposit.depositPerPackageSek == null),
+    );
+    const seInfoForGoodsCmp =
+      personalPantIncludedWithUnknownAmount && seInfo
+        ? { ...seInfo, obs: null, nok: null }
+        : personalPantIncludedWithKnownAmount && seInfo?.nok != null && sePackages != null
+          ? {
+              ...seInfo,
+              nok: convertSekToNok(seSekCost / sePackages, seInfo.rate ?? rate),
+            }
+          : seInfo;
+    const cmp = comparePair(noInfo, seInfoForGoodsCmp, {
       noSize: noProduct
         ? { qty: noProduct.quantity, unit: noProduct.unit }
         : null,
@@ -224,7 +450,7 @@ export function buildShoppingRows(
     // pricing.js. Begge referansebeløpene regnes for brukerens valgte mengde,
     // slik at norsk avrunding til hele pakker aldri endrer mengdegrunnlaget.
     // Ulike enheter (kr/kg mot kr/l) gir ingen sammenligning.
-    const unitPrices = pairUnitPrices(noInfo, seInfo, {
+    const unitPrices = pairUnitPrices(noInfo, seInfoForGoodsCmp, {
       noSize: noProduct
         ? { qty: noProduct.quantity, unit: noProduct.unit }
         : null,
@@ -276,7 +502,19 @@ export function buildShoppingRows(
       seInfo,
       cmp,
       noCost,
-      seCost,
+      seCost:
+        personalPantIncludedWithKnownAmount
+          ? (() => {
+              const converted = convertSekToNok(seSekCost, seInfo?.rate ?? rate);
+              return converted != null ? roundMoney(converted) : null;
+            })()
+          : seCost,
+      seSekCost,
+      seDepositSek,
+      seDepositNok,
+      seCheckoutSek,
+      seCheckoutNok,
+      catalogSeProductId,
       sameAmount: noReferenceCost != null && seReferenceCost != null,
       selectedAmount,
       noAmount,
@@ -294,6 +532,9 @@ export function buildShoppingRows(
       unitDiff: unitDiffLine(cmp),
       mode,
       personal,
+      personalSe,
+      hasCatalogDeposit: depositInfo.hasCatalogDeposit,
+      seHasUnknownDeposit,
     };
   });
 }
